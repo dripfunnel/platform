@@ -145,6 +145,30 @@ export const attachCollectionPhotos = async (
   return problems.length > 0 ? { ok: false, problems } : { ok: true, collections: attached, photos }
 }
 
+/** The built-in sample's collection photos (0423): each URL fetched (SSRF-guarded) and stored as an uploaded ref is. */
+export const fetchCollectionPhotos = async (
+  categoryId: string,
+  urls: Readonly<Record<string, string>>,
+  c: PhotoCopier | null,
+): Promise<{ ok: true; chosen: { name: string; photo: string }[] } | { ok: false; problems: SampleProblem[] }> => {
+  const entries = Object.entries(urls).slice(0, maxSampleCollections)
+  if (entries.length === 0) return { ok: true, chosen: [] }
+  const assets = c?.assets
+  if (!c || !assets) return { ok: false, problems: [problem(0, 'collection', 'NO_STORAGE')] }
+  const chosen: { name: string; photo: string }[] = []
+  const problems: SampleProblem[] = []
+  await Promise.all(
+    entries.map(async ([name, url]) => {
+      const got = url.length > importLimits.photoUrl ? null : await fetchPublic(url, { lookup: c.lookup, maxBytes: maxPhotoBytes, timeoutMs: 5_000, tries: 2, ...(c.fetchImpl ? { fetchImpl: c.fetchImpl } : {}) })
+      if (!got?.ok) return problems.push(problem(0, 'collection', got?.code === 'TOO_LARGE' ? 'PHOTO_REFUSED' : 'PHOTO_UNAVAILABLE'))
+      const stored = await storeSamplePhoto(categoryId, got.bytes, assets)
+      if (!stored.ok) return problems.push(problem(0, 'collection', 'PHOTO_REFUSED'))
+      return chosen.push({ name, photo: stored.ref })
+    }),
+  )
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, chosen }
+}
+
 /** Every photo the file names, fetched once (SSRF-guarded) and kept under the category's R2 prefix: {url: key}. */
 export const copySamplePhotos = async (
   categoryId: string,
