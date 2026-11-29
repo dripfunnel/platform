@@ -15,9 +15,9 @@ vi.mock('../../api/storefront', async (actual) => ({ ...(await actual<typeof imp
 
 const { TemplatesPage } = await import('./TemplatesPage')
 
-const template = (key: string, name: string, tag: string, demoUrl: string | null): StorefrontTemplate => ({ key, name, tag, description: `${name} look`, demoUrl, current: key === 'classic', forCategory: false })
+const template = (key: string, name: string, tag: string, demoUrl: string | null): StorefrontTemplate => ({ key, name, tag, description: `${name} look`, demoUrl, current: key === 'jewelry', forCategory: false })
 const templates = [
-  template('classic', 'Classic', 'General', null),
+  template('jewelry', 'Aurum', 'Jewellery', null),
   template('baseline', 'Start from scratch', 'Blank', null),
   template('fashion', 'Thread', 'Fashion & apparel', 'https://demo.my-store.one/?theme=fashion'),
   template('grocery', 'Basket', 'Food & grocery', 'http://demo.my-store.one/?theme=grocery'),

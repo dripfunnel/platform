@@ -27,7 +27,7 @@ export const selectTemplatesForStaff = (tx: ScopedSql): Promise<StaffTemplateRow
       t.demo_store_id, exists (select 1 from design_draft d where d.store_id = t.demo_store_id and d.preview_deploy_ref is not null) as demo_ready
     from storefront_template t
     left join (select template, count(*)::int as n from storefront where template is not null group by template) f on f.template = t.key
-    order by t.state = 'retired', t.key = 'classic' desc, t.key = 'baseline' desc, t.key
+    order by t.state = 'retired', t.key
     limit 100`
 
 export interface TemplateDemoRow {

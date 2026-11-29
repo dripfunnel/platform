@@ -1,18 +1,16 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import type { ReactNode } from 'react'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { applyCodemods, coreUpgradeNotes, notesBetween } from '@dripfunnel/storefront-core/guard'
+import { themeDir } from './test/themeDir'
 import { completeStore, createShopClient, StorefrontProvider } from '@dripfunnel/storefront-core'
 
 // #1490: the sign-in and create-account pages draw only their heading until the store's setting is known, then the right
 // form once; a store made before it gets the same view from core's upgrade.
 
-const here = dirname(fileURLToPath(import.meta.url))
-const themeFile = (theme: string, path: string) => resolve(here, '../../../templates/storefront/themes', theme, path)
+const themeFile = (theme: string, path: string) => themeDir(theme, path)
 const viewPath = 'src/theme/components/interactive/SignInView.tsx'
 type View = (props: { purpose: 'signIn' | 'register' | 'reset' }) => ReactNode
 const viewOf = async (theme: string): Promise<View> => ((await import(/* @vite-ignore */ themeFile(theme, viewPath))) as { SignInView: View }).SignInView

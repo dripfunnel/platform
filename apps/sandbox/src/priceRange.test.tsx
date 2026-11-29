@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
-import { fileURLToPath } from 'node:url'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { completeStore, createShopClient, moneySchema, PrefilledProvider, StorefrontProvider } from '@dripfunnel/storefront-core'
+import { themeDir } from './test/themeDir'
 
 // #1330: Classic draws a product whose versions differ in price as a range, on its cards and on its page until a version is picked.
 
 // The theme's own source, loaded by path: the sandbox never typechecks a theme (its CSS Modules and packages are the theme's own).
-const themeFile = (path: string) => fileURLToPath(new URL(`../../../templates/storefront/themes/classic/src/theme/${path}`, import.meta.url))
+const themeFile = (path: string) => themeDir('classic', 'src/theme', path)
 const { ProductCard } = (await import(/* @vite-ignore */ themeFile('components/ProductCard.tsx'))) as { ProductCard: (props: { product: unknown }) => ReactNode }
 const { ProductPage } = (await import(/* @vite-ignore */ themeFile('pages/ProductPage.tsx'))) as { ProductPage: () => ReactNode }
 

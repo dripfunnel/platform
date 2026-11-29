@@ -129,7 +129,7 @@ afterAll(async () => {
 })
 
 it('has the starting themes the gallery offers, each in its own folder', () => {
-  expect(keys).toEqual(['baseline', 'beauty', 'classic', 'electronics', 'fashion', 'grocery', 'home', 'jewelry', 'market'])
+  expect(keys).toEqual(['baseline', 'beauty', 'electronics', 'fashion', 'grocery', 'home', 'jewelry'])
   for (const key of keys) expect(templateSchema.parse(JSON.parse(readFileSync(join(themesDir, key, 'template.json'), 'utf8'))).key).toBe(key)
 })
 
@@ -332,7 +332,7 @@ describe.each(keys)('the %s theme', (key) => {
   })
 
   it('disables a choice that is out of stock with the other choices made, and says so (#1360)', async ({ skip }) => {
-    if (!browser || key === 'market') return skip()
+    if (!browser) return skip()
     const out = join(root, `${key}-choices`)
     const built = await bundle(dir, out)
     if (!built.ok) throw new Error(JSON.stringify(built.problems))
@@ -417,7 +417,7 @@ describe.each(keys)('the %s theme', (key) => {
     }
   })
 
-  it.runIf(key !== 'market')('shows a product’s published A+ modules in a “More about this product” section in their order, between its details and “You may also like”, and no section without any (#1351)', async ({ skip }) => {
+  it('shows a product’s published A+ modules in a “More about this product” section in their order, between its details and “You may also like”, and no section without any (#1351)', async ({ skip }) => {
     if (!browser) return skip()
     const out = join(root, `${key}-aplus`)
     const built = await bundle(dir, out)
@@ -631,7 +631,7 @@ const openAccount = async (b: Browser, out: string, state: AccountState, width =
 }
 
 // Card #1404: Account › Your details lets a shopper add or change their mobile number, proved by a text code.
-describe.each(['classic', ...fromBaseline])('the %s theme’s account, mobile number', (key) => {
+describe.each(fromBaseline)('the %s theme’s account, mobile number', (key) => {
   let out = ''
   const fresh = (over: Partial<AccountState> = {}): AccountState => ({ phone: null, verified: false, takesMobile: true, refuseCode: false, offline: false, sentTo: [], ...over })
   const mobileRow = (page: Page) => page.locator('dl > div').filter({ has: page.locator('dt', { hasText: 'Mobile number' }) })
@@ -836,7 +836,7 @@ const openScrollList = async (b: Browser, out: string, route: 'accountOrders' | 
 }
 
 // Card #1570: Account › Orders and the Blog load their next page by themselves, as the product grids do, with no Load more.
-describe.each(['classic', ...fromBaseline])('the %s theme’s lists on the live site', (key) => {
+describe.each(fromBaseline)('the %s theme’s lists on the live site', (key) => {
   let out = ''
   const lists = [
     { name: 'Account › Orders', route: 'accountOrders' as const, path: '/account/orders/', item: 'a[href^="/account/orders/o-"]', first: 20, all: 45, noun: 'orders', failed: "We couldn't load more orders. Try again." },
@@ -961,7 +961,7 @@ const openSignIn = async (b: Browser, out: string, route: 'register' | 'signIn' 
 }
 
 // Card #1566: the link under the code box follows the store's sign-in setting, on Create an account, Sign in and Forgot password.
-describe.each(['classic', ...fromBaseline])('the %s theme’s "use another" link on the live site', (key) => {
+describe.each(fromBaseline)('the %s theme’s "use another" link on the live site', (key) => {
   let out = ''
   beforeAll(async () => {
     if (!browser) return

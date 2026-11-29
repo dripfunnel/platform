@@ -1,11 +1,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { applyCodemods, coreUpgradeNotes, notesBetween } from '@dripfunnel/storefront-core/guard'
+import { themeDir } from './test/themeDir'
 
 // #1570: the 3.0.0 codemods bring scroll-loading lists to a store made before them.
-const themesDir = fileURLToPath(new URL('../../../templates/storefront/themes/', import.meta.url))
 const walk = (dir: string, rel = ''): string[] =>
   readdirSync(join(dir, rel)).flatMap((name) => {
     const path = rel ? `${rel}/${name}` : name
@@ -13,9 +12,9 @@ const walk = (dir: string, rel = ''): string[] =>
   })
 const shipped = (theme: string) =>
   new Map(
-    [...walk(join(themesDir, theme), 'src/theme'), ...walk(join(themesDir, theme), 'content')]
+    [...walk(themeDir(theme), 'src/theme'), ...walk(themeDir(theme), 'content')]
       .filter((path) => /\.(tsx|css|json)$/.test(path))
-      .map((path) => [path, readFileSync(join(themesDir, theme, path), 'utf8').replace(/\r\n/g, '\n')] as const),
+      .map((path) => [path, readFileSync(themeDir(theme, path), 'utf8').replace(/\r\n/g, '\n')] as const),
   )
 const codemods = notesBetween('2.0.0', '3.0.0', coreUpgradeNotes).flatMap((n) => n.codemods)
 
