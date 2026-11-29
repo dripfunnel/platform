@@ -49,3 +49,6 @@ export const useMenu = () => {
   const menu = useShopData('menu', async (client) => items((await client.query(menuQuery, menuSchema)).menu), { keepBuilt: true })
   return { status: menu.status, items: menu.data ?? [] }
 }
+
+/** The menu's items that have children, each a group of links (a home page's "Shop by category"). */
+export const useMenuGroups = (): MenuItem[] => useMenu().items.filter((item) => item.children.length > 0)

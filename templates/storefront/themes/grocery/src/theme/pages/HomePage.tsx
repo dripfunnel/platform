@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { Image, Link, ThemeImage, useCollections, useProducts, useStorefront, type ProductCard as Card } from '@dripfunnel/storefront-core/theme'
+import { HomeExtras } from '../components/HomeExtras'
 import { Layout } from '../components/Layout'
 import { GridPlaceholder, ProductCard } from '../components/ProductCard'
+import { extras } from '../components/styles/extras'
 import { home as styles } from '../components/styles/home'
 
 const Arrow = () => (
@@ -122,7 +124,7 @@ export const HomePage = () => {
         </li>
       </ul>
 
-      {newest.status === 'loading' || newest.products.length ? (
+      {newest.status !== 'error' ? (
         <section className={styles.section}>
           <div className={styles.head}>
             <h2 className={styles.heading}>{t('home.newest.title')}</h2>
@@ -130,7 +132,7 @@ export const HomePage = () => {
               {t('home.newest.all')} <Arrow />
             </Link>
           </div>
-          {newest.status === 'loading' ? <GridPlaceholder label={t('shop.listing.loading')} count={6} list={styles.grid} cell={styles.cell} /> : <Grid products={newest.products} />}
+          {newest.status === 'loading' ? <GridPlaceholder label={t('shop.listing.loading')} count={6} list={styles.grid} cell={styles.cell} /> : newest.products.length ? <Grid products={newest.products} /> : <p className={extras.empty}>{t('home.newest.empty')}</p>}
         </section>
       ) : null}
 
@@ -236,6 +238,7 @@ export const HomePage = () => {
           </Link>
         </div>
       </section>
+      <HomeExtras collections={collections} />
     </Layout>
   )
 }

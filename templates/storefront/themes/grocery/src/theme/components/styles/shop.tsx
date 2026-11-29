@@ -28,7 +28,6 @@ export const shop = {
   filterBodyOpen: clsx('flex flex-col min-[900px]:flex min-[900px]:flex-col'),
   filterToggle: clsx('py-0 px-4.5 border border-line inline-flex min-h-11 self-start items-center gap-y-2 gap-x-2 rounded-button bg-surface text-ink [font-family:inherit] [font-size:inherit] [font-style:inherit] [line-height:inherit] font-semibold cursor-pointer focus-visible:[outline:2px_solid_var(--color-focus)] focus-visible:outline-offset-[2px] min-[900px]:hidden'),
   filters: clsx('flex min-w-0 flex-col gap-y-3 gap-x-3'),
-  from: clsx('font-semibold'),
   grid: clsx('p-0 m-0 grid gap-3 grid-cols-[repeat(2,minmax(0,1fr))] list-none min-[600px]:grid-cols-[repeat(3,minmax(0,1fr))] min-[900px]:group-[:nth-child(n)]/shop-listing:grid-cols-[repeat(4,minmax(0,1fr))] min-[900px]:gap-4 min-[900px]:grid-cols-[repeat(4,minmax(0,1fr))] min-[1100px]:group-[:nth-child(n)]/shop-band:grid-cols-[repeat(6,minmax(0,1fr))]'),
   gridWide: clsx('p-0 m-0 grid gap-3 grid-cols-[repeat(2,minmax(0,1fr))] list-none min-[600px]:grid-cols-[repeat(3,minmax(0,1fr))] min-[900px]:gap-4 min-[900px]:grid-cols-[repeat(5,minmax(0,1fr))] min-[1100px]:grid-cols-[repeat(6,minmax(0,1fr))]'),
   heading: clsx('m-0 font-heading text-[22px] font-[var(--heading-weight)] leading-[1.2] [text-transform:var(--heading-case)]'),

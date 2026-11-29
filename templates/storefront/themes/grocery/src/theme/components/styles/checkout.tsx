@@ -6,6 +6,7 @@ const stepBase = clsx('p-4.5 border [counter-increment:step] rounded-card bg-sur
 const numberBase = clsx('group-[:nth-child(n)]/checkout-open:bg-accent group-[:nth-child(n)]/checkout-open:text-accent-ink')
 
 export const checkout = {
+  age: clsx('text-ink text-[15px]'),
   back: clsx('text-header-ink underline-offset-[3px] shrink-0 text-[14px]'),
   bar: clsx('flex box-border w-[min(100%,1240px)] min-h-16 items-center justify-between gap-y-2 gap-x-4 mx-auto px-4'),
   body: clsx('mt-3.5'),

@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { Image, Link, ThemeImage, useCollections, useProducts, useStorefront } from '@dripfunnel/storefront-core/theme'
+import { HomeExtras } from '../components/HomeExtras'
 import { Layout } from '../components/Layout'
 import { GridPlaceholder, ProductGrid } from '../components/ProductCard'
+import { extras } from '../components/styles/extras'
 import { home as styles } from '../components/styles/home'
 
 const Arrow = () => (
@@ -108,7 +110,7 @@ export const HomePage = () => {
         </nav>
       ) : null}
 
-      {newest.status === 'loading' || newest.products.length ? (
+      {newest.status !== 'error' ? (
         <section className={styles.section}>
           <Head
             eyebrow={t('home.newest.eyebrow')}
@@ -119,7 +121,7 @@ export const HomePage = () => {
               </Link>
             }
           />
-          {newest.status === 'loading' ? <GridPlaceholder label={t('shop.listing.loading')} count={4} wide /> : <ProductGrid products={newest.products} wide />}
+          {newest.status === 'loading' ? <GridPlaceholder label={t('shop.listing.loading')} count={4} wide /> : newest.products.length ? <ProductGrid products={newest.products} wide /> : <p className={extras.empty}>{t('home.newest.empty')}</p>}
         </section>
       ) : null}
 
@@ -263,6 +265,7 @@ export const HomePage = () => {
           </span>
         </div>
       </section>
+      <HomeExtras collections={collections} />
     </Layout>
   )
 }

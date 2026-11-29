@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { Image, Link, ThemeImage, useCollections, useProducts, useStorefront, type ProductCard as Card } from '@dripfunnel/storefront-core/theme'
+import { HomeExtras } from '../components/HomeExtras'
 import { Layout } from '../components/Layout'
 import { ProductCard } from '../components/ProductCard'
 import { HeroCarousel } from '../components/interactive/HeroCarousel'
+import { extras } from '../components/styles/extras'
 import { home as styles } from '../components/styles/home'
 
 const Heading = ({ eyebrow, title, accent }: { eyebrow: string; title: string; accent: string }) => (
@@ -112,7 +114,7 @@ export const HomePage = () => {
         </nav>
       ) : null}
 
-      {newest.products.length ? (
+      {newest.status !== 'error' ? (
         <section>
           <div className={styles.head}>
             <Heading eyebrow={t('home.newest.eyebrow')} title={t('home.newest.title')} accent={t('home.newest.accent')} />
@@ -120,7 +122,7 @@ export const HomePage = () => {
               {t('home.newest.all')} <Arrow />
             </Link>
           </div>
-          <Rail products={newest.products} label={t('home.newest.label')} />
+          {newest.products.length ? <Rail products={newest.products} label={t('home.newest.label')} /> : newest.status === 'loading' ? null : <p className={extras.empty}>{t('home.newest.empty')}</p>}
         </section>
       ) : null}
 
@@ -229,6 +231,7 @@ export const HomePage = () => {
           {t('home.signup.action')}
         </Link>
       </section>
+      <HomeExtras collections={collections} />
     </Layout>
   )
 }

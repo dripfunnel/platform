@@ -17,7 +17,8 @@
   "newest": {
     "eyebrow": "Just landed",
     "title": "Latest additions",
-    "all": "View all"
+    "all": "View all",
+    "empty": "New products will show here soon."
   },
   "spotlight": {
     "eyebrow": "Spotlight",
@@ -68,5 +69,12 @@
     "title": "Track orders, keep a wishlist and check out faster.",
     "body": "Create an account and pick up where you left off.",
     "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
   }
 }

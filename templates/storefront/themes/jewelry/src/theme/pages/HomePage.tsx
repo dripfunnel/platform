@@ -1,7 +1,9 @@
 import { Image, Link, ThemeImage, useCollections, useProducts, useStorefront } from '@dripfunnel/storefront-core/theme'
+import { HomeExtras } from '../components/HomeExtras'
 import { Layout } from '../components/Layout'
 import { GridPlaceholder, ProductGrid } from '../components/ProductCard'
 import { Ornament } from '../components/Ornament'
+import { extras } from '../components/styles/extras'
 import { home as styles } from '../components/styles/home'
 
 const Rule = () => <Ornament className={styles.ornament} />
@@ -73,10 +75,10 @@ export const HomePage = () => {
         </section>
       ) : null}
 
-      {newest.status === 'loading' || newest.products.length ? (
+      {newest.status !== 'error' ? (
         <section className={styles.section}>
           <Heading eyebrow={t('home.newest.eyebrow')} title={t('home.newest.title')} />
-          {newest.status === 'loading' ? <GridPlaceholder label={t('shop.listing.loading')} count={4} wide /> : <ProductGrid products={newest.products} wide />}
+          {newest.status === 'loading' ? <GridPlaceholder label={t('shop.listing.loading')} count={4} wide /> : newest.products.length ? <ProductGrid products={newest.products} wide /> : <p className={extras.empty}>{t('home.newest.empty')}</p>}
           <Link href="/collections/all/?sort=newest" className={styles.ghost}>
             {t('home.newest.all')}
           </Link>
@@ -133,6 +135,7 @@ export const HomePage = () => {
           {t('home.signup.action')}
         </Link>
       </section>
+      <HomeExtras collections={collections} />
     </Layout>
   )
 }

@@ -65,7 +65,8 @@
   "about": {
     "title": "About us",
     "first": "Write a few lines about who you are and why you started.",
-    "second": "Tell shoppers what you make, how you make it and what you care about."
+    "second": "Tell shoppers what you make, how you make it and what you care about.",
+    "whatsapp": "Chat on WhatsApp"
   },
   "contact": {
     "title": "Get in touch",

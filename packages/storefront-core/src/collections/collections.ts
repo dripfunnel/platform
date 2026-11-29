@@ -6,6 +6,7 @@ import { imageSchema, type Photo } from '../platform/media/photo'
 import { useShopData } from '../platform/render/data'
 import { useHead } from '../platform/seo/head'
 import { useListing, type Listing } from '../products/listing'
+import type { ProductCard } from '../products/summary'
 
 // Collections (ARCHITECTURE §2.1 `collections`): one collection's page with its products, and the list a home page shows.
 
@@ -73,4 +74,11 @@ export const useCollections = ({ first = 12 }: { first?: number } = {}) => {
     return (collections?.nodes ?? []).flatMap((c) => card(c) ?? [])
   })
   return { status: list.status, retry: list.retry, collections: list.data ?? [] }
+}
+
+/** A collection card's first products, as `useListing` gives them for its slug; nothing is asked without a collection. */
+export const useCollectionProducts = (collection: CollectionCard | undefined, first = 8): { status: Listing['status']; products: ProductCard[] } => {
+  const slug = collection?.href.split('/').filter(Boolean).pop() ?? null
+  const listing = useListing({ collection: slug }, slug !== null)
+  return { status: listing.status, products: listing.items.slice(0, first) }
 }

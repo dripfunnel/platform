@@ -69,8 +69,8 @@ describe('the Classic header menu', () => {
 })
 
 describe('the Baseline header menu', () => {
-  it('shows Shop, About and Contact with an empty menu', () => {
-    expect(headerLinks(BaselineLayout, [])).toEqual(['/collections/all/', '/about/', '/contact/'])
+  it('shows Shop, the store’s collections, About and Contact with an empty menu', () => {
+    expect(headerLinks(BaselineLayout, [])).toEqual(['/collections/all/', '/collections/baby-sleepwear/', '/collections/newborn-essentials/', '/about/', '/contact/'])
   })
 
   it('keeps Shop, About and Contact around the merchant’s items', () => {
