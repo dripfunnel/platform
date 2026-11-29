@@ -146,12 +146,12 @@ export const loadOverview = async (): Promise<StorefrontOverview> =>
 const templateSchema = z.object({ key: z.string(), name: z.string(), tag: z.string(), description: z.string(), demoUrl: text, current: z.boolean(), forCategory: z.boolean() })
 export type StorefrontTemplate = z.infer<typeof templateSchema>
 
-/** Classic first, then "Start from scratch" (`baseline`). */
+/** The offered templates by key; the store category's own is marked `forCategory`. */
 export const loadTemplates = async (): Promise<StorefrontTemplate[]> =>
   (await query('{ storefrontTemplates { key name tag description demoUrl current forCategory } }', z.object({ storefrontTemplates: z.array(templateSchema) }))).storefrontTemplates
 
+/** "Start from scratch": no longer offered, but a store that started from it keeps it (storefront ARCHITECTURE §2.3). */
 export const scratchTemplate = 'baseline'
-export const classicTemplate = 'classic'
 
 /** The first choice starts making the store's site (`creating`); a later one changes the draft. Answers the new status. */
 export const chooseTemplate = async (key: string, keepWords: boolean): Promise<StorefrontStatus> =>

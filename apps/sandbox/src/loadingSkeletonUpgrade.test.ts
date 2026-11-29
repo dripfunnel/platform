@@ -1,11 +1,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { applyCodemods, coreUpgradeNotes, notesBetween, validateTheme } from '@dripfunnel/storefront-core/guard'
+import { themeDir } from './test/themeDir'
 
 // #1598: the 2.0.0 codemods turn each starting theme as it was before its loading skeletons into the one the template ships now.
-const themesDir = fileURLToPath(new URL('../../../templates/storefront/themes/', import.meta.url))
 const walk = (dir: string, rel = ''): string[] =>
   readdirSync(join(dir, rel)).flatMap((name) => {
     const path = rel ? `${rel}/${name}` : name
@@ -34,9 +33,9 @@ const shipped = (theme: string) =>
   undoing(
     laterCodemods,
     new Map(
-      [...walk(join(themesDir, theme), 'src/theme'), ...walk(join(themesDir, theme), 'content')]
+      [...walk(themeDir(theme), 'src/theme'), ...walk(themeDir(theme), 'content')]
         .filter((path) => /\.(tsx|css|json)$/.test(path))
-        .map((path) => [path, withoutCartOffers(readFileSync(join(themesDir, theme, path), 'utf8').replace(/\r\n/g, '\n'))] as const),
+        .map((path) => [path, withoutCartOffers(readFileSync(themeDir(theme, path), 'utf8').replace(/\r\n/g, '\n'))] as const),
     ),
   )
 
@@ -80,8 +79,8 @@ describe('a Market store upgraded to core 2.0.0', () => {
 
   it('passes the validator', async () => {
     const files = [...after].map(([path, content]) => ({ path, content }))
-    const all = walk(join(themesDir, 'market'), '').filter((p) => !after.has(p) && p !== 'template.json' && !p.startsWith('src/theme/media/'))
-    for (const path of all) files.push({ path, content: readFileSync(join(themesDir, 'market', path), 'utf8') })
+    const all = walk(themeDir('market'), '').filter((p) => !after.has(p) && p !== 'template.json' && !p.startsWith('src/theme/media/'))
+    for (const path of all) files.push({ path, content: readFileSync(themeDir('market', path), 'utf8') })
     const brand = { name: 'Northstar Linen', tagline: 'Linen clothes, made slowly', email: 'hello@northstar.example', phone: '+91 98450 22113', address: ['12 Residency Road', 'Bengaluru'], socialLinks: [] }
     expect((await validateTheme(files, { locales: ['en'], usedPaths: [], mediaIds: [], brand })).problems).toEqual([])
   })

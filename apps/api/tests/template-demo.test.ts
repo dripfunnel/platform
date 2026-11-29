@@ -97,7 +97,12 @@ describe('a template’s demo store', () => {
   })
 
   it('says a template with no category has no preview', async () => {
-    expect((await press('staff-super-admin', 'classic')).code).toBe('NOT_FOUND')
+    await db.sql`update store_category set template_key = null where key = 'home_living'`
+    try {
+      expect((await press('staff-super-admin', 'home')).code).toBe('NOT_FOUND')
+    } finally {
+      await db.sql`update store_category set template_key = 'home' where key = 'home_living'`
+    }
   })
 
   it('is made once by a Super admin’s first Preview, under the house partner, and its fill queued', async () => {
@@ -165,7 +170,7 @@ describe('the demo host', () => {
     expect(await lookupDemoSite(db.sql, 'fashion')).toEqual(ready)
     const [name] = await db.sql<{ name: string }[]>`select lower(name) as name from storefront_template where key = 'fashion'`
     expect(await lookupDemoSite(db.sql, name?.name)).toEqual(ready)
-    expect(await lookupDemoSite(db.sql, 'classic')).toEqual({ ok: false })
+    expect(await lookupDemoSite(db.sql, 'home')).toEqual({ ok: false })
     expect(await lookupDemoSite(db.sql, 'Fashion')).toEqual({ ok: false })
     expect(await lookupDemoSite(db.sql, '../x')).toEqual({ ok: false })
   })
@@ -181,7 +186,7 @@ describe('the demo host', () => {
 
   it('finds no store without a cookie, for a template with no demo, or for a real store', async () => {
     expect((await shop(null)).kind).toBe('unknown')
-    expect((await shop(`${demoThemeCookie}=classic`)).kind).toBe('unknown')
+    expect((await shop(`${demoThemeCookie}=home`)).kind).toBe('unknown')
     expect((await shop(`${demoThemeCookie}=../fashion`)).kind).toBe('unknown')
     const [real] = await db.sql<{ slug: string }[]>`select slug from store where id = ${t.storeA1}`
     expect((await shop(`${demoThemeCookie}=${real?.slug ?? ''}`)).kind).toBe('unknown')

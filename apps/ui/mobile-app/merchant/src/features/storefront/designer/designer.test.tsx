@@ -446,9 +446,9 @@ describe('the Design tab', () => {
     expect(hasButton(renderer, 'View live site ↗')).toBe(false)
   })
 
-  it('names the template by its key when the API has no name for it, and “Custom” for none', async () => {
-    const unnamed = await show(base({ storefrontTemplates: () => ({ storefrontTemplates: [] }), 'storefront { status': () => overviewOf({ template: 'oak' }) }))
-    expect(hasText(unnamed.renderer, 'version 3 is live · oak template')).toBe(true)
+  it('names a template no longer offered (Classic, Market, #1769) and none at all “Custom”', async () => {
+    const unnamed = await show(base({ storefrontTemplates: () => ({ storefrontTemplates: [] }), 'storefront { status': () => overviewOf({ template: 'classic' }) }))
+    expect(hasText(unnamed.renderer, 'version 3 is live · Custom template')).toBe(true)
 
     const custom = await show(base({ 'storefront { status': () => overviewOf({ template: null }) }))
     expect(hasText(custom.renderer, 'version 3 is live · Custom template')).toBe(true)

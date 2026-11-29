@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import type { ReactNode } from 'react'
-import { fileURLToPath } from 'node:url'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { completeStore, createShopClient, PrefilledProvider, StorefrontProvider } from '@dripfunnel/storefront-core'
+import { themeDir } from './test/themeDir'
 import { applyCodemods, coreUpgradeNotes, notesBetween } from '@dripfunnel/storefront-core/guard'
 
 // #1481: the header's menu always has its fixed links around the merchant's items, as a live build draws it (a page's built
@@ -11,7 +11,7 @@ import { applyCodemods, coreUpgradeNotes, notesBetween } from '@dripfunnel/store
 
 // The themes' own source, loaded by path: the sandbox never typechecks a theme (its CSS Modules and packages are the theme's own).
 type LayoutComponent = (props: { children: ReactNode }) => ReactNode
-const layoutPath = (theme: string) => fileURLToPath(new URL(`../../../templates/storefront/themes/${theme}/src/theme/components/Layout.tsx`, import.meta.url))
+const layoutPath = (theme: string) => themeDir(theme, 'src/theme/components/Layout.tsx')
 const layoutOf = async (theme: string): Promise<LayoutComponent> => ((await import(/* @vite-ignore */ layoutPath(theme))) as { Layout: LayoutComponent }).Layout
 const ClassicLayout = await layoutOf('classic')
 const BaselineLayout = await layoutOf('baseline')

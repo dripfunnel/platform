@@ -98,11 +98,12 @@ describe('the overview and the gallery', () => {
     expect(liveHost({ customDomainAllowed: true, domains: [] })).toBeNull()
   })
 
-  it('names "Start from scratch" as the prototype’s Custom, and an unknown key as itself', () => {
+  it('names "Start from scratch" and a template no longer offered as the prototype’s Custom', () => {
     const list = [{ key: 'linen', name: 'Linen', tag: '', description: '', demoUrl: null, current: true, forCategory: false }]
     expect(templateName(list, 'linen')).toBe('Linen')
     expect(templateName(list, 'baseline')).toBe(words.overview.custom)
-    expect(templateName(list, 'gone')).toBe('gone')
+    // A store keeps the key of a template no longer offered (Classic, Market, #1769) and reads it as its own look.
+    expect(templateName(list, 'classic')).toBe(words.overview.custom)
   })
 
   it('asks about the words only once the site exists, and shows the gallery until then', () => {

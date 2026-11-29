@@ -9,7 +9,7 @@ shoppers (theme code written by the AI, fenced by walls, rendered with core); th
 same theme with different colours. The AI has full freedom over the look and the front-end
 behaviour; the core package and the engine guarantee the commerce.
 
-Last updated: 2026-11-29 (#1769: out-of-stock choices disabled in baseline and the category themes too, §6). Before: 2026-11-13 (#1278: the product page's stock line, §6). Before: 2026-11-11 (#1360: Classic disables out-of-stock choices, §6). Before: 2026-11-09 (#1367: the customisation modal among the sealed components, *proposed*). Before: 2026-11-05 (#1239: a store's tokens are Tailwind `@theme` values, §5). Before: 2026-11-04 (#1212: Classic first, five templates deleted, §2 step 2). Before: 2026-11-03 (the Classic template, §2 step 2). Before: 2026-11-01 (the brand colours are no longer asked; the look is changed in the studio). Before: 2026-10-08 (#470: the AI writes theme code behind strict walls, "Plan A").
+Last updated: 2026-11-27 (#1769: the gallery without Classic, Market and "Start from scratch"; out-of-stock choices disabled in every starting theme, §2, §6). Before: 2026-11-13 (#1278: the product page's stock line, §6). Before: 2026-11-11 (#1360: Classic disables out-of-stock choices, §6). Before: 2026-11-09 (#1367: the customisation modal among the sealed components, *proposed*). Before: 2026-11-05 (#1239: a store's tokens are Tailwind `@theme` values, §5). Before: 2026-11-04 (#1212: Classic first, five templates deleted, §2 step 2). Before: 2026-11-03 (the Classic template, §2 step 2). Before: 2026-11-01 (the brand colours are no longer asked; the look is changed in the studio). Before: 2026-10-08 (#470: the AI writes theme code behind strict walls, "Plan A").
 
 ---
 
@@ -93,8 +93,8 @@ Decided 2026-10-08 on #470, as `designs/PortalStorefront` draws it:
    (required), favicon, the home page's title and description,
    a tagline and short description, social links, the public email, phone and address, and a
    tone of voice. The same fields are later in Storefront › Site settings › Brand.
-2. **A template**: Classic (traditional and ethnic) first, then
-   **Start from scratch** (and Market, food and grocery, until #1218), each a complete starting theme (ARCHITECTURE §2.3), previewed with
+2. **A template**: the store category's own first, then the other category themes, each a complete starting theme
+   (ARCHITECTURE §2.3), previewed with
    the store's own products and openable as a demo. A template keeps its own colours; the
    merchant changes them by asking the AI in the studio (colours saved before 2026-11-01 stay a hint it uses when asked). Changing
    template later asks whether to keep the merchant's words or take the template's.
@@ -141,7 +141,7 @@ Design floors the gates check, whatever the look:
 | **Checkout** | Layout (one page or steps shown as tabs, accordion or pages), styling of forms and summary, reassurance content, where express wallets sit | Step order, required fields per country, validation, shipping options, payment element, placing the order, payment processing state, the review summary |
 | **Account** | Layout and styling of every account page | Authentication, data shown, what can be changed |
 
-**The product page's out-of-stock choices** (#1360, decided 2026-11-09; baseline and the category themes since #1769, drawn by core's `OptionPicker`). A choice that can't be bought with the other choices made (core's `available`; a version set to keep selling when out of stock is not one) is greyed, crossed out and disabled: it stays focusable and is announced as "{value}, out of stock", but click, tap, Enter and Space do nothing, so the selected choice never moves to it. On a wide screen with a mouse, hovering or tabbing to it shows "Out of stock"; on a phone the words sit on the choice itself. With two options a choice is disabled only for the other choices already made. When every version is out of stock every choice is disabled and the page says "Sold out". This departs from `DF Storefront Prototype`, where a sold-out size can still be picked; Market's design is unchanged.
+**The product page's out-of-stock choices** (#1360, decided 2026-11-09; every starting theme since #1769, drawn by core's `OptionPicker`). A choice that can't be bought with the other choices made (core's `available`; a version set to keep selling when out of stock is not one) is greyed, crossed out and disabled: it stays focusable and is announced as "{value}, out of stock", but click, tap, Enter and Space do nothing, so the selected choice never moves to it. On a wide screen with a mouse, hovering or tabbing to it shows "Out of stock"; on a phone the words sit on the choice itself. With two options a choice is disabled only for the other choices already made. When every version is out of stock every choice is disabled and the page says "Sold out". This departs from `DF Storefront Prototype`, where a sold-out size can still be picked.
 
 **The product page's stock line** (#1278, decided 2026-11-05). Under the price, the starting themes say "In stock" or "Sold out" only for a version whose stock the store tracks (core's `stock.available` is a number); a version with Track stock off has no stock line, and Add to cart and Buy now work as always. Until every option is chosen the line says "Choose a {option} to see stock", as before. A theme follows the same rule: an untracked version is always on sale, so saying "In stock" for it tells the shopper nothing the store keeps true.
 
