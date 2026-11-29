@@ -1,6 +1,8 @@
 import { Image, Link, ThemeImage, useCollections, useProducts, useStorefront, type ProductCard as Card } from '@dripfunnel/storefront-core/theme'
+import { HomeExtras } from '../components/HomeExtras'
 import { Layout } from '../components/Layout'
 import { GridPlaceholder, ProductCard } from '../components/ProductCard'
+import { extras } from '../components/styles/extras'
 import { home as styles } from '../components/styles/home'
 
 const Arrow = () => (
@@ -82,7 +84,7 @@ export const HomePage = () => {
         </section>
       ) : null}
 
-      {newest.products.length ? (
+      {newest.status !== 'error' ? (
         <section className={styles.section}>
           <div className={styles.head}>
             <Heading eyebrow={t('home.newest.eyebrow')} title={t('home.newest.title')} />
@@ -90,7 +92,7 @@ export const HomePage = () => {
               {t('home.newest.all')} <Arrow />
             </Link>
           </div>
-          <Grid products={newest.products} wide={false} />
+          {newest.products.length ? <Grid products={newest.products} wide={false} /> : newest.status === 'loading' ? null : <p className={extras.empty}>{t('home.newest.empty')}</p>}
         </section>
       ) : null}
 
@@ -179,6 +181,7 @@ export const HomePage = () => {
           </Link>
         </div>
       </section>
+      <HomeExtras collections={collections} />
     </Layout>
   )
 }

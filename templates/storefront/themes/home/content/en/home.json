@@ -17,7 +17,8 @@
   "newest": {
     "eyebrow": "Just arrived",
     "title": "New in the home",
-    "all": "See all new pieces"
+    "all": "See all new pieces",
+    "empty": "New products will show here soon."
   },
   "story": {
     "eyebrow": "Our story",
@@ -64,5 +65,12 @@
     "eyebrow": "Keep browsing",
     "title": "More for the home",
     "all": "Shop all"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
   }
 }

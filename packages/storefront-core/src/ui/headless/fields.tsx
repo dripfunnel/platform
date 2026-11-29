@@ -42,15 +42,21 @@ type SearchFieldProps = Styled & {
   placeholder?: string
   button: string
   value: string
-  onSearch: (words: string) => void
+  /** Where the words go; the Search page (`/search/?q=…`) when left out. */
+  onSearch?: (words: string) => void
   /** How many products to suggest while the shopper types, up to 4; none when left out. */
   suggest?: number
 }
 
 /** A search box that hands its words over on submit; the page's own search runs there, nothing is posted. */
-export const SearchField = ({ suggest, ...props }: SearchFieldProps) => (suggest ? <SuggestingSearch {...props} first={suggest} /> : <PlainSearch {...props} />)
+export const SearchField = ({ suggest, onSearch = toSearchPage, ...props }: SearchFieldProps) =>
+  suggest ? <SuggestingSearch {...props} onSearch={onSearch} first={suggest} /> : <PlainSearch {...props} onSearch={onSearch} />
 
-const PlainSearch = ({ label, placeholder, button, value, onSearch, className }: Omit<SearchFieldProps, 'suggest'>) => {
+const toSearchPage = (words: string) => navigate(`/search/?q=${encodeURIComponent(words.trim())}`)
+
+type FieldProps = Omit<SearchFieldProps, 'suggest' | 'onSearch'> & { onSearch: (words: string) => void }
+
+const PlainSearch = ({ label, placeholder, button, value, onSearch, className }: FieldProps) => {
   const id = useId()
   const [words, setWords] = useState(value)
   useEffect(() => setWords(value), [value])
@@ -72,7 +78,7 @@ const PlainSearch = ({ label, placeholder, button, value, onSearch, className }:
 }
 
 // The combobox pattern (WAI-ARIA APG): focus stays in the box, arrows move the highlighted option.
-const SuggestingSearch = ({ label, placeholder, button, value, onSearch, className, first }: Omit<SearchFieldProps, 'suggest'> & { first: number }) => {
+const SuggestingSearch = ({ label, placeholder, button, value, onSearch, className, first }: FieldProps & { first: number }) => {
   const id = useId()
   const listId = `${id}-list`
   const { store, locale, t } = useStorefront()

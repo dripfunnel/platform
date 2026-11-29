@@ -185,6 +185,8 @@ export const en = {
   'address.map.liveOnly': 'Pinning on a map works on the live shop, not on a preview.',
   'search.suggest.all': 'See all results for “{query}”',
   'search.suggest.none': 'No products match “{query}”.',
+  'options.unavailable': '{value}, out of stock',
+  'options.outOfStock': 'Out of stock',
   'customise.files': '{count, plural, one {# file} other {# files}}',
   'customise.choiceCount': '{label} × {count}',
   'customise.answerRow': '{question}: {answer}',

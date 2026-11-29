@@ -42,7 +42,8 @@
     "title": "New",
     "accent": "arrivals",
     "all": "View all new arrivals",
-    "label": "New arrivals"
+    "label": "New arrivals",
+    "empty": "New products will show here soon."
   },
   "story": {
     "eyebrow": "Our story",
@@ -100,5 +101,9 @@
     "title": "Make shopping easier",
     "body": "Create an account to save favourites, follow your orders and check out faster.",
     "action": "Create an account"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
   }
 }

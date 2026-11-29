@@ -16,6 +16,14 @@ describe('the headless fields', () => {
     expect(submitted).toBe(false)
   })
 
+  it('goes to the Search page with the words when given no handler', () => {
+    history.replaceState(null, '', '/')
+    render(<SearchField label="Search" button="Go" value="" />)
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: ' linen & silk ' } })
+    fireEvent.submit(screen.getByRole('search'))
+    expect(location.pathname + location.search).toBe('/search/?q=linen+%26+silk')
+  })
+
   it('reports a choice and a tick', () => {
     const onSort = vi.fn()
     const onTick = vi.fn()

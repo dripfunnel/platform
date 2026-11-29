@@ -14,7 +14,8 @@
     "wishlist": "Wishlist",
     "wishlistCount": "Wishlist, {count, plural, one {# item} other {# items}}",
     "cart": "Cart",
-    "cartCount": "Cart, {count, plural, one {# item} other {# items}}"
+    "cartCount": "Cart, {count, plural, one {# item} other {# items}}",
+    "searchPrompt": "Search products…"
   },
   "footer": {
     "note": "Thanks for shopping with us.",
@@ -26,6 +27,10 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "legal": "Legal",
-    "notice": "Legal notice"
+    "notice": "Legal notice",
+    "faq": "FAQs",
+    "orders": "My orders",
+    "rights": "© 2026 {store}. All rights reserved.",
+    "whatsapp": "Chat with us on WhatsApp"
   }
 }

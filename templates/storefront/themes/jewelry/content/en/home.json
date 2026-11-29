@@ -22,7 +22,8 @@
   "newest": {
     "eyebrow": "Just arrived",
     "title": "New in",
-    "all": "View all new pieces"
+    "all": "View all new pieces",
+    "empty": "New products will show here soon."
   },
   "story": {
     "eyebrow": "Our story",
@@ -49,5 +50,12 @@
     "title": "Keep your favourites close",
     "body": "Create an account to save favourites, follow your orders and check out faster.",
     "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
   }
 }

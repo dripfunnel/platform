@@ -218,11 +218,13 @@ describe.each(keys)('the %s theme', (key) => {
     try {
       const page = await context.newPage()
       await page.goto(`${origin}/`)
-      const toggle = page.getByRole('button', { name: /Women/ })
-      const child = page.getByRole('link', { name: 'Dresses' })
+      // The header's own links: the home page's "Shop by category" names the same items.
+      const header = page.locator('header')
+      const toggle = header.getByRole('button', { name: /Women/ })
+      const child = header.getByRole('link', { name: 'Dresses' })
       await toggle.waitFor()
       await expect(child.isVisible()).resolves.toBe(false)
-      await page.getByRole('link', { name: 'Women' }).focus()
+      await header.getByRole('link', { name: 'Women' }).focus()
       await expect(child.isVisible()).resolves.toBe(true)
       await toggle.focus()
       await expect(child.isVisible()).resolves.toBe(true)
@@ -231,12 +233,12 @@ describe.each(keys)('the %s theme', (key) => {
       await expect(child.isVisible()).resolves.toBe(false)
       await expect(toggle.getAttribute('aria-expanded')).resolves.toBe('false')
       await expect(toggle.evaluate((el) => el === document.activeElement)).resolves.toBe(true)
-      await page.getByRole('link', { name: 'Women' }).focus()
-      await page.getByRole('link', { name: 'Search' }).focus()
+      await header.getByRole('link', { name: 'Women' }).focus()
+      await header.getByRole('link', { name: 'Account' }).focus()
       await page.waitForTimeout(50)
       await expect(child.isVisible()).resolves.toBe(false)
       await page.mouse.move(0, 0)
-      await page.getByRole('link', { name: 'Women' }).hover()
+      await header.getByRole('link', { name: 'Women' }).hover()
       await expect(child.isVisible()).resolves.toBe(true)
       await page.mouse.move(0, 0)
       await expect(child.isVisible()).resolves.toBe(false)
@@ -330,7 +332,7 @@ describe.each(keys)('the %s theme', (key) => {
   })
 
   it('disables a choice that is out of stock with the other choices made, and says so (#1360)', async ({ skip }) => {
-    if (!browser || key !== 'classic') return skip()
+    if (!browser || key === 'market') return skip()
     const out = join(root, `${key}-choices`)
     const built = await bundle(dir, out)
     if (!built.ok) throw new Error(JSON.stringify(built.problems))
@@ -415,7 +417,7 @@ describe.each(keys)('the %s theme', (key) => {
     }
   })
 
-  it.runIf(key === 'classic')('shows a product’s published A+ modules in a “More about this product” section in their order, between its details and “You may also like”, and no section without any (#1351)', async ({ skip }) => {
+  it.runIf(key !== 'market')('shows a product’s published A+ modules in a “More about this product” section in their order, between its details and “You may also like”, and no section without any (#1351)', async ({ skip }) => {
     if (!browser) return skip()
     const out = join(root, `${key}-aplus`)
     const built = await bundle(dir, out)
@@ -959,7 +961,6 @@ const openSignIn = async (b: Browser, out: string, route: 'register' | 'signIn' 
 }
 
 // Card #1566: the link under the code box follows the store's sign-in setting, on Create an account, Sign in and Forgot password.
-// Only Classic offers a code to a number on Create an account; the other starting themes offer it on Sign in alone.
 describe.each(['classic', ...fromBaseline])('the %s theme’s "use another" link on the live site', (key) => {
   let out = ''
   beforeAll(async () => {
@@ -971,7 +972,7 @@ describe.each(['classic', ...fromBaseline])('the %s theme’s "use another" link
 
   const cases = [
     { name: 'Create an account, email only', route: 'register', path: '/register/', ways: { email: true, phone: false }, link: 'Use another email' },
-    { name: 'Create an account, mobile only', route: 'register', path: '/register/', ways: { email: false, phone: true }, link: 'Use another number', classicOnly: true },
+    { name: 'Create an account, mobile only', route: 'register', path: '/register/', ways: { email: false, phone: true }, link: 'Use another number' },
     { name: 'Create an account, both, by email', route: 'register', path: '/register/', ways: { email: true, phone: true }, link: 'Use another email or number' },
     { name: 'Sign in, mobile only', route: 'signIn', path: '/sign-in/', ways: { email: false, phone: true }, link: 'Use another number' },
     { name: 'Sign in, both, by number', route: 'signIn', path: '/sign-in/', ways: { email: true, phone: true }, link: 'Use another email or number', byNumber: true },
@@ -979,7 +980,6 @@ describe.each(['classic', ...fromBaseline])('the %s theme’s "use another" link
   ] as const
 
   it.each(cases)('reads "$link" on $name, and the link goes back to the form', async (c) => {
-    if ('classicOnly' in c && key !== 'classic') return
     if (!browser) return
     const page = await openSignIn(browser, out, c.route, c.path, c.ways)
     try {
