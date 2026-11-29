@@ -10,7 +10,7 @@ export const PolicyPage = () => {
   const { t } = useStorefront()
   const { path } = useLocation()
   const kind = kinds.find((k) => path === `/policies/${k}/` || path === `/policies/${k}`)
-  const names: Record<Kind, string> = { terms: t('policies.terms.title'), privacy: t('policies.privacy.title'), shipping: t('policies.shipping.title'), returns: t('policies.returns.title'), legal: t('pages.policy.legal') }
+  const names: Record<Kind, string> = { terms: t('pages.policy.terms'), privacy: t('pages.policy.privacy'), shipping: t('pages.policy.shipping'), returns: t('pages.policy.returns'), legal: t('pages.policy.legal') }
   const bodies: Record<Kind, string> = { terms: t('policies.terms.body'), privacy: t('policies.privacy.body'), shipping: t('policies.shipping.body'), returns: t('policies.returns.body'), legal: '' }
   const body = kind ? bodies[kind] : ''
   return (

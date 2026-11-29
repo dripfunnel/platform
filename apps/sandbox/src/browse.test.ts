@@ -213,10 +213,15 @@ describe.skipIf(!chrome)('the baseline theme in preview mode', () => {
       expect(state.asked.filter((r) => r.query.startsWith('query Listing')).map((r) => r.variables)).toContainEqual(expect.objectContaining({ filters: ['linen'], sort: 'PRICE_HIGH', after: null }))
 
       await page.goto(`${origin}/products/organic-cotton-tee/`)
-      await page.getByRole('button', { name: 'Sage, sold out' }).click()
-      await page.getByRole('button', { name: /^M/ }).click()
-      await expect.poll(() => page.url()).toBe(`${origin}/products/organic-cotton-tee/v-sage-m/`)
-      await expect.poll(() => page.getByRole('status').filter({ hasText: 'Sold out' }).count()).toBe(1)
+      // A value out of stock with the other choices made is announced and focusable but can't be chosen (#1360, #1769).
+      const sage = page.getByRole('button', { name: 'Sage, out of stock' })
+      await expect(sage.getAttribute('aria-disabled')).resolves.toBe('true')
+      // Playwright waits for an enabled control, so the press that does nothing is forced.
+      await sage.click({ force: true })
+      await expect(sage.getAttribute('aria-pressed')).resolves.toBe('false')
+      await page.getByRole('button', { name: 'Sand', exact: true }).click()
+      await page.getByRole('button', { name: 'S', exact: true }).click()
+      await expect.poll(() => page.url()).toBe(`${origin}/products/organic-cotton-tee/v-sand-s/`)
     } finally {
       await context.close()
     }
