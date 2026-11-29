@@ -21,7 +21,7 @@ export function DesignTab({ client, access, data, refresh, onChangeTemplate, onO
   const site = siteOf(overview.status)
   const draft = overview.draft !== null
   const template = overview.template
-  const templateName = template === null ? t('storefront.overview.custom') : (templates.find((candidate) => candidate.key === template)?.name ?? template)
+  const templateName = template === null ? t('storefront.overview.custom') : (templates.find((candidate) => candidate.key === template)?.name ?? t('storefront.overview.custom'))
 
   if (site === 'creating') {
     return (

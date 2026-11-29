@@ -28,9 +28,9 @@ export const rolledBackNotice = ({ lastPublish, live }: StorefrontOverview): str
 /** A first site starts from the category's own template (store_category.template_key); without one the gallery opens. */
 export const startingTemplate = (templates: readonly StorefrontTemplate[]): StorefrontTemplate | null => templates.find((t) => t.forCategory) ?? null
 
-/** "Start from scratch" reads as the prototype's "Custom" once it is the store's look. */
+/** "Start from scratch", and a template no longer offered (Classic, Market: storefront ARCHITECTURE §2.3), read as the prototype's "Custom". */
 export const templateName = (templates: readonly StorefrontTemplate[], key: string | null): string =>
-  key === null || key === scratchTemplate ? words.overview.custom : (templates.find((t) => t.key === key)?.name ?? key)
+  key === null || key === scratchTemplate ? words.overview.custom : (templates.find((t) => t.key === key)?.name ?? words.overview.custom)
 
 export const discardRefusal = refusalIn(words.overview.refused)
 
