@@ -138,9 +138,10 @@ export const selectSampleCategoryIds = async (tx: ScopedSql): Promise<string[]> 
 export const sampleExists = async (tx: ScopedSql, categoryId: string): Promise<boolean> =>
   (await tx`select 1 from store_category_sample where category_id = ${categoryId}`).length > 0
 
-/** DripFunnel's built-in sample for a category (0401), which staff add as its sample with one click. */
-export const selectDefaultSample = async (tx: ScopedSql, categoryId: string): Promise<{ file: string; currency: string } | null> =>
-  (await tx<{ file: string; currency: string }[]>`select file, currency::text as currency from store_category_default_sample where category_id = ${categoryId}`)[0] ?? null
+/** DripFunnel's built-in sample for a category (0406), which staff add as its sample with one click; collection_photos is
+ *  {collection name: public URL} (0423). */
+export const selectDefaultSample = async (tx: ScopedSql, categoryId: string): Promise<{ file: string; currency: string; collection_photos: Record<string, string> } | null> =>
+  (await tx<{ file: string; currency: string; collection_photos: Record<string, string> }[]>`select file, currency::text as currency, collection_photos from store_category_default_sample where category_id = ${categoryId}`)[0] ?? null
 
 /** One photo's R2 key in a sample, or null: the photo deliverer's lookup, without reading the file. */
 export const selectSamplePhotoKey = async (tx: ScopedSql, categoryId: string, ref: string): Promise<string | null> =>

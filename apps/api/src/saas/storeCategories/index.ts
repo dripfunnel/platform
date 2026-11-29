@@ -34,7 +34,7 @@ import {
 } from '#db/scoped/storeCategories'
 import { reasonText, staffEntry } from '#saas/staff/index'
 import { fileOf, itemsOf, previewShaOf, productCountOf, sampleItemsInput, type SampleItem } from './editor'
-import { attachCollectionPhotos, checkSampleFile, copySamplePhotos, maxSamplePhotos, samplePhotoKey, storeSamplePhoto, tooManySamplePhotos, type PhotoCopier, type SampleProblem } from './sample'
+import { attachCollectionPhotos, checkSampleFile, copySamplePhotos, fetchCollectionPhotos, maxSamplePhotos, samplePhotoKey, storeSamplePhoto, tooManySamplePhotos, type PhotoCopier, type SampleProblem } from './sample'
 
 // Store categories (DATA-MODEL §7.2; admin FIRST-RELEASE §2a): staff keep the list, Super admin alone changes it
 // (`storeCategories.manage`); a store's Owner picks one. Archiving never takes a category from a store.
@@ -260,12 +260,14 @@ export const createStoreCategoryAdminService = ({ sql, staff, activity, facts, n
     })
   }
 
-  /** "Add default sample": the category's built-in data (0401) checked and its photos copied, as any sample is. */
+  /** "Add default sample": the category's built-in data (0406) checked and its photos copied, as any sample is. */
   const addDefaultSample = async (id: string, reason: unknown): Promise<SampleSaveResult> => {
-    if (!isUuid(id)) return { ok: false, reason: 'INVALID_INPUT' }
+    if (!isUuid(id) || !reasonText.safeParse(reason).success) return { ok: false, reason: 'INVALID_INPUT' }
     const builtIn = await asStaff((tx) => selectDefaultSample(tx, id))
     if (!builtIn) return { ok: false, reason: 'NOT_FOUND' }
-    return saveSample(id, builtIn.file, builtIn.currency, reason)
+    const collectionPhotos = await fetchCollectionPhotos(id, builtIn.collection_photos, photos ?? null)
+    if (!collectionPhotos.ok) return { ok: false, reason: 'SAMPLE_INVALID', problems: collectionPhotos.problems }
+    return saveSample(id, builtIn.file, builtIn.currency, reason, collectionPhotos.chosen)
   }
 
   /** The sample as products and collections, parsed from its file; null when the category has none. */
