@@ -395,7 +395,7 @@ describe('the Home screen', () => {
     const siteOwner: Acting = { ...owner, permissions: [...ownerPermissions, 'storefront.read', 'publish'] }
     const ready = { ...fresh, setup: { category: true, products: true, collections: false, brand: true } }
     const fashion = { key: 'fashion', name: 'Thread', tag: 'Fashion & apparel', description: '', demoUrl: null, current: false, forCategory: true }
-    const classic = { ...fashion, key: 'classic', name: 'Classic', tag: 'Traditional & ethnic', forCategory: false }
+    const grocery = { ...fashion, key: 'grocery', name: 'Basket', tag: 'Food & grocery', forCategory: false }
     const overview = (status: string, live: unknown = null, publishing: string | null = null) => ({ status, template: null, live, draft: status === 'not_published' ? { template: 'fashion', changedAt: null, previewReady: true } : null, lastPublish: null, publishing })
     const firstLive = { number: 1, publishedAt: '2026-11-19T08:00:00.000Z', template: 'fashion', portalOrigin: null }
     const freeAddress = { customDomainAllowed: false, domains: [{ host: 'kesari.my-store.one', kind: 'free', primary: true, status: 'live' }] }
@@ -406,7 +406,7 @@ describe('the Home screen', () => {
     it('waits for the category and the logo and favicon before it creates', async () => {
       api.loadHome.mockResolvedValue({ ...ready, setup: { ...ready.setup, brand: false } })
       brandApi.loadOverview.mockResolvedValue(overview('not_started'))
-      brandApi.loadTemplates.mockResolvedValue([classic, fashion])
+      brandApi.loadTemplates.mockResolvedValue([grocery, fashion])
       await show(siteOwner)
       expect(step().getByText(sf.locked)).toBeTruthy()
       expect((step().getByRole('button', { name: sf.create }) as HTMLButtonElement).disabled).toBe(true)
@@ -416,7 +416,7 @@ describe('the Home screen', () => {
     it('creates the site from the category’s template, then offers Preview and Publish on Home once it is made', async () => {
       api.loadHome.mockResolvedValue(ready)
       brandApi.loadOverview.mockResolvedValueOnce(overview('not_started')).mockResolvedValue(overview('not_published'))
-      brandApi.loadTemplates.mockResolvedValue([classic, fashion])
+      brandApi.loadTemplates.mockResolvedValue([grocery, fashion])
       brandApi.chooseTemplate.mockResolvedValue('creating')
       await show(siteOwner)
       expect(step().getByText(fill(sf.template, { name: 'Thread' }))).toBeTruthy()
@@ -434,7 +434,7 @@ describe('the Home screen', () => {
     it('says the site is being made while it is', async () => {
       api.loadHome.mockResolvedValue(ready)
       brandApi.loadOverview.mockResolvedValue(overview('creating'))
-      brandApi.loadTemplates.mockResolvedValue([classic, fashion])
+      brandApi.loadTemplates.mockResolvedValue([grocery, fashion])
       await show(siteOwner)
       expect(step().getByRole('status').textContent).toBe(sf.creating)
       expect((step().getByRole('button', { name: sf.creatingCta }) as HTMLButtonElement).disabled).toBe(true)
@@ -526,16 +526,16 @@ describe('the Home screen', () => {
       expect(brandApi.loadTemplates).not.toHaveBeenCalled()
     })
 
-    it('starts from Classic when the category has no template of its own', async () => {
+    it('opens the template gallery when the category has no template of its own', async () => {
       api.loadHome.mockResolvedValue(ready)
       brandApi.loadOverview.mockResolvedValue(overview('not_started'))
-      brandApi.loadTemplates.mockResolvedValue([classic, { ...fashion, forCategory: false }])
-      brandApi.chooseTemplate.mockResolvedValue('creating')
-      await show(siteOwner)
+      brandApi.loadTemplates.mockResolvedValue([grocery, { ...fashion, forCategory: false }])
+      const router = await show(siteOwner)
       await act(async () => {
         fireEvent.click(step().getByRole('button', { name: sf.create }))
       })
-      expect(brandApi.chooseTemplate).toHaveBeenCalledWith('classic', true)
+      expect(brandApi.chooseTemplate).not.toHaveBeenCalled()
+      expect(router.state.location.pathname).toBe('/storefront')
     })
 
     it('says why the site can’t be made, and lets the Owner try again after a failure', async () => {

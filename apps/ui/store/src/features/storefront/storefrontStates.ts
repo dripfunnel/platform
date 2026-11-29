@@ -64,8 +64,6 @@ export const sampleDomains = (state: StorefrontState): StorefrontDomains => {
 
 const templateRows: readonly (readonly [string, string, string, string])[] = harness
   ? [
-      ['classic', 'Classic', 'Traditional & ethnic', 'Calm neutral colours and serif headings. A banner carousel, search in the header and collection spotlights.'],
-      ['baseline', 'Start from scratch', 'Blank', 'A plain header, banner, story and footer. Describe your shop and the AI styles it.'],
       ['fashion', 'Thread', 'Fashion & apparel', 'Clean editorial layout with big portrait photos, a lookbook hero and new arrivals up front.'],
       ['jewelry', 'Aurum', 'Jewellery', 'Warm ivory, gold accents and elegant serif type. A still, centred hero and arched collection tiles.'],
       ['beauty', 'Glow', 'Beauty & personal care', 'Soft blush colours, rounded shapes and friendly type. A split hero, a daily routine and favourites.'],
@@ -78,14 +76,14 @@ const templateRows: readonly (readonly [string, string, string, string])[] = har
 const unstarted = (state: StorefrontState) => state === 'brand' || state === 'gallery' || state === 'noSite'
 
 export const sampleTemplates = (state: StorefrontState): StorefrontTemplate[] =>
-  templateRows.map(([key, name, tag, description]) => ({ key, name, tag, description, demoUrl: key === 'baseline' ? null : `https://${key}-demo.shops.dripfunnel.ai`, current: !unstarted(state) && state !== 'creating' && key === 'classic', forCategory: false }))
+  templateRows.map(([key, name, tag, description]) => ({ key, name, tag, description, demoUrl: `https://${key}-demo.shops.dripfunnel.ai`, current: !unstarted(state) && state !== 'creating' && key === 'fashion', forCategory: false }))
 
 export const sampleOverview = (state: StorefrontState): StorefrontOverview => {
   if (!harness || unstarted(state)) return { status: 'not_started', template: null, live: null, draft: null, lastPublish: null, publishing: null }
-  if (state === 'creating') return { status: 'creating', template: 'classic', live: null, draft: null, lastPublish: null, publishing: null }
-  const live = { number: 12, publishedAt: '2026-10-09T10:40:00Z', template: 'classic', portalOrigin: state === 'oldBuild' ? null : window.location.origin }
-  const draft = { template: 'classic', changedAt: '2026-10-12T08:15:00Z', previewReady: true }
+  if (state === 'creating') return { status: 'creating', template: 'fashion', live: null, draft: null, lastPublish: null, publishing: null }
+  const live = { number: 12, publishedAt: '2026-10-09T10:40:00Z', template: 'fashion', portalOrigin: state === 'oldBuild' ? null : window.location.origin }
+  const draft = { template: 'fashion', changedAt: '2026-10-12T08:15:00Z', previewReady: true }
   const lastPublish =
     state === 'rolledBackLive' ? { state: 'rolled_back' as const, error: 'check_checkout', version: null, finishedAt: '2026-10-12T09:05:00Z' } : { state: 'live' as const, error: null, version: 12, finishedAt: live.publishedAt }
-  return state === 'draft' || state === 'manager' || isStudioState(state) ? { status: 'unpublished_changes', template: 'classic', live, draft, lastPublish, publishing: null } : { status: 'same_as_live', template: 'classic', live, draft: null, lastPublish, publishing: null }
+  return state === 'draft' || state === 'manager' || isStudioState(state) ? { status: 'unpublished_changes', template: 'fashion', live, draft, lastPublish, publishing: null } : { status: 'same_as_live', template: 'fashion', live, draft: null, lastPublish, publishing: null }
 }

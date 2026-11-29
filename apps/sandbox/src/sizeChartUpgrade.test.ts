@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { applyCodemods, coreUpgradeNotes, notesBetween } from '@dripfunnel/storefront-core/guard'
+import { themeDir } from './test/themeDir'
 
 // #1462: the 0.14.0 codemods turn the Classic theme as it was before #1326 into the one the template ships now.
-const classic = (path: string) => readFileSync(fileURLToPath(new URL(`../../../templates/storefront/themes/classic/${path}`, import.meta.url)), 'utf8').replace(/\r\n/g, '\n')
+const classic = (path: string) => readFileSync(themeDir('classic', path), 'utf8').replace(/\r\n/g, '\n')
 const pagePath = 'src/theme/pages/ProductPage.tsx'
 const cssPath = 'src/theme/styles/product.module.css'
 const linkRule = /\n\.sizeLink \{[^}]*\}\n/g

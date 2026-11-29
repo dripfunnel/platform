@@ -1,5 +1,5 @@
 import { isApiError } from '@dripfunnel/shared/graphql'
-import { classicTemplate, scratchTemplate, type StorefrontDomains, type StorefrontOverview, type StorefrontStatus, type StorefrontTemplate } from '../../api/storefront'
+import { scratchTemplate, type StorefrontDomains, type StorefrontOverview, type StorefrontStatus, type StorefrontTemplate } from '../../api/storefront'
 import { fill, messages } from '../../messages'
 import { refusalIn } from '../common/refusal'
 
@@ -25,9 +25,8 @@ export const rolledBackNotice = ({ lastPublish, live }: StorefrontOverview): str
   return fill(words.studio.publish.rolledBack, { number: String(live.number), reason: reasons[lastPublish.error ?? ''] ?? words.studio.publish.rolledBackFallback })
 }
 
-/** A first site starts from the category's own template (store_category.template_key), else Classic. */
-export const startingTemplate = (templates: readonly StorefrontTemplate[]): StorefrontTemplate | null =>
-  templates.find((t) => t.forCategory) ?? templates.find((t) => t.key === classicTemplate) ?? null
+/** A first site starts from the category's own template (store_category.template_key); without one the gallery opens. */
+export const startingTemplate = (templates: readonly StorefrontTemplate[]): StorefrontTemplate | null => templates.find((t) => t.forCategory) ?? null
 
 /** "Start from scratch" reads as the prototype's "Custom" once it is the store's look. */
 export const templateName = (templates: readonly StorefrontTemplate[], key: string | null): string =>

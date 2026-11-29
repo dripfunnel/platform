@@ -118,9 +118,9 @@ describe('the staff list', () => {
   it('lists the templates with the categories that start from them, for every role', async () => {
     type Template = { key: string; state: string; categories: { key: string }[]; storeCount: number; demo: string }
     const all = (await admin<{ storefrontTemplates: Template[] }>('{ storefrontTemplates { key state categories { key } storeCount demo } }', 'staff-support')).data?.storefrontTemplates ?? []
-    expect(all.slice(0, 2).map((x) => x.key)).toEqual(['classic', 'baseline'])
+    expect(all.map((x) => x.key)).toEqual(['beauty', 'electronics', 'fashion', 'grocery', 'home', 'jewelry', 'baseline'])
     expect(all.find((x) => x.key === 'fashion')).toMatchObject({ state: 'offered', categories: [{ key: 'fashion_apparel' }], storeCount: 0, demo: 'none' })
-    expect(all.find((x) => x.key === 'classic')?.categories).toEqual([])
+    expect(all.find((x) => x.key === 'baseline')).toMatchObject({ state: 'retired', categories: [] })
     expect((await admin('{ storefrontTemplates { key } }', 'staff-support').then((r) => r.code)) ?? null).toBeNull()
   })
 
