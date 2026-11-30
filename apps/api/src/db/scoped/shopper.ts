@@ -135,6 +135,10 @@ export const linkGuestOrders = async (tx: ScopedSql, storeId: string, customerId
   return linked.map((o) => o.id)
 }
 
+/** The account's own placed orders with this number; their ids. */
+export const selectAccountOrderIdsWithPhone = async (tx: ScopedSql, storeId: string, customerId: string, phone: string): Promise<string[]> =>
+  (await tx<{ id: string }[]>`select id from "order" where store_id = ${storeId} and customer_id = ${customerId} and phone = ${phone} and state <> 'cart'`).map((o) => o.id)
+
 /** Of these orders, the delivery addresses of those with both the account's verified email and number, newest first. */
 export const selectProvenOrderAddresses = async (tx: ScopedSql, storeId: string, customerId: string, orderIds: readonly string[]): Promise<CartAddress[]> =>
   (
