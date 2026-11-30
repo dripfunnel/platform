@@ -44,7 +44,7 @@ const Picture = ({ templateKey, name }: { templateKey: string; name: string }) =
 }
 
 // Only a category template has a demo store (decided 2026-11-24): the rest say so rather than offer a dead button. A
-// Super admin's first Preview sets the demo up; every other role waits for it.
+// Super admin's Preview sets the demo up, and again once its sample is newer; every other role waits for it.
 const Preview = ({ template, canMake, opening, onPreview }: { template: StorefrontTemplate; canMake: boolean; opening: boolean; onPreview: () => void }) => {
   if (template.categories.length === 0) return <span className="df-muted">{words.demo.none}</span>
   if (template.demo === 'creating') return <StatusPill tone="info" icon="clock" label={words.demo.creating} />
@@ -59,7 +59,7 @@ const Preview = ({ template, canMake, opening, onPreview }: { template: Storefro
 interface TemplateCardsProps {
   templates: readonly StorefrontTemplate[]
   label: string
-  /** May set up a template's demo store with its first Preview (Super admin). */
+  /** May set up a template's demo store with Preview, and remake it once its sample is newer (Super admin). */
   canMake: boolean
   /** The template whose link is being made, so its button waits. */
   opening: string | null
