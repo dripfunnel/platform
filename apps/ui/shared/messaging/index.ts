@@ -4,12 +4,14 @@
 /** What the platform texts, each one DLT template in India, in the API's order. */
 export const smsMessages = ['code.second_factor', 'code.verify_phone', 'code.shopper_sign_in', 'order.confirmed', 'order.shipped', 'order.delivered', 'rider.invited'] as const
 export type SmsMessage = (typeof smsMessages)[number]
-export const smsProviders = ['msg91', 'twilio', 'sns'] as const
+export const smsProviders = ['msg91', 'twilio', 'sns', 'notify'] as const
 export type SmsProvider = (typeof smsProviders)[number]
 export const smsRoutes = ['india', 'rest'] as const
 export type SmsRoute = (typeof smsRoutes)[number]
 /** Each route's providers, in the order a route without a pick takes them. */
-export const routeProviders: Record<SmsRoute, readonly [SmsProvider, SmsProvider]> = { india: ['msg91', 'sns'], rest: ['twilio', 'sns'] }
+export const routeProviders: Record<SmsRoute, readonly SmsProvider[]> = { india: ['msg91', 'sns', 'notify'], rest: ['twilio', 'sns', 'notify'] }
+/** AWS Notify sends one-time codes only: order updates and rider invites on its routes aren't sent (THIRD-PARTY-ACCESS §4). */
+export const codesOnly = (provider: SmsProvider | null): boolean => provider === 'notify'
 
 export const smsShapes = {
   authKey: /^[A-Za-z0-9]{16,64}$/,
@@ -22,6 +24,7 @@ export const smsShapes = {
   region: /^[a-z]{2}(-[a-z]+)+-\d$/,
   senderId: /^[A-Za-z0-9]{3,11}$/,
   entityId: /^\d{10,30}$/,
+  configurationId: /^notify-[A-Za-z0-9]{6,64}$/,
 }
 
 export type SmsField = Exclude<keyof typeof smsShapes, 'templateId'>
@@ -34,6 +37,7 @@ export type SmsAccountInput =
   | { provider: 'msg91'; authKey: string; templates: SmsTemplates }
   | { provider: 'twilio'; accountSid: string; authToken: string; messagingServiceSid: string }
   | { provider: 'sns'; accessKeyId: string; secretAccessKey: string; region: string; senderId?: string; entityId?: string; templates?: SmsTemplates }
+  | { provider: 'notify'; accessKeyId: string; secretAccessKey: string; region: string; configurationId: string }
 
 /** The provider's form as typed, or null while a field isn't in its shape yet. */
 export const smsAccountInput = (provider: SmsProvider, values: Partial<Record<SmsField, string>>, templateIds: Partial<Record<SmsMessage, string>>): SmsAccountInput | null => {
@@ -44,6 +48,10 @@ export const smsAccountInput = (provider: SmsProvider, values: Partial<Record<Sm
   if (provider === 'msg91') return ok('authKey') && allTemplates ? { provider, authKey: typed('authKey'), templates } : null
   if (provider === 'twilio')
     return ok('accountSid') && ok('authToken') && ok('messagingServiceSid') ? { provider, accountSid: typed('accountSid'), authToken: typed('authToken'), messagingServiceSid: typed('messagingServiceSid') } : null
+  if (provider === 'notify')
+    return ok('accessKeyId') && ok('secretAccessKey') && ok('region') && ok('configurationId')
+      ? { provider, accessKeyId: typed('accessKeyId'), secretAccessKey: typed('secretAccessKey'), region: typed('region'), configurationId: typed('configurationId') }
+      : null
   const indiaBlank = typed('senderId') === '' && typed('entityId') === '' && templates.every((t) => t.templateId === '')
   if (!(ok('accessKeyId') && ok('secretAccessKey') && ok('region') && (indiaBlank || (ok('senderId') && ok('entityId') && allTemplates)))) return null
   const sns = { provider, accessKeyId: typed('accessKeyId'), secretAccessKey: typed('secretAccessKey'), region: typed('region') }
@@ -53,13 +61,13 @@ export const smsAccountInput = (provider: SmsProvider, values: Partial<Record<Sm
 /** A saved SMS account as either API shows it back: never its secret. */
 export interface SavedSmsAccount {
   provider: SmsProvider
-  /** India's seven template ids (and SNS's DLT header and entity) are in; null for Twilio, which has none. */
+  /** India's seven template ids (and SNS's DLT header and entity) are in; null for Twilio and Notify, which have none. */
   templatesComplete: boolean | null
 }
 
-/** Whether a saved account can send every message on the route: India needs its DLT templates. */
+/** Whether a saved account serves the route: India needs its DLT templates; Notify serves both, codes only. */
 export const servesRoute = (account: SavedSmsAccount, route: SmsRoute): boolean =>
-  route === 'rest' ? account.provider !== 'msg91' : account.provider !== 'twilio' && account.templatesComplete === true
+  account.provider === 'notify' || (route === 'rest' ? account.provider !== 'msg91' : account.provider !== 'twilio' && account.templatesComplete === true)
 
 /** The saved account that sends a route: the chosen provider's, else the first of the route's that serves it (`saas/sms` `accountForRoute`). */
 export const accountForRoute = <A extends SavedSmsAccount>(accounts: readonly A[], route: SmsRoute, choice: string | null): A | undefined =>

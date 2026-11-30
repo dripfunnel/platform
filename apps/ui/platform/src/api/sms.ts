@@ -56,7 +56,7 @@ export const saveSms = async (input: SmsAccountInput): Promise<SmsResult> =>
   resultOf(
     (
       await query(
-        `mutation Save($provider: String!, $authKey: String, $templates: [PartnerSmsTemplateInput!], $accountSid: String, $authToken: String, $messagingServiceSid: String, $accessKeyId: String, $secretAccessKey: String, $region: String, $senderId: String, $entityId: String) { saveSmsAccount(provider: $provider, authKey: $authKey, templates: $templates, accountSid: $accountSid, authToken: $authToken, messagingServiceSid: $messagingServiceSid, accessKeyId: $accessKeyId, secretAccessKey: $secretAccessKey, region: $region, senderId: $senderId, entityId: $entityId) { ${fields} } }`,
+        `mutation Save($provider: String!, $authKey: String, $templates: [PartnerSmsTemplateInput!], $accountSid: String, $authToken: String, $messagingServiceSid: String, $accessKeyId: String, $secretAccessKey: String, $region: String, $senderId: String, $entityId: String, $configurationId: String) { saveSmsAccount(provider: $provider, authKey: $authKey, templates: $templates, accountSid: $accountSid, authToken: $authToken, messagingServiceSid: $messagingServiceSid, accessKeyId: $accessKeyId, secretAccessKey: $secretAccessKey, region: $region, senderId: $senderId, entityId: $entityId, configurationId: $configurationId) { ${fields} } }`,
         z.object({ saveSmsAccount: resultSchema }),
         input,
       )

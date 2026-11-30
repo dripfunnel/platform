@@ -79,8 +79,8 @@ describe('SMS on Integrations', () => {
     expect(await screen.findByText(words.fallback)).toBeTruthy()
     expect(screen.getByText(words.on)).toBeTruthy()
     expect(screen.getAllByText(words.unsent)).toHaveLength(2)
-    for (const provider of ['MSG91', 'Twilio', 'AWS SNS']) expect(screen.getByRole('button', { name: fill(words.setUp, { provider }) })).toBeTruthy()
-    expect(screen.getAllByText(words.notSetUp)).toHaveLength(3)
+    for (const provider of ['MSG91', 'Twilio', 'AWS SNS', 'AWS Notify']) expect(screen.getByRole('button', { name: fill(words.setUp, { provider }) })).toBeTruthy()
+    expect(screen.getAllByText(words.notSetUp)).toHaveLength(4)
     expect(screen.queryByRole('button', { name: fill(words.change, { route: words.routes.india }) })).toBeNull()
     expect(screen.getByRole('button', { name: words.turnOff })).toBeTruthy()
   })
@@ -133,6 +133,23 @@ describe('SMS on Integrations', () => {
     await userEvent.clear(screen.getByLabelText(words.fields.senderId))
     await userEvent.click(screen.getByRole('button', { name: words.dialog.save }))
     await waitFor(() => expect(variablesOf('saveSmsAccount')).toEqual({ provider: 'sns', accessKeyId: 'AKIAABCDEFGHIJKLMNOP', secretAccessKey: snsSecret, region: 'ap-south-1' }))
+  })
+
+  it('saves AWS Notify with its configuration id, and says its routes send codes only', async () => {
+    render(<SmsPanel mayChange blocked={null} onToast={vi.fn()} />)
+    await userEvent.click(await screen.findByRole('button', { name: fill(words.setUp, { provider: 'AWS Notify' }) }))
+    await userEvent.type(screen.getByLabelText(words.fields.accessKeyId), 'AKIAABCDEFGHIJKLMNOP')
+    await userEvent.type(screen.getByLabelText(words.fields.secretAccessKey), snsSecret)
+    await userEvent.type(screen.getByLabelText(words.fields.region), 'ap-south-1')
+    expect(screen.getByText(words.dialog.incomplete.notify)).toBeTruthy()
+    await userEvent.type(screen.getByLabelText(words.fields.configurationId), 'notify-a03ff6c485d24405821789c2eee5ea86')
+    await userEvent.click(screen.getByRole('button', { name: words.dialog.save }))
+    await waitFor(() => expect(variablesOf('saveSmsAccount')).toEqual({ provider: 'notify', accessKeyId: 'AKIAABCDEFGHIJKLMNOP', secretAccessKey: snsSecret, region: 'ap-south-1', configurationId: 'notify-a03ff6c485d24405821789c2eee5ea86' }))
+    expect(JSON.parse(sent.find((b) => b.includes('saveSmsAccount')) ?? '{}').query).toContain('configurationId: $configurationId')
+    cleanup()
+    current = status({ accounts: [account('notify', { templatesComplete: null })] })
+    render(<SmsPanel mayChange blocked={null} onToast={vi.fn()} />)
+    expect(await screen.findAllByText(fill(words.sentByCodesLine, { who: fill(words.sentBy.yours, { provider: 'AWS Notify' }) }))).toHaveLength(2)
   })
 
   it('saves SNS with India’s sender id, entity id and seven template ids', async () => {
@@ -272,7 +289,7 @@ describe('SMS on Integrations', () => {
     expect(await screen.findByText(sentBy('MSG91'))).toBeTruthy()
     expect(screen.getByText(words.fallback)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: fill(words.change, { route: words.routes.india }) }))
-    expect((screen.getByRole('radio', { name: new RegExp(fill(words.routeDialog.automatic, { first: 'MSG91', second: 'AWS SNS' })) }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('radio', { name: new RegExp(fill(words.routeDialog.automatic, { order: 'MSG91, AWS SNS, or AWS Notify' })) }) as HTMLInputElement).checked).toBe(true)
   })
 
   it('picks who sends a route, and won’t pick an account that can’t send it', async () => {
@@ -297,7 +314,7 @@ describe('SMS on Integrations', () => {
     expect(await screen.findAllByText(sentBy('AWS SNS'))).toHaveLength(2)
     await userEvent.click(screen.getByRole('button', { name: fill(words.change, { route: words.routes.rest }) }))
     expect((screen.getByRole('radio', { name: /^AWS SNS/ }) as HTMLInputElement).checked).toBe(true)
-    await userEvent.click(screen.getByRole('radio', { name: new RegExp(fill(words.routeDialog.automatic, { first: 'Twilio', second: 'AWS SNS' })) }))
+    await userEvent.click(screen.getByRole('radio', { name: new RegExp(fill(words.routeDialog.automatic, { order: 'Twilio, AWS SNS, or AWS Notify' })) }))
     await userEvent.click(screen.getByRole('button', { name: words.routeDialog.confirm }))
     await waitFor(() => expect(variablesOf('setSmsRoute')).toEqual({ route: 'rest', provider: null }))
   })

@@ -45,7 +45,7 @@ export const SmsAccountDialog = ({ provider, error, onSave, onCancel }: DialogPr
   const input = smsAccountInput(provider, values, templates)
   const name = providerName(provider)
   const field = (f: SmsField) => (
-    <Field key={f} id={`${prefix}-${f}`} label={sms.fields[f]} hint={sms.dialog.hints[f]} value={values[f] ?? ''} secret={smsSecretFields.includes(f)} maxLength={80} onChange={(value) => setValues((v) => ({ ...v, [f]: value }))} />
+    <Field key={f} id={`${prefix}-${f}`} label={sms.fields[f]} hint={provider === 'notify' && (f === 'accessKeyId' || f === 'region') ? sms.dialog.notifyHints[f] : sms.dialog.hints[f]} value={values[f] ?? ''} secret={smsSecretFields.includes(f)} maxLength={80} onChange={(value) => setValues((v) => ({ ...v, [f]: value }))} />
   )
   const templateFields = smsMessages.map((message) => (
     <Field key={message} id={`${prefix}-${message}`} label={sms.messages[message]} value={templates[message] ?? ''} secret={false} maxLength={64} onChange={(value) => setTemplates((t) => ({ ...t, [message]: value }))} />
@@ -68,6 +68,7 @@ export const SmsAccountDialog = ({ provider, error, onSave, onCancel }: DialogPr
       <div className="df-messaging-dialog">
         {provider === 'msg91' && [field('authKey'), <p key="templates" className="df-muted">{sms.dialog.templatesMsg91}</p>, ...templateFields]}
         {provider === 'twilio' && [field('accountSid'), field('authToken'), field('messagingServiceSid')]}
+        {provider === 'notify' && [<p key="notify" className="df-muted">{sms.dialog.notifyNote}</p>, field('accessKeyId'), field('secretAccessKey'), field('region'), field('configurationId')]}
         {provider === 'sns' && [field('accessKeyId'), field('secretAccessKey'), field('region'), <p key="india" className="df-muted">{sms.dialog.indiaSns}</p>, field('senderId'), field('entityId'), ...templateFields]}
       </div>
     </ConfirmDialog>

@@ -72,6 +72,7 @@ builder.mutationFields((t) => ({
       region: t.arg.string(),
       senderId: t.arg.string(),
       entityId: t.arg.string(),
+      configurationId: t.arg.string(),
     },
     extensions: { access: { ...access, audit: smsAudit.save } },
     // Only the arguments given reach the service, which refuses any its provider doesn't take.

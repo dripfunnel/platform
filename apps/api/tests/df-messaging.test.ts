@@ -410,7 +410,7 @@ describe('isolation', () => {
     await db.sql`update partner set df_sms_enabled = false where id = ${ids.bare}`
     const used: string[] = []
     const sender = (name: string) => ({ send: async (sms: OutgoingSms) => (used.push(`${name}:${sms.to}`), { providerId: 'x' }) })
-    const senders: SmsSenders = { msg91: () => sender('msg91'), twilio: (c) => sender(c.accountSid), sns: () => sender('sns') }
+    const senders: SmsSenders = { msg91: () => sender('msg91'), twilio: (c) => sender(c.accountSid), sns: () => sender('sns'), notify: () => sender('notify') }
     const at = new Date((await db.sql<{ now: Date }[]>`select now() + interval '1 second' as now`)[0]?.now ?? now)
     const queue = (partnerId: string, to: string) => withSystemScope(db.sql, (tx) => queueSms(tx, { partnerId, storeId: null, idempotencyKey: `sms:${crypto.randomUUID()}`, payload: { message: 'order.confirmed', to, brand: 'Shop', vars: { order: 'X-1' }, expiresAt: null } }))
     await queue(ids.kl, '+16145550111')

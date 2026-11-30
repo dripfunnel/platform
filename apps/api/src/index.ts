@@ -84,6 +84,7 @@ import { checkMetaWhatsAppAccount, metaWhatsAppSender } from '#integrations/meta
 import { smsDeliverer, type SmsSenders } from '#jobs/queues/deliverers/sms'
 import { msg91Sender } from '#integrations/msg91/index'
 import { twilioSender } from '#integrations/twilio/index'
+import { notifySender } from '#integrations/notify/index'
 import { snsSender } from '#integrations/sns/index'
 import { ecbRates } from '#integrations/ecb/rates'
 import { entraProvider } from '#integrations/entra/provider'
@@ -306,7 +307,7 @@ const smsFor = (config: Config, secrets: SecretBox | null): { accounts: PartnerS
   const local = config.SMS_LOCAL === '1'
   const accounts = local ? smsAccountsFor(secrets, ourSmsOf(config, secrets)) : smsDeliveryFor(secrets)
   if (!accounts) return null
-  const senders: SmsSenders = local ? { msg91: localSms, twilio: localSms, sns: localSms } : { msg91: (c) => msg91Sender(c), twilio: (c) => twilioSender(c), sns: (c) => snsSender(c) }
+  const senders: SmsSenders = local ? { msg91: localSms, twilio: localSms, sns: localSms, notify: localSms } : { msg91: (c) => msg91Sender(c), twilio: (c) => twilioSender(c), sns: (c) => snsSender(c), notify: (c) => notifySender(c) }
   return { accounts, senders }
 }
 

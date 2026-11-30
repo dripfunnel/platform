@@ -15,6 +15,7 @@ import {
 } from '../../api/sms'
 import {
   accountForRoute,
+  codesOnly,
   routeProviders,
   senderOf,
   servesRoute,
@@ -38,6 +39,7 @@ type Loaded = { state: 'loading' } | { state: 'error' } | { state: 'ready'; stat
 type Open = { kind: 'save' | 'remove'; provider: SmsProvider } | { kind: 'route'; route: SmsRoute } | { kind: 'on' | 'off' } | null
 
 const name = (provider: SmsProvider) => words.providers[provider]
+const inOrder = new Intl.ListFormat(locale, { type: 'disjunction' })
 const refusalText = (reason: SmsRefusal, provider: SmsPick | null) => fill(words.refusals[reason], { provider: provider && provider !== 'dripfunnel' ? name(provider) : words.title })
 
 type Sender = SmsProvider | 'dripfunnel' | null
@@ -52,9 +54,10 @@ const who = (sender: Sender) => (sender === 'dripfunnel' ? words.sentBy.ours : s
 const routeOf = (status: SmsStatus, route: SmsRoute) => status.routes.find((r) => r.route === route)
 const pickOf = (status: SmsStatus, route: SmsRoute) => routeOf(status, route)?.provider ?? null
 const oursOn = (status: SmsStatus, route: SmsRoute) => routeOf(status, route)?.dripfunnel === true
-// "Texts to {numbers} will go through {who}", or that none will where no account sends them.
-const through = (template: string, numbers: string, sender: Sender) => (sender ? fill(template, { numbers, who: who(sender) }) : fill(words.noneTo, { numbers }))
-const routeLine = (sender: Sender) => (sender ? fill(words.sentByLine, { who: who(sender) }) : words.unsent)
+// "Texts to {numbers} will go through {who}", or that none will where no account sends them; Notify sends codes only.
+const through = (template: string, numbers: string, sender: Sender) =>
+  sender ? [fill(template, { numbers, who: who(sender) }), ...(sender !== 'dripfunnel' && codesOnly(sender) ? [fill(words.codesOnly, { numbers })] : [])].join(' ') : fill(words.noneTo, { numbers })
+const routeLine = (sender: Sender) => (sender ? fill(sender !== 'dripfunnel' && codesOnly(sender) ? words.sentByCodesLine : words.sentByLine, { who: who(sender) }) : words.unsent)
 
 const SaveDialog = ({ provider, onDone, onCancel }: { provider: SmsProvider; onDone: () => void; onCancel: () => void }) => {
   const prefix = useId()
@@ -82,7 +85,7 @@ const SaveDialog = ({ provider, onDone, onCancel }: { provider: SmsProvider; onD
         value={values[f] ?? ''}
         onChange={(event) => setValues((v) => ({ ...v, [f]: event.target.value }))}
       />
-      <p className="df-field-hint">{words.dialog.hints[f]}</p>
+      <p className="df-field-hint">{provider === 'notify' && (f === 'accessKeyId' || f === 'region') ? words.dialog.notifyHints[f] : words.dialog.hints[f]}</p>
     </div>
   )
   const templateFields = smsMessages.map((message) => (
@@ -107,6 +110,7 @@ const SaveDialog = ({ provider, onDone, onCancel }: { provider: SmsProvider; onD
     >
       {provider === 'msg91' && [field('authKey'), <p key="templates" className="df-muted">{words.dialog.templatesMsg91}</p>, ...templateFields]}
       {provider === 'twilio' && [field('accountSid'), field('authToken'), field('messagingServiceSid')]}
+      {provider === 'notify' && [<p key="notify" className="df-muted">{words.dialog.notifyNote}</p>, field('accessKeyId'), field('secretAccessKey'), field('region'), field('configurationId')]}
       {provider === 'sns' && [field('accessKeyId'), field('secretAccessKey'), field('region'), <p key="india" className="df-muted">{words.dialog.indiaSns}</p>, field('senderId'), field('entityId'), ...templateFields]}
     </ConfirmDialog>
   )
@@ -115,7 +119,6 @@ const SaveDialog = ({ provider, onDone, onCancel }: { provider: SmsProvider; onD
 const RouteDialog = ({ status, route, onDone, onCancel }: { status: SmsStatus; route: SmsRoute; onDone: (pick: SmsPick | null) => void; onCancel: () => void }) => {
   const [error, setError] = useState<string | null>(null)
   const numbers = words.routeNumbers[route]
-  const [first, second] = routeProviders[route]
   const ours = oursOn(status, route)
   const pickFrom = (value: string): SmsPick | null => (ours && value === 'dripfunnel' ? 'dripfunnel' : (smsProviders.find((p) => p === value) ?? null))
   const hintOf = (provider: SmsProvider) => {
@@ -123,7 +126,7 @@ const RouteDialog = ({ status, route, onDone, onCancel }: { status: SmsStatus; r
     return !account ? words.routeDialog.hints.missing : servesRoute(account, route) ? words.routeDialog.hints.complete : words.routeDialog.hints.incomplete
   }
   const options = [
-    { value: '', label: fill(words.routeDialog.automatic, { first: name(first), second: name(second) }), hint: fill(words.routeDialog.today, { who: who(senderFor(status.accounts, null, route, ours)) }) },
+    { value: '', label: fill(words.routeDialog.automatic, { order: inOrder.format(routeProviders[route].map(name)) }), hint: fill(words.routeDialog.today, { who: who(senderFor(status.accounts, null, route, ours)) }) },
     ...routeProviders[route].map((p) => ({ value: p, label: name(p), hint: hintOf(p) })),
     ...(ours ? [{ value: 'dripfunnel', label: words.routeDialog.ours, hint: fill(words.routeDialog.oursHint, { numbers }) }] : []),
   ]

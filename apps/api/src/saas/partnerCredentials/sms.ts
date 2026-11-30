@@ -23,7 +23,7 @@ import { selectDfMessaging } from '#db/scoped/platformMessaging'
 import { partnerEntry } from '#saas/activity/index'
 import { accountForRoute, openSmsAccount, savedServes, senderOf, smsSettingsSchemas, type OurSms, type PartnerSmsAccount } from '#saas/sms/index'
 
-// Settings › Integrations, SMS (#1017; THIRD-PARTY-ACCESS §4, §8.3): the partner's own MSG91, Twilio and SNS accounts, the
+// Settings › Integrations, SMS (#1017; THIRD-PARTY-ACCESS §4, §8.3): the partner's own MSG91, Twilio, SNS and Notify accounts, the
 // provider for each route, which replaces DripFunnel's once complete, and its SMS switch. A secret is sealed on the way in
 // and shown back as its last four only.
 
@@ -50,11 +50,12 @@ const saveInput = z.discriminatedUnion('provider', [
     entityId: z.string().trim().optional(),
     templates: templatesInput.optional(),
   }),
+  z.strictObject({ provider: z.literal('notify'), accessKeyId: z.string().trim(), secretAccessKey: z.string().trim(), region: z.string().trim(), configurationId: z.string().trim() }),
 ])
 
 export type SmsAccountRefusal = 'INVALID_INPUT' | 'TEMPLATES_INCOMPLETE' | 'ACCOUNT_INCOMPLETE' | 'KEY_REJECTED' | 'PROVIDER_UNAVAILABLE' | 'NOT_CONFIGURED' | 'NOT_FOUND' | 'DRIPFUNNEL_UNAVAILABLE'
 
-export const smsProviderName: Record<SmsProvider, string> = { msg91: 'MSG91', twilio: 'Twilio', sns: 'AWS SNS' }
+export const smsProviderName: Record<SmsProvider, string> = { msg91: 'MSG91', twilio: 'Twilio', sns: 'AWS SNS', notify: 'AWS Notify' }
 export const hintOf = (secret: string) => `…${secret.slice(-4)}`
 
 type Parsed = { ok: true; account: PartnerSmsAccount; secret: string; settings: Record<string, unknown> } | { ok: false; reason: SmsAccountRefusal }
@@ -91,6 +92,11 @@ export const parseSmsAccount = (raw: unknown): Parsed => {
   }
   const secret = awsSecretAccessKeySchema.safeParse(input.secretAccessKey)
   if (!secret.success) return { ok: false, reason: 'INVALID_INPUT' }
+  if (input.provider === 'notify') {
+    const settings = smsSettingsSchemas.notify.safeParse({ accessKeyId: input.accessKeyId, region: input.region, configurationId: input.configurationId })
+    if (!settings.success) return { ok: false, reason: 'INVALID_INPUT' }
+    return { ok: true, account: { provider: 'notify', secretAccessKey: secret.data, ...settings.data }, secret: secret.data, settings: settings.data }
+  }
   // India's part (the DLT header, entity and seven templates) is all or none: without it the account serves `rest` only.
   const wantsIndia = Boolean(input.senderId || input.entityId || input.templates?.some((t) => t.templateId !== ''))
   const templates = wantsIndia ? parseTemplates(input.templates ?? []) : null
@@ -120,8 +126,8 @@ export const smsAccountDto = (r: Pick<PartnerSmsAccountRow, 'provider' | 'key_pr
   hint: r.key_prefix,
   status: r.status,
   lastTestedAt: r.last_tested_at,
-  // India's seven templates; Twilio has none.
-  templatesComplete: r.provider === 'twilio' ? null : savedServes(r, 'india'),
+  // India's seven templates; Twilio and Notify have none.
+  templatesComplete: r.provider === 'twilio' || r.provider === 'notify' ? null : savedServes(r, 'india'),
 })
 
 export const createPartnerSmsService = ({ sql, caller, facts, activity, secrets, checkSms, ourSms, now }: PartnerSmsDeps) => {

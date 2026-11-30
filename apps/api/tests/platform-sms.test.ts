@@ -332,6 +332,7 @@ describe('the sms deliverer with real accounts', () => {
     msg91: (c) => ({ send: async (sms: OutgoingSms) => (used.push(`msg91:${c.authKey}:${sms.dlt?.templateId ?? ''}`), { providerId: 'm' }) }),
     twilio: (c) => ({ send: async () => (used.push(`twilio:${c.accountSid}`), { providerId: 't' }) }),
     sns: (c) => snsSender({ ...c, fetchImpl: snsFetch }),
+    notify: () => ({ send: async () => ({ providerId: 'n' }) }),
   }
   const dbNow = async () => (await db.sql<{ now: Date }[]>`select now() as now`)[0]?.now ?? new Date()
   const code = async (to: string): Promise<SmsPayload> => ({ message: 'code.second_factor', to, brand: 'Northstar', vars: { code: '482913' }, expiresAt: new Date((await dbNow()).getTime() + 600_000).toISOString() })
@@ -418,6 +419,7 @@ describe('a partner’s own account with no DripFunnel SMS (#1542)', () => {
       },
     }),
     sns: () => ({ send: async () => ({ providerId: 's' }) }),
+    notify: () => ({ send: async () => ({ providerId: 'n' }) }),
   }
   const ourRest: OurSmsRoutes = { rest: { provider: 'twilio', accountSid: sidOurs, authToken: '0'.repeat(32), messagingServiceSid: `MG${'0'.repeat(32)}` } }
   const withOurRest = () => smsAccountsFor(box, async () => ourRest)

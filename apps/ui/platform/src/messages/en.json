@@ -858,7 +858,7 @@
       "sms": {
         "title": "SMS",
         "note": "Your own SMS accounts, so sign-in codes, order updates and rider invites go out under your sender name. Each secret is stored encrypted and never shown again; only its last 4 characters are.",
-        "fallback": "A route sends only through an account of yours: Indian numbers need MSG91, or AWS SNS with its DLT sender id, entity id and all seven template ids; other numbers need Twilio or AWS SNS. A route with none sends no texts.",
+        "fallback": "A route sends only through an account of yours: Indian numbers need MSG91, or AWS SNS with its DLT sender id, entity id and all seven template ids; other numbers need Twilio or AWS SNS. AWS Notify sends codes only, to either. A route with none sends no texts.",
         "available": "DripFunnel’s account is available to you: it sends any route you haven’t set up, and you can pick it for a route with Change. If DripFunnel turns it off for you, each route goes back to your own account or, without one, sends no texts.",
         "loading": "Loading SMS",
         "error": {
@@ -879,6 +879,8 @@
           "rest": "numbers outside India"
         },
         "sentByLine": "Sent by {who}",
+        "sentByCodesLine": "Sent by {who}: sign-in and phone codes only",
+        "codesOnly": "AWS Notify sends sign-in and phone codes only: no order updates or rider invites go to {numbers}.",
         "sentBy": {
           "ours": "DripFunnel’s account",
           "yours": "your {provider} account",
@@ -890,18 +892,21 @@
         "providers": {
           "msg91": "MSG91",
           "twilio": "Twilio",
-          "sns": "AWS SNS"
+          "sns": "AWS SNS",
+          "notify": "AWS Notify"
         },
         "serves": {
           "msg91": "Sends to Indian numbers, with your DLT-approved templates.",
           "twilio": "Sends to numbers outside India.",
-          "sns": "Sends to numbers outside India, and to Indian numbers once its DLT details are in."
+          "sns": "Sends to numbers outside India, and to Indian numbers once its DLT details are in.",
+          "notify": "Sends sign-in and phone codes only, to Indian numbers and the other countries your Notify configuration allows, in AWS’s own wording. No DLT registration needed; order updates and rider invites aren’t sent on its routes."
         },
         "notSetUp": "Not set up.",
         "secretLabels": {
           "msg91": "Auth key",
           "twilio": "Auth token",
-          "sns": "Secret access key"
+          "sns": "Secret access key",
+          "notify": "Secret access key"
         },
         "india": {
           "complete": "India: the DLT details and all seven template ids are in.",
@@ -943,7 +948,8 @@
           "secretAccessKey": "Secret access key",
           "region": "Region",
           "senderId": "DLT sender id (header)",
-          "entityId": "DLT entity id"
+          "entityId": "DLT entity id",
+          "configurationId": "Notify configuration id"
         },
         "dialog": {
           "title": "{provider} account",
@@ -959,20 +965,27 @@
             "secretAccessKey": "Shown once by AWS when the key is made: 40 characters.",
             "region": "Where SNS sends from, such as ap-south-1.",
             "senderId": "Your DLT-registered header: 3 to 11 letters or digits.",
-            "entityId": "Your DLT principal entity id: digits only."
+            "entityId": "Your DLT principal entity id: digits only.",
+            "configurationId": "In AWS End User Messaging › Notify configurations: notify- and its id."
           },
+          "notifyHints": {
+            "accessKeyId": "An IAM user’s key allowed sms-voice:SendNotifyTextMessage and sms-voice:DescribeNotifyConfigurations: AKIA or ASIA and 16 more.",
+            "region": "Where the Notify configuration is, such as ap-south-1."
+          },
+          "notifyNote": "AWS Notify sends sign-in and phone codes only, in AWS’s template with your product’s or the store’s name. Order updates and rider invites aren’t sent on a route it serves.",
           "templatesMsg91": "Each message’s MSG91 Flow id, all seven, each on your DLT-approved template.",
           "indiaSns": "India, optional: your DLT sender id, entity id and all seven DLT template ids. Leave them all blank to send to numbers outside India only.",
           "incomplete": {
             "msg91": "Enter the auth key and all seven template ids (letters, digits, - and _).",
             "twilio": "Enter the account SID (AC and 32 characters), the auth token (32) and the messaging service SID (MG and 32).",
-            "sns": "Enter the access key ID, the 40-character secret and a region such as ap-south-1. For India, fill the sender id, the entity id and all seven template ids, or leave them all blank."
+            "sns": "Enter the access key ID, the 40-character secret and a region such as ap-south-1. For India, fill the sender id, the entity id and all seven template ids, or leave them all blank.",
+            "notify": "Enter the access key ID, the 40-character secret, a region such as ap-south-1 and the configuration id (notify- and its id)."
           }
         },
         "routeDialog": {
           "title": "Who sends to {numbers}?",
           "label": "Account",
-          "automatic": "Whichever is set up: {first}, else {second}",
+          "automatic": "Whichever is set up first: {order}",
           "today": "Now: {who}",
           "hints": {
             "complete": "Set up for this route.",
