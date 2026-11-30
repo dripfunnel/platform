@@ -1100,7 +1100,7 @@ step 7). Each check reports pass or fail in plain words, at most 500 characters,
   client-rendered page an item prefix such as `/products/` falls back to), each page places its required sealed parts,
   has exactly one `h1`, a `main` and its language, and no page throws or reaches outside the store while it loads;
 - `sealed`: what each sealed component's own visibility check reported to the offline Shop API, on every page at 390,
-  768 and 1440 px, as a shopper who answered consent, and on a first visit the consent banner itself, which is open only once a tracker has started (§2.1 `platform/consent`: on a store with none it stays placed and closed, and reports nothing);
+  768 and 1440 px, as a shopper who answered consent, and on a first visit the consent banner itself, which is open only once a tracker has started (§2.1 `platform/consent`: on a store with none it stays placed and closed and reports nothing, so a theme that hides or covers it is caught only once the store runs a tracker);
 - `checkout`: the checkout smoke test against core's offline Shop API fixture *(decided on #483, as proposed: the
   real checkout is the post-deploy check)*: the checkout and cart pages open at the three widths with no error, their
   main heading is what a tap reaches, and no sealed part is hidden. **The test purchase** (#313 part 7) is built:
