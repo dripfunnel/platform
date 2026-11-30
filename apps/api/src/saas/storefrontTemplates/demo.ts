@@ -7,6 +7,7 @@ import { insertDemoOwner, insertDemoStore, lockDemoTemplate, selectDemoStore, se
 import { withSystemScope, type ScopedSql } from '#db/scoped/index'
 import { freeStoreCode } from '#db/scoped/partnerCreateStore'
 import { upsertDesignDraft } from '#db/scoped/storefronts'
+import { updateStoreStatus } from '#db/scoped/stores'
 import { createCatalogImportService, type AssetStore } from '#engine/modules/catalog/index'
 import { queueSideEffect } from '#saas/outbox/index'
 import { createStoreCategoryService } from '#saas/storeCategories/index'
@@ -23,22 +24,27 @@ export const demoParams = z.strictObject({ storeId: z.guid(), template: z.string
 export type DemoParams = z.infer<typeof demoParams>
 
 export const demoName = 'Shopstore'
-const demoEmail = (key: string) => `demo-${key}@demo.dripfunnel.invalid`
+/** From the store's own code, so a rebuilt demo's owner never collides with the one it replaces. */
+const demoEmail = (code: string) => `${code}@demo.dripfunnel.invalid`
 /** The preview's folder name: a demo has one preview, never replaced by a studio change. */
 const demoPreviewRef = 'demo'
 /** A demo's draft has no commit: no repo is ever made for it (`design_draft.head_commit` is required). */
 const noCommit = '0'.repeat(40)
 
-export type StartDemo = { ok: true; storeId: string; created: boolean } | { ok: false; code: 'NOT_FOUND' | 'NO_SAMPLE' | 'NO_HOUSE_PARTNER' }
+export type StartDemo =
+  | { ok: true; storeId: string; created: boolean; replaced: string | null }
+  | { ok: false; code: 'NOT_FOUND' | 'NO_SAMPLE' | 'NO_HOUSE_PARTNER' }
 
-/** The template's demo store, made with its owner and its fill queued the first time; `tx` is in system scope. */
+/** The template's demo store, made with its owner and its fill queued the first time, and again (the old one closed)
+ *  once its category's sample is newer than it; `tx` is in system scope. */
 export const startDemo = async (tx: ScopedSql, key: string, at: Date): Promise<StartDemo> => {
   const template = await lockDemoTemplate(tx, key)
   if (!template?.category_id) return { ok: false, code: 'NOT_FOUND' }
-  if (template.demo_store_id) return { ok: true, storeId: template.demo_store_id, created: false }
+  if (template.demo_store_id && !template.stale) return { ok: true, storeId: template.demo_store_id, created: false, replaced: null }
   if (!template.currency) return { ok: false, code: 'NO_SAMPLE' }
   const house = await selectHousePartner(tx)
   if (!house) return { ok: false, code: 'NO_HOUSE_PARTNER' }
+  if (template.demo_store_id) await updateStoreStatus(tx, template.demo_store_id, { status: 'closed', closedAt: at, closedByLabel: 'DripFunnel' })
   const code = await freeStoreCode(tx, house.id, `demo-${key}`)
   const storeId = await insertDemoStore(tx, {
     partnerId: house.id,
@@ -50,10 +56,10 @@ export const startDemo = async (tx: ScopedSql, key: string, at: Date): Promise<S
     pricingCurrency: template.currency,
     at,
   })
-  await insertDemoOwner(tx, house.id, storeId, demoEmail(key), demoName)
+  await insertDemoOwner(tx, house.id, storeId, demoEmail(code), demoName)
   await setTemplateDemo(tx, key, storeId)
   await queueSideEffect(tx, { kind: demoTemplateKind, idempotencyKey: `${demoTemplateKind}:${storeId}`, payload: { storeId, template: key }, partnerId: house.id, storeId })
-  return { ok: true, storeId, created: true }
+  return { ok: true, storeId, created: true, replaced: template.demo_store_id }
 }
 
 export interface DemoFillDeps {
