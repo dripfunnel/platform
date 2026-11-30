@@ -612,7 +612,7 @@ hooks. Contract tests assert, per route, that the rendered page:
 
 - renders every **sealed component** for that route (price with tax label, add-to-cart that
   uses `useCart`, payment element on checkout, legal and compliance notices where the store's
-  markets require them, consent banner, preview banner in preview, "Powered by" where the
+  markets require them, consent banner once a tracker has started (§2.1 `platform/consent`), preview banner in preview, "Powered by" where the
   brand's rule shows it, the customisation modal when a product with questions is added, §3.5),
   **visible**;
 - shows only data that came from core. **No hard-coded products, prices, stock, discounts,
