@@ -17,7 +17,7 @@ export const publishConsequence = (affects: number) =>
 
 export const refusalText = (result: Exclude<PublishResult, { ok: true }>) => (result.reason === 'CONTRAST_FAILS' ? result.fix : messages.branding.refused[result.reason])
 
-export type DraftField = 'productName' | 'primary' | 'accent' | 'supportEmail' | 'supportUrl' | 'helpUrl' | 'termsUrl' | 'privacyUrl' | 'dpaUrl'
+export type DraftField = 'productName' | 'supportEmail' | 'supportUrl' | 'helpUrl' | 'termsUrl' | 'privacyUrl' | 'dpaUrl'
 
 // The fields the API would reject, from its own schema, so the screen marks exactly what it will refuse.
 export const invalidFields = (draft: BrandDraft): DraftField[] => {
@@ -26,7 +26,7 @@ export const invalidFields = (draft: BrandDraft): DraftField[] => {
   const fields = new Set<DraftField>()
   for (const issue of result.error.issues) {
     const field = issue.path[1]
-    if (typeof field === 'string' && ['productName', 'primary', 'accent', 'supportEmail', 'supportUrl', 'helpUrl', 'termsUrl', 'privacyUrl', 'dpaUrl'].includes(field)) fields.add(field as DraftField)
+    if (typeof field === 'string' && ['productName', 'supportEmail', 'supportUrl', 'helpUrl', 'termsUrl', 'privacyUrl', 'dpaUrl'].includes(field)) fields.add(field as DraftField)
   }
   return [...fields]
 }

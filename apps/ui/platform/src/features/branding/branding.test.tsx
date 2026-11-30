@@ -9,7 +9,8 @@ import { messages } from '../../messages'
 import type { PartnerRole } from '../shell/partnerRoles'
 import { Branding, type BrandingProps } from './Branding'
 import { draftOf, invalidFields, isDirty, publishConsequence, refusalText } from './brandDraft'
-import { kaufladenBranding, lowContrastReport, northstarBranding } from './brandingTestData'
+import { brandPresets, presetOf } from './brandPresets'
+import { kaufladenBranding, northstarBranding } from './brandingTestData'
 
 const textOf = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&#x27;/g, '’').replace(/&amp;/g, '&')
 const render = async (element: ReactNode) => {
@@ -30,7 +31,6 @@ const view = (props: Partial<BrandingProps> = {}, role: PartnerRole = 'partner-o
       branding={branding}
       draft={original}
       original={original}
-      contrast={branding.contrast}
       tab="look"
       forced={null}
       busy={false}
@@ -47,13 +47,13 @@ const view = (props: Partial<BrandingProps> = {}, role: PartnerRole = 'partner-o
 }
 
 describe('Branding', () => {
-  it('shows the look with the API’s contrast report, and the preview in the partner’s own variables only', async () => {
+  it('shows the look with the three colour themes, and the preview in the partner’s own variables only', async () => {
     const html = await view()
     const text = textOf(html)
     expect(text).toContain(words.look.productName)
-    expect(text).toContain('White text on primary · 7.5:1')
-    expect(text).toContain('Dark text on accent · 11.3:1')
-    expect(text).toContain(words.look.passes)
+    for (const preset of brandPresets) expect(text).toContain(words.look.presets[preset.key])
+    expect(html.match(/<input type="radio"[^>]*name="brand-preset"/g)).toHaveLength(3)
+    expect(html).not.toMatch(/type="color"/)
     expect(text).toContain(words.preview.frame)
     expect(html).toContain(`aria-label="${words.preview.deviceLabel}"`)
     expect(text).toContain(words.preview.signInTitle)
@@ -77,20 +77,28 @@ describe('Branding', () => {
     expect(kaufladen).toMatch(/<input type="checkbox"[^>]*checked=""/)
   })
 
-  it('shows unpublished changes with how many stores they affect, and blocks Publish while the contrast fails', async () => {
-    const branding = northstarBranding['partner-owner']
-    const original = draftOf(branding)
-    const draft = { ...original, look: { ...original.look, primary: '#9ACDD6' } }
+  it('keeps colours saved before the themes, named as the current ones, until a theme is picked', async () => {
+    const original = draftOf(northstarBranding['partner-owner'])
+    expect(presetOf(original.look.primary, original.look.accent)).toBeUndefined()
+    const html = await view()
+    expect(textOf(html)).toContain(`${words.look.current} #0F5E63 · #E8C9A0`)
+    expect(html).not.toMatch(/name="brand-preset"[^>]*checked=""/)
+  })
+
+  it('marks the picked theme, previews it, and offers Publish with how many stores it affects', async () => {
+    const original = draftOf(northstarBranding['partner-owner'])
+    const [, desertSun] = brandPresets
+    const draft = { ...original, look: { ...original.look, primary: desertSun.primary, accent: desertSun.accent.toLowerCase() } }
+    expect(presetOf(draft.look.primary, draft.look.accent)?.key).toBe('desertSun')
     expect(isDirty(draft, original)).toBe(true)
-    const html = await view({ draft, contrast: lowContrastReport })
+    const html = await view({ draft })
     const text = textOf(html)
+    expect(html.match(/name="brand-preset"[^>]*checked=""/g)).toHaveLength(1)
+    expect(text).not.toContain(words.look.current)
     expect(text).toContain('Unpublished changes. Merchants still see the published version. This affects 84 stores.')
-    expect(text).toContain(words.look.fails)
-    expect(text).toContain('try a darker primary')
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Publish…<\/button>/)
-    expect(text).toContain(words.fixContrast)
-    const passing = await view({ draft: { ...original, look: { ...original.look, productName: 'Northstar Stores' } } })
-    expect(passing).toMatch(/<button[^>]*class="df-button df-button--primary"(?! disabled)[^>]*>Publish…<\/button>/)
+    const root = /<div class="pv-root"[^>]*style="([^"]*)"/.exec(html)?.[1] ?? ''
+    expect(root).toContain('--pv-primary:#1E2640')
+    expect(html).toMatch(/<button[^>]*class="df-button df-button--primary"(?! disabled)[^>]*>Publish…<\/button>/)
   })
 
   it('keeps Discard and a refused Publish… on one line, with the reason announced on a row of its own beneath them', async () => {
@@ -112,9 +120,8 @@ describe('Branding', () => {
     expect(refusalText({ ok: false, reason: 'POWERED_BY_FIXED_BY_CONTRACT' })).toBe(words.refused.POWERED_BY_FIXED_BY_CONTRACT)
   })
 
-  it('marks a colour or address the API would refuse, and never fixes it', () => {
+  it('marks an address the API would refuse, and never fixes it', () => {
     const original = draftOf(northstarBranding['partner-owner'])
-    expect(invalidFields({ ...original, look: { ...original.look, primary: '#12' } })).toEqual(['primary'])
     expect(invalidFields({ ...original, words: { ...original.words, supportEmail: 'help', termsUrl: 'northstar' } }).sort()).toEqual(['supportEmail', 'termsUrl'])
     expect(invalidFields(original)).toEqual([])
   })

@@ -1,8 +1,8 @@
-import type { Branding, ContrastReport } from '../../api/branding'
+import type { Branding } from '../../api/branding'
 import type { PartnerRole } from '../shell/partnerRoles'
 
 // Platform API answers for the screen tests: Northstar's branding as each role is sent it,
-// Kaufladen's (Powered by fixed, Impressum required), and the report for a low-contrast primary.
+// and Kaufladen's (Powered by fixed, Impressum required).
 export const northstarBranding: Record<PartnerRole, Branding> = {
   "partner-owner": {
     "look": {
@@ -33,22 +33,6 @@ export const northstarBranding: Record<PartnerRole, Branding> = {
       "poweredBy": false
     },
     "affects": 84,
-    "contrast": {
-      "pairs": [
-        {
-          "key": "primaryOnWhite",
-          "ratio": "7.5:1",
-          "passes": true
-        },
-        {
-          "key": "accentOnDark",
-          "ratio": "11.3:1",
-          "passes": true
-        }
-      ],
-      "passes": true,
-      "fix": null
-    },
     "poweredBy": {
       "kind": "choice"
     },
@@ -87,22 +71,6 @@ export const northstarBranding: Record<PartnerRole, Branding> = {
       "poweredBy": false
     },
     "affects": 84,
-    "contrast": {
-      "pairs": [
-        {
-          "key": "primaryOnWhite",
-          "ratio": "7.5:1",
-          "passes": true
-        },
-        {
-          "key": "accentOnDark",
-          "ratio": "11.3:1",
-          "passes": true
-        }
-      ],
-      "passes": true,
-      "fix": null
-    },
     "poweredBy": {
       "kind": "choice"
     },
@@ -141,22 +109,6 @@ export const northstarBranding: Record<PartnerRole, Branding> = {
       "poweredBy": false
     },
     "affects": 84,
-    "contrast": {
-      "pairs": [
-        {
-          "key": "primaryOnWhite",
-          "ratio": "7.5:1",
-          "passes": true
-        },
-        {
-          "key": "accentOnDark",
-          "ratio": "11.3:1",
-          "passes": true
-        }
-      ],
-      "passes": true,
-      "fix": null
-    },
     "poweredBy": {
       "kind": "choice"
     },
@@ -196,22 +148,6 @@ export const northstarBranding: Record<PartnerRole, Branding> = {
       "poweredBy": false
     },
     "affects": 84,
-    "contrast": {
-      "pairs": [
-        {
-          "key": "primaryOnWhite",
-          "ratio": "7.5:1",
-          "passes": true
-        },
-        {
-          "key": "accentOnDark",
-          "ratio": "11.3:1",
-          "passes": true
-        }
-      ],
-      "passes": true,
-      "fix": null
-    },
     "poweredBy": {
       "kind": "choice"
     },
@@ -251,22 +187,6 @@ export const northstarBranding: Record<PartnerRole, Branding> = {
       "poweredBy": false
     },
     "affects": 84,
-    "contrast": {
-      "pairs": [
-        {
-          "key": "primaryOnWhite",
-          "ratio": "7.5:1",
-          "passes": true
-        },
-        {
-          "key": "accentOnDark",
-          "ratio": "11.3:1",
-          "passes": true
-        }
-      ],
-      "passes": true,
-      "fix": null
-    },
     "poweredBy": {
       "kind": "choice"
     },
@@ -308,22 +228,6 @@ export const kaufladenBranding: Branding = {
     "poweredBy": true
   },
   "affects": 0,
-  "contrast": {
-    "pairs": [
-      {
-        "key": "primaryOnWhite",
-        "ratio": "11.5:1",
-        "passes": true
-      },
-      {
-        "key": "accentOnDark",
-        "ratio": "9.4:1",
-        "passes": true
-      }
-    ],
-    "passes": true,
-    "fix": null
-  },
   "poweredBy": {
     "kind": "fixedOn"
   },
@@ -332,21 +236,4 @@ export const kaufladenBranding: Branding = {
   "permission": {
     "allowed": true
   }
-}
-
-export const lowContrastReport: ContrastReport = {
-  "pairs": [
-    {
-      "key": "primaryOnWhite",
-      "ratio": "1.7:1",
-      "passes": false
-    },
-    {
-      "key": "accentOnDark",
-      "ratio": "11.3:1",
-      "passes": true
-    }
-  ],
-  "passes": false,
-  "fix": "White button text on #9ACDD6 is 1.7:1. It needs 4.5:1 to be readable; try a darker primary."
 }

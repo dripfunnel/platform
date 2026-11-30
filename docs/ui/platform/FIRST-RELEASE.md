@@ -10,7 +10,7 @@ depend on Stripe Connect, the Store API and the support-session handoff, none of
 so their API cards come after the others' (§16). The screens are specified here so the
 fixtures they are built on are honest about the contract.
 
-Last updated: 2026-11-30 (#1789: the SMS panel's AWS Notify account, codes only). Before: 2026-11-26 (#1744: Billing's Razorpay account, §11.4). Before: 2026-11-26 (#1743: Billing no longer offers "Who bills your merchants": every partner bills its own, §11.4). Before: 2026-11-24 (#1579: the Email sender's line says its emails reach shoppers too, and a live Email sender is the address every email for the partner's stores comes from, §9). Before: 2026-11-20 (#1657: a store's Domain cell shows its domain's own status, §6.1). Before: 2026-11-19 (#1614: the Google Maps panel built, §14.5). Before: 2026-11-19 (#1612: the API behind Integrations › Google Maps, a partner's own key and its choice of whose key its stores use, §14.5; the panel is #1614's). Before: 2026-11-17 (#1544: DripFunnel's SMS per route and WhatsApp's whose-account choice where Admin enabled them, and what turning them off does, §14.5). Before: 2026-11-16 (#1018: the SMS panel built, with AWS SNS and the choice per route, §14.5). Before: 2026-11-16 (with Gaurav: the SMS panel's Turn off says people on phone codes sign in without 2-factor while WhatsApp is off too, in the WhatsApp panel's own sentence, §14.5). Before: 2026-11-16 (#1505: the WhatsApp panel built, §14.5). Before: 2026-11-16 (#1504: the WhatsApp panel's API built, §14.5). Before: 2026-11-16 (#1017: the SMS panel's API built, AWS SNS and the routes included, §14.5). Before: 2026-11-16 (with Gaurav, not built yet: the WhatsApp and SMS panels in Settings › Integrations). Before: 2026-11-16 (a partner's OpenAI key is tested on Add and Test, like the store's). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`, its hosts without `dev-`). Before: 2026-11-08 (#1340: changes without asking until a store's own domain connects, shoppers' details hidden, §12). Before: 2026-11-06 (#1328: a support session lasts 90 minutes, extendable once by 30, §12). Before: 2026-11-05 (#1293: support on a new store's invited Owner, §12.1). Before: 2026-10-30 (#811: the help-centre link is what every Help link in the merchant portal opens; empty hides Help, §8.2). Before: 2026-10-23 (#890: the house partner may add a DripFunnel domain, §9.2). Before: 2026-10-15 (with Gaurav: no shop address, stores on `my-store.one`; checklist item 4 retired, §4, §9, §19; built on #744, #745). Before: 2026-10-15 (#720: Remove address in a setup session, §9.1). Before: 2026-10-11 (#518: the preview address gone from Domains, the checklist and a store's Storefront tab). Before: 2026-10-09 (the preview wildcard retired).
+Last updated: 2026-11-30 (the Look tab's colours are a choice of themes listed in `brandPresets.ts`, each tested against the contrast check; the contrast panel gone, §8.1). Before: 2026-11-30 (#1789: the SMS panel's AWS Notify account, codes only). Before: 2026-11-26 (#1744: Billing's Razorpay account, §11.4). Before: 2026-11-26 (#1743: Billing no longer offers "Who bills your merchants": every partner bills its own, §11.4). Before: 2026-11-24 (#1579: the Email sender's line says its emails reach shoppers too, and a live Email sender is the address every email for the partner's stores comes from, §9). Before: 2026-11-20 (#1657: a store's Domain cell shows its domain's own status, §6.1). Before: 2026-11-19 (#1614: the Google Maps panel built, §14.5). Before: 2026-11-19 (#1612: the API behind Integrations › Google Maps, a partner's own key and its choice of whose key its stores use, §14.5; the panel is #1614's). Before: 2026-11-17 (#1544: DripFunnel's SMS per route and WhatsApp's whose-account choice where Admin enabled them, and what turning them off does, §14.5). Before: 2026-11-16 (#1018: the SMS panel built, with AWS SNS and the choice per route, §14.5). Before: 2026-11-16 (with Gaurav: the SMS panel's Turn off says people on phone codes sign in without 2-factor while WhatsApp is off too, in the WhatsApp panel's own sentence, §14.5). Before: 2026-11-16 (#1505: the WhatsApp panel built, §14.5). Before: 2026-11-16 (#1504: the WhatsApp panel's API built, §14.5). Before: 2026-11-16 (#1017: the SMS panel's API built, AWS SNS and the routes included, §14.5). Before: 2026-11-16 (with Gaurav, not built yet: the WhatsApp and SMS panels in Settings › Integrations). Before: 2026-11-16 (a partner's OpenAI key is tested on Add and Test, like the store's). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`, its hosts without `dev-`). Before: 2026-11-08 (#1340: changes without asking until a store's own domain connects, shoppers' details hidden, §12). Before: 2026-11-06 (#1328: a support session lasts 90 minutes, extendable once by 30, §12). Before: 2026-11-05 (#1293: support on a new store's invited Owner, §12.1). Before: 2026-10-30 (#811: the help-centre link is what every Help link in the merchant portal opens; empty hides Help, §8.2). Before: 2026-10-23 (#890: the house partner may add a DripFunnel domain, §9.2). Before: 2026-10-15 (with Gaurav: no shop address, stores on `my-store.one`; checklist item 4 retired, §4, §9, §19; built on #744, #745). Before: 2026-10-15 (#720: Remove address in a setup session, §9.1). Before: 2026-10-11 (#518: the preview address gone from Domains, the checklist and a store's Storefront tab). Before: 2026-10-09 (the preview wildcard retired).
 
 Rules that still apply in full: [README.md](README.md) (what the console is, roles, never-do
 list), [../README.md](../README.md) (how every SPA is built),
@@ -396,16 +396,24 @@ and **Publish…**.
 
 ### 8.1 Look
 
-Product name merchants see; primary and accent colours (picker and hex); **Contrast check** —
-"White text on primary · 6.2:1 Passes", "Dark text on accent · 3.9:1 Fails", with the fix
-("…needs 4.5:1 to be readable; try a darker primary"); font (Nunito, Source Sans 3, Manrope,
-Lora, DM Sans); corners (Rounded · Soft · Square); sign-in background (Sand texture · Plain
-colour · Photo); the four files — logo for light backgrounds, logo for dark, mark, favicon —
-each with its picture, Replace and Remove (Remove clears the draft; Publish saves it, and the
-old file stays in the bucket). Under **Mobile app**, the same rows for the merchant app's icon,
-Android icon foreground and splash, each saying what it must be (#495). The preview draws the same files the portal will: the logo for
-the background, else the mark, else a plain tile. Publish is disabled with "Fix the contrast first." while a pair fails; **the API
-refuses a failing pair too** (`CONTRAST_FAILS`, SAAS §3.3), the hint on screen is a courtesy.
+Product name merchants see; **Colours** (below); font (Nunito, Source Sans 3, Manrope, Lora,
+DM Sans); corners (Rounded · Soft · Square); sign-in background (Sand texture · Plain colour ·
+Photo); the four files — logo for light backgrounds, logo for dark, mark, favicon — each with its
+picture, Replace and Remove (Remove clears the draft; Publish saves it, and the old file stays in
+the bucket). Under **Mobile app**, the same rows for the merchant app's icon, Android icon
+foreground and splash, each saying what it must be (#495). The preview draws the same files the
+portal will: the logo for the background, else the mark, else a plain tile.
+
+**Colours** is a choice of themes, each a card with its two swatches (primary · accent) and its
+name. The themes are the list in `apps/ui/platform/src/features/branding/brandPresets.ts`;
+adding one is a line there and its name in the console's messages, and its test fails a theme
+the API's contrast check would refuse. Picking one sets the draft's primary and accent. Colours
+saved before the themes show as "Your current colours" with no card picked, and stay until a
+theme is published. The API still refuses a failing pair on publish (`CONTRAST_FAILS`, SAAS
+§3.3); the screen no longer shows or asks for the check.
+
+Decided 2026-11-30 (#1795), overriding the prototype's picker, hex fields and contrast panel:
+free colours are not offered for now.
 
 **Preview · merchant portal**: Sign in · Sign up · Home · Products · Settings, at Desktop or
 Phone, Light or Dark, rendered with the partner's tokens inside a frame. Until `apps/ui/store`
@@ -905,7 +913,7 @@ api/README.md §2.1); a partner id in a request is not authority.
 | Dashboard | `dashboard(range)` | |
 | Stores | `stores(filter, after, before)`, `store(id)` (with the per-action permission block, §6.4) | `createStore`, `changeStorePlan(id, planId, when, reason)`, `extendTrial(id, days, reason)`, `addLimitOverride(id, limit, amount, duration, reason)`, `removeLimitOverride(id, overrideId, reason)`, `suspendStore(id, reason)`, `restoreStore(id, reason)`, `resendStoreOwnerInvite(id)`, `retryProvisioningStep(id)`, `setStoreBillingStatus(id, status)` (own billing only), `exportStores(filter)` (a job) |
 | Plans | `plans`, `plan(id)` (ceilings, wholesale fee, margin per currency), `planComparison`, `planPickerPreview`, `storeDefaults` (with the platform-allowed options) | `createPlan`, `updatePlan(id, …, applyTo)`, `makePlanLive(id)`, `retirePlan(id, keepOrMoveTo, date)`, `updateStoreDefaults` |
-| Branding | `branding` (look, words, what the contract fixes, contrast results), `emailTemplates`, `brandingHistory` | `saveBrandingDraft`, `publishBranding(when)`, `cancelScheduledBranding(id)`, `rollbackBranding(id)`, `updateEmailTemplate`, `sendTestEmail(template)` |
+| Branding | `branding` (look, words, what the contract fixes, contrast results, unused by the console since §8.1's themes), `emailTemplates`, `brandingHistory` | `saveBrandingDraft`, `publishBranding(when)`, `cancelScheduledBranding(id)`, `rollbackBranding(id)`, `updateEmailTemplate`, `sendTestEmail(template)` |
 | Domains | `partnerDomains`, `merchantDomains(after, before)` | `addPartnerDomain(kind, host)`, `recheckPartnerDomain(kind)`, `recheckMerchantDomain(storeId)` |
 | Reports | `reportGrowth(range, plan, country)`, `reportRevenue(…)`, `reportPlans(…)`, `reportStorePerformance(…)`, `reportUsage(…)`, `reportSetupHealth(…)` | `exportReport(tab, filter)` (a job) |
 | Billing | `merchantPayments(after, before)`, `payouts(after, before)`, `nextPayout`, `partnerInvoices(after, before)`, `billingSettings`, `razorpayAccount` | `downloadInvoice(id)`, `connectRazorpay(mode, keyId, keySecret, webhookSecret)`, `disconnectRazorpay(mode)` (#1744) |
@@ -970,9 +978,9 @@ api/README.md §2.1); a partner id in a request is not authority.
   (`published` says which); a partner that never saved one gets a first draft from its own
   product name and colours (DripFunnel's brand pair where it has none) and the form's defaults
   (#165). It also carries `affects` (stores not closed), the contrast
-  report, `poweredByRule` (`choice` | `fixedOn`, from the contract), `impressumRequired`
+  report (the console no longer reads it, §8.1), `poweredByRule` (`choice` | `fixedOn`, from the contract), `impressumRequired`
   (the partner's country is DE, AT or CH), `dpaRequired` and the publish permission.
-- `checkContrast(primary, accent)` and the publish use one function (`contrast.ts`, WCAG 2.2,
+- `checkContrast(primary, accent)` (unused by the console since §8.1's themes) and the publish use one function (`contrast.ts`, WCAG 2.2,
   4.5:1).
 - `publishBranding(input)` refuses with the fixture's codes: `INVALID_INPUT` carries `field`,
   and `CONTRAST_FAILS` carries `fix`. A role without `branding.write` gets `FORBIDDEN` from the

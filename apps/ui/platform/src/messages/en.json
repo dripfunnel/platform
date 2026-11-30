@@ -2240,22 +2240,19 @@
     "affectsNone": "This affects every future store.",
     "discard": "Discard",
     "publish": "Publish…",
-    "fixContrast": "Fix the contrast first.",
     "fixFields": "Fix the highlighted fields first.",
     "look": {
       "productName": "Product name merchants see",
-      "primary": "Primary colour",
-      "accent": "Accent colour",
-      "pickPrimary": "Pick the primary colour",
-      "pickAccent": "Pick the accent colour",
-      "hexInvalid": "Enter a colour like #0F5E63.",
-      "contrast": "Contrast check",
-      "pairs": {
-        "primaryOnWhite": "White text on primary",
-        "accentOnDark": "Dark text on accent"
+      "colours": "Colours",
+      "coloursHint": "The primary colour paints the header and side bar; the accent is the buttons and highlights.",
+      "presets": {
+        "sapling": "Dark Blue and Yellow Sapling",
+        "desertSun": "Dark Blue and Desert Sun",
+        "aqua": "Deep Aqua and Aqua Blue"
       },
-      "passes": "Passes",
-      "fails": "Fails",
+      "primary": "Primary",
+      "accent": "Accent",
+      "current": "Your current colours. They stay until you pick a theme and publish.",
       "font": "Font",
       "corners": "Corners",
       "background": "Sign-in background",

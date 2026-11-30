@@ -1,14 +1,13 @@
-import { StatusPill } from '@dripfunnel/shared/ui'
 import { BrandFileImage } from './BrandFileImage'
-import { appFiles, brandBackgrounds, brandCorners, brandFiles, brandFonts, hexColour, type BrandFile, type Branding, type ContrastReport } from '../../api/branding'
+import { appFiles, brandBackgrounds, brandCorners, brandFiles, brandFonts, type BrandFile, type Branding } from '../../api/branding'
 import { fill, messages } from '../../messages'
 import type { BrandDraft, DraftField } from './brandDraft'
+import { brandPresets, presetOf } from './brandPresets'
 
 const words = messages.branding.look
 
 export interface LookTabProps {
   draft: BrandDraft
-  contrast: ContrastReport
   invalid: readonly DraftField[]
   disabled: boolean
   uploading: BrandFile | null
@@ -58,24 +57,47 @@ const FileRows = ({ files, accept, draft, uploading, disabled, onRemove, onUploa
   </ul>
 )
 
-const ColourField = ({ id, label, pickLabel, value, invalid, disabled, onChange }: { id: string; label: string; pickLabel: string; value: string; invalid: boolean; disabled: boolean; onChange: (value: string) => void }) => (
-  <div className="df-field">
-    <label htmlFor={id}>{label}</label>
-    <span className="df-colour">
-      <input type="color" value={hexColour.test(value) ? value : '#000000'} aria-label={pickLabel} disabled={disabled} onChange={(event) => onChange(event.target.value.toUpperCase())} />
-      <input id={id} type="text" value={value} maxLength={7} spellCheck={false} disabled={disabled} aria-invalid={invalid} aria-describedby={invalid ? `${id}-error` : undefined} onChange={(event) => onChange(event.target.value)} />
-    </span>
-    {invalid && (
-      <p id={`${id}-error`} className="df-field-hint df-brand-error">
-        {words.hexInvalid}
-      </p>
-    )}
-  </div>
+const Swatches = ({ primary, accent }: { primary: string; accent: string }) => (
+  <span className="df-brand-swatches" aria-hidden="true">
+    <span style={{ background: primary }} />
+    <span style={{ background: accent }} />
+  </span>
 )
 
-// The look (§8.1): name, colours with the API's contrast report, font, corners, background, the four files
+// A choice of three themes (§8.1); colours saved before the themes stay until one is picked.
+const ColourPresets = ({ primary, accent, disabled, onPick }: { primary: string; accent: string; disabled: boolean; onPick: (colours: { primary: string; accent: string }) => void }) => {
+  const picked = presetOf(primary, accent)
+  return (
+    <fieldset className="df-brand-presets">
+      <legend>{words.colours}</legend>
+      <p className="df-field-hint">{words.coloursHint}</p>
+      <div className="df-brand-preset-cards">
+        {brandPresets.map((preset) => (
+          <label key={preset.key} className="df-brand-preset">
+            <input type="radio" name="brand-preset" className="df-visually-hidden" checked={picked?.key === preset.key} disabled={disabled} onChange={() => onPick({ primary: preset.primary, accent: preset.accent })} />
+            <Swatches primary={preset.primary} accent={preset.accent} />
+            <strong>{words.presets[preset.key]}</strong>
+            <span className="df-muted">
+              {words.primary} {preset.primary} · {words.accent} {preset.accent}
+            </span>
+          </label>
+        ))}
+      </div>
+      {!picked && (
+        <p className="df-brand-current">
+          <Swatches primary={primary} accent={accent} />
+          <span>
+            {words.current} {primary} · {accent}
+          </span>
+        </p>
+      )}
+    </fieldset>
+  )
+}
+
+// The look (§8.1): name, colour theme, font, corners, background, the four files
 // and the mobile app's three (#495).
-export const LookTab = ({ draft, contrast, invalid, disabled, uploading, onChange, onUpload }: LookTabProps) => {
+export const LookTab = ({ draft, invalid, disabled, uploading, onChange, onUpload }: LookTabProps) => {
   const set = (patch: Partial<Branding['look']>) => onChange({ ...draft.look, ...patch })
   const remove = (file: BrandFile) => set({ files: { ...draft.look.files, [file]: '' } })
   return (
@@ -84,26 +106,7 @@ export const LookTab = ({ draft, contrast, invalid, disabled, uploading, onChang
         <label htmlFor="brand-product">{words.productName}</label>
         <input id="brand-product" type="text" value={draft.look.productName} maxLength={60} disabled={disabled} aria-invalid={invalid.includes('productName')} onChange={(event) => set({ productName: event.target.value })} />
       </div>
-      <div className="df-brand-row">
-        <ColourField id="brand-primary" label={words.primary} pickLabel={words.pickPrimary} value={draft.look.primary} invalid={invalid.includes('primary')} disabled={disabled} onChange={(primary) => set({ primary })} />
-        <ColourField id="brand-accent" label={words.accent} pickLabel={words.pickAccent} value={draft.look.accent} invalid={invalid.includes('accent')} disabled={disabled} onChange={(accent) => set({ accent })} />
-      </div>
-      <div className="df-contrast" role="group" aria-label={words.contrast}>
-        <span className="df-eyebrow">{words.contrast}</span>
-        {contrast.pairs.map((pair) => (
-          <div key={pair.key} className="df-contrast-pair">
-            <span>
-              {words.pairs[pair.key]} · {pair.ratio}
-            </span>
-            <StatusPill tone={pair.passes ? 'success' : 'danger'} icon={pair.passes ? 'ok' : 'cross'} label={pair.passes ? words.passes : words.fails} />
-          </div>
-        ))}
-        {contrast.fix && (
-          <p role="alert" className="df-brand-error">
-            {contrast.fix}
-          </p>
-        )}
-      </div>
+      <ColourPresets primary={draft.look.primary} accent={draft.look.accent} disabled={disabled} onPick={set} />
       <div className="df-brand-row df-brand-row--three">
         <div className="df-field">
           <label htmlFor="brand-font">{words.font}</label>
