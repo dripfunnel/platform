@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { clsx } from 'clsx'
-import { AddressFields, Checkbox, Form, Link, PhoneField, Price, SubmitButton, TextField, addressDraft, navigate, useAccount, useLoadOnScroll, useOrders, useStorefront, type AccountPage, type AddressField, type FieldProblem, type OrdersPage, type SavedAddress } from '@dripfunnel/storefront-core/theme'
+import { AddressFields, Checkbox, Choices, Form, Link, PhoneField, Price, SubmitButton, TextField, addressDraft, addressLabelMax, navigate, useAccount, useLoadOnScroll, useOrders, useStorefront, type AccountPage, type AddressField, type AddressLabel, type FieldProblem, type OrdersPage, type SavedAddress } from '@dripfunnel/storefront-core/theme'
 import { Notice } from '../Notice'
 import { OrderPill } from '../OrderPill'
 import { Retry } from './Retry'
@@ -338,15 +338,25 @@ const Addresses = ({ page }: { page: AccountPage }) => {
   const { t, locale } = useStorefront()
   const [draft, setDraft] = useState<ReturnType<typeof addressDraft> | null>(null)
   const [isDefault, setIsDefault] = useState(false)
-  const [errors, setErrors] = useState<Partial<Record<AddressField, FieldProblem>>>({})
+  const [kind, setKind] = useState<AddressLabel['kind']>('home')
+  const [labelName, setLabelName] = useState('')
+  const [errors, setErrors] = useState<Partial<Record<AddressField | 'label', FieldProblem>>>({})
   const addresses = page.account?.addresses ?? []
   const line = (a: SavedAddress) => [a.name, a.line1, a.line2, a.city, a.region, a.postalCode, a.country].filter(Boolean).join(', ')
+  const kinds = { home: t('shop.account.labelHome'), work: t('shop.account.labelWork'), other: t('shop.account.labelOther') }
+  const close = () => {
+    setDraft(null)
+    setErrors({})
+    setKind('home')
+    setLabelName('')
+  }
   return (
     <Card title={t('pages.account.addresses')}>
       {addresses.length === 0 && !draft ? <p className={styles.note}>{t('shop.account.noAddresses')}</p> : null}
       <ul className={styles.addresses}>
         {addresses.map((a) => (
           <li key={a.id} className={styles.address}>
+            {a.label ? <p className={styles.addressLabel}>{(a.label.kind === 'other' && a.label.name) || kinds[a.label.kind]}</p> : null}
             <p className={styles.addressLine}>
               {line(a)} {a.isDefault ? <span className={styles.pill}>{t('shop.account.default')}</span> : null}
             </p>
@@ -368,13 +378,33 @@ const Addresses = ({ page }: { page: AccountPage }) => {
           className={styles.form}
           label={t('shop.account.newAddress')}
           onSubmit={() =>
-            void page.saveAddress({ id: null, address: draft, isDefault }).then((problems) => {
+            void page.saveAddress({ id: null, address: draft, isDefault, label: { kind, name: kind === 'other' ? labelName.trim() || null : null } }).then((problems) => {
               if (problems) setErrors(problems)
-              if (problems && Object.keys(problems).length === 0) setDraft(null)
+              if (problems && Object.keys(problems).length === 0) close()
             })
           }
         >
           <AddressFields value={draft} onChange={setDraft} countries={page.countries} errors={errors} t={t} locale={locale} className={styles.fields} fieldClassName={styles.field} phoneClassName={styles.phone} />
+          <Choices
+            legend={t('shop.account.saveAs')}
+            value={kind}
+            className={styles.labels}
+            optionClassName={styles.labelChoice}
+            chosenClassName={styles.labelChosen}
+            onChange={setKind}
+            options={(['home', 'work', 'other'] as const).map((k) => ({ value: k, content: <span>{kinds[k]}</span> }))}
+          />
+          {kind === 'other' ? (
+            <TextField
+              label={t('shop.account.labelName')}
+              note={t('shop.account.optional')}
+              value={labelName}
+              onChange={setLabelName}
+              maxLength={addressLabelMax}
+              error={errors.label ? t('shop.account.labelTooLong', { count: addressLabelMax }) : undefined}
+              className={styles.field}
+            />
+          ) : null}
           <Checkbox checked={isDefault} onChange={setIsDefault} className={styles.check}>
             {t('shop.account.makeDefault')}
           </Checkbox>
@@ -382,14 +412,7 @@ const Addresses = ({ page }: { page: AccountPage }) => {
             <SubmitButton className={shop.primary} disabled={page.busy}>
               {t('shop.account.saveAddress')}
             </SubmitButton>
-            <button
-              type="button"
-              className={shop.secondary}
-              onClick={() => {
-                setDraft(null)
-                setErrors({})
-              }}
-            >
+            <button type="button" className={shop.secondary} onClick={close}>
               {t('shop.account.cancel')}
             </button>
           </div>
