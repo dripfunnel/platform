@@ -165,7 +165,7 @@ export const confirmLive = async (tx: ScopedSql, run: RunRow, at: Date): Promise
   if (run.kind === 'page') return
   // SAAS §9.1: the changes the publish carried are no longer waiting, unless more came after it froze them (#318).
   await tx`
-    update storefront set changes_since = null, changed_kinds = '{}', changed_count = 0, next_auto_publish_at = null
+    update storefront set changes_since = null, changed_kinds = '{}', changed_count = 0, changed_product_ids = '{}', next_auto_publish_at = null
     where store_id = ${run.store_id}
       and change_seq = (select r.change_seq from publish_run r where r.id = (select coalesce(attempt_of, id) from publish_run where id = ${run.id}))`
   // A "Publish now" press counts once it is live, never when refused, failed or rolled back (SAAS §6.2); an attempt
