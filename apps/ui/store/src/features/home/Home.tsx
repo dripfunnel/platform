@@ -103,6 +103,10 @@ export const Home = () => {
   }
 
   const setSite = useCallback((change: Partial<StorefrontSetup>) => setView((v) => (v.kind === 'ready' && v.storefront ? { ...v, storefront: { ...v.storefront, ...change } } : v)), [])
+  // The harness's fake waits, cleared when Home closes.
+  const sampleTimers = useRef<ReturnType<typeof setTimeout>[]>([])
+  useEffect(() => () => sampleTimers.current.forEach(clearTimeout), [])
+  const later = useCallback((work: () => void) => void sampleTimers.current.push(setTimeout(work, sampleWaitMs)), [])
   const setSetup = useCallback((change: Partial<NonNullable<StoreHome['setup']>>) => setView((v) => (v.kind === 'ready' && v.home.setup ? { ...v, home: { ...v.home, setup: { ...v.home.setup, ...change } } } : v)), [])
 
   const phase: StorefrontPhase | null =
@@ -131,11 +135,11 @@ export const Home = () => {
     if (!template) return
     if (sample) {
       setSite({ status: 'creating' })
-      setTimeout(() => setSite({ status: 'not_published', previewReady: true }), sampleWaitMs)
+      later(() => setSite({ status: 'not_published', previewReady: true }))
       return
     }
     setSite({ status: await chooseTemplate(template.key, true) })
-  }, [view, sample, setSite])
+  }, [view, sample, setSite, later])
 
   // The site is built as soon as it can be: the Owner never presses Create (FIRST-RELEASE §5).
   const [createError, setCreateError] = useState<string | null>(null)
@@ -176,7 +180,7 @@ export const Home = () => {
     setRefused(null)
     if (!sample) return setSite({ publishing: await publishDesign() })
     setSite({ publishing: 'sample' })
-    setTimeout(() => setSite({ publishing: null, published: true, host: 'kesari.my-store.one' }), sampleWaitMs)
+    later(() => setSite({ publishing: null, published: true, host: 'kesari.my-store.one' }))
   }
   const previewSite = () => (sample ? Promise.resolve('') : previewLink())
 

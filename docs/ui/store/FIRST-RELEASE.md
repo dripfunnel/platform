@@ -282,8 +282,8 @@ import banner is built on #302 from the caller's own `catalogImports`, not `stor
 "Needs you" first — orders to pack and ship, supplier products waiting for approval, products low
 on stock, team requests for the Owner — each linking to its filtered list; then "How the shop is
 doing" (sales yesterday, orders today, average order over 7 days, returning customers) and the
-latest orders. Staff see no money. A new store sees the getting-started checklist and the locale
-check. Every figure is the API's (`home`, §19).
+latest orders. Staff see no money. A new store sees the getting-started checklist (its locale check removed on #1797).
+Every figure is the API's (`home`, §19).
 
 **Built on #322, part 1** (`home`): a day is midnight to midnight in the store's time zone (Settings › Store
 info), sent as UTC instants. A **sale** is a placed order whose money was taken (paid, partly or wholly refunded),
@@ -297,16 +297,16 @@ oldest's time), payments to collect (cash or transfer, `orders.mark_paid`), the 
 totals or payments to collect (`reports.read`), a Manager no approval queue or couriers; the checklist (products,
 collections, payments, shipping) only while the store has no order, each item for the seat that can do it.
 **Not built:** team requests, which need `access_request` and a "Send request" (DATA-MODEL §7.10) no card builds yet;
-and "products missing details for some countries", which needs a store-wide readiness count. The locale check reads
-`storeLocale` and `storeInfo`.
+and "products missing details for some countries", which needs a store-wide readiness count. The locale check read
+`storeLocale` and `storeInfo` until #1797 removed it.
 
 **Built on #326, part 1** (`apps/ui/store/src/features/home`): Home per seat as `home` answers it. "Needs you" in the
 prototype's order, each opening its filtered list (Orders on To ship, Products on Waiting for approval or Low stock,
 Settings › Shipping, and the oldest payment to collect's order), or "Nothing is waiting for you" once a store with orders
 has none; the numbers and the latest orders while the store has orders, Staff's titled "Today" with items in place of
 totals; the checklist with only the items the API gives the seat. Decided here: the API keeps no "confirmed" fact for the
-locale check, so the Owner's line shows what sign-up set (country, pricing currency, main language) as done, with Change
-opening Settings › Store info; and a Manager's note names "the store owner", since a Manager can't read who that is.
+locale check, so the Owner's line showed what sign-up set (country, pricing currency, main language) as done, with Change
+opening Settings › Store info (the line was removed on #1797); and a Manager's note names "the store owner", since a Manager can't read who that is.
 
 **Built on #719**: "Choose how shoppers pay" and "Choose how you ship" carry an **Optional** tag and a **Skip** action
 while not done, for the Owner only (the steps are the Owner's already). A skipped step shows **Skipped** with **Undo**
@@ -320,9 +320,9 @@ entry `store.setup_step_skipped` names the step and `skipped` or `undone`, nothi
 ship": new stores start with Cash on delivery (India) and a flat rate of 0 (#1406). Only the logo step keeps Skip. The API's
 `home.setup` payments and shipping fields and their skip are unchanged and no longer read by the portal.
 
-**Built (store categories, 2026-11-16, not in the prototype)**: "Choose what your shop sells" comes after the locale line
-and before "Add your first product", the Owner's only (`home.setup.category`, null for any other seat; the Manager's note
-now names it). **Choose** opens a searchable picker of DripFunnel's categories in place (type to filter; the same picker in Settings › Catalogue) (`shopCategory`, `chooseShopCategory`,
+**Built (store categories, 2026-11-16, not in the prototype)**: "Choose what your shop sells" comes first (after the locale
+line until #1797) and before "Add your first product", the Owner's only (`home.setup.category`, null for any other seat; the Manager's note
+now names it). A searchable picker of DripFunnel's categories opens in place (behind **Choose** until #1797; since then shown at once, with Save) (type to filter; the same picker in Settings › Catalogue) (`shopCategory`, `chooseShopCategory`,
 DATA-MODEL §7.2), active ones only; once chosen the line shows the category with **Change** opening Settings › Catalogue,
 where its product page sections are offered (CATALOG-DESIGN P2). A read-only session's line opens Settings instead. The
 activity entry `store.category_chosen` names the category's key before and after. The mobile app keeps its 5 steps.
@@ -335,15 +335,17 @@ once the brand has a logo, then **Change** opens Your shop › Storefront › Si
 **Changed on #1621 (2026-11-19)**: the step is done only once the brand has a logo **and** a favicon
 (`home.setup.brand`), and the portal offers no Skip on it any more; a logo saved before (in Site settings) lets the favicon
 follow at once. The API's `brandSkipped` and `skipSetupStep(step: brand)` are unchanged and no longer read by the portal.
+**Changed again on #1797**: the favicon may be skipped once the logo is in, and `brandSkipped` is read again (below).
 Once the category is chosen and no product is added, "Add your first product" offers three ways in (CATALOG-DESIGN A4):
 **Add sample catalog** while the category has one (`ShopCategory.hasSample`) and the seat may import, **Import** (Products ›
 Import), and **Add manually**, which only shows "Add 3 products and 1 collection to get started." with the Add link. The
-sample imports at once (`addSampleCatalog`, no review, CATALOG-DESIGN K13a): the button waits for it, up to a minute,
-then opens Products with it, the shell's import banner following anything still going; a refusal (`NO_SAMPLE`, `HAS_ORDERS`,
+sample imports at once (`addSampleCatalog`, no review, CATALOG-DESIGN K13a). Since #1797 Home lists it as it's added and
+stays (below); the Products empty state's button waits for it, up to a minute, then opens Products with it, the shell's import banner following anything still going; a refusal (`NO_SAMPLE`, `HAS_ORDERS`,
 `ALREADY_ADDED`) is said in place. A read-only session gets neither the sample nor Import. The Products empty state offers
 the same sample while the store has no order.
 
-**Built on #1621 (2026-11-19; the prototype's "Make your storefront yours")**: "Create your storefront" is the
+**Built on #1621 (2026-11-19; the prototype's "Make your storefront yours"), replaced on #1797 (below)**: there is no
+Create button any more, and publishing is its own "Make it live" step. As built on #1621, "Create your storefront" was the
 checklist's last step, for a seat with `storefront.read` and `publish` (the Owner), read from `storefront` and
 `storefrontTemplates`. It waits for the category and the logo and favicon steps (saying so), then **Create storefront**
 calls `chooseTemplate(key, keepWords: true)` with the category's own template (`forCategory`, from
