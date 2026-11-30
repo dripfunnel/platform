@@ -197,6 +197,26 @@ describe('the Customers screen', () => {
     expect(numbers()).toEqual(['KT-1042', 'KT-1001'])
   })
 
+  it('shows none of a customer’s older orders in the next one opened, however late their page answers', async () => {
+    let answerAnanya: (page: { orders: CustomerOrder[]; next: string | null }) => void = () => undefined
+    const vikramOrder = { ...(ananya.orders[0] as CustomerOrder), id: 'v1', number: 'KT-2001' }
+    api.loadCustomer.mockImplementation(async (id: string) => (id === 'c1' ? { ...ananya, ordersNext: 'cursor-a' } : { ...ananya, id: 'c4', name: 'Vikram Shah', orders: [vikramOrder], ordersNext: 'cursor-v' }))
+    api.loadCustomerOrders.mockImplementation((id: string) => (id === 'c1' ? new Promise((resolve) => (answerAnanya = resolve)) : Promise.resolve({ orders: [], next: null })))
+    await show(owner)
+    fireEvent.click(detail().getByRole('button', { name: words.detail.moreOrdersButton }))
+    await settle()
+    expect(detail().getByRole('button', { name: words.detail.loadingOrders })).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('list', { name: words.list.label })).getAllByRole('button')[1] as HTMLElement)
+    await settle()
+    const vikram = () => within(screen.getByRole('region', { name: 'Vikram Shah' }))
+    // Vikram's own Load more is ready, not held by Ananya's request.
+    expect((vikram().getByRole('button', { name: words.detail.moreOrdersButton }) as HTMLButtonElement).disabled).toBe(false)
+    answerAnanya({ orders: [{ ...vikramOrder, id: 'o0', number: 'KT-1001' }], next: null })
+    await settle()
+    expect(vikram().queryByRole('link', { name: /KT-1001/ })).toBeNull()
+    expect(vikram().getByRole('link', { name: /KT-2001/ })).toBeTruthy()
+  })
+
   it('says a customer with no orders has none yet', async () => {
     await show(owner)
     fireEvent.click(within(screen.getByRole('list', { name: words.list.label })).getAllByRole('button')[1] as HTMLElement)

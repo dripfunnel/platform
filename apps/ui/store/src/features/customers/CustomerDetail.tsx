@@ -1,6 +1,6 @@
 import { StatusPill } from '@dripfunnel/shared/ui'
 import { Link } from '@tanstack/react-router'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { customerTagLimits, loadCustomerOrders, setCustomerGroups, setCustomerNote, setCustomerTags, type Customer, type CustomerGroup, type CustomerOrder } from '../../api/customers'
 import { harnessSearch } from '../../harness'
 import { fill, formatCount, messages, plural } from '../../messages'
@@ -36,30 +36,23 @@ export const CustomerDetail = ({ customer, groups, access, timeZone, busy, act, 
   const spent = spentText(customer.spent)
   const ro = !access.canEdit
   const ordersId = useId()
+  // CustomersPage keys this panel by customer id, so another customer starts with none of these, and a late page lands nowhere.
   const [older, setOlder] = useState<{ orders: CustomerOrder[]; next: string | null } | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
   const [moreFailed, setMoreFailed] = useState(false)
-  useEffect(() => {
-    setOlder(null)
-    setMoreFailed(false)
-  }, [customer.id])
   // A refresh after an edit brings a new first page; pages already loaded stay, without an order shown twice.
   const firstIds = new Set(customer.orders.map((o) => o.id))
   const orders = older ? [...customer.orders, ...older.orders.filter((o) => !firstIds.has(o.id))] : customer.orders
   const next = older ? older.next : customer.ordersNext
-  const shownId = useRef(customer.id)
-  shownId.current = customer.id
   const loadMore = async () => {
     if (!next) return
-    const forId = customer.id
     setLoadingMore(true)
     setMoreFailed(false)
     try {
-      const page = await loadCustomerOrders(forId, next)
-      // Another customer opened meanwhile: this page is not theirs.
-      if (shownId.current === forId) setOlder((prev) => ({ orders: [...(prev?.orders ?? []), ...page.orders], next: page.next }))
+      const page = await loadCustomerOrders(customer.id, next)
+      setOlder((prev) => ({ orders: [...(prev?.orders ?? []), ...page.orders], next: page.next }))
     } catch {
-      if (shownId.current === forId) setMoreFailed(true)
+      setMoreFailed(true)
     } finally {
       setLoadingMore(false)
     }
