@@ -1,4 +1,4 @@
-import type { ConsentChoice } from '../consent/consent'
+import { trackerStarted, type ConsentChoice } from '../consent/consent'
 
 // Real-user Core Web Vitals (storefront ARCHITECTURE §9): measured on every page, sent first-party to the store's own Shop
 // API only when the page is left and only if the shopper agreed to analytics. Nothing names the shopper or the address.
@@ -43,6 +43,7 @@ const browserHooks = (): VitalsHooks => ({
 
 /** Starts measuring the page; on leaving it, sends one report if the shopper has agreed to analytics by then. */
 export const reportVitals = (options: { page: VitalsPage; consent: () => ConsentChoice | null; hooks?: VitalsHooks }): void => {
+  trackerStarted()
   const hooks = options.hooks ?? browserHooks()
   let lcp = 0
   let cls = 0

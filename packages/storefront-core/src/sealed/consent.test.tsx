@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
+import { createAnalytics } from '../platform/analytics/analytics'
 import { readConsent } from '../platform/consent/consent'
 import { createI18n } from '../platform/i18n/i18n'
 import { ConsentBanner, ConsentSettingsButton } from './components'
@@ -21,7 +22,26 @@ const inside = (part: string) => {
   return within(root as unknown as HTMLElement)
 }
 
+const state = (part: string) => document.querySelector(`df-sealed[data-df-sealed="${part}"]`)?.getAttribute('data-df-state')
+
 describe('ConsentBanner', () => {
+  // First in the file: a tracker, once started, runs for the rest of the page.
+  it('asks nothing, and hides Cookie settings, until a tracker starts; then it asks', () => {
+    render(
+      <>
+        <ConsentBanner t={t} />
+        <ConsentSettingsButton t={t} />
+      </>,
+    )
+    expect([state('consent'), state('consent-settings')]).toEqual(['closed', 'closed'])
+    createAnalytics([], () => null)
+    expect(state('consent')).toBe('closed')
+    act(() => {
+      createAnalytics([{ needs: ['analytics'], load: () => undefined, send: () => undefined, setConsent: () => undefined }], () => null)
+    })
+    expect([state('consent'), state('consent-settings')]).toEqual(['shown', 'shown'])
+  })
+
   it('is a labelled region that takes no focus until the shopper opens a step', () => {
     render(<ConsentBanner t={t} />)
     const banner = inside('consent')
