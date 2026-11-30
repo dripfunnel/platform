@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import type { Customer, CustomerGroup, CustomerSummary } from '../../api/customers'
+import type { Customer, CustomerGroup, CustomerOrder, CustomerSummary } from '../../api/customers'
 import type { Acting } from '../../api/shell'
 import { messages } from '../../messages'
 import { addressLineOf, consentOf, customersAccessOf } from './customerView'
@@ -166,6 +166,44 @@ describe('the Customers screen', () => {
     await settle()
     expect(detail().getByRole('alert').textContent).toBe(words.detail.moreOrdersFailed)
     expect(detail().getByRole('button', { name: words.detail.moreOrdersButton })).toBeTruthy()
+    api.loadCustomerOrders.mockResolvedValue({ orders: [{ ...(ananya.orders[0] as CustomerOrder), id: 'o0', number: 'KT-1001' }], next: null })
+    fireEvent.click(detail().getByRole('button', { name: words.detail.moreOrdersButton }))
+    await settle()
+    expect(detail().queryByRole('alert')).toBeNull()
+    expect(detail().getByRole('link', { name: /KT-1001/ })).toBeTruthy()
+  })
+
+  it('keeps the older orders it loaded when an edit refreshes the customer, showing none twice', async () => {
+    const older = { ...(ananya.orders[0] as CustomerOrder), id: 'o0', number: 'KT-1001' }
+    api.loadCustomer.mockResolvedValue({ ...ananya, ordersNext: 'cursor-1' })
+    api.loadCustomerOrders.mockResolvedValue({ orders: [older], next: null })
+    await show(owner)
+    fireEvent.click(detail().getByRole('button', { name: words.detail.moreOrdersButton }))
+    await settle()
+    const numbers = () => within(detail().getByRole('list', { name: words.detail.ordersTitle })).getAllByRole('link').map((a) => a.querySelector('.df-customer-order-number')?.textContent)
+    // A fresh array, as every API answer is.
+    api.loadCustomer.mockResolvedValue({ ...ananya, tags: [], orders: [...ananya.orders], ordersNext: 'cursor-1' })
+    fireEvent.click(detail().getByRole('button', { name: 'Remove tag Repeat' }))
+    await settle()
+    expect(api.loadCustomer).toHaveBeenCalledTimes(2)
+    expect(numbers()).toEqual(['KT-1042', 'KT-1001'])
+    // A new order since: the refreshed first page now holds KT-1001 as well.
+    api.loadCustomer.mockResolvedValue({ ...ananya, tags: ['Press'], orders: [...ananya.orders, older], ordersNext: 'cursor-2' })
+    fireEvent.click(detail().getByRole('button', { name: words.detail.addTag }))
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.change(dialog.getByRole('textbox', { name: words.detail.tag.label }), { target: { value: 'Press' } })
+    fireEvent.click(dialog.getByRole('button', { name: words.detail.tag.confirm }))
+    await settle()
+    expect(numbers()).toEqual(['KT-1042', 'KT-1001'])
+  })
+
+  it('says a customer with no orders has none yet', async () => {
+    await show(owner)
+    fireEvent.click(within(screen.getByRole('list', { name: words.list.label })).getAllByRole('button')[1] as HTMLElement)
+    await settle()
+    const vikram = within(screen.getByRole('region', { name: 'Vikram Shah' }))
+    expect(vikram.getByText(words.row.noOrders)).toBeTruthy()
+    expect(vikram.queryByRole('button', { name: words.detail.moreOrdersButton })).toBeNull()
   })
 
   it('shows the customer clicked last, whatever order the answers come in', async () => {

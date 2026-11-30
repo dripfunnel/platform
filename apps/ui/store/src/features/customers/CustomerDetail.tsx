@@ -42,8 +42,10 @@ export const CustomerDetail = ({ customer, groups, access, timeZone, busy, act, 
   useEffect(() => {
     setOlder(null)
     setMoreFailed(false)
-  }, [customer.id, customer.orders])
-  const orders = older ? [...customer.orders, ...older.orders] : customer.orders
+  }, [customer.id])
+  // A refresh after an edit brings a new first page; pages already loaded stay, without an order shown twice.
+  const firstIds = new Set(customer.orders.map((o) => o.id))
+  const orders = older ? [...customer.orders, ...older.orders.filter((o) => !firstIds.has(o.id))] : customer.orders
   const next = older ? older.next : customer.ordersNext
   const shownId = useRef(customer.id)
   shownId.current = customer.id
