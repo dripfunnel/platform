@@ -1464,7 +1464,8 @@ fault: the store stays on its core, pinned (SAAS §10). The paths written are in
     product: a collection (its name) or All products (the theme’s `shop.collection.all`), linking back to it; from Home, search,
     the cart or another site, on a reload and when opened directly it is Home / product. Core remembers the listing page for the
     visit and `useProduct().listing` uses it only when the browser’s referrer is that page (#1764, core minor). The product’s
-    address and its BreadcrumbList data don’t change.
+    address and its BreadcrumbList data don’t change. `Breadcrumbs` stays sealed (placed and styled, never removed); which crumbs go in it is
+    the theme’s, so a theme that leaves `listing` out keeps Home / product, and the starting themes read it.
   - **Telling search engines**: IndexNow on every publish and single-page render (Bing,
     Yandex; built on #484: the pages whose bytes changed or went since the build before, once the build passed its
     post-deploy checks, with the store's own key served by the edge at `/{key}.txt`); Google through the sitemap named in `robots.txt`. A Search Console verification
