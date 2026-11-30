@@ -87,11 +87,16 @@ const fake: RazorpayBilling = {
     return { ...s }
   },
   invoices: async (_k, subscriptionId) => rz.invoices.get(subscriptionId) ?? [],
-  payment: async (_k, paymentId) => {
-    const p = rz.payments.get(paymentId)
-    if (!p) throw new PaymentRefused('answered 404')
-    return p
-  },
+  // Through the real client, so its request is what's answered: like Razorpay, the card only when expanded.
+  payment: razorpayBilling({
+    fetchImpl: async (input) => {
+      const url = new URL(String(input))
+      const p = rz.payments.get(url.pathname.split('/').pop() ?? '')
+      if (!p) return Response.json({ error: { description: 'not found' } }, { status: 404 })
+      const { card, ...rest } = p
+      return Response.json(url.searchParams.getAll('expand[]').includes('card') ? p : { ...rest, card_id: card ? 'card_T0OWNER1' : null })
+    },
+  }).payment,
 }
 
 /** Razorpay's invoice for a charge, in the partner's name, GST included; newest first on the subscription. */
@@ -371,7 +376,7 @@ describe('the first payment', () => {
     expect((await store(q.confirm, 'owner', answer)).code).toBe('CHANGE_IN_PROGRESS')
     expect((await subRow(t.storeA1))?.razorpay_subscription_id).toBeNull()
     await db.sql`update store_subscription set billing_claim = null, billing_claim_until = null where store_id = ${t.storeA1}`
-    expect((await store(q.confirm, 'owner', answer)).data?.['confirmPlanPayment']).toMatchObject({ outcome: 'captured' })
+    expect((await store(q.confirm, 'owner', answer)).data?.['confirmPlanPayment']).toMatchObject({ outcome: 'captured', subscription: { card: { brand: 'visa', last4: '1111' } } })
   })
 
   it('takes nothing the browser claims: a wrong signature, or another store’s subscription, saves nothing', async () => {
