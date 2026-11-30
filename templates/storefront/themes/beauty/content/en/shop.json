@@ -303,7 +303,13 @@
     "newAddress": "New address",
     "addAddress": "Add an address",
     "saveAddress": "Save address",
-    "cancel": "Cancel",
+    "saveAs": "Save address as",
+    "labelHome": "Home",
+    "labelWork": "Work",
+    "labelOther": "Other",
+    "labelName": "Name this place",
+    "optional": "(optional)",
+    "labelTooLong": "Use {count} characters or fewer.",    "cancel": "Cancel",
     "noPassword": "This shop signs you in with a code sent to your mobile number, so there is no password to reset."
   },
   "wishlist": {

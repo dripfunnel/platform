@@ -2,11 +2,13 @@ import { clsx } from 'clsx'
 
 // The account styles' Tailwind classes, by the names the theme's markup uses (storefront ARCHITECTURE §3.4 "Classes").
 const navItemBase = clsx('focus-visible:[outline:2px_solid_var(--color-focus)] focus-visible:outline-offset-[2px] py-0 px-4 inline-flex min-h-11 items-center rounded-button font-semibold no-underline')
+const labelChoiceBase = clsx('py-0 px-4 border inline-flex min-h-11 items-center gap-y-2 gap-x-2 rounded-button text-ink text-[14px] font-semibold cursor-pointer [&_input]:w-4 [&_input]:h-4 [&_input]:m-0 [&_input]:[accent-color:var(--color-accent)]')
 const tabBase = clsx('border-0 border-current min-h-11 rounded-button [font-family:inherit] [font-size:inherit] [font-style:inherit] [line-height:inherit] font-semibold cursor-pointer focus-visible:[outline:2px_solid_var(--color-focus)] focus-visible:outline-offset-[2px]')
 
 export const account = {
   account: clsx('grid gap-y-5 gap-x-5 items-start min-[900px]:grid-cols-[220px_minmax(0,1fr)] min-[900px]:gap-y-8 min-[900px]:gap-x-8'),
   address: clsx('pb-2.5 border-b border-b-line grid gap-y-1.5 gap-x-1.5'),
+  addressLabel: clsx('m-0 text-[14px] font-semibold wrap-anywhere'),
   addressLine: clsx('m-0 wrap-anywhere'),
   addresses: clsx('p-0 m-0 grid gap-y-2.5 gap-x-2.5 list-none'),
   alert: clsx('py-3 px-3.5 m-0 border border-line rounded-card bg-soft text-ink'),
@@ -23,6 +25,9 @@ export const account = {
   reveal: clsx('relative grid [&_input[type]]:pe-12'),
   revealButton: clsx('absolute inset-y-0 end-0 w-12 grid place-items-center border-0 bg-transparent p-0 text-ink cursor-pointer focus-visible:[outline:2px_solid_var(--color-focus)] focus-visible:outline-offset-[-2px]'),
   hello: clsx('flex flex-wrap items-baseline justify-between gap-y-3 gap-x-3'),
+  labelChoice: clsx(labelChoiceBase, 'border-line bg-surface'),
+  labelChosen: clsx(labelChoiceBase, 'border-ink bg-soft'),
+  labels: clsx('p-0 m-0 border-0 border-current flex flex-wrap gap-y-2 gap-x-2 [&_legend]:p-0 [&_legend]:mb-2 [&_legend]:text-[14px] [&_legend]:font-semibold'),
   lead: clsx('m-0 text-ink-soft text-[14px]'),
   link: clsx('focus-visible:[outline:2px_solid_var(--color-focus)] focus-visible:outline-offset-[2px] p-0 border-0 border-current min-h-6 bg-transparent text-ink [font-family:inherit] [font-weight:inherit] [font-style:inherit] [line-height:inherit] text-[14px] underline underline-offset-[3px] cursor-pointer disabled:opacity-[0.55] disabled:cursor-default'),
   nav: clsx('flex flex-wrap gap-y-2 gap-x-2 min-[900px]:flex-col'),
