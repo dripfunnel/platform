@@ -752,7 +752,7 @@ a.df-home-number:hover {
 .df-loader3d-face {
   position: absolute;
   inset: 0;
-  border: 1.5px solid color-mix(in srgb, var(--df-color-brand) 80%, white);
+  border: 1.5px solid color-mix(in srgb, var(--df-color-brand) 80%, var(--df-color-surface));
   border-radius: 6px;
   background: color-mix(in srgb, var(--df-color-brand) 55%, transparent);
 }

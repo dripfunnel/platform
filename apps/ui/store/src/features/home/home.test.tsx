@@ -346,6 +346,42 @@ describe('the Home screen', () => {
       expect(products.queryByText('My own product')).toBeNull()
     })
 
+    it('reads every page the shop had before, so none of it is listed as added', async () => {
+      chosen(shoes)
+      categories.addSampleCatalog.mockResolvedValue('job-10')
+      productsApi.loadProducts
+        .mockResolvedValueOnce({ ...page([row('old2', 'Second page product')]), next: 'c2' })
+        .mockResolvedValueOnce(page([row('old1', 'First page product')]))
+        .mockResolvedValue(page([row('p1', 'Leather loafer'), row('old2', 'Second page product'), row('old1', 'First page product')]))
+      importsApi.loadImport.mockResolvedValue({ id: 'job-10', state: 'done', products: 1, done: 1 })
+      await show(owner)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      expect(productsApi.loadProducts).toHaveBeenNthCalledWith(2, expect.anything(), { after: 'c2' })
+      const products = within(screen.getByRole('region', { name: s.sample.products }))
+      expect(products.getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringContaining('Leather loafer')])
+    })
+
+    it('lists no names, only the import’s count, when what the shop had can’t be read', async () => {
+      chosen(shoes)
+      categories.addSampleCatalog.mockResolvedValue('job-11')
+      productsApi.loadProducts.mockRejectedValueOnce(new Error('down')).mockResolvedValue(page([row('p1', 'Leather loafer'), row('old', 'My own product')]))
+      collectionsApi.loadCollections.mockRejectedValueOnce(new Error('down')).mockResolvedValue([collection('k1', 'Everyday shoes', 2)])
+      importsApi.loadImport.mockResolvedValue({ id: 'job-11', state: 'done', products: 1, done: 1, created: 1 })
+      await show(owner)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      const products = within(screen.getByRole('region', { name: s.sample.products }))
+      expect(products.queryByText('My own product')).toBeNull()
+      expect(products.queryByText('Leather loafer')).toBeNull()
+      expect(products.getByText(fill(s.sample.created, { count: '1' }))).toBeTruthy()
+      expect(screen.queryByText('Everyday shoes')).toBeNull()
+    })
+
     it('says so when the sample import fails, and stays on Home', async () => {
       chosen(shoes)
       categories.addSampleCatalog.mockResolvedValue('job-8')

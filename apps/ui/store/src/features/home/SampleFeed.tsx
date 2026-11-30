@@ -24,6 +24,36 @@ const shown = 5
 const newest = { filter: 'all', search: '', supplier: '', sort: 'updated' } as const
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const ended = (job: CatalogImport | null) => job !== null && job.state !== 'checking' && job.state !== 'running'
+/** How far the shop's products are read before the sample; past it, or on a failed read, the feed lists no names. */
+const maxBeforePages = 20
+/** How many pages one poll follows while every row on them is new. */
+const maxNewPages = 5
+
+/** Every product the shop has, or null when that can't be read in full. */
+const productIds = async (): Promise<Set<string> | null> => {
+  const ids = new Set<string>()
+  let after: string | null = null
+  for (let n = 0; n < maxBeforePages; n++) {
+    const page = await loadProducts(newest, { after })
+    for (const row of page.rows) ids.add(row.id)
+    if (!page.next) return ids
+    after = page.next
+  }
+  return null
+}
+
+/** The products added since the last read, newest first: pages are followed until one reaches a product already seen. */
+const newProducts = async (seen: (id: string) => boolean): Promise<ProductRow[]> => {
+  const rows: ProductRow[] = []
+  let after: string | null = null
+  for (let n = 0; n < maxNewPages; n++) {
+    const page = await loadProducts(newest, { after })
+    rows.push(...page.rows.filter((r) => !seen(r.id)))
+    if (!page.next || page.rows.some((r) => seen(r.id))) break
+    after = page.next
+  }
+  return rows
+}
 
 type Feed = { kind: 'idle' } | { kind: 'adding'; job: CatalogImport | null } | { kind: 'done'; job: CatalogImport | null } | { kind: 'failed'; message: string }
 
@@ -50,9 +80,10 @@ export const SampleFeed = ({ onStart, onDone, others }: { onStart: () => void; o
   const start = async () => {
     setFeed({ kind: 'adding', job: null })
     onStart()
-    // What the shop had before, so only what the sample adds is listed.
-    const [before, beforeCollections] = await Promise.all([loadProducts(newest).then((p) => p.rows.map((r) => r.id), (): string[] => []), loadCollections().then((c) => c.map((r) => r.id), (): string[] => [])])
-    const known = new Set(before)
+    // What the shop had before, so only what the sample adds is listed; when that can't be read, no names are.
+    const [known, beforeCollections] = await Promise.all([productIds().catch(() => null), loadCollections().then((c) => new Set(c.map((r) => r.id)), () => null)])
+    const listed = new Map<string, ProductRow>()
+    const order: string[] = []
     let id: string
     try {
       id = await addSampleCatalog()
@@ -63,13 +94,16 @@ export const SampleFeed = ({ onStart, onDone, others }: { onStart: () => void; o
     let job: CatalogImport | null = null
     let handed = false
     while (alive.current) {
-      const [read, page] = await Promise.all([loadImport(id).catch(() => job), loadProducts(newest).catch(() => null)])
+      const [read, fresh] = await Promise.all([loadImport(id).catch(() => job), known ? newProducts((r) => known.has(r) || listed.has(r)).catch(() => null) : null])
       job = read
       if (!alive.current) return
-      if (page) {
+      if (fresh) {
         // Oldest first, so each new product lands at the bottom; a later read only fills in a photo that arrived.
-        const fresh = page.rows.filter((r) => !known.has(r.id)).reverse()
-        setProducts((rows) => [...rows.map((r) => fresh.find((f) => f.id === r.id) ?? r), ...fresh.filter((f) => !rows.some((r) => r.id === f.id))])
+        for (const row of fresh.reverse()) {
+          if (!listed.has(row.id)) order.push(row.id)
+          listed.set(row.id, row)
+        }
+        setProducts(order.flatMap((r) => listed.get(r) ?? []))
       }
       setFeed({ kind: 'adding', job })
       if (job?.state === 'failed' || job?.state === 'unreadable') return setFeed({ kind: 'failed', message: action.refused.other })
@@ -82,7 +116,7 @@ export const SampleFeed = ({ onStart, onDone, others }: { onStart: () => void; o
       await wait(pollMs)
     }
     if (!alive.current) return
-    const made = await loadCollections().then((c) => c.filter((r) => !beforeCollections.includes(r.id)), () => [])
+    const made = beforeCollections ? await loadCollections().then((c) => c.filter((r) => !beforeCollections.has(r.id)), (): CollectionSummary[] => []) : []
     setCollections(made)
     setFeed({ kind: 'done', job })
     onDone(made.length > 0)
@@ -131,7 +165,7 @@ export const SampleFeed = ({ onStart, onDone, others }: { onStart: () => void; o
         <header className="df-sample-panel-head">
           <strong>{words.products}</strong>
           <span className="df-home-mono" role="status">
-            {adding && total > 0 ? fill(words.of, { done: formatCount(job?.done ?? 0), total: formatCount(total) }) : fill(words.created, { count: formatCount(products.length) })}
+            {adding && total > 0 ? fill(words.of, { done: formatCount(job?.done ?? 0), total: formatCount(total) }) : fill(words.created, { count: formatCount(job?.created ?? products.length) })}
           </span>
         </header>
         {adding && total > 0 && (
