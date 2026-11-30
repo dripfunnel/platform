@@ -240,6 +240,28 @@ describe('products changed since the last publish', () => {
     expect(await changed()).toBe(2)
   })
 
+  it('keeps each store’s ids and count on its own storefront, even from one statement over both', async () => {
+    const resetB = () => db.sql`update storefront set changes_since = null, changed_kinds = '{}', changed_count = 0, changed_product_ids = '{}' where store_id = ${t.storeB1}`
+    const inB = async (name: string) =>
+      (await db.sql<{ id: string }[]>`insert into product (store_id, name, slug, visibility) values (${t.storeB1}, ${name}, ${`c-${crypto.randomUUID().slice(0, 8)}`}, 'visible') returning id`)[0]?.id ?? ''
+    const marks = async (storeId: string) => (await db.sql<{ n: number; ids: string }[]>`select changed_count as n, changed_product_ids::text as ids from storefront where store_id = ${storeId}`)[0]
+    await reset()
+    const a1 = await addProduct('Iso A1')
+    const a2 = await addProduct('Iso A2')
+    const b1 = await inB('Iso B1')
+    await reset()
+    await resetB()
+    await db.sql`update product set name = 'Together' where id in (${a1}, ${a2}, ${b1})`
+    expect(await marks(t.storeA1)).toMatchObject({ n: 2 })
+    expect(await marks(t.storeB1)).toMatchObject({ n: 1 })
+    expect((await marks(t.storeA1))?.ids).not.toContain(b1)
+    expect((await marks(t.storeB1))?.ids).toContain(b1)
+    expect((await marks(t.storeB1))?.ids).not.toContain(a1)
+    await resetB()
+    await rename(a1, 'Only A1 again')
+    expect(await marks(t.storeB1)).toMatchObject({ n: 0, ids: '{}' })
+  })
+
   it('starts again from 0 once a publish is live, and keeps what changed during it', async () => {
     await reset()
     const id = await addProduct('Before')
