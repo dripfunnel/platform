@@ -348,6 +348,36 @@ describe('a signed-in shopper', () => {
     expect(await db.sql`select latitude, longitude from customer_address where id = ${id}`).toEqual([{ latitude: null, longitude: null }])
   })
 
+  it('labels an address Home, Work or Other with a name, keeps it on an edit that leaves it out, and refuses a bad one', async () => {
+    const who = { session: phoneSession }
+    const place = 'name: "Asha", line1: "12 MG Road", city: "Pune", country: "IN"'
+    const labels = async () => ((await gql('{ account { addresses { id label { kind name } } } }', who)).data?.['account'] as { addresses: { id: string; label: unknown }[] }).addresses
+    const id = (await gql(`mutation { saveAddress(address: { ${place}, label: { kind: OTHER, name: "  Mom's place " } }) }`, who)).data?.['saveAddress'] as string
+    expect(await labels()).toEqual([{ id, label: { kind: 'OTHER', name: "Mom's place" } }])
+    // Make default sends the address as it was saved, without its label: the label stays.
+    await gql(`mutation { saveAddress(id: "${id}", address: { ${place} }, isDefault: true) }`, who)
+    expect(await labels()).toEqual([{ id, label: { kind: 'OTHER', name: "Mom's place" } }])
+    await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: { kind: WORK } }) }`, who)
+    expect(await labels()).toEqual([{ id, label: { kind: 'WORK', name: null } }])
+    await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: { kind: OTHER, name: "   " } }) }`, who)
+    expect(await labels()).toEqual([{ id, label: { kind: 'OTHER', name: null } }])
+    await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: null }) }`, who)
+    expect(await labels()).toEqual([{ id, label: null }])
+    for (const bad of ['{ kind: HOME, name: "Flat" }', '{ kind: WORK, name: "HQ" }', `{ kind: OTHER, name: "${'x'.repeat(25)}" }`]) {
+      expect((await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: ${bad} }) }`, who)).code).toBe('INVALID_INPUT')
+    }
+    expect(await labels()).toEqual([{ id, label: null }])
+    // Another shopper can't label it, and its name is erased with the address.
+    await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: { kind: OTHER, name: "Gym" } }) }`, who)
+    await gql('mutation { requestSignInCode(channel: PHONE, to: "+919845055446") }')
+    const other = { session: ((await verify('PHONE', '+919845055446', await textedCode('+919845055446'))).data?.['verifySignInCode'] as { sessionToken: string }).sessionToken }
+    expect((await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: { kind: HOME } }) }`, other)).code).toBe('NOT_FOUND')
+    expect((await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: { kind: HOME } }) }`, { ...who, host: hostOf.other })).code).toBe('SIGNED_OUT')
+    expect(await labels()).toEqual([{ id, label: { kind: 'OTHER', name: 'Gym' } }])
+    await gql(`mutation { deleteAddress(id: "${id}") }`, who)
+    expect(await db.sql`select label_name from customer_address where id = ${id}`).toEqual([{ label_name: null }])
+  })
+
   it('keeps at most 20 addresses, and still edits one at the cap', async () => {
     const who = { session: phoneSession }
     const ids: string[] = []

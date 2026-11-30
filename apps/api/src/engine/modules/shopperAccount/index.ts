@@ -1,12 +1,36 @@
 import type postgres from 'postgres'
+import { z } from 'zod'
 import type { ActivityEntry, ActivityLog, RequestFacts } from '#auth/activity'
 import { isUuid } from '#core/ids'
 import type { TenantContext } from '#core/tenancy'
 import { serialise, withScope } from '#db/scoped/index'
-import { maxAddresses, removeAddress, renameShopper, saveAddress, selectAccount, selectAddresses } from '#db/scoped/shopper'
+import { maxAddresses, removeAddress, renameShopper, saveAddress, selectAccount, selectAddresses, type AddressLabel } from '#db/scoped/shopper'
 import { cleanAddress, type AddressInput } from '#engine/modules/cart/index'
 
-export type { AddressRow } from '#db/scoped/shopper'
+export type { AddressLabel, AddressRow } from '#db/scoped/shopper'
+
+export const maxAddressLabelName = 24
+
+// A blank name is no name; a name goes only with `other` (migration 0427).
+const labelSchema = z
+  .object({
+    kind: z.enum(['home', 'work', 'other']),
+    name: z
+      .string()
+      .nullish()
+      .transform((n) => n?.trim() || null)
+      .pipe(z.string().max(maxAddressLabelName).nullable()),
+  })
+  .strict()
+  .refine((l) => l.name === null || l.kind === 'other')
+
+/** The label as given, cleaned; undefined when it isn't one (refused), `keep` when none was sent. */
+const cleanLabel = (raw: unknown): AddressLabel | null | 'keep' | undefined => {
+  if (raw === undefined) return 'keep'
+  if (raw === null) return null
+  const parsed = labelSchema.safeParse(raw)
+  return parsed.success ? parsed.data : undefined
+}
 
 // A signed-in shopper's own account (ACCESS §2.1; FIRST-RELEASE §19 `account`, `addresses`): its name and saved
 // addresses, read and written as the shopper, every change logged as an account event (LOGGING §3).
@@ -71,16 +95,17 @@ export const createShopperAccount = ({ sql, context, activity, facts, now }: Sho
       })
     })
 
-  /** A new address, or one of the shopper's own changed; the default one is the only default. */
-  const save = (id: string | null, input: AddressInput, isDefault: boolean | null) =>
+  /** A new address, or one of the shopper's own changed; the default one is the only default. A label left out keeps the one it has. */
+  const save = (id: string | null, input: AddressInput, isDefault: boolean | null, rawLabel?: unknown) =>
     signedIn(async (me) => {
       const address = cleanAddress(input)
-      if (!address || (id !== null && !isUuid(id))) return { ok: false, reason: 'INVALID_INPUT' }
+      const label = cleanLabel(rawLabel)
+      if (!address || label === undefined || (id !== null && !isUuid(id))) return { ok: false, reason: 'INVALID_INPUT' }
       return withScope(sql, context, async (tx): Promise<AccountResult<string>> => {
         // One save at a time per shopper, so two at once can't both pass the cap.
         await serialise(tx, `customer_address:${me}`)
         if (id === null && (await selectAddresses(tx, me)).length >= maxAddresses) return { ok: false, reason: 'TOO_MANY' }
-        const saved = await saveAddress(tx, context.storeId, me, id, { ...address, latitude: address.latitude ?? null, longitude: address.longitude ?? null, isDefault })
+        const saved = await saveAddress(tx, context.storeId, me, id, { ...address, latitude: address.latitude ?? null, longitude: address.longitude ?? null, isDefault, ...(label === 'keep' ? {} : { label }) })
         if (!saved) return { ok: false, reason: 'NOT_FOUND' }
         await activity.recordAll(tx, [entry(shopperAccountAudit.addressSaved, saved, 'Address')])
         return { ok: true, value: saved }

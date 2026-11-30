@@ -132,7 +132,7 @@ export const useSignIn = (): SignInPage => {
   }
 }
 
-const addressFields = 'id name line1 line2 city region postalCode country phone isDefault latitude longitude'
+const addressFields = 'id name line1 line2 city region postalCode country phone isDefault latitude longitude label { kind name }'
 const accountQuery = `query Account { account { id name email phone emailVerified phoneVerified addresses { ${addressFields} } } store { markets { countries } } signInOptions { phone } }`
 const text = z.string().nullable().optional()
 const accountSchema = z.object({
@@ -144,7 +144,26 @@ const accountSchema = z.object({
       phone: text,
       emailVerified: z.boolean().nullable().optional(),
       phoneVerified: z.boolean().nullable().optional(),
-      addresses: z.array(z.object({ id: z.string(), name: text, line1: text, line2: text, city: text, region: text, postalCode: text, country: text, phone: text, isDefault: z.boolean().nullable().optional(), latitude: z.number().nullable().optional(), longitude: z.number().nullable().optional() })).nullable().optional(),
+      addresses: z
+        .array(
+          z.object({
+            id: z.string(),
+            name: text,
+            line1: text,
+            line2: text,
+            city: text,
+            region: text,
+            postalCode: text,
+            country: text,
+            phone: text,
+            isDefault: z.boolean().nullable().optional(),
+            latitude: z.number().nullable().optional(),
+            longitude: z.number().nullable().optional(),
+            label: z.object({ kind: z.enum(['HOME', 'WORK', 'OTHER']), name: text }).nullable().optional(),
+          }),
+        )
+        .nullable()
+        .optional(),
     })
     .nullable(),
   store: z.object({ markets: z.array(z.object({ countries: z.array(z.string()).nullable().optional() })).nullable().optional() }).nullable().optional(),
@@ -156,7 +175,17 @@ const deleteAddressMutation = `mutation DeleteAddress($id: ID!) { deleteAddress(
 const phoneCodeMutation = `mutation RequestPhoneCode($to: String!) { requestPhoneCode(to: $to) }`
 const confirmPhoneMutation = `mutation ConfirmPhone($to: String!, $code: String!) { confirmPhone(to: $to, code: $code) }`
 
-export type SavedAddress = AddressDraft & { id: string; isDefault: boolean }
+/** What the shopper calls a saved address: a name only with `other` (#1801). */
+export type AddressLabel = { kind: 'home' | 'work' | 'other'; name: string | null }
+export const addressLabelMax = 24
+
+export type SavedAddress = AddressDraft & { id: string; isDefault: boolean; label: AddressLabel | null }
+
+const labelProblem = (label: AddressLabel | null | undefined): FieldProblem | null => {
+  const name = label?.name?.trim() ?? ''
+  return name && (label?.kind !== 'other' || name.length > addressLabelMax) ? 'invalid' : null
+}
+const labelInput = (label: AddressLabel | null) => (label ? { kind: label.kind.toUpperCase(), name: label.name?.trim() || null } : null)
 
 export type Account = {
   name: string | null
@@ -189,7 +218,8 @@ export type AccountPage = {
   confirmPhone: (code: string) => Promise<Partial<Record<'code', FieldProblem>> | null>
   /** Back to the number as it is, dropping the code that was asked for. */
   cancelPhone: () => void
-  saveAddress: (input: { id: string | null; address: AddressDraft; isDefault: boolean }) => Promise<Partial<Record<AddressField, FieldProblem>> | null>
+  /** `label` left out keeps an edited address's label; null clears it. `label` among the problems: a name too long, or not with `other`. */
+  saveAddress: (input: { id: string | null; address: AddressDraft; isDefault: boolean; label?: AddressLabel | null }) => Promise<Partial<Record<AddressField | 'label', FieldProblem>> | null>
   /** The saved address becomes the default, sent as it was saved. */
   makeDefault: (id: string) => Promise<boolean>
   removeAddress: (id: string) => Promise<boolean>
@@ -212,7 +242,20 @@ export const useAccount = (): AccountPage => {
         phone: raw.phone ?? null,
         emailVerified: raw.emailVerified === true,
         phoneVerified: raw.phoneVerified === true,
-        addresses: (raw.addresses ?? []).map((a) => ({ id: a.id, name: a.name ?? '', line1: a.line1 ?? '', line2: a.line2 ?? '', city: a.city ?? '', region: a.region ?? '', postalCode: a.postalCode ?? '', country: a.country ?? '', phone: a.phone ?? '', pin: pinOf(a), isDefault: a.isDefault === true })),
+        addresses: (raw.addresses ?? []).map((a) => ({
+          id: a.id,
+          name: a.name ?? '',
+          line1: a.line1 ?? '',
+          line2: a.line2 ?? '',
+          city: a.city ?? '',
+          region: a.region ?? '',
+          postalCode: a.postalCode ?? '',
+          country: a.country ?? '',
+          phone: a.phone ?? '',
+          pin: pinOf(a),
+          isDefault: a.isDefault === true,
+          label: a.label ? { kind: a.label.kind === 'HOME' ? 'home' : a.label.kind === 'WORK' ? 'work' : 'other', name: a.label.name ?? null } : null,
+        })),
       }
     : null
 
@@ -264,10 +307,13 @@ export const useAccount = (): AccountPage => {
       setPhoneCodeFor(null)
       setError(null)
     },
-    saveAddress: async ({ id, address, isDefault }) => {
-      const problems = addressProblems(address)
+    saveAddress: async ({ id, address, isDefault, label }) => {
+      const problems: Partial<Record<AddressField | 'label', FieldProblem>> = addressProblems(address)
+      const wrongLabel = labelProblem(label)
+      if (wrongLabel) problems.label = wrongLabel
       if (Object.keys(problems).length > 0) return problems
-      return (await change('addresses', saveAddressMutation, { id, address: addressInput(address), isDefault })) ? {} : null
+      const input = { ...addressInput(address), ...(label === undefined ? {} : { label: labelInput(label) }) }
+      return (await change('addresses', saveAddressMutation, { id, address: input, isDefault })) ? {} : null
     },
     makeDefault: (id) => {
       const saved = account?.addresses.find((a) => a.id === id)
