@@ -22,50 +22,90 @@
   gap: var(--df-space-3);
 }
 
-.df-colour {
-  display: flex;
-  align-items: center;
-  gap: var(--df-space-2);
-}
-
-.df-colour input[type='color'] {
-  width: var(--df-control-height);
-  height: var(--df-control-height);
-  padding: 2px;
-  border: 1px solid var(--df-color-field-border);
-  border-radius: var(--df-radius);
-  background: var(--df-color-surface);
-}
-
-.df-colour input[type='text'] {
-  flex: 1;
-  font-family: var(--df-font-mono);
-}
-
 .df-brand-error {
   color: var(--df-color-danger);
 }
 
-.df-contrast {
+.df-brand-presets {
   display: grid;
   gap: var(--df-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.df-brand-presets legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.df-brand-presets .df-field-hint {
+  margin: 0;
+}
+
+.df-brand-preset-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--df-space-2);
+}
+
+.df-brand-preset {
+  display: grid;
+  gap: var(--df-space-1);
   padding: var(--df-space-3);
   border: 1px solid var(--df-color-border);
   border-radius: var(--df-radius);
+  cursor: pointer;
+  font-size: 13px;
 }
 
-.df-contrast-pair {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--df-space-3);
+.df-brand-preset strong {
   font-size: 14px;
 }
 
-.df-contrast p {
+.df-brand-preset:hover {
+  background: var(--df-color-hover);
+}
+
+.df-brand-preset:has(input:checked) {
+  border-color: var(--df-color-brand);
+  box-shadow: 0 0 0 1px var(--df-color-brand);
+}
+
+.df-brand-preset:has(input:focus-visible) {
+  outline: 2px solid var(--df-color-focus);
+  outline-offset: 2px;
+}
+
+.df-brand-preset:has(input:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.df-brand-swatches {
+  display: flex;
+  height: 2.5rem;
+  border-radius: var(--df-radius-small);
+  overflow: hidden;
+}
+
+.df-brand-swatches span {
+  flex: 1;
+}
+
+.df-brand-current {
+  display: flex;
+  align-items: center;
+  gap: var(--df-space-2);
   margin: 0;
   font-size: 13px;
-  line-height: 1.45;
+}
+
+.df-brand-current .df-brand-swatches {
+  flex: none;
+  width: 3rem;
+  height: 1.5rem;
 }
 
 .df-brand-files {
