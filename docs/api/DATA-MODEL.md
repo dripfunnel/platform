@@ -2465,7 +2465,8 @@ storefront_template (key PK, name, tag, description, demo_store_id NULL, core_mi
                     -- #318: the Store API reads the offered rows in system scope (`storefrontTemplates`,
                     -- `chooseTemplate`)
                     -- demo_store_id (2026-11-24, 0416): a category template's demo store (store.is_demo, unique,
-                    -- checked by a trigger), made by a Super admin's first Admin Preview and filled by the
+                    -- checked by a trigger), made by a Super admin's first Admin Preview, made again by a later
+                    -- one once its category's sample is newer (the old demo closed, #1777, §7.2), and filled by the
                     -- `template.demo` job: the logo, the category's sample and the template's preview files under
                     -- preview/demo/ with a design_draft whose head_commit is forty zeros (no repo is made). The
                     -- Admin API reads the catalogue in system scope (admin FIRST-RELEASE §11d). #1732: the demo

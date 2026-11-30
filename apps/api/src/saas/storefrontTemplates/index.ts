@@ -11,7 +11,7 @@ import { demoAddress } from './demoSite'
 export { demoAddress, lookupDemoSite, type DemoSite } from './demoSite'
 
 // The template catalogue on the Admin API (admin CONSOLE-DESIGN L4, FIRST-RELEASE §11d): the list, and a category
-// template's demo, which a Super admin's first Preview makes.
+// template's demo, which a Super admin's Preview makes, and remakes once its category's sample is newer.
 
 export const templateAudit = { demoCreated: 'storefront_template.demo_created', previewOpened: 'storefront_template.preview_opened' } as const
 

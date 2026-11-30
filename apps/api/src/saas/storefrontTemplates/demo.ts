@@ -16,7 +16,7 @@ import { copyTemplatePreview, currentCore, type SitesBucket } from '#saas/storef
 import { freeStoreSlug } from '#saas/stores/slug'
 import { demoLogoPng } from './demoLogo'
 
-// A category template's demo store (admin FIRST-RELEASE §11d): made once, in system scope, then filled by the
+// A category template's demo store (admin FIRST-RELEASE §11d): made in system scope, again once its sample is newer, then filled by the
 // `template.demo` job with the fixed name and logo, the category's sample and the template's ready-built preview.
 
 export const demoTemplateKind = 'template.demo'

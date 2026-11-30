@@ -4,7 +4,7 @@ import { builder } from './builder'
 import { signedIn } from './types'
 
 // Storefront templates on the Admin API (admin FIRST-RELEASE §11d): every role reads them and opens a ready preview;
-// only a Super admin's first Preview makes a template's demo store.
+// only a Super admin's Preview makes a template's demo store, again once its category's sample is newer.
 
 const CategoryName = builder.objectRef<{ language: string; name: string }>('StorefrontTemplateCategoryName').implement({
   fields: (t) => ({ language: t.exposeString('language'), name: t.exposeString('name') }),
@@ -49,7 +49,7 @@ builder.queryFields((t) => ({
 }))
 
 builder.mutationFields((t) => ({
-  // A mutation since it records who opened a preview, and a Super admin's first one makes the demo store.
+  // A mutation since it records who opened a preview, and a Super admin's makes (or remakes) the demo store.
   templatePreviewLink: t.field({
     type: Preview,
     args: { key: t.arg.string({ required: true }) },
