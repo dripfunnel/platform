@@ -5421,9 +5421,12 @@
         "stopCancel": "Cancel",
         "stopDone": "Recorded — no more marketing to {name}"
       },
-      "ordersLabel": "Their orders",
-      "order": "{date} · {status}",
-      "moreOrders": "The newest {count} of {total} orders",
+      "ordersTitle": "Orders",
+      "orderPlaced": "Placed {date}",
+      "orderPayment": "{payment} · {method}",
+      "moreOrdersButton": "Load more",
+      "loadingOrders": "Loading…",
+      "moreOrdersFailed": "Their older orders didn’t load. Try again.",
       "tagRemoved": "Tag {tag} removed",
       "tagAdded": "Tag {tag} added"
     },

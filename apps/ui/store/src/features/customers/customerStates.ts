@@ -42,9 +42,10 @@ const ananya: Customer | null = harness
       city: 'Bengaluru',
       ordersCount: 3,
       orders: [
-        { id: 'o1042', number: 'KT-1042', placedAt: '2026-10-10T07:30:00.000Z', state: 'placed', paymentState: 'paid', fulfilmentState: 'unfulfilled', total: { amount: '579600', currency: 'INR' } },
-        { id: 'o1031', number: 'KT-1031', placedAt: '2026-09-27T04:42:00.000Z', state: 'placed', paymentState: 'paid', fulfilmentState: 'fulfilled', total: { amount: '649500', currency: 'INR' } },
+        { id: 'o1042', number: 'KT-1042', placedAt: '2026-10-10T07:30:00.000Z', state: 'placed', paymentState: 'pending', paymentMethod: 'cod', fulfilmentState: 'unfulfilled', total: { amount: '579600', currency: 'INR' } },
+        { id: 'o1031', number: 'KT-1031', placedAt: '2026-09-27T04:42:00.000Z', state: 'placed', paymentState: 'paid', paymentMethod: 'razorpay', fulfilmentState: 'fulfilled', total: { amount: '649500', currency: 'INR' } },
       ],
+      ordersNext: null,
       spent: inr('1229100'),
     }
   : null
@@ -53,7 +54,7 @@ const ananya: Customer | null = harness
 export const sampleCustomer = (row: CustomerSummary, full: Customer | null): Customer =>
   full && full.id === row.id
     ? full
-    : { id: row.id, name: row.name, email: row.email, phone: row.phone, phoneVerified: false, tags: row.tags, note: null, consent: { state: 'not_asked', at: null, source: 'added_by_hand', channels: [] }, groupIds: [], addresses: [], lastShipTo: null, city: row.city, ordersCount: row.orders, orders: [], spent: row.spent }
+    : { id: row.id, name: row.name, email: row.email, phone: row.phone, phoneVerified: false, tags: row.tags, note: null, consent: { state: 'not_asked', at: null, source: 'added_by_hand', channels: [] }, groupIds: [], addresses: [], lastShipTo: null, city: row.city, ordersCount: row.orders, orders: [], ordersNext: null, spent: row.spent }
 
 export interface CustomerSample {
   rows: CustomerSummary[]

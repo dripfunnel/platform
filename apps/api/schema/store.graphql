@@ -620,6 +620,7 @@ type Customer {
   lastShipTo: CustomerShipTo
   name: String
   note: String
+  orderPage(after: String, before: String, first: Int): CustomerOrderPage
   orders: [CustomerOrder!]
   ordersCount: Int
   phone: String
@@ -681,10 +682,16 @@ type CustomerOrder {
   fulfilmentState: String
   id: ID
   number: String
+  paymentMethod: String
   paymentState: String
   placedAt: String
   state: String
   total: Money
+}
+
+type CustomerOrderPage {
+  nodes: [CustomerOrder!]
+  pageInfo: PageInfo
 }
 
 type CustomerPage {

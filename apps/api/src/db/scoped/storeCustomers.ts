@@ -36,7 +36,20 @@ export interface CustomerDetailRow extends CustomerListRow {
   group_ids: string[]
   addresses: (CartAddress & { id: string; isDefault: boolean })[]
   last_ship_to: { orderNumber: string; address: CartAddress } | null
-  recent_orders: { id: string; number: string; placed_at: string; state: string; payment_state: string; fulfilment_state: string; total_amount: string; currency: string }[]
+  recent_orders: CustomerOrderRow[]
+}
+
+export interface CustomerOrderRow {
+  id: string
+  number: string
+  // A string inside the detail's JSON, a Date read as a row.
+  placed_at: Date | string
+  state: string
+  payment_state: string
+  payment_method: string | null
+  fulfilment_state: string
+  total_amount: string
+  currency: string
 }
 
 const like = (search: string) => `%${search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
@@ -97,12 +110,28 @@ export const selectStoreCustomer = async (tx: ScopedSql, storeId: string, id: st
         (select json_build_object('orderNumber', o.number, 'address', o.shipping_address) from "order" o
           where ${theirOrders(tx)} and o.shipping_address is not null order by o.placed_at desc limit 1) as last_ship_to,
         coalesce((select json_agg(r order by r.placed_at desc) from (
-          select o.id, o.number, o.placed_at, o.state, o.payment_state, o.fulfilment_state, o.total_amount::text as total_amount, o.currency
+          select ${orderColumns(tx)}
           from "order" o where ${theirOrders(tx)} order by o.placed_at desc limit ${recentOrdersShown}) r), '[]'::json) as recent_orders
       from customer c
       where c.id = ${id} and c.store_id = ${storeId} and c.status <> 'deleted'
     `
   )[0] ?? null
+
+const orderColumns = (tx: ScopedSql) =>
+  tx`o.id, o.number, o.placed_at, o.state, o.payment_state, o.payment_method, o.fulfilment_state, o.total_amount::text as total_amount, o.currency`
+
+/** A customer's orders newest first, a page at a time; none for another store's or a deleted customer. */
+export const selectStoreCustomerOrders = (tx: ScopedSql, storeId: string, id: string, window: PageWindow): Promise<CustomerOrderRow[]> => {
+  const backwards = window.before !== null && window.after === null
+  return tx<CustomerOrderRow[]>`
+    select ${orderColumns(tx)} from customer c join "order" o on ${theirOrders(tx)}
+    where c.id = ${id} and c.store_id = ${storeId} and c.status <> 'deleted'
+      and ${window.after ? tx`(o.placed_at, o.id) < (${window.after.occurredAt}, ${window.after.id})` : tx`true`}
+      and ${window.before ? tx`(o.placed_at, o.id) > (${window.before.occurredAt}, ${window.before.id})` : tx`true`}
+    order by o.placed_at ${backwards ? tx`asc` : tx`desc`}, o.id ${backwards ? tx`asc` : tx`desc`}
+    limit ${window.limit + 1}
+  `
+}
 
 export interface CustomerToChangeRow {
   id: string

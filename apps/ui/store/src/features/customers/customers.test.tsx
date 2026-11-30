@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import type { Customer, CustomerGroup, CustomerSummary } from '../../api/customers'
+import type { Customer, CustomerGroup, CustomerOrder, CustomerSummary } from '../../api/customers'
 import type { Acting } from '../../api/shell'
 import { messages } from '../../messages'
 import { addressLineOf, consentOf, customersAccessOf } from './customerView'
@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   loadCustomerCount: vi.fn(),
   loadCustomerGroups: vi.fn(),
   loadCustomer: vi.fn(),
+  loadCustomerOrders: vi.fn(),
   addCustomer: vi.fn(),
   updateCustomer: vi.fn(),
   setCustomerTags: vi.fn(),
@@ -57,7 +58,8 @@ const ananya: Customer = {
   lastShipTo: null,
   city: 'Bengaluru',
   ordersCount: 3,
-  orders: [{ id: 'o1', number: 'KT-1042', placedAt: '2026-10-10T07:30:00.000Z', state: 'placed', paymentState: 'paid', fulfilmentState: 'unfulfilled', total: { amount: '579600', currency: 'INR' } }],
+  orders: [{ id: 'o1', number: 'KT-1042', placedAt: '2026-10-10T07:30:00.000Z', state: 'placed', paymentState: 'paid', paymentMethod: 'razorpay', fulfilmentState: 'unfulfilled', total: { amount: '579600', currency: 'INR' } }],
+  ordersNext: null,
   spent: inr('1229100'),
 }
 
@@ -137,6 +139,91 @@ describe('the Customers screen', () => {
     expect(detail().getByRole('link', { name: /KT-1042/ }).getAttribute('href')).toBe('/orders/o1')
     expect(api.loadCustomers).toHaveBeenCalledWith(null, '', {})
     expect(api.loadCustomer).toHaveBeenCalledWith('c1')
+  })
+
+  it('lists their orders with status, date, total and payment, and loads older ones on Load more', async () => {
+    const older = { id: 'o0', number: 'KT-1001', placedAt: '2026-09-01T07:30:00.000Z', state: 'placed', paymentState: 'pending', paymentMethod: 'cod', fulfilmentState: 'unfulfilled', total: { amount: '59900', currency: 'INR' } }
+    api.loadCustomer.mockResolvedValue({ ...ananya, ordersNext: 'cursor-1' })
+    api.loadCustomerOrders.mockResolvedValue({ orders: [older], next: null })
+    await show(owner)
+    const orders = () => within(detail().getByRole('list', { name: words.detail.ordersTitle })).getAllByRole('link')
+    expect(orders()[0]?.textContent).toContain('KT-1042')
+    expect(orders()[0]?.textContent).toContain('₹5,796.00')
+    expect(orders()[0]?.textContent).toContain('paid · Razorpay')
+    fireEvent.click(detail().getByRole('button', { name: words.detail.moreOrdersButton }))
+    await settle()
+    expect(api.loadCustomerOrders).toHaveBeenCalledWith('c1', 'cursor-1')
+    expect(orders()[1]?.getAttribute('href')).toBe('/orders/o0')
+    expect(orders()[1]?.textContent).toContain('payment pending · Cash on delivery')
+    expect(detail().queryByRole('button', { name: words.detail.moreOrdersButton })).toBeNull()
+  })
+
+  it('says when older orders don’t load, and keeps Load more to try again', async () => {
+    api.loadCustomer.mockResolvedValue({ ...ananya, ordersNext: 'cursor-1' })
+    api.loadCustomerOrders.mockRejectedValue(new Error('down'))
+    await show(owner)
+    fireEvent.click(detail().getByRole('button', { name: words.detail.moreOrdersButton }))
+    await settle()
+    expect(detail().getByRole('alert').textContent).toBe(words.detail.moreOrdersFailed)
+    expect(detail().getByRole('button', { name: words.detail.moreOrdersButton })).toBeTruthy()
+    api.loadCustomerOrders.mockResolvedValue({ orders: [{ ...(ananya.orders[0] as CustomerOrder), id: 'o0', number: 'KT-1001' }], next: null })
+    fireEvent.click(detail().getByRole('button', { name: words.detail.moreOrdersButton }))
+    await settle()
+    expect(detail().queryByRole('alert')).toBeNull()
+    expect(detail().getByRole('link', { name: /KT-1001/ })).toBeTruthy()
+  })
+
+  it('keeps the older orders it loaded when an edit refreshes the customer, showing none twice', async () => {
+    const older = { ...(ananya.orders[0] as CustomerOrder), id: 'o0', number: 'KT-1001' }
+    api.loadCustomer.mockResolvedValue({ ...ananya, ordersNext: 'cursor-1' })
+    api.loadCustomerOrders.mockResolvedValue({ orders: [older], next: null })
+    await show(owner)
+    fireEvent.click(detail().getByRole('button', { name: words.detail.moreOrdersButton }))
+    await settle()
+    const numbers = () => within(detail().getByRole('list', { name: words.detail.ordersTitle })).getAllByRole('link').map((a) => a.querySelector('.df-customer-order-number')?.textContent)
+    // A fresh array, as every API answer is.
+    api.loadCustomer.mockResolvedValue({ ...ananya, tags: [], orders: [...ananya.orders], ordersNext: 'cursor-1' })
+    fireEvent.click(detail().getByRole('button', { name: 'Remove tag Repeat' }))
+    await settle()
+    expect(api.loadCustomer).toHaveBeenCalledTimes(2)
+    expect(numbers()).toEqual(['KT-1042', 'KT-1001'])
+    // A new order since: the refreshed first page now holds KT-1001 as well.
+    api.loadCustomer.mockResolvedValue({ ...ananya, tags: ['Press'], orders: [...ananya.orders, older], ordersNext: 'cursor-2' })
+    fireEvent.click(detail().getByRole('button', { name: words.detail.addTag }))
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.change(dialog.getByRole('textbox', { name: words.detail.tag.label }), { target: { value: 'Press' } })
+    fireEvent.click(dialog.getByRole('button', { name: words.detail.tag.confirm }))
+    await settle()
+    expect(numbers()).toEqual(['KT-1042', 'KT-1001'])
+  })
+
+  it('shows none of a customer’s older orders in the next one opened, however late their page answers', async () => {
+    let answerAnanya: (page: { orders: CustomerOrder[]; next: string | null }) => void = () => undefined
+    const vikramOrder = { ...(ananya.orders[0] as CustomerOrder), id: 'v1', number: 'KT-2001' }
+    api.loadCustomer.mockImplementation(async (id: string) => (id === 'c1' ? { ...ananya, ordersNext: 'cursor-a' } : { ...ananya, id: 'c4', name: 'Vikram Shah', orders: [vikramOrder], ordersNext: 'cursor-v' }))
+    api.loadCustomerOrders.mockImplementation((id: string) => (id === 'c1' ? new Promise((resolve) => (answerAnanya = resolve)) : Promise.resolve({ orders: [], next: null })))
+    await show(owner)
+    fireEvent.click(detail().getByRole('button', { name: words.detail.moreOrdersButton }))
+    await settle()
+    expect(detail().getByRole('button', { name: words.detail.loadingOrders })).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('list', { name: words.list.label })).getAllByRole('button')[1] as HTMLElement)
+    await settle()
+    const vikram = () => within(screen.getByRole('region', { name: 'Vikram Shah' }))
+    // Vikram's own Load more is ready, not held by Ananya's request.
+    expect((vikram().getByRole('button', { name: words.detail.moreOrdersButton }) as HTMLButtonElement).disabled).toBe(false)
+    answerAnanya({ orders: [{ ...vikramOrder, id: 'o0', number: 'KT-1001' }], next: null })
+    await settle()
+    expect(vikram().queryByRole('link', { name: /KT-1001/ })).toBeNull()
+    expect(vikram().getByRole('link', { name: /KT-2001/ })).toBeTruthy()
+  })
+
+  it('says a customer with no orders has none yet', async () => {
+    await show(owner)
+    fireEvent.click(within(screen.getByRole('list', { name: words.list.label })).getAllByRole('button')[1] as HTMLElement)
+    await settle()
+    const vikram = within(screen.getByRole('region', { name: 'Vikram Shah' }))
+    expect(vikram.getByText(words.row.noOrders)).toBeTruthy()
+    expect(vikram.queryByRole('button', { name: words.detail.moreOrdersButton })).toBeNull()
   })
 
   it('shows the customer clicked last, whatever order the answers come in', async () => {
