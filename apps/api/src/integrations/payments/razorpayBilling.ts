@@ -152,7 +152,8 @@ export const razorpayBilling = ({ fetchImpl = fetch }: { fetchImpl?: typeof fetc
 
     payment: (keys: RazorpayKeys, paymentId: string) => {
       if (!/^pay_[A-Za-z0-9]+$/.test(paymentId)) throw new PaymentRefused('not a payment')
-      return call(keys, 'GET', `/payments/${paymentId}`, paymentSchema)
+      // Without the expand Razorpay sends only card_id, and methodOf has no last four to save.
+      return call(keys, 'GET', `/payments/${paymentId}?expand[]=card`, paymentSchema)
     },
 
     /** Checkout's answer for a subscription, signed with the key secret over "payment|subscription". */

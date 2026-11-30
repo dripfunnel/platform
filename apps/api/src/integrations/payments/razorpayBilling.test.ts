@@ -31,6 +31,20 @@ describe('razorpay plan billing', () => {
     expect(await api.webhookSubscription(keys, body, createHmac('sha256', keys.keySecret).update(body).digest('hex'))).toEqual({ valid: false })
   })
 
+  it('reads a payment with its card expanded, as Razorpay leaves the card out otherwise', async () => {
+    const urls: string[] = []
+    const api = razorpayBilling({
+      fetchImpl: async (input) => {
+        const url = new URL(String(input))
+        urls.push(url.pathname + url.search)
+        const card = url.searchParams.getAll('expand[]').includes('card') ? { card: { last4: '4366', network: 'Visa' } } : {}
+        return Response.json({ id: 'pay_1', status: 'captured', amount: 100, currency: 'INR', method: 'card', card_id: 'card_1', ...card })
+      },
+    })
+    expect(methodOf(await api.payment(keys, 'pay_1'))).toEqual({ kind: 'card', brand: 'visa', last4: '4366' })
+    expect(urls).toEqual(['/v1/payments/pay_1?expand[]=card'])
+  })
+
   it('refuses ids that aren’t Razorpay’s before any request', () => {
     const api = offline()
     expect(() => api.payment(keys, '../orders')).toThrow(PaymentRefused)
