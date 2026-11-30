@@ -1,5 +1,12 @@
 # @dripfunnel/storefront-core
 
+## 3.3.0
+
+### Minor Changes
+
+- b9894e3: The consent banner and Cookie settings show only once a tracker has started on the page (#1782): `createAnalytics` with at least one provider, or `reportVitals`. A store that runs none (every store today) no longer asks shoppers about cookies it never sets, live or in preview. Both stay placed, closed, so themes need no change; once a tracker starts, they ask as before.
+- 18c7452: A product page knows the listing the shopper opened it from (#1764). `useProduct()` returns `listing`: `{ href, name }` for a product opened from a collection or from All products (`name` is null there: the theme words it), and `null` from anywhere else, on a reload and when the page is opened directly. Nothing about the product's address changes. The starting themes put it between Home and the product in the breadcrumb, All products from `shop.collection.all`; a theme that doesn't read `listing` keeps "Home / product" as before.
+
 ## 3.2.0
 
 ### Minor Changes
