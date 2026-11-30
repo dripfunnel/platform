@@ -1,5 +1,5 @@
 import { GraphQLError } from 'graphql'
-import { pageOf } from '#core/paging'
+import { pageOf, type Page } from '#core/paging'
 import { catalogExportKind } from '#engine/modules/catalog/index'
 import {
   createCustomerExportService,
@@ -9,6 +9,7 @@ import {
   type CustomerDetailRow,
   type CustomerExportDto,
   type CustomerListRow,
+  type CustomerOrderRow,
   type CustomersRefusal,
   type CustomersResult,
   type GroupRow,
@@ -114,17 +115,21 @@ export const registerCustomers = (builder: StoreBuilder, orders: ReturnType<type
       address: t.field({ type: orders.Address, resolve: (s) => s.address }),
     }),
   })
-  type RecentOrder = CustomerDetailRow['recent_orders'][number]
-  const RecentOrderType = builder.objectRef<RecentOrder>('CustomerOrder').implement({
+  const OrderType = builder.objectRef<CustomerOrderRow>('CustomerOrder').implement({
     fields: (t) => ({
       id: t.exposeID('id'),
       number: t.exposeString('number'),
       placedAt: t.string({ resolve: (o) => new Date(o.placed_at).toISOString() }),
       state: t.exposeString('state'),
       paymentState: t.exposeString('payment_state'),
+      // As the order's: cod, a provider's key, or none.
+      paymentMethod: t.exposeString('payment_method', { nullable: true }),
       fulfilmentState: t.exposeString('fulfilment_state'),
       total: t.field({ type: Money, resolve: (o) => ({ amount: o.total_amount, currency: o.currency }) }),
     }),
+  })
+  const OrderPage = builder.objectRef<Page<CustomerOrderRow>>('CustomerOrderPage').implement({
+    fields: (t) => ({ nodes: t.field({ type: [OrderType], resolve: (p) => p.nodes }), pageInfo: t.field({ type: PageInfo, resolve: (p) => p.pageInfo }) }),
   })
   const Customer = builder.objectRef<CustomerDetailRow>('Customer').implement({
     fields: (t) => ({
@@ -146,7 +151,16 @@ export const registerCustomers = (builder: StoreBuilder, orders: ReturnType<type
       city: t.string({ nullable: true, resolve: (c, _, ctx) => shopperDetail(ctx, c.city) }),
       ordersCount: t.exposeInt('orders'),
       // The newest 20; the rest are in Orders.
-      orders: t.field({ type: [RecentOrderType], resolve: (c) => c.recent_orders }),
+      orders: t.field({ type: [OrderType], resolve: (c) => c.recent_orders }),
+      // Every order, newest first, a page at a time.
+      orderPage: t.field({
+        type: OrderPage,
+        args: { first: t.arg.int(), after: t.arg.string(), before: t.arg.string() },
+        resolve: async (c, args, ctx) => {
+          const window = storePage(args)
+          return pageOf(await service(ctx).orders(c.id, window), window, (o) => ({ occurredAt: new Date(o.placed_at), id: o.id }))
+        },
+      }),
       spent: t.field({ type: [Money], resolve: (c) => c.spent }),
       createdAt: t.string({ resolve: (c) => new Date(c.created_at).toISOString() }),
     }),

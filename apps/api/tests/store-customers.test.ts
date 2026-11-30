@@ -131,6 +131,23 @@ describe('the customers list', () => {
       orders: [{ number: 'A-2', total: { amount: '2000', currency: 'USD' } }, { number: 'A-1', total: { amount: '5000', currency: 'INR' } }],
     })
   })
+
+  it('pages a customer’s orders newest first with how each was paid, and shows none to a supplier or another store', async () => {
+    type Paged = { customer: { orderPage: { nodes: { number: string; paymentState: string; paymentMethod: string | null }[]; pageInfo: { hasNextPage: boolean; endCursor: string } } } | null }
+    const page = async (who: Who, args: string) => ((await gql(`{ customer(id: "${t.customerA1}") { orderPage(${args}) { nodes { number paymentState paymentMethod } pageInfo { hasNextPage endCursor } } } }`, who)).data as Paged | null)?.customer ?? null
+    const first = await page('staff', 'first: 1')
+    expect(first?.orderPage.nodes).toEqual([{ number: 'A-2', paymentState: 'paid', paymentMethod: 'stripe' }])
+    expect(first?.orderPage.pageInfo.hasNextPage).toBe(true)
+    const next = await page('staff', `first: 1, after: "${first?.orderPage.pageInfo.endCursor ?? ''}"`)
+    expect(next?.orderPage.nodes.map((o) => o.number)).toEqual(['A-1'])
+    expect(next?.orderPage.pageInfo.hasNextPage).toBe(false)
+    const ravi = await customerId('ravi@example.com')
+    const guest = (await gql(`{ customer(id: "${ravi}") { orderPage { nodes { number paymentState paymentMethod } } } }`, 'owner')).data as { customer: { orderPage: { nodes: unknown[] } } }
+    expect(guest.customer.orderPage.nodes).toEqual([{ number: 'A-3', paymentState: 'pending', paymentMethod: 'cod' }])
+    expect(await page('supplier', 'first: 5')).toBeNull()
+    expect(await page('other', 'first: 5')).toBeNull()
+    expect((await gql(`{ customer(id: "${t.customerA1}") { orderPage(after: "nonsense") { nodes { number } } } }`, 'staff')).code).toBe('INVALID_CURSOR')
+  })
 })
 
 describe('guest buyers', () => {

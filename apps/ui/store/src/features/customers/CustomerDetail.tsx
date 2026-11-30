@@ -1,9 +1,11 @@
+import { StatusPill } from '@dripfunnel/shared/ui'
 import { Link } from '@tanstack/react-router'
-import { useEffect, useId, useState } from 'react'
-import { customerTagLimits, setCustomerGroups, setCustomerNote, setCustomerTags, type Customer, type CustomerGroup } from '../../api/customers'
+import { useEffect, useId, useRef, useState } from 'react'
+import { customerTagLimits, loadCustomerOrders, setCustomerGroups, setCustomerNote, setCustomerTags, type Customer, type CustomerGroup, type CustomerOrder } from '../../api/customers'
 import { harnessSearch } from '../../harness'
 import { fill, formatCount, messages, plural } from '../../messages'
-import { merchantStatus, timeText } from '../orders/orderView'
+import { methodText } from '../orders/orderDetail'
+import { merchantStatus, moneyText, paymentOf, statusPill, timeText } from '../orders/orderView'
 import { addressLineOf, consentOf, spentText, type CustomersAccess } from './customerView'
 import { EditCustomer } from './EditCustomer'
 
@@ -33,6 +35,33 @@ export const CustomerDetail = ({ customer, groups, access, timeZone, busy, act, 
   const consent = consentOf(customer, timeZone)
   const spent = spentText(customer.spent)
   const ro = !access.canEdit
+  const ordersId = useId()
+  const [older, setOlder] = useState<{ orders: CustomerOrder[]; next: string | null } | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [moreFailed, setMoreFailed] = useState(false)
+  useEffect(() => {
+    setOlder(null)
+    setMoreFailed(false)
+  }, [customer.id, customer.orders])
+  const orders = older ? [...customer.orders, ...older.orders] : customer.orders
+  const next = older ? older.next : customer.ordersNext
+  const shownId = useRef(customer.id)
+  shownId.current = customer.id
+  const loadMore = async () => {
+    if (!next) return
+    const forId = customer.id
+    setLoadingMore(true)
+    setMoreFailed(false)
+    try {
+      const page = await loadCustomerOrders(forId, next)
+      // Another customer opened meanwhile: this page is not theirs.
+      if (shownId.current === forId) setOlder((prev) => ({ orders: [...(prev?.orders ?? []), ...page.orders], next: page.next }))
+    } catch {
+      if (shownId.current === forId) setMoreFailed(true)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   const toggleGroup = (group: CustomerGroup) => {
     const on = customer.groupIds.includes(group.id)
@@ -127,22 +156,44 @@ export const CustomerDetail = ({ customer, groups, access, timeZone, busy, act, 
         )}
       </div>
 
-      {customer.orders.length > 0 && (
-        <ul className="df-customer-orders" aria-label={words.ordersLabel}>
-          {customer.orders.map((o) => {
-            const status = merchantStatus(o.state, o.paymentState, o.fulfilmentState)
-            return (
-              <li key={o.id}>
-                <Link to="/orders/$orderId" params={{ orderId: o.id }} search={(prev) => harnessSearch(prev, sample ? 'toShip' : undefined)}>
-                  <span className="df-customer-order-number">{o.number}</span>
-                  <span className="df-customer-sub">{fill(words.order, { date: timeText(o.placedAt, timeZone), status: messages.orders.status[status] })}</span>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      {customer.ordersCount > customer.orders.length && <p className="df-customer-sub">{fill(words.moreOrders, { count: formatCount(customer.orders.length), total: formatCount(customer.ordersCount) })}</p>}
+      <div className="df-customer-block">
+        <h3 className="df-customer-label" id={ordersId}>
+          {words.ordersTitle}
+        </h3>
+        {orders.length === 0 ? (
+          <span className="df-customer-sub">{messages.customers.row.noOrders}</span>
+        ) : (
+          <ul className="df-customer-orders" aria-labelledby={ordersId}>
+            {orders.map((o) => {
+              const status = merchantStatus(o.state, o.paymentState, o.fulfilmentState)
+              const pay = paymentOf(o.paymentState)
+              return (
+                <li key={o.id}>
+                  <Link to="/orders/$orderId" params={{ orderId: o.id }} search={(prev) => harnessSearch(prev, sample ? 'toShip' : undefined)}>
+                    <span className="df-customer-order-cell">
+                      <span className="df-customer-order-number">{o.number}</span>
+                      <span className="df-customer-sub">{fill(words.orderPlaced, { date: timeText(o.placedAt, timeZone) })}</span>
+                    </span>
+                    <StatusPill {...statusPill[status]} label={messages.orders.status[status]} />
+                    <span className="df-customer-order-cell df-customer-order-money">
+                      <span>{moneyText(o.total)}</span>
+                      <span className={pay === 'pending' ? 'df-customer-sub df-customer-pay--pending' : 'df-customer-sub'}>
+                        {pay ? fill(words.orderPayment, { payment: messages.orders.payment[pay], method: methodText(o.paymentMethod) }) : methodText(o.paymentMethod)}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {next && (
+          <button type="button" className="df-button df-customer-small" disabled={loadingMore} onClick={() => void loadMore()}>
+            {loadingMore ? words.loadingOrders : words.moreOrdersButton}
+          </button>
+        )}
+        {moreFailed && <span className="df-customer-sub" role="alert">{words.moreOrdersFailed}</span>}
+      </div>
     </section>
   )
 }

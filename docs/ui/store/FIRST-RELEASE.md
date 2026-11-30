@@ -427,7 +427,7 @@ Manager and Staff, §1). "Suppliers never see this list."
   order's customer link does): People with search and the groups as chips, each row's city and tags, spend (Staff's
   too, ACCESS §5.1) and orders, pages of 25, and the customer beside the list: contact and default address, groups toggled in
   and out, tags (up to 20, 24 characters), the team's note, marketing consent with "Record that they asked to stop"
-  while they're opted in, and the newest orders; **Add a customer** (name, email, phone and the same optional address as Edit details, checked the same way; an email already a customer
+  while they're opted in, and an **Orders** section: each order a link to its page with its placed date, status, total and payment (state and way paid, e.g. "payment pending · Cash on delivery"), 20 at a time with **Load more**; **Add a customer** (name, email, phone and the same optional address as Edit details, checked the same way; an email already a customer
   opens that one; a number without its country code is taken as the store's own, and a refused save is worded under the field it names), **Edit details** (name, number, the default delivery address whole or not at all; with none saved it opens with the newest order's delivery address, which Save keeps as the default even when only the name or number changed; the order keeps its own, #1593), Groups (make,
   rename, delete saying who leaves, "See people"), and Export as a job. **The export's columns** (#1601): name, email, phone, street address, flat, floor or building, city, state or region, postal code, country, orders, spent, currency, tags, groups, note, marketing consent; the address is the one the panel shows (the saved default, else the newest order's), an empty value an empty cell, a row a currency, and the note stays in one quoted cell. Decided there: the address is typed as its
   parts, since `updateCustomer` takes them, where the prototype asks for one line; a group's description is kept as
@@ -1471,7 +1471,7 @@ the price sold, no totals, and the shopper only where its part ships to the shop
 **Built on #312 (SAPI 13), part 1, customers:** `customers(groupId, search)` (newest first, at most 50; search by name,
 email, number or tag), `customerCount`, `customer(id)` (contact and whether each is proven, the account, tags, the team note,
 marketing consent, group ids, saved addresses, `lastShipTo` (the newest order's delivery address and number, which the detail shows
-as "… (from order 1004)" when none is saved, as for a guest, and Edit details opens with, §7), the newest 20 orders and how many there are, and what they've paid less refunds,
+as "… (from order 1004)" when none is saved, as for a guest, and Edit details opens with, §7), the newest 20 orders and how many there are, every order newest first with `orderPage(first, after)` (each with `paymentMethod`), and what they've paid less refunds,
 a figure a currency) and `customerGroups` (by name, each with its members; up to 100 a store), for `customers.read`;
 `addCustomer(name, email, phone, address)` (the optional default delivery address, checked as in `updateCustomer`; no email goes to them; an email already a customer answers that one, `existed`),
 `updateCustomer(id, name, phone, address)` (the default delivery address; a number the shopper proved is theirs,

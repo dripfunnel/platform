@@ -59,6 +59,13 @@ export const loadCustomerGroups = async (): Promise<CustomerGroup[]> => (await q
 const addressSchema = z.object({ id: z.string(), name: z.string(), line1: z.string(), line2: z.string().nullable(), city: z.string(), region: z.string().nullable(), postalCode: z.string().nullable(), country: z.string(), phone: z.string().nullable(), isDefault: z.boolean() })
 export type CustomerAddress = z.infer<typeof addressSchema>
 
+const customerOrderSchema = z.object({ id: z.string(), number: z.string(), placedAt: z.string(), state: z.string(), paymentState: z.string(), paymentMethod: z.string().nullable(), fulfilmentState: z.string(), total: moneySchema })
+export type CustomerOrder = z.infer<typeof customerOrderSchema>
+const orderPageSchema = z.object({ nodes: z.array(customerOrderSchema), pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }) })
+const orderFields = 'nodes { id number placedAt state paymentState paymentMethod fulfilmentState total { amount currency } } pageInfo { hasNextPage endCursor }'
+export const customerOrdersPageSize = 20
+const nextOf = (page: z.infer<typeof orderPageSchema>) => (page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null)
+
 const customerSchema = z.object({
   id: z.string(),
   name: z.string().nullable(),
@@ -74,24 +81,40 @@ const customerSchema = z.object({
   lastShipTo: z.object({ orderNumber: z.string(), address: addressSchema.omit({ id: true, isDefault: true }) }).nullable(),
   city: z.string().nullable(),
   ordersCount: z.number().int(),
-  orders: z.array(z.object({ id: z.string(), number: z.string(), placedAt: z.string(), state: z.string(), paymentState: z.string(), fulfilmentState: z.string(), total: moneySchema })),
+  orderPage: orderPageSchema,
   spent: z.array(moneySchema),
 })
-export type Customer = z.infer<typeof customerSchema>
+export type Customer = Omit<z.infer<typeof customerSchema>, 'orderPage'> & {
+  orders: CustomerOrder[]
+  /** The cursor "Load more" asks with; null when every order is shown. */
+  ordersNext: string | null
+}
 
-export const loadCustomer = async (id: string): Promise<Customer | null> =>
-  (
-    await query(
-      `query C($id: ID!) { customer(id: $id) {
-        id name email phone phoneVerified tags note consent { state at source channels } groupIds
-        addresses { id name line1 line2 city region postalCode country phone isDefault }
-        lastShipTo { orderNumber address { name line1 line2 city region postalCode country phone } } city ordersCount
-        orders { id number placedAt state paymentState fulfilmentState total { amount currency } } spent { amount currency }
-      } }`,
-      z.object({ customer: customerSchema.nullable() }),
-      { id },
-    )
-  ).customer
+export const loadCustomer = async (id: string): Promise<Customer | null> => {
+  const { customer } = await query(
+    `query C($id: ID!, $first: Int) { customer(id: $id) {
+      id name email phone phoneVerified tags note consent { state at source channels } groupIds
+      addresses { id name line1 line2 city region postalCode country phone isDefault }
+      lastShipTo { orderNumber address { name line1 line2 city region postalCode country phone } } city ordersCount
+      orderPage(first: $first) { ${orderFields} } spent { amount currency }
+    } }`,
+    z.object({ customer: customerSchema.nullable() }),
+    { id, first: customerOrdersPageSize },
+  )
+  if (!customer) return null
+  const { orderPage, ...rest } = customer
+  return { ...rest, orders: orderPage.nodes, ordersNext: nextOf(orderPage) }
+}
+
+/** The customer's next orders after `after`, newest first. */
+export const loadCustomerOrders = async (id: string, after: string): Promise<{ orders: CustomerOrder[]; next: string | null }> => {
+  const { customer } = await query(
+    `query O($id: ID!, $first: Int, $after: String) { customer(id: $id) { orderPage(first: $first, after: $after) { ${orderFields} } } }`,
+    z.object({ customer: z.object({ orderPage: orderPageSchema }).nullable() }),
+    { id, first: customerOrdersPageSize, after },
+  )
+  return customer ? { orders: customer.orderPage.nodes, next: nextOf(customer.orderPage) } : { orders: [], next: null }
+}
 
 /** Order emails only: adding someone sends them nothing. An email already a customer answers that one (`existed`). */
 export const addCustomer = async (name: string, email: string, phone: string | null, address: CustomerAddressInput | null): Promise<{ id: string; existed: boolean }> =>

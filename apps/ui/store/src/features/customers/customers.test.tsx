@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   loadCustomerCount: vi.fn(),
   loadCustomerGroups: vi.fn(),
   loadCustomer: vi.fn(),
+  loadCustomerOrders: vi.fn(),
   addCustomer: vi.fn(),
   updateCustomer: vi.fn(),
   setCustomerTags: vi.fn(),
@@ -57,7 +58,8 @@ const ananya: Customer = {
   lastShipTo: null,
   city: 'Bengaluru',
   ordersCount: 3,
-  orders: [{ id: 'o1', number: 'KT-1042', placedAt: '2026-10-10T07:30:00.000Z', state: 'placed', paymentState: 'paid', fulfilmentState: 'unfulfilled', total: { amount: '579600', currency: 'INR' } }],
+  orders: [{ id: 'o1', number: 'KT-1042', placedAt: '2026-10-10T07:30:00.000Z', state: 'placed', paymentState: 'paid', paymentMethod: 'razorpay', fulfilmentState: 'unfulfilled', total: { amount: '579600', currency: 'INR' } }],
+  ordersNext: null,
   spent: inr('1229100'),
 }
 
@@ -137,6 +139,33 @@ describe('the Customers screen', () => {
     expect(detail().getByRole('link', { name: /KT-1042/ }).getAttribute('href')).toBe('/orders/o1')
     expect(api.loadCustomers).toHaveBeenCalledWith(null, '', {})
     expect(api.loadCustomer).toHaveBeenCalledWith('c1')
+  })
+
+  it('lists their orders with status, date, total and payment, and loads older ones on Load more', async () => {
+    const older = { id: 'o0', number: 'KT-1001', placedAt: '2026-09-01T07:30:00.000Z', state: 'placed', paymentState: 'pending', paymentMethod: 'cod', fulfilmentState: 'unfulfilled', total: { amount: '59900', currency: 'INR' } }
+    api.loadCustomer.mockResolvedValue({ ...ananya, ordersNext: 'cursor-1' })
+    api.loadCustomerOrders.mockResolvedValue({ orders: [older], next: null })
+    await show(owner)
+    const orders = () => within(detail().getByRole('list', { name: words.detail.ordersTitle })).getAllByRole('link')
+    expect(orders()[0]?.textContent).toContain('KT-1042')
+    expect(orders()[0]?.textContent).toContain('₹5,796.00')
+    expect(orders()[0]?.textContent).toContain('paid · Razorpay')
+    fireEvent.click(detail().getByRole('button', { name: words.detail.moreOrdersButton }))
+    await settle()
+    expect(api.loadCustomerOrders).toHaveBeenCalledWith('c1', 'cursor-1')
+    expect(orders()[1]?.getAttribute('href')).toBe('/orders/o0')
+    expect(orders()[1]?.textContent).toContain('payment pending · Cash on delivery')
+    expect(detail().queryByRole('button', { name: words.detail.moreOrdersButton })).toBeNull()
+  })
+
+  it('says when older orders don’t load, and keeps Load more to try again', async () => {
+    api.loadCustomer.mockResolvedValue({ ...ananya, ordersNext: 'cursor-1' })
+    api.loadCustomerOrders.mockRejectedValue(new Error('down'))
+    await show(owner)
+    fireEvent.click(detail().getByRole('button', { name: words.detail.moreOrdersButton }))
+    await settle()
+    expect(detail().getByRole('alert').textContent).toBe(words.detail.moreOrdersFailed)
+    expect(detail().getByRole('button', { name: words.detail.moreOrdersButton })).toBeTruthy()
   })
 
   it('shows the customer clicked last, whatever order the answers come in', async () => {

@@ -21,6 +21,7 @@ import {
   selectCustomerByContact,
   selectCustomerGroups,
   selectStoreCustomer,
+  selectStoreCustomerOrders,
   selectStoreCustomers,
   setCustomerGroups,
   setCustomerNote,
@@ -30,6 +31,7 @@ import {
   type CustomerDetailRow,
   type CustomerFilter,
   type CustomerListRow,
+  type CustomerOrderRow,
   type GroupRow,
 } from '#db/scoped/storeCustomers'
 import { cleanAddress, cleanContact, type AddressInput } from '#engine/modules/cart/index'
@@ -37,7 +39,7 @@ import { cleanAddress, cleanContact, type AddressInput } from '#engine/modules/c
 // The store's customers (FIRST-RELEASE §7; DATA-MODEL §7.5): the merchant side only, in the caller's own scope, so row
 // security keeps a supplier and another store out; a supplier is refused before any query runs.
 
-export { ensureGuestCustomer, type ConsentState, type CustomerDetailRow, type CustomerFilter, type CustomerListRow, type GroupRow } from '#db/scoped/storeCustomers'
+export { ensureGuestCustomer, type ConsentState, type CustomerDetailRow, type CustomerFilter, type CustomerListRow, type CustomerOrderRow, type GroupRow } from '#db/scoped/storeCustomers'
 export { buildCustomerExport, createCustomerExportService, customerExportAudit, type CustomerExportDto } from './exports'
 
 export const customersAudit = {
@@ -144,6 +146,7 @@ export const createCustomersService = ({ sql, context, actor, activity, facts, n
   const count = (): Promise<number> => read((tx) => countStoreCustomers(tx, storeId), 0)
   const detail = (id: string): Promise<CustomerDetailRow | null> => (isUuid(id) ? read((tx) => selectStoreCustomer(tx, storeId, id), null) : Promise.resolve(null))
   const groups = (): Promise<GroupRow[]> => read((tx) => selectCustomerGroups(tx, storeId), [])
+  const orders = (id: string, window: PageWindow): Promise<CustomerOrderRow[]> => (isUuid(id) ? read((tx) => selectStoreCustomerOrders(tx, storeId, id, window), []) : Promise.resolve([]))
 
   /** An address is optional as a whole; a partly typed one is refused naming its field. */
   const checkedAddress = (input: AddressInput | null | undefined) => {
@@ -288,5 +291,5 @@ export const createCustomersService = ({ sql, context, actor, activity, facts, n
       return true as const
     })
 
-  return { list, count, detail, groups, add, edit, setTags, setNote, recordStop, setGroups, createGroup, updateGroup, deleteGroup }
+  return { list, count, detail, groups, orders, add, edit, setTags, setNote, recordStop, setGroups, createGroup, updateGroup, deleteGroup }
 }
