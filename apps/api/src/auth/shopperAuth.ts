@@ -15,6 +15,7 @@ import {
   maxAddresses,
   proveShopper,
   saveAddress,
+  selectAccountOrderIdsWithPhone,
   selectAddresses,
   selectCustomerAuth,
   selectLiveCode,
@@ -241,6 +242,8 @@ export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, al
       const holder = await selectShopperBy(tx, storeId, 'phone', target)
       if ((holder && holder.id !== customerId) || !(await setShopperPhone(tx, storeId, customerId, target, now()))) return refused()
       await linkOrders(tx, customerId)
+      // Orders linked earlier by email alone may now match both, so their addresses come too (ACCESS §2.1).
+      await keepOrderAddresses(tx, customerId, await selectAccountOrderIdsWithPhone(tx, storeId, customerId, target))
       await activity.record(tx, updated('success'))
       return { ok: true }
     })

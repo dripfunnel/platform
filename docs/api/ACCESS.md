@@ -126,7 +126,8 @@ Rules for the **people** pool:
   account's orders and no longer opens with its guest token. A linked order whose email **and** number both match the
   account's verified ones also gives the account its delivery address (`auth/shopperAuth.ts`): not one it holds already
   (same lines, city, postcode and country), the first the default when it has none, up to the 20-address limit, each
-  logged `customer.address_saved`.
+  logged `customer.address_saved`. Proving a number in the account does the same for its orders linked earlier with that
+  number on them (#1310's rule, applied when the email-only link happened first).
 
   | Decision | Rejected | Why |
   |---|---|---|
