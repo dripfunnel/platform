@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useCallback, useRef, useState } from 'react'
 import type { StorefrontMeters } from '../../api/storefront'
-import type { PublishRun } from '../../api/studio'
+import type { PublishRun, PublishStep } from '../../api/studio'
 import { fill, formatTime, messages, plural } from '../../messages'
 import { refusalIn } from '../common/refusal'
 import type { StorefrontApi } from './storefrontApi'
@@ -25,17 +25,20 @@ export interface PublishNowBarProps {
 /** The catalogue's "Publish now" bar (FIRST-RELEASE §14, not drawn): styled like the draft notice, shown only while changes wait. */
 export const PublishNowBar = ({ catalogue, canEdit, canUpgrade, api, run, onRun, onDone }: PublishNowBarProps) => {
   const [error, setError] = useState<string | null>(null)
+  const [step, setStep] = useState<PublishStep | null>(null)
   const working = useRef(false)
 
   const ended = useCallback(
     (answer: PublishRun | null) => {
       onRun(null)
+      setStep(null)
       if (answer?.step === 'failed' || answer?.step === 'rolled_back') setError(words.failed)
       onDone(answer?.step === 'live' ? words.done : null)
     },
     [onRun, onDone],
   )
-  const { lost, checkAgain } = usePublishRun(api, run, { onEnd: ended })
+  const progressed = useCallback((answer: PublishRun) => setStep(answer.step), [])
+  const { lost, checkAgain } = usePublishRun(api, run, { onEnd: ended, onProgress: progressed })
 
   if (!catalogue.waiting && !run && !error) return null
   const since = catalogue.since ? formatTime(catalogue.since) : ''
@@ -76,7 +79,7 @@ export const PublishNowBar = ({ catalogue, canEdit, canUpgrade, api, run, onRun,
         </>
       ) : run ? (
         <span role="status" className="df-sf-publish-now-working">
-          {words.working}
+          {step === 'queued' || step === 'checking' || step === 'going_live' ? words.steps[step] : words.working}
         </span>
       ) : (
         canEdit &&

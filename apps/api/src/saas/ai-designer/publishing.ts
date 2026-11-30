@@ -136,6 +136,8 @@ export const createPublishingService = (deps: DesignerDeps) => {
       const state = await selectCatalogueState(tx, storeId)
       const used = (await usedThisPeriod(tx, storeId, 'publish_now', monthStart(now()))) + (await pressesInFlight(tx, storeId))
       const since = state?.changes_since ?? null
+      // A due automatic publish starts within the cron's five minutes; the bar never names a past time (#1487).
+      const nextAt = state?.next_auto_publish_at ?? (since ? new Date(since.getTime() + autoPublishIntervalMs) : null)
       return {
         waiting: since !== null,
         since,
@@ -143,7 +145,7 @@ export const createPublishingService = (deps: DesignerDeps) => {
         changedProducts: state?.changed_count ?? 0,
         pressesAllowed: allowed >= UNLIMITED ? null : allowed,
         pressesLeft: allowed >= UNLIMITED ? null : Math.max(0, allowed - used),
-        nextAutomaticPublishAt: since && state?.live_build_id ? (state.next_auto_publish_at ?? new Date(since.getTime() + autoPublishIntervalMs)) : null,
+        nextAutomaticPublishAt: since && state?.live_build_id && nextAt ? new Date(Math.max(nextAt.getTime(), now().getTime())) : null,
       }
     })
   }
