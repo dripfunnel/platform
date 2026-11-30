@@ -1,4 +1,4 @@
-import type { ConsentChoice } from '../consent/consent'
+import { trackerStarted, type ConsentChoice } from '../consent/consent'
 import { setScriptSrc } from '../csp/trustedTypes'
 import { toDecimal, type Money } from '../../pricing/money'
 
@@ -27,6 +27,7 @@ export type AnalyticsProvider = {
 
 /** Events sent before consent are dropped, not held: nothing about a visit leaves until the shopper agrees. */
 export const createAnalytics = (providers: readonly AnalyticsProvider[], consent: () => ConsentChoice | null) => {
+  if (providers.length > 0) trackerStarted()
   const loaded = new Set<AnalyticsProvider>()
   const allowed = (p: AnalyticsProvider) => {
     const c = consent()

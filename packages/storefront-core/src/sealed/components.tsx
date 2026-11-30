@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useStayInFrame } from '../platform/browser/link'
-import { readConsent, writeConsent, type ConsentChoice } from '../platform/consent/consent'
+import { isTracking, onTrackerStarted, readConsent, writeConsent, type ConsentChoice } from '../platform/consent/consent'
 import type { Translate } from '../platform/i18n/i18n'
 import { formatMoney, type Money } from '../pricing/money'
 import { useRegisterAgeBox } from './ageBox'
@@ -118,20 +118,25 @@ export const Breadcrumbs = ({ crumbs, t, className }: Styled & { crumbs: readonl
 
 const reopeners = new Set<() => void>()
 
+const useTracking = () => useSyncExternalStore(onTrackerStarted, isTracking, () => false)
+
 /** Opens the consent banner again with the saved choice, so a shopper can change or withdraw it. */
 export const openConsentSettings = () => reopeners.forEach((open) => open())
 
-/** The "Cookie settings" button a theme places in its footer; it reopens the banner. Part: button. */
-export const ConsentSettingsButton = ({ t, className }: Styled & { t: Translate }) => (
-  <Sealed part="consent-settings" className={className}>
-    <button type="button" part="button" onClick={openConsentSettings}>
-      {t('consent.settings')}
-    </button>
-  </Sealed>
-)
+/** The "Cookie settings" button a theme places in its footer; it reopens the banner, and is hidden like it. Part: button. */
+export const ConsentSettingsButton = ({ t, className }: Styled & { t: Translate }) =>
+  useTracking() ? (
+    <Sealed part="consent-settings" className={className}>
+      <button type="button" part="button" onClick={openConsentSettings}>
+        {t('consent.settings')}
+      </button>
+    </Sealed>
+  ) : (
+    <Sealed part="consent-settings" className={className} shown={false} />
+  )
 
 /**
- * Asks before any analytics or marketing cookie and remembers the answer (storefront ARCHITECTURE §8), in
+ * Asks before any analytics or marketing cookie, once a tracker has started on the page, and remembers the answer (storefront ARCHITECTURE §8), in
  * the top layer at the foot of the page. Not modal, so it takes no focus until the shopper opens a step.
  * Parts: banner, title, body, choice, button.
  */
@@ -139,6 +144,7 @@ export const ConsentBanner = ({ t, onChange, className }: Styled & { t: Translat
   const [open, setOpen] = useState(false)
   const [custom, setCustom] = useState(false)
   const [draft, setDraft] = useState({ analytics: false, marketing: false })
+  const tracking = useTracking()
   const banner = useRef<HTMLElement>(null)
   const firstChoice = useRef<HTMLInputElement>(null)
   const firstButton = useRef<HTMLButtonElement>(null)
@@ -163,7 +169,7 @@ export const ConsentBanner = ({ t, onChange, className }: Styled & { t: Translat
     if (open && custom) firstChoice.current?.focus()
   }, [open, custom])
   // Always rendered, marked closed once answered, so a static page still carries it.
-  if (!open) return <Sealed part="consent" className={className} shown={false} />
+  if (!open || !tracking) return <Sealed part="consent" className={className} shown={false} />
   const decide = (c: Omit<ConsentChoice, 'at'>) => {
     const saved = writeConsent(c)
     setOpen(false)

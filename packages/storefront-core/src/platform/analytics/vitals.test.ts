@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ConsentChoice } from '../consent/consent'
+import { isTracking, type ConsentChoice } from '../consent/consent'
 import { reportVitals, vitalsEndpoint, type VitalsHooks } from './vitals'
 
 const fake = () => {
@@ -17,6 +17,13 @@ const fake = () => {
 const agreed: ConsentChoice = { analytics: true, marketing: false, at: '2026-10-11T00:00:00Z' }
 
 describe('reportVitals', () => {
+  // First in the file: a tracker, once started, runs for the rest of the page.
+  it('starts a tracker, so the consent banner asks', () => {
+    expect(isTracking()).toBe(false)
+    reportVitals({ page: 'product', consent: () => null, hooks: fake().hooks })
+    expect(isTracking()).toBe(true)
+  })
+
   it('sends nothing for a shopper who hasn’t agreed to analytics, or has refused it', () => {
     for (const consent of [null, { ...agreed, analytics: false }]) {
       const page = fake()
