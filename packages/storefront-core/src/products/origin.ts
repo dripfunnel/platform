@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { pagePathOf } from '../platform/browser/router'
 
 // Which listing a shopper opened a product from, for the product page's breadcrumb (ARCHITECTURE §3.5). The product's
 // address stays as it is: the listing is remembered for the visit, and used only when the browser says the product page
@@ -28,7 +29,7 @@ export const openedFromListing = (): ListingOrigin | null => {
     const from = new URL(document.referrer)
     if (from.origin !== location.origin) return null
     const saved = originSchema.safeParse(JSON.parse(globalThis.sessionStorage?.getItem(key) ?? 'null'))
-    return saved.success && trail(from.pathname) === trail(saved.data.href) ? saved.data : null
+    return saved.success && trail(pagePathOf(from.pathname)) === trail(saved.data.href) ? saved.data : null
   } catch {
     return null
   }

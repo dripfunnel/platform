@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Provided, shopAnswering } from '../../test/shop'
 import { useCollection } from '../collections/collections'
+import { setRouterBase } from '../platform/browser/router'
 import { openedFromListing, rememberListing } from './origin'
 
 // The listing a product page was opened from, for its breadcrumb (#1764).
@@ -15,6 +16,7 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  setRouterBase(null)
   sessionStorage.clear()
 })
 beforeEach(() => {
@@ -30,6 +32,15 @@ describe('openedFromListing', () => {
     rememberListing({ href: '/collections/all/', name: null })
     referrer(`${here()}/collections/all/?sort=price`)
     expect(openedFromListing()).toEqual({ href: '/collections/all/', name: null })
+  })
+
+  it('reads a referrer inside the studio frame without the frame’s prefix', () => {
+    setRouterBase('/__studio/abc/')
+    rememberListing({ href: '/collections/swaddles/', name: 'Swaddles' })
+    referrer(`${here()}/__studio/abc/collections/swaddles/`)
+    expect(openedFromListing()).toEqual({ href: '/collections/swaddles/', name: 'Swaddles' })
+    referrer(`${here()}/__studio/abc/collections/other/`)
+    expect(openedFromListing()).toBeNull()
   })
 
   it('has none from search, Home, the cart, another site, or a page opened directly', () => {
