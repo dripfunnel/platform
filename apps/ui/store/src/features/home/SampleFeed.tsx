@@ -2,28 +2,20 @@ import { Icon } from '@dripfunnel/shared/ui'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { loadCollections, type CollectionSummary } from '../../api/collections'
-import { loadImport, type CatalogImport } from '../../api/imports'
+import type { CatalogImport } from '../../api/imports'
 import { loadProducts, type ProductRow } from '../../api/products'
-import { addSampleCatalog } from '../../api/shopCategory'
 import { harnessSearch } from '../../harness'
 import { fill, formatCount, messages, plural } from '../../messages'
-import { refusalIn } from '../common/refusal'
-import { importRun, isRunning } from '../imports/importRun'
+import { runSample } from '../common/sampleRun'
 import { moneyText } from '../orders/orderView'
 
 const words = messages.home.setup.sample
 const action = messages.sampleCatalog
-const refusalOf = refusalIn(action.refused)
 
-const pollMs = 1500
-/** Past this the shell's import banner takes over following the run, as "Add sample catalog" elsewhere does. */
-const bannerAfterMs = 60_000
 const revealMs = 350
 const shown = 5
 
 const newest = { filter: 'all', search: '', supplier: '', sort: 'updated' } as const
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-const ended = (job: CatalogImport | null) => job !== null && job.state !== 'checking' && job.state !== 'running'
 /** How far the shop's products are read before the sample; past it, or on a failed read, the feed lists no names. */
 const maxBeforePages = 20
 /** How many pages one poll follows while every row on them is new. */
@@ -78,47 +70,42 @@ export const SampleFeed = ({ onStart, onDone, others }: { onStart: () => void; o
   )
 
   const start = async () => {
+    // A retry starts clean: nothing from a failed run stays listed.
+    setProducts([])
+    setCollections([])
+    setRevealed(0)
+    setAll({ products: false, collections: false })
+    setSlow(false)
     setFeed({ kind: 'adding', job: null })
     onStart()
     // What the shop had before, so only what the sample adds is listed; when that can't be read, no names are.
     const [known, beforeCollections] = await Promise.all([productIds().catch(() => null), loadCollections().then((c) => new Set(c.map((r) => r.id)), () => null)])
     const listed = new Map<string, ProductRow>()
     const order: string[] = []
-    let id: string
-    try {
-      id = await addSampleCatalog()
-    } catch (error) {
-      return setFeed({ kind: 'failed', message: refusalOf(error) })
-    }
-    const handOver = Date.now() + bannerAfterMs
-    let job: CatalogImport | null = null
-    let handed = false
-    while (alive.current) {
-      const [read, fresh] = await Promise.all([loadImport(id).catch(() => job), known ? newProducts((r) => known.has(r) || listed.has(r)).catch(() => null) : null])
-      job = read
-      if (!alive.current) return
-      if (fresh) {
-        // Oldest first, so each new product lands at the bottom; a later read only fills in a photo that arrived.
-        for (const row of fresh.reverse()) {
-          if (!listed.has(row.id)) order.push(row.id)
-          listed.set(row.id, row)
+    const outcome = await runSample({
+      followPastWait: true,
+      alive: () => alive.current,
+      onHandOver: () => setSlow(true),
+      onRead: async (job) => {
+        const fresh = known ? await newProducts((r) => known.has(r) || listed.has(r)).catch(() => null) : null
+        if (!alive.current) return
+        if (fresh) {
+          // Oldest first, so each new product lands at the bottom; a later read only fills in a photo that arrived.
+          for (const row of fresh.reverse()) {
+            if (!listed.has(row.id)) order.push(row.id)
+            listed.set(row.id, row)
+          }
+          setProducts(order.flatMap((r) => listed.get(r) ?? []))
         }
-        setProducts(order.flatMap((r) => listed.get(r) ?? []))
-      }
-      setFeed({ kind: 'adding', job })
-      if (job?.state === 'failed' || job?.state === 'unreadable') return setFeed({ kind: 'failed', message: action.refused.other })
-      if (ended(job)) break
-      if (!handed && Date.now() > handOver && isRunning(job)) {
-        importRun.set(job)
-        handed = true
-        setSlow(true)
-      }
-      await wait(pollMs)
-    }
-    if (!alive.current) return
+        setFeed({ kind: 'adding', job })
+      },
+    })
+    if (outcome.kind === 'stopped') return
+    if (outcome.kind !== 'ended') return setFeed({ kind: 'failed', message: outcome.kind === 'refused' ? outcome.message : action.refused.other })
     const made = beforeCollections ? await loadCollections().then((c) => c.filter((r) => !beforeCollections.has(r.id)), (): CollectionSummary[] => []) : []
+    if (!alive.current) return
     setCollections(made)
-    setFeed({ kind: 'done', job })
+    setFeed({ kind: 'done', job: outcome.job })
     onDone(made.length > 0)
   }
 

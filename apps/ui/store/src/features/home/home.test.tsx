@@ -395,6 +395,26 @@ describe('the Home screen', () => {
       expect(router.state.location.pathname).toBe('/home')
     })
 
+    it('starts clean when the Owner tries again after a failed run', async () => {
+      chosen(shoes)
+      categories.addSampleCatalog.mockResolvedValueOnce('job-12').mockResolvedValueOnce('job-13')
+      productsApi.loadProducts.mockResolvedValueOnce(page([])).mockResolvedValueOnce(page([row('p1', 'Leather loafer')])).mockResolvedValue(page([]))
+      importsApi.loadImport.mockResolvedValueOnce({ id: 'job-12', state: 'failed', products: 3, done: 1 }).mockResolvedValue({ id: 'job-13', state: 'running', products: 3, done: 0 })
+      await show(owner)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      expect(screen.getByRole('alert').textContent).toBe(sampleWords.refused.other)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      const products = within(screen.getByRole('region', { name: s.sample.products }))
+      expect(products.queryByText('Leather loafer')).toBeNull()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
     it('says why the sample can’t be added', async () => {
       chosen(shoes)
       categories.addSampleCatalog.mockRejectedValue(new ApiError('ALREADY_ADDED', 'x'))
