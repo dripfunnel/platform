@@ -8697,6 +8697,11 @@
       "next": "Next automatic publish: {time}.",
       "button": "Publish now",
       "working": "Publishing…",
+      "steps": {
+        "queued": "Waiting to start…",
+        "checking": "Building and checking your site…",
+        "going_live": "Going live…"
+      },
       "done": "Your catalogue changes are live",
       "failed": "That publish didn’t go live. Your site hasn’t changed.",
       "seePlans": "See plans",

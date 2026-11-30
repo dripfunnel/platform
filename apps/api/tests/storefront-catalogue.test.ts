@@ -110,7 +110,17 @@ describe('Publish now', () => {
       if (run) await confirmLive(tx, run, now())
     })
     expect((await catalogue('owner'))?.catalogue).toMatchObject({ waiting: true, pressesLeft: 0 })
+    // What came during the publish waits from the freeze, not from the older change the publish carried (#1487).
+    const [marks] = await db.sql<{ since: Date; started: Date }[]>`
+      select f.changes_since as since, r.started_at as started from storefront f, publish_run r where f.store_id = ${t.storeA1} and r.id = ${runId}`
+    expect(marks?.since).toEqual(marks?.started)
     expect((await press()).code).toBe('NO_PRESSES_LEFT')
+  })
+
+  it('never names a next automatic publish in the past', async () => {
+    await db.sql`update storefront set changes_since = '2026-09-01T00:00:00Z', next_auto_publish_at = '2026-09-02T00:00:00Z' where store_id = ${t.storeA1}`
+    const next = (await catalogue('owner'))?.catalogue['nextAutomaticPublishAt']
+    expect(Date.parse(String(next))).toBeGreaterThanOrEqual(Date.parse('2026-10-12T09:00:00.000Z'))
   })
 
   it('counts a press once when an attempt goes live in its place', async () => {
