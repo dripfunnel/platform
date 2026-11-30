@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Provided, shopAnswering } from '../../test/shop'
 import { formatMoney } from '../pricing/money'
+import { rememberListing } from './origin'
 import { useProduct } from './product'
 
 afterEach(() => {
@@ -64,6 +65,7 @@ const Page = () => {
         {p.from ? 'From ' : ''}
         {p.price ? formatMoney(p.price, 'en-US') : ''} {p.compareAt ? formatMoney(p.compareAt, 'en-US') : ''}
       </p>
+      <p data-testid="listing">{p.listing ? `${p.listing.name ?? 'All'}>${p.listing.href}` : 'none'}</p>
       <p data-testid="max">{p.maxPrice ? formatMoney(p.maxPrice, 'en-US') : 'none'}</p>
       <p data-testid="stock">{p.stock ? `${p.stock.inStock}:${p.stock.available}` : ''}</p>
       <p data-testid="missing">{p.missing.map((m) => m.name).join()}</p>
@@ -186,6 +188,30 @@ describe('useProduct', () => {
     render(<Provided><Page /></Provided>)
     await screen.findByText('Organic Cotton Tee')
     expect(screen.getByTestId('legal').textContent).toBe('Country of origin=Made in India|Fibre content=100% cotton|Product information=Juniper Ltd')
+  })
+
+  it('knows the listing the shopper came from: a collection, All products, and none from search or a direct visit (#1764)', async () => {
+    const navigation = vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type: 'navigate' } as PerformanceNavigationTiming])
+    const referrer = vi.spyOn(document, 'referrer', 'get')
+    const open = async (from: string) => {
+      history.replaceState(null, '', '/products/organic-cotton-tee/')
+      referrer.mockReturnValue(from)
+      shopAnswering(() => answer(tee))
+      render(<Provided><Page /></Provided>)
+      await screen.findByText('Organic Cotton Tee')
+      const shown = screen.getByTestId('listing').textContent
+      cleanup()
+      return shown
+    }
+    rememberListing({ href: '/collections/swaddles/', name: 'Swaddles' })
+    expect(await open(`${location.origin}/collections/swaddles/`)).toBe('Swaddles>/collections/swaddles/')
+    rememberListing({ href: '/collections/all/', name: null })
+    expect(await open(`${location.origin}/collections/all/`)).toBe('All>/collections/all/')
+    expect(await open(`${location.origin}/search/?q=tee`)).toBe('none')
+    expect(await open('')).toBe('none')
+    navigation.mockRestore()
+    referrer.mockRestore()
+    sessionStorage.clear()
   })
 
   it('names a product the store has not got as missing, and an outage as an error with its code', async () => {

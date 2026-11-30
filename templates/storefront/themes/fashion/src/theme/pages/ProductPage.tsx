@@ -51,7 +51,7 @@ export const ProductPage = () => {
   return (
     <Layout>
       <section className={shop.page}>
-        <Breadcrumbs crumbs={[{ label: t('shop.crumbs.home'), href: '/' }, { label: product.name, href: product.href }]} t={t} className={shop.crumbs} />
+        <Breadcrumbs crumbs={[{ label: t('shop.crumbs.home'), href: '/' }, ...(page.listing ? [{ label: page.listing.name ?? t('shop.collection.all'), href: page.listing.href }] : []), { label: product.name, href: product.href }]} t={t} className={shop.crumbs} />
         <div className={styles.product}>
           <Gallery photos={page.photos} video={product.video} name={product.name} />
           <div className={styles.info}>

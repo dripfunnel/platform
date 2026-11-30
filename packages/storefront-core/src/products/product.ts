@@ -13,6 +13,7 @@ import { stockSchema, type Badge, type Stock } from '../pricing/brand'
 import { moneySchema, type Money } from '../pricing/money'
 import type { LegalNotice } from '../sealed/components'
 import { textOfRichText } from '../platform/text/richText'
+import { openedFromListing, type ListingOrigin } from './origin'
 import { decodeQuestions, questionFields, questionsSchema, rememberQuestions, type Question } from './questions'
 import { storyFields, storySchema, type StoryModule } from './story'
 import { badgesSchema, cardsSchema, moneyFields, productPath, rangeEnd, summaryFields, type ProductCard } from './summary'
@@ -226,6 +227,8 @@ export type ProductPage = {
   /** The range's end while no version is chosen; null once one is, or when the versions cost the same. */
   maxPrice: Money | null
   stock: Stock | null
+  /** The listing the shopper opened this product from (All products has no name: the theme words it); null from anywhere else. */
+  listing: ListingOrigin | null
   /** The chosen version's photos first. */
   photos: Photo[]
 }
@@ -238,6 +241,8 @@ export const useProduct = (): ProductPage => {
   const versionId = slug ? itemSlug(path, `${productPath(slug)}`) : null
   const loaded = useShopData(slug ? JSON.stringify(['product', slug]) : null, async (client) => client.query(productQuery, answerSchema, { slug }))
   const product = useMemo(() => (loaded.data ? decode(loaded.data, t) : null), [loaded.data, t])
+  const [listing, setListing] = useState<ListingOrigin | null>(null)
+  useEffect(() => setListing(openedFromListing()), [])
   // Add to cart and Buy now hold only a version id: this is how they know the product asks questions.
   useEffect(() => {
     if (product) rememberQuestions({ id: product.id, name: product.name, versionIds: product.versions.map((v) => v.id), questions: product.questions })
@@ -289,6 +294,7 @@ export const useProduct = (): ProductPage => {
     from: !version && (product?.from ?? false),
     maxPrice: version ? null : (product?.maxPrice ?? null),
     stock: version ? version.stock : (product?.stock ?? null),
+    listing,
     photos: [...own, ...(product?.photos.filter((p) => !own.includes(p)) ?? [])].map((p, i) => ({ ...(i === 0 ? asMain(p) : photoOf(p.url, p.alt)), versionId: p.versionId })),
   }
 }

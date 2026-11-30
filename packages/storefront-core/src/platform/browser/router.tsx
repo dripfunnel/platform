@@ -14,7 +14,10 @@ export const setRouterBase = (studioBase: string | null) => {
   base = studioBase
 }
 
-const current = (): string => `${base ? studioPagePath(base, location.pathname) : location.pathname}${location.search}`
+/** A path as a theme's routes know it: the studio frame's prefix taken off, nothing else changed. */
+export const pagePathOf = (pathname: string): string => (base ? studioPagePath(base, pathname) : pathname)
+
+const current = (): string => `${pagePathOf(location.pathname)}${location.search}`
 
 /** Calls `changed` after every navigate() and back or forward button, until the returned function is called. */
 export const watchAddress = (changed: () => void) => {
