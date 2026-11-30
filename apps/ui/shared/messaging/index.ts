@@ -24,7 +24,7 @@ export const smsShapes = {
   region: /^[a-z]{2}(-[a-z]+)+-\d$/,
   senderId: /^[A-Za-z0-9]{3,11}$/,
   entityId: /^\d{10,30}$/,
-  configurationId: /^notify-[A-Za-z0-9]{6,64}$/,
+  configurationId: /^notify-[0-9a-f]{32}$/,
 }
 
 export type SmsField = Exclude<keyof typeof smsShapes, 'templateId'>

@@ -62,6 +62,8 @@ describe('the Notify account check', () => {
   it('calls a refused key or an unknown configuration rejected, and throttling or an outage unavailable', async () => {
     expect(await checkNotifyAccount({ ...keys, fetchImpl: answering(400, error('AccessDeniedException')) })).toBe('rejected')
     expect(await checkNotifyAccount({ ...keys, fetchImpl: answering(400, error('ResourceNotFoundException')) })).toBe('rejected')
+    expect(await checkNotifyAccount({ ...keys, fetchImpl: answering(400, error('ValidationException')) })).toBe('rejected')
+    expect(await checkNotifyAccount({ ...keys, fetchImpl: answering(400, '') })).toBe('rejected')
     expect(await checkNotifyAccount({ ...keys, fetchImpl: answering(400, error('ThrottlingException')) })).toBe('unavailable')
     expect(await checkNotifyAccount({ ...keys, fetchImpl: answering(503, '') })).toBe('unavailable')
   })

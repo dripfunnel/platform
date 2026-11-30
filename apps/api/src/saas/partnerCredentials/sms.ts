@@ -149,7 +149,7 @@ export const createPartnerSmsService = ({ sql, caller, facts, activity, secrets,
       const rows = await selectSmsAccounts(tx, partnerId)
       const routes = smsRoutes.map((route) => {
         const choice = prefs.routes[route]
-        return { route, provider: choice, dripfunnel: ours[route] !== undefined, sender: senderOf(choice, accountForRoute(rows, route, choice) !== undefined, ours[route] !== undefined) }
+        return { route, provider: choice, dripfunnel: ours[route] !== undefined, dripfunnelCodesOnly: ours[route]?.provider === 'notify', sender: senderOf(choice, accountForRoute(rows, route, choice) !== undefined, ours[route] !== undefined) }
       })
       return { enabled: prefs.enabled, dripfunnel: (await selectDfMessaging(tx, partnerId)).sms, routes, accounts: rows.map(smsAccountDto) }
     })

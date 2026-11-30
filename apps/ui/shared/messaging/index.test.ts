@@ -7,6 +7,7 @@ describe('an AWS Notify account', () => {
   it('is ready to send with the key, secret, region and configuration id, and no templates', () => {
     expect(smsAccountInput('notify', values, {})).toEqual({ provider: 'notify', ...values })
     expect(smsAccountInput('notify', { ...values, configurationId: 'ncabc' }, {})).toBeNull()
+    expect(smsAccountInput('notify', { ...values, configurationId: 'notify-abcdef' }, {})).toBeNull()
   })
 
   it('serves both routes with no DLT details, and comes after SNS when no route is picked', () => {

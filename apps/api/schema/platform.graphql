@@ -709,6 +709,7 @@ type PartnerSmsResult {
 
 type PartnerSmsRoute {
   dripfunnel: Boolean
+  dripfunnelCodesOnly: Boolean
   provider: String
   route: String
   sender: String

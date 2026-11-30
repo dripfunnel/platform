@@ -13,7 +13,7 @@ const snsSecret = ['s', 'b'.repeat(35), 'WXYZ'].join('')
 type Account = { provider: SmsProvider; templatesComplete: boolean | null; hint: string; status: string; lastTestedAt: string | null }
 const account = (provider: SmsProvider, o: Partial<Account> = {}): Account => ({ provider, hint: '…m2Zp', status: 'ok', lastTestedAt: '2026-11-16T09:00:00Z', templatesComplete: provider === 'twilio' ? null : true, ...o })
 // The API's answer, each route's sender by its own rule; `ours` is where DripFunnel's serves the partner (#1543).
-const status = (o: { enabled?: boolean; india?: string | null; rest?: string | null; accounts?: Account[]; ours?: readonly SmsRoute[] } = {}) => {
+const status = (o: { enabled?: boolean; india?: string | null; rest?: string | null; accounts?: Account[]; ours?: readonly SmsRoute[]; oursCodesOnly?: readonly SmsRoute[] } = {}) => {
   const accounts = o.accounts ?? []
   const ours = o.ours ?? []
   return {
@@ -21,7 +21,7 @@ const status = (o: { enabled?: boolean; india?: string | null; rest?: string | n
     dripfunnel: ours.length > 0,
     routes: smsRoutes.map((route) => {
       const provider = (route === 'india' ? o.india : o.rest) ?? null
-      return { route, provider, dripfunnel: ours.includes(route), sender: senderOf(provider, accountForRoute(accounts, route, provider) !== undefined, ours.includes(route)) }
+      return { route, provider, dripfunnel: ours.includes(route), dripfunnelCodesOnly: (o.oursCodesOnly ?? []).includes(route), sender: senderOf(provider, accountForRoute(accounts, route, provider) !== undefined, ours.includes(route)) }
     }),
     accounts,
   }
@@ -150,6 +150,13 @@ describe('SMS on Integrations', () => {
     current = status({ accounts: [account('notify', { templatesComplete: null })] })
     render(<SmsPanel mayChange blocked={null} onToast={vi.fn()} />)
     expect(await screen.findAllByText(fill(words.sentByCodesLine, { who: fill(words.sentBy.yours, { provider: 'AWS Notify' }) }))).toHaveLength(2)
+  })
+
+  it('says codes only where DripFunnel’s account on the route is AWS Notify, without naming it', async () => {
+    current = status({ ours: ['india', 'rest'], oursCodesOnly: ['india'] })
+    render(<SmsPanel mayChange blocked={null} onToast={vi.fn()} />)
+    expect(await screen.findByText(fill(words.sentByCodesLine, { who: words.sentBy.ours }))).toBeTruthy()
+    expect(screen.getByText(fill(words.sentByLine, { who: words.sentBy.ours }))).toBeTruthy()
   })
 
   it('saves SNS with India’s sender id, entity id and seven template ids', async () => {

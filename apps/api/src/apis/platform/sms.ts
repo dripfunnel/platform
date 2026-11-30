@@ -25,6 +25,8 @@ const RouteType = builder.objectRef<Sms['routes'][number]>('PartnerSmsRoute').im
     provider: t.string({ nullable: true, resolve: (r) => r.provider }),
     // Whether DripFunnel's account serves this route for the partner (#1543): Admin enabled it and it has one.
     dripfunnel: t.exposeBoolean('dripfunnel'),
+    // DripFunnel's account here sends codes only (AWS Notify), so its order updates and rider invites aren't sent; never the provider.
+    dripfunnelCodesOnly: t.exposeBoolean('dripfunnelCodesOnly'),
     // Whose account sends the route's texts now, `own` or `dripfunnel`; null where none does.
     sender: t.string({ nullable: true, resolve: (r) => r.sender }),
   }),

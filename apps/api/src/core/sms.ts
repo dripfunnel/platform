@@ -31,7 +31,7 @@ export const awsRegionSchema = z.string().regex(/^[a-z]{2}(-[a-z]+)+-\d$/, 'an A
 export const dltSenderIdSchema = z.string().regex(/^[A-Za-z0-9]{3,11}$/, 'a DLT sender id')
 export const dltEntityIdSchema = z.string().regex(/^\d{10,30}$/, 'a DLT entity id')
 /** An AWS End User Messaging Notify configuration's id, as the console shows it: `notify-` and 32 hex digits. */
-export const notifyConfigurationIdSchema = z.string().regex(/^notify-[A-Za-z0-9]{6,64}$/, 'a Notify configuration id')
+export const notifyConfigurationIdSchema = z.string().regex(/^notify-[0-9a-f]{32}$/, 'a Notify configuration id')
 
 /** A credential check that sends nothing (#1017): the provider accepted it, refused it, or didn't answer. */
 export type SmsAccountCheck = 'ok' | 'rejected' | 'unavailable'
