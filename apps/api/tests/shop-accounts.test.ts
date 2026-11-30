@@ -242,6 +242,21 @@ describe('signing in by email', () => {
       expect(logged?.count).toBe(1)
     })
 
+    it('makes the oldest linked order’s address the default, the newer ones saved beside it', async () => {
+      await ravisPhone('+919845099001', true)
+      const both = { email: 'ravi@example.com', phone: '+919845099001' }
+      // Inserted newest first, so the oldest isn't simply the first row.
+      const newer = await guest(stores.india, 'JP-9016', both, undefined, '6 Guest Lane')
+      const older = await guest(stores.india, 'JP-9017', both, undefined, '5 Guest Lane')
+      await db.sql`update "order" set placed_at = now() - interval '2 days' where id = ${older}`
+      await db.sql`update "order" set placed_at = now() - interval '1 day' where id = ${newer}`
+      await gql('mutation { signIn(email: "ravi@example.com", password: "a-long-passphrase") { sessionToken } }')
+      expect(await db.sql`select line1, is_default_shipping from customer_address where line1 like '% Guest Lane' and deleted_at is null order by line1`).toEqual([
+        { line1: '5 Guest Lane', is_default_shipping: true },
+        { line1: '6 Guest Lane', is_default_shipping: false },
+      ])
+    })
+
     const ravisId = async () => (await db.sql<{ id: string }[]>`select id from customer where store_id = ${stores.india} and email = 'ravi@example.com'`)[0]?.id ?? ''
     const keep = async (lines: string[], isDefault = false) => {
       const id = await ravisId()
@@ -274,9 +289,10 @@ describe('signing in by email', () => {
       await guest(stores.india, 'JP-9015', both, undefined, '8 Guest Lane')
       await signIn()
       const [after] = await db.sql<{ total: number; added: number }[]>`
-        select count(*)::int as total, count(*) filter (where line1 in ('7 Guest Lane', '8 Guest Lane'))::int as added
+        select count(*)::int as total, count(*) filter (where line1 in ('7 Guest Lane', '8 Guest Lane'))::int as added, bool_or(line1 = '7 Guest Lane') as oldest
         from customer_address where customer_id = ${await ravisId()} and deleted_at is null`
-      expect(after).toEqual({ total: 20, added: 1 })
+      // The oldest order's place is the one kept.
+      expect(after).toEqual({ total: 20, added: 1, oldest: true })
     })
 
     it('links them at a sign-in by code too, the one that makes the account', async () => {
