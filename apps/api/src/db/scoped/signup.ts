@@ -95,6 +95,10 @@ export const setSignupPhoneCode = async (tx: ScopedSql, s: { id: string; partner
 export const selectLastSignupText = async (tx: ScopedSql, signupId: string): Promise<{ channel: 'whatsapp' | 'sms'; sentAt: Date } | null> =>
   (await tx<{ channel: 'whatsapp' | 'sms'; sentAt: Date }[]>`select channel, sent_at as "sentAt" from signup_text where signup_id = ${signupId} order by sent_at desc limit 1`)[0] ?? null
 
+/** When each of a sign-up's SMS codes went since a moment: the Notify resend wait reads them (ACCESS.md §4). */
+export const selectSignupSmsTimesSince = async (tx: ScopedSql, signupId: string, since: Date): Promise<Date[]> =>
+  (await tx<{ at: Date }[]>`select sent_at as at from signup_text where signup_id = ${signupId} and channel = 'sms' and sent_at > ${since}`).map((r) => r.at)
+
 /** Whether any store, or any other sign-up in progress, across every partner, holds this web address (store.slug). Never says whose. */
 export const subdomainTaken = async (tx: ScopedSql, subdomain: string, signupId: string | null): Promise<boolean> =>
   (await tx<{ taken: boolean }[]>`select store_slug_taken(${subdomain}, ${signupId}) as taken`)[0]?.taken ?? true

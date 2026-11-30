@@ -641,7 +641,7 @@ staff notes. Not in the first release: the prototype draws no Announcements scre
   Cloudflare API token, SES, the AI provider, Neon. Status, last check, rotated on, **never
   the value** (§3 fact 13). **Messaging is built** (#1544, on #1543's API), as **Platform
   settings › Messaging**, the menu's first screen: DripFunnel's own SMS accounts (MSG91, Twilio,
-  AWS SNS) and which sends each route, and its WhatsApp account with its On or Off, entered here
+  AWS SNS, and AWS Notify for one-time codes only, #1789) and which sends each route, and its WhatsApp account with its On or Off, entered here
   because they live in Postgres, not as Worker secrets (THIRD-PARTY-ACCESS §1, §4). A Super admin
   sets up, tests, replaces and removes them, picks each route's account and turns WhatsApp on or
   off, each with a reason; every other role sees the status only (last four, *Working* or

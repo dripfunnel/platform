@@ -4,6 +4,7 @@ import {
   maxSmsCodeAttempts,
   maxSmsCodesPer10Min,
   newSmsCode,
+  notifyWaitSeconds,
   phoneHint,
   smsCodeMs,
   type ChannelRefusal,
@@ -15,7 +16,7 @@ import { personCodeSent, personLocked, type ActivityLog, type RequestFacts } fro
 import { lockMs, maxCodeTries } from '#auth/partnerCode'
 import type { ScopedSql } from '#db/scoped/index'
 import { selectPortalBrand } from '#db/scoped/portalBrand'
-import { bumpCodeAttempt, countCodesSince, insertVerificationCode, markCodeUsed, recordUserWrongCode, selectLastCodeSent, selectLiveCode } from '#db/scoped/userSignIn'
+import { bumpCodeAttempt, countCodesSince, insertVerificationCode, markCodeUsed, recordUserWrongCode, selectLastCodeSent, selectLiveCode, selectSmsCodeTimesSince } from '#db/scoped/userSignIn'
 import { queueSideEffect } from '#saas/outbox/index'
 import { queuePortalCode, type CodeChannelCheck } from '#saas/portalCodes/index'
 
@@ -51,7 +52,12 @@ export const sendPersonCode = async (
   const open = await deps.codeChannels.forPartner(tx, person.partnerId, person.phone)
   const channel = chooseCodeChannel(asked, open, await selectLastCodeSent(tx, person.id, purpose), now)
   if (typeof channel !== 'string') return channel
-  if ((await countCodesSince(tx, person.id, new Date(now.getTime() - 10 * 60_000))) >= maxSmsCodesPer10Min) return { code: 'RATE_LIMITED' }
+  const since = new Date(now.getTime() - 10 * 60_000)
+  if ((await countCodesSince(tx, person.id, since)) >= maxSmsCodesPer10Min) return { code: 'RATE_LIMITED' }
+  if (channel === 'sms' && (await deps.codeChannels.smsCodesOnly(tx, person.partnerId, person.phone))) {
+    const seconds = notifyWaitSeconds(await selectSmsCodeTimesSince(tx, person.id, since), now)
+    if (seconds > 0) return { code: 'TOO_SOON', seconds }
+  }
   const id = crypto.randomUUID()
   const code = newSmsCode()
   const expiresAt = new Date(now.getTime() + smsCodeMs)

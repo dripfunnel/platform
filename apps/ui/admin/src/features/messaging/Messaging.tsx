@@ -1,5 +1,5 @@
 // States (?state=): loading, empty, error, readonly; see messagingHarness.ts.
-import { routeProviders, smsProviders, smsRoutes, servesCodes, type SmsProvider, type SmsRoute, type WhatsAppRejection } from '@dripfunnel/shared/messaging'
+import { codesOnly, routeProviders, smsProviders, smsRoutes, servesCodes, type SmsProvider, type SmsRoute, type WhatsAppRejection } from '@dripfunnel/shared/messaging'
 import { ErrorState, ListHeader, LoadingState, ReadOnlyNotice, StatusPill, type StatusIconName, type StatusTone } from '@dripfunnel/shared/ui'
 import { useId } from 'react'
 import type { MapsProblem, Messaging as MessagingData, PlatformSmsAccount, PlatformWhatsApp } from '../../api/messaging'
@@ -88,7 +88,7 @@ const SmsPanel = ({ data, manage, testing, onAction, onTest }: { data: Messaging
                 <p>
                   <strong>{sms.routes[route]}</strong>
                 </p>
-                <p>{serving ? fill(sms.sentBy, { provider: providerName(serving) }) : sms.unsent}</p>
+                <p>{serving ? fill(codesOnly(serving) ? sms.sentByCodes : sms.sentBy, { provider: providerName(serving) }) : sms.unsent}</p>
                 <p className="df-muted">{row?.provider ? fill(sms.pick, { provider: providerName(row.provider) }) : sms.pickAuto}</p>
               </div>
               {manage && routeProviders[route].some((p) => accountOf(p)) && (

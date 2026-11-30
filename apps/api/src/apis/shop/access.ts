@@ -11,6 +11,7 @@ import type { ActivityLog, RequestFacts } from '#auth/activity'
 import type { CodeCheck } from '#auth/codeCheck'
 import type { Shopper } from '#auth/shopCaller'
 import type { CourierDirectory } from '#core/couriers'
+import type { CodeChannelCheck } from '#saas/portalCodes/index'
 import type { AccessPolicy } from '../graphql/scope'
 
 export interface ShopContext extends Record<string, unknown> {
@@ -31,6 +32,8 @@ export interface ShopContext extends Record<string, unknown> {
   /** The sign-in limiter (SIGN_IN_RATE_LIMITER) by key; refuses everything where it isn't bound. */
   allowAttempt?: (key: string) => Promise<boolean>
   codeCheck?: CodeCheck
+  /** Whether a text goes through AWS Notify, for its longer resend wait (ACCESS.md §4). */
+  codeChannels?: CodeChannelCheck
   /** The session token this request presents (X-Shop-Session), for signing out. */
   sessionToken?: string | null
   /** Signs and checks a paid order's download links; null where CREDENTIALS_KEK isn't set. */

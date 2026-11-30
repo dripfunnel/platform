@@ -9,6 +9,7 @@ describe('the SMS catalogue', () => {
       to: '+919845022113',
       text: 'Kesari Threads: 482913 is your sign-in code. It works for 10 minutes. Never share it.',
       dlt: { templateId: 'tmpl-2fa', vars: ['Kesari Threads', '482913'] },
+      oneTimeCode: { code: '482913', brand: 'Kesari Threads' },
     })
     const shipped: SmsPayload = { message: 'order.shipped', to: '+16145550199', brand: 'Juniper & Co.', vars: { order: 'JC-1042', courier: 'USPS', link: 'https://juniperandco.com/t/abc' }, expiresAt: null }
     expect(composeSms(shipped, null)).toEqual({ to: '+16145550199', text: 'Juniper & Co.: order JC-1042 is on its way with USPS. Track it: https://juniperandco.com/t/abc', dlt: null })
@@ -43,5 +44,7 @@ describe('the SMS catalogue', () => {
     expect(servesRoute({ ...sns, india: null }, 'india')).toBe(false)
     expect(servesRoute({ ...sns, india: { senderId: 'DRPFNL', entityId: '110', templates: all } }, 'india')).toBe(true)
     expect(servesRoute({ ...sns, india: { senderId: 'DRPFNL', entityId: '110', templates: six } }, 'india')).toBe(false)
+    const notify = { provider: 'notify' as const, accessKeyId: 'AKIAABCDEFGHIJKLMNOP', secretAccessKey: 's', region: 'ap-south-1', configurationId: 'notify-a03ff6c485d24405821789c2eee5ea86' }
+    expect([servesRoute(notify, 'india'), servesRoute(notify, 'rest')]).toEqual([true, true])
   })
 })

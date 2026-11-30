@@ -17,6 +17,10 @@ export const selectCustomerAuth = async (tx: ScopedSql, storeId: string): Promis
 export const countRecentCodes = async (tx: ScopedSql, storeId: string, by: { channel: string; target: string }, since: Date): Promise<number> =>
   (await tx<{ n: number }[]>`select count(*)::int as n from customer_code where store_id = ${storeId} and created_at > ${since} and channel = ${by.channel} and target = ${by.target}`)[0]?.n ?? 0
 
+/** When each code was texted to a number since a moment: the Notify resend wait reads them (ACCESS.md §4). */
+export const selectRecentTextTimes = async (tx: ScopedSql, storeId: string, target: string, since: Date): Promise<Date[]> =>
+  (await tx<{ at: Date }[]>`select created_at as at from customer_code where store_id = ${storeId} and channel = 'phone' and target = ${target} and created_at > ${since}`).map((r) => r.at)
+
 /** Codes a store has texted since a moment: what the per-store cap on paid messages counts. */
 export const countStoreTexts = async (tx: ScopedSql, storeId: string, since: Date): Promise<number> =>
   (await tx<{ n: number }[]>`select count(*)::int as n from customer_code where store_id = ${storeId} and channel = 'phone' and created_at > ${since}`)[0]?.n ?? 0

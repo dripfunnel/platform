@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { RequestFacts } from '#auth/activity'
 import { hashPassword, minPasswordLength } from '#auth/password'
 import { hashSessionId, newSessionId } from '#auth/session'
-import { chooseCodeChannel, codeChannels, hashSmsCode, maxSmsCodeAttempts, maxSmsCodesPer10Min, newSmsCode, phoneHint, smsCodeMs, type CodeChannel, type OpenCodeChannels } from '#auth/storeCodes'
+import { chooseCodeChannel, codeChannels, hashSmsCode, maxSmsCodeAttempts, maxSmsCodesPer10Min, newSmsCode, notifyWaitSeconds, phoneHint, smsCodeMs, type CodeChannel, type OpenCodeChannels } from '#auth/storeCodes'
 import { codeMatches, type CodeCheck } from '#auth/codeCheck'
 import { setStoreCookie } from '#auth/storeSession'
 import { countriesIn, countryOf } from '#core/countries'
@@ -16,6 +16,7 @@ import {
   deleteSignup,
   insertSignup,
   selectLastSignupText,
+  selectSignupSmsTimesSince,
   selectPartnerState,
   selectSignup,
   selectSignupCurrencies,
@@ -261,6 +262,10 @@ export const sendSignupPhoneCode = async (request: Request, deps: StoreAuthDeps,
     if ((await countSignupTextsSince(tx, deps.partnerId, new Date(now.getTime() - 10 * 60_000), { signupId: s.id })) >= maxSmsCodesPer10Min) return { code: 'RATE_LIMITED' }
     if ((await countSignupTextsSince(tx, deps.partnerId, new Date(now.getTime() - signupMs), { phone })) >= textsPerNumberPerDay) return { code: 'RATE_LIMITED' }
     if ((await countSignupTextsSince(tx, deps.partnerId, new Date(now.getTime() - 60 * 60_000), {})) >= textsPerPartnerPerHour) return { code: 'RATE_LIMITED' }
+    if (channel === 'sms' && (await deps.codeChannels.smsCodesOnly(tx, deps.partnerId, phone))) {
+      const seconds = notifyWaitSeconds(await selectSignupSmsTimesSince(tx, s.id, new Date(now.getTime() - 10 * 60_000)), now)
+      if (seconds > 0) return { code: 'TOO_SOON', seconds }
+    }
     const code = newSmsCode()
     const expiresAt = new Date(now.getTime() + smsCodeMs)
     await setSignupPhoneCode(tx, { id: s.id, partnerId: deps.partnerId }, phone, channel, await hashSmsCode(`signup-phone:${s.id}`, code), expiresAt, now)

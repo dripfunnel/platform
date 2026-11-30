@@ -199,6 +199,13 @@ describe('what a change says it does', () => {
     expect(routeSentence(indiaOnly.sms.accounts, 'rest', null, sms.routeDialog.consequence, sms.routeDialog.consequenceNone)).toBe(fill(sms.routeDialog.consequenceNone, { numbers: sms.routeNumbers.rest }))
   })
 
+  it('says AWS Notify sends a route’s codes only', () => {
+    const notify = [account('notify', { templatesComplete: null })]
+    expect(routeSentence(notify, 'india', 'notify', sms.routeDialog.consequence, sms.routeDialog.consequenceNone)).toBe(
+      [fill(sms.routeDialog.consequence, { numbers: sms.routeNumbers.india, provider: 'AWS Notify' }), fill(sms.codesOnly, { numbers: sms.routeNumbers.india })].join(' '),
+    )
+  })
+
   it('says removing an account leaves its routes with the next one, or with none', () => {
     expect(removeConsequence(data.sms, 'msg91')).toBe([sms.removeDialog.deleted, fill(sms.removeDialog.routeNone, { numbers: sms.routeNumbers.india })].join(' '))
     expect(removeConsequence(data.sms, 'sns')).toBe([sms.removeDialog.deleted, fill(sms.removeDialog.routeNone, { numbers: sms.routeNumbers.rest })].join(' '))

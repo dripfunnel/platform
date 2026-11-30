@@ -450,7 +450,7 @@ type Mutation {
   revokeStaffInvite(id: ID!): StaffResult
   rollBackCoreRollout(id: ID!, reason: String!): CoreRollout
   savePlatformMapsKey(key: String!, reason: String!): PlatformMapsResult
-  savePlatformSmsAccount(accessKeyId: String, accountSid: String, authKey: String, authToken: String, entityId: String, messagingServiceSid: String, provider: String!, reason: String!, region: String, secretAccessKey: String, senderId: String, templates: [PlatformSmsTemplateInput!]): PlatformMessagingResult
+  savePlatformSmsAccount(accessKeyId: String, accountSid: String, authKey: String, authToken: String, configurationId: String, entityId: String, messagingServiceSid: String, provider: String!, reason: String!, region: String, secretAccessKey: String, senderId: String, templates: [PlatformSmsTemplateInput!]): PlatformMessagingResult
   savePlatformWhatsAppAccount(accessToken: String!, businessAccountId: String!, language: String!, phoneNumberId: String!, reason: String!, templates: [PlatformWhatsAppTemplateInput!]!): PlatformMessagingResult
   saveStoreCategorySampleItems(categoryId: ID!, input: StoreCategorySampleInput!, reason: String!): StoreCategorySampleSave
   sendBackPartner(id: ID!, reason: String!): PartnerMutationOutcome

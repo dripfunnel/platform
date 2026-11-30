@@ -14,6 +14,13 @@ const ourWhatsApp: PartnerWhatsAppAccount = { accessToken: 'test', businessAccou
 
 export const testOurWhatsApp = async () => ({ settings: ourWhatsApp, open: async () => ourWhatsApp })
 
+// The same, with DripFunnel's SMS on both routes through AWS Notify: its codes wait longer between resends.
+const notify = { provider: 'notify', accessKeyId: 'AKIATEST000000000001', secretAccessKey: 'test', region: 'ap-south-1', configurationId: `notify-${'0'.repeat(32)}` } as const
+export const testNotifyChannels = codeChannelsFor(
+  smsAccountsFor(null, async () => ({ india: notify, rest: notify })),
+  (tx, partnerId) => whatsappSendsCodes(tx, null, testOurWhatsApp, partnerId),
+)
+
 export const testCodeChannels = codeChannelsFor(
   smsAccountsFor(null, async () => ours),
   (tx, partnerId) => whatsappSendsCodes(tx, null, testOurWhatsApp, partnerId),
