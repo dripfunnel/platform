@@ -61,7 +61,7 @@ export const useCollection = (): CollectionPage => {
   const all = slug === allSlug && meta.status === 'ready' && !collection
   // Every product waits to learn whether `all` is the store's own collection; any other collection loads at once.
   const listing = useListing({ collection: all ? null : slug }, slug !== null && (slug !== allSlug || meta.status === 'ready'))
-  // A product opened from this page names it in its breadcrumb (ARCHITECTURE §3.5).
+  // A product opened from this page names it in its breadcrumb (ARCHITECTURE §8).
   useEffect(() => {
     if (all) rememberListing({ href: collectionPath(allSlug), name: null })
     else if (collection) rememberListing({ href: collection.href, name: collection.name })

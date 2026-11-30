@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { pagePathOf } from '../platform/browser/router'
 
-// Which listing a shopper opened a product from, for the product page's breadcrumb (ARCHITECTURE §3.5). The product's
+// Which listing a shopper opened a product from, for the product page's breadcrumb (ARCHITECTURE §8). The product's
 // address stays as it is: the listing is remembered for the visit, and used only when the browser says the product page
 // was opened from that listing.
 
