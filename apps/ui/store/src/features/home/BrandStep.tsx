@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { skipFavicon } from '../../api/home'
 import { uploadPhoto } from '../../api/productEditor'
 import { loadBrand, saveBrand } from '../../api/storefront'
 import { messages } from '../../messages'
@@ -8,15 +9,25 @@ const words = messages.home.setup.brand
 
 type Which = 'logo' | 'favicon'
 
+export interface BrandStepProps {
+  shopName: string
+  /** `home.setup.brand`: the brand has both, so the buttons read Change before the brand is read. */
+  done: boolean
+  /** The favicon was put off for later (`home.setup.brandSkipped`). */
+  skipped: boolean
+  onDone: () => void
+  onSkipped: () => void
+}
+
 /**
  * "Add your logo and favicon" on Home's checklist (FIRST-RELEASE §5): uploads into the storefront brand, keeping every
- * other brand field as saved. The brand needs a logo before a favicon, and the step is done once it has both.
+ * other brand field as saved. The brand needs a logo before a favicon; the favicon may be skipped once the logo is in.
  */
-export const BrandStep = ({ label, shopName, onDone }: { label: string; shopName: string; onDone: () => void }) => {
+export const BrandStep = ({ shopName, done, skipped, onDone, onSkipped }: BrandStepProps) => {
   const id = useId()
-  const [busy, setBusy] = useState<Which | null>(null)
-  const [added, setAdded] = useState<Record<Which, boolean>>({ logo: false, favicon: false })
-  const [failed, setFailed] = useState(false)
+  const [busy, setBusy] = useState<Which | 'skip' | null>(null)
+  const [added, setAdded] = useState<Record<Which, boolean>>({ logo: done, favicon: done })
+  const [failed, setFailed] = useState<string | null>(null)
 
   // A logo added before (in Site settings, or on an earlier visit) lets the favicon follow at once.
   useEffect(() => {
@@ -35,7 +46,7 @@ export const BrandStep = ({ label, shopName, onDone }: { label: string; shopName
 
   const upload = async (which: Which, file: File) => {
     setBusy(which)
-    setFailed(false)
+    setFailed(null)
     try {
       const stored = await uploadPhoto(file)
       if (!stored.ok) throw new Error(stored.code)
@@ -45,15 +56,21 @@ export const BrandStep = ({ label, shopName, onDone }: { label: string; shopName
       await saveBrand(brandInputOf({ ...form, shopName: form.shopName.trim() || shopName, logoAssetId, ...(which === 'favicon' ? { faviconAssetId: stored.assetId } : {}) }))
       setAdded((a) => ({ ...a, [which]: true }))
     } catch {
-      setFailed(true)
+      setFailed(words.error)
     } finally {
       setBusy(null)
     }
   }
 
+  const skip = () => {
+    setBusy('skip')
+    setFailed(null)
+    skipFavicon(true).then(onSkipped, () => setFailed(words.skipError)).finally(() => setBusy(null))
+  }
+
   const picker = (which: Which, disabled: boolean) => (
-    <label className={`df-button df-home-step-upload${disabled ? ' df-home-step-upload--off' : ''}`} htmlFor={`${id}-${which}`}>
-      {busy === which ? words.uploading : words[which]}
+    <label className={`df-button df-home-step-upload${disabled ? ' df-home-step-upload--off' : ''}${added[which] ? '' : ' df-home-step-upload--empty'}`} htmlFor={`${id}-${which}`}>
+      {busy === which ? words.uploading : which === 'logo' ? (added.logo ? words.changeLogo : words.logo) : added.favicon ? words.changeFavicon : words.favicon}
       <input
         id={`${id}-${which}`}
         type="file"
@@ -69,24 +86,26 @@ export const BrandStep = ({ label, shopName, onDone }: { label: string; shopName
     </label>
   )
 
+  const note = [added.logo && words.logoAdded, added.favicon ? words.faviconAdded : skipped && added.logo ? words.faviconSkipped : null, !added.logo && words.faviconAfterLogo].filter(Boolean).join(' · ')
   return (
-    <div className="df-home-step-choices">
-      <span className="df-home-step-mark" aria-hidden="true" />
-      <span className="df-home-step-text">
-        <span className="df-home-step-label">{label}</span>
-        <span className="df-home-step-note" role="status">
-          {[added.logo && words.logoAdded, added.favicon && words.faviconAdded, !added.logo && words.faviconAfterLogo, words.later].filter(Boolean).join(' · ')}
-        </span>
-        {failed && (
-          <span className="df-home-step-owner" role="alert">
-            {words.error}
-          </span>
-        )}
-      </span>
-      <span className="df-home-step-actions">
+    <>
+      <p className="df-setup-note" role="status">
+        {note || words.later}
+      </p>
+      {failed && (
+        <p className="df-setup-alert" role="alert">
+          {failed}
+        </p>
+      )}
+      <div className="df-setup-actions">
         {picker('logo', false)}
         {picker('favicon', !added.logo)}
-      </span>
-    </div>
+        {added.logo && !added.favicon && !skipped && (
+          <button type="button" className="df-setup-skip" disabled={busy !== null} onClick={skip}>
+            {words.skip}
+          </button>
+        )}
+      </div>
+    </>
   )
 }
