@@ -1,6 +1,6 @@
 // What a theme may import (storefront ARCHITECTURE §3.4 "Imports"): core's hooks and components, never its internals.
 export { useWishlist, type WishlistItem, type WishlistPage } from '../wishlist/wishlist'
-export { useAccount, useSignIn, type Account, type AccountPage, type CodeStep, type SavedAddress, type SignInChannel, type SignInPage } from '../account/account'
+export { addressLabelMax, useAccount, useSignIn, type Account, type AccountPage, type AddressLabel, type CodeStep, type SavedAddress, type SignInChannel, type SignInPage } from '../account/account'
 export { AddToCart, BuyNow } from '../cart/buttons'
 export { EditAnswers, LineAnswers } from '../cart/answers'
 export { useAvailableOffers, useCart, type AvailableOffer, type AvailableOffersPage, type Cart, type CartLine, type CartPage, type DeliveryOption, type GiftRecipient, type LineAnswer, type LineProblem } from '../cart/cart'
