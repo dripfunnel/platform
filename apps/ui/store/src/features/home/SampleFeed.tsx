@@ -47,7 +47,7 @@ const newProducts = async (seen: (id: string) => boolean): Promise<ProductRow[]>
   return rows
 }
 
-type Feed = { kind: 'idle' } | { kind: 'adding'; job: CatalogImport | null } | { kind: 'done'; job: CatalogImport | null } | { kind: 'failed'; message: string }
+type Feed = { kind: 'idle' } | { kind: 'adding'; job: CatalogImport | null } | { kind: 'done'; job: CatalogImport | null } | { kind: 'handedOver'; job: CatalogImport | null } | { kind: 'failed'; message: string }
 
 /**
  * "Add sample catalog" on Home (CATALOG-DESIGN A4, K13a), shown as it happens: each product appears as the import makes
@@ -101,7 +101,12 @@ export const SampleFeed = ({ onStart, onDone, others }: { onStart: () => void; o
       },
     })
     if (outcome.kind === 'stopped') return
-    if (outcome.kind !== 'ended') return setFeed({ kind: 'failed', message: outcome.kind === 'refused' ? outcome.message : action.refused.other })
+    if (outcome.kind === 'refused' || outcome.kind === 'failed') return setFeed({ kind: 'failed', message: outcome.kind === 'refused' ? outcome.message : action.refused.other })
+    // Still going at the follow limit: Home stops reading, and the shell's banner follows it to the end.
+    if (outcome.kind === 'handedOver') {
+      setSlow(true)
+      return setFeed({ kind: 'handedOver', job: outcome.job })
+    }
     const made = beforeCollections ? await loadCollections().then((c) => c.filter((r) => !beforeCollections.has(r.id)), (): CollectionSummary[] => []) : []
     if (!alive.current) return
     setCollections(made)
@@ -215,9 +220,9 @@ export const SampleFeed = ({ onStart, onDone, others }: { onStart: () => void; o
           )}
         </section>
       )}
-      {feed.kind === 'done' ? (
+      {feed.kind === 'done' || feed.kind === 'handedOver' ? (
         <div className="df-sample-done">
-          <span>{words.doneNote}</span>
+          <span>{feed.kind === 'done' ? words.doneNote : words.slow}</span>
           <button type="button" className="df-button" onClick={() => void navigate({ to: '/products', search: (prev) => harnessSearch(prev) })}>
             {words.openProducts}
           </button>

@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({ addSampleCatalog: vi.fn(), loadImport: vi.fn() }
 vi.mock('../../api/shopCategory', () => ({ addSampleCatalog: api.addSampleCatalog }))
 vi.mock('../../api/imports', () => ({ loadImport: api.loadImport }))
 
-const { runSample, sampleWaitMs } = await import('./sampleRun')
+const { runSample, sampleFollowMs, sampleMissedReads, sampleWaitMs } = await import('./sampleRun')
 
 const job = (state: string, done = 0) => ({ id: 'job-1', state, products: 5, done })
 const open = () => true
@@ -53,7 +53,7 @@ describe('runSample', () => {
     const onHandOver = vi.fn()
     const run = runSample({ followPastWait: false, alive: open, onHandOver })
     await vi.advanceTimersByTimeAsync(sampleWaitMs + 1_500)
-    expect(await run).toEqual({ kind: 'ended', job: job('running', 2) })
+    expect(await run).toEqual({ kind: 'handedOver', job: job('running', 2) })
     expect(importRun.get()).toEqual(job('running', 2))
     expect(onHandOver).toHaveBeenCalledTimes(1)
   })
@@ -69,6 +69,34 @@ describe('runSample', () => {
     api.loadImport.mockResolvedValue(job('done', 5))
     await vi.advanceTimersByTimeAsync(1_500)
     expect(result).toEqual({ kind: 'ended', job: job('done', 5) })
+  })
+
+  it('stops reading for Home’s feed at the follow limit, leaving the run to the banner', async () => {
+    api.loadImport.mockResolvedValue(job('running', 2))
+    const run = runSample({ followPastWait: true, alive: open })
+    await vi.advanceTimersByTimeAsync(sampleFollowMs + 3_000)
+    expect(await run).toEqual({ kind: 'handedOver', job: job('running', 2) })
+    const reads = api.loadImport.mock.calls.length
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(api.loadImport).toHaveBeenCalledTimes(reads)
+  })
+
+  it('fails the run once the import can’t be read several times in a row', async () => {
+    api.loadImport.mockRejectedValue(new Error('down'))
+    const run = runSample({ followPastWait: true, alive: open })
+    await vi.advanceTimersByTimeAsync(sampleMissedReads * 1_500)
+    expect(await run).toEqual({ kind: 'failed' })
+    expect(api.loadImport).toHaveBeenCalledTimes(sampleMissedReads)
+  })
+
+  it('starts counting failed reads again after one that works', async () => {
+    for (let n = 0; n < sampleMissedReads - 1; n++) api.loadImport.mockRejectedValueOnce(new Error('down'))
+    api.loadImport.mockResolvedValueOnce(job('running', 1))
+    for (let n = 0; n < sampleMissedReads - 1; n++) api.loadImport.mockRejectedValueOnce(new Error('down'))
+    api.loadImport.mockResolvedValue(job('done', 5))
+    const run = runSample({ followPastWait: true, alive: open })
+    await vi.advanceTimersByTimeAsync(2 * sampleMissedReads * 1_500)
+    expect(await run).toEqual({ kind: 'ended', job: job('done', 5) })
   })
 
   it('reads nothing more once the screen has closed', async () => {

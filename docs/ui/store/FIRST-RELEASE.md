@@ -369,7 +369,8 @@ names the next step, with a progress ring for "X of Y" and the first step not do
   product list (newest first) every 1.5 s while the import runs, adding each new product under the last with its photo
   and price. When the import ends it reads the collections and shows them one after another. Only what the shop didn't
   have before is listed, read in full first; when that read fails, no names are listed, only the import's count. Past a
-  minute the shell's import banner follows the rest, and **Open Products** leaves Home.
+  minute the shell's import banner also follows it. Home stops reading after 10 minutes (saying it carries on in the
+  background) or after 8 failed reads in a row (failed, with Try again), and **Open Products** leaves Home.
 - **Add your logo and favicon**: the buttons read **Change logo** / **Change favicon** once each is saved. Once the logo is
   in, **Skip favicon for now** saves `skipSetupStep(step: brand, skipped: true)`, and `home.setup.brandSkipped` then
   counts the step as done. The storefront needs the logo (`BRAND_NOT_READY`), so the logo itself can't be skipped.

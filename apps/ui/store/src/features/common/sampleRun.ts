@@ -6,6 +6,10 @@ import { refusalIn } from './refusal'
 
 /** How long a sample is followed in place before the shell's import banner takes it over. */
 export const sampleWaitMs = 60_000
+/** The longest Home's feed reads a run past the hand-over; the banner follows it after that. */
+export const sampleFollowMs = 10 * 60_000
+/** Reads failing this many times in a row end the run as failed, with Try again. */
+export const sampleMissedReads = 8
 const pollMs = 1500
 
 export const sampleRefusal = refusalIn(messages.sampleCatalog.refused)
@@ -13,8 +17,9 @@ export const sampleRefusal = refusalIn(messages.sampleCatalog.refused)
 export type SampleOutcome =
   | { kind: 'refused'; message: string }
   | { kind: 'failed' }
-  /** The import finished, or (when not followed past the wait) was handed to the banner. */
-  | { kind: 'ended'; job: CatalogImport | null }
+  | { kind: 'ended'; job: CatalogImport }
+  /** Still going, left to the shell's banner: at the wait for the Products button, at the follow limit for Home's feed. */
+  | { kind: 'handedOver'; job: CatalogImport | null }
   | { kind: 'stopped' }
 
 interface SampleFollow {
@@ -39,11 +44,19 @@ export const runSample = async ({ onRead, onHandOver, followPastWait, alive }: S
     return { kind: 'refused', message: sampleRefusal(error) }
   }
   const handOver = Date.now() + sampleWaitMs
+  const giveUp = Date.now() + sampleFollowMs
   let job: CatalogImport | null = null
   let handed = false
+  let missed = 0
   for (;;) {
     if (!alive()) return { kind: 'stopped' }
-    job = await loadImport(id).catch(() => job)
+    try {
+      job = await loadImport(id)
+      missed = 0
+    } catch {
+      missed += 1
+    }
+    if (missed >= sampleMissedReads) return { kind: 'failed' }
     if (!alive()) return { kind: 'stopped' }
     await onRead?.(job)
     if (!alive()) return { kind: 'stopped' }
@@ -53,8 +66,9 @@ export const runSample = async ({ onRead, onHandOver, followPastWait, alive }: S
       handed = true
       if (isRunning(job)) importRun.set(job)
       onHandOver?.()
-      if (!followPastWait) return { kind: 'ended', job }
+      if (!followPastWait) return { kind: 'handedOver', job }
     }
+    if (Date.now() > giveUp) return { kind: 'handedOver', job }
     await wait(pollMs)
   }
 }

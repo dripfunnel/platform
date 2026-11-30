@@ -24,7 +24,7 @@ export const SampleCatalogAction = ({ className = 'df-button' }: { className?: s
     // Still going after the wait: the shell's banner follows it to the end (ImportWatcher).
     const outcome = await runSample({ followPastWait: false, alive: () => alive.current })
     if (outcome.kind === 'stopped') return
-    if (outcome.kind !== 'ended') {
+    if (outcome.kind === 'refused' || outcome.kind === 'failed') {
       setFailure(outcome.kind === 'refused' ? outcome.message : words.refused.other)
       setBusy(false)
       return
