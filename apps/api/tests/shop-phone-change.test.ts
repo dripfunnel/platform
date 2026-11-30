@@ -115,7 +115,8 @@ describe('adding a number', () => {
         values (${stores.india}, 'placed', 'INR', ${no}, now(), 99900, 0, 0, 99900, true, ${email}, ${number}, ${kabir.id},
           ${db.sql.json({ name: 'Kabir', line1, line2: null, city: 'Jaipur', region: null, postalCode: '302001', country: 'IN', phone: number })})`
     await linked('JP-1405', 'kabir@example.com', '12 Proven Lane')
-    await linked('JP-1406', 'stranger@example.com', '13 Stranger Lane')
+    // More stranger orders than an account keeps addresses, all newer: the cap must not let them crowd the proven one out.
+    for (let i = 0; i < 21; i++) await linked(`JP-15${String(i).padStart(2, '0')}`, 'stranger@example.com', `${i} Stranger Lane`)
     await request(number, kabir.token)
     expect((await confirm(number, await textedCode(number), kabir.token)).data?.['confirmPhone']).toBe(true)
     expect(await db.sql`select line1, is_default_shipping from customer_address where customer_id = ${kabir.id}`).toEqual([{ line1: '12 Proven Lane', is_default_shipping: true }])
