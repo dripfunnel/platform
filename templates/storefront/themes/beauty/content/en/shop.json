@@ -309,7 +309,8 @@
     "labelOther": "Other",
     "labelName": "Name this place",
     "optional": "(optional)",
-    "labelTooLong": "Use {count} characters or fewer.",    "cancel": "Cancel",
+    "labelTooLong": "Use {count} characters or fewer.",
+    "cancel": "Cancel",
     "noPassword": "This shop signs you in with a code sent to your mobile number, so there is no password to reset."
   },
   "wishlist": {
