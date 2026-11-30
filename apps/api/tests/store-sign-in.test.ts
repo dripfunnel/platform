@@ -12,7 +12,7 @@ import { codeAt, stepAt } from '#auth/totp'
 import { withSystemScope } from '#db/scoped/index'
 import { activityLog } from '#saas/activity/index'
 import { codeChannelsFor } from '#saas/portalCodes/index'
-import { testCodeChannels } from './support/codeChannels'
+import { testCodeChannels, testNotifyChannels } from './support/codeChannels'
 import { createTestDatabase, type TestDatabase } from './support/database'
 import { seedTenants, type Tenants } from './support/fixtures'
 
@@ -612,6 +612,23 @@ describe('portal codes by WhatsApp first, SMS on request after 20 seconds (#1506
     expect((await post('/api/auth/send-code', { channel: 'sms' }, res.cookie)).body).toEqual({ ok: false, code: 'CHANNEL_OFF' })
     expect((await post('/api/auth/send-code', { channel: 'email' }, res.cookie)).body).toEqual({ ok: false, code: 'INVALID_INPUT' })
     expect((await post('/api/auth/second-factor', { code: (await lastCodeSent(phone)).code }, res.cookie)).body).toEqual({ ok: true })
+  })
+
+  it('waits 30 s, then 60 s, between SMS codes where they go through AWS Notify, then stops at three in ten minutes', async () => {
+    await switches(t.partnerA, { whatsapp: false })
+    await phonePerson('notify.wait@a.example', '+16145550303')
+    const res = await post('/api/auth/sign-in', { email: 'notify.wait@a.example', password })
+    const viaNotify = deps({ codeChannels: testNotifyChannels })
+    const sent = async () => {
+      const answer = (await post('/api/auth/send-code', {}, res.cookie, viaNotify)).body
+      return answer['code'] === 'TOO_SOON' ? `TOO_SOON:${String(answer['seconds'])}` : (answer['channel'] ?? answer['code'])
+    }
+    const answers = [await sent(), await sent()]
+    clock = new Date(clock.getTime() + 30_000)
+    answers.push(await sent(), await sent())
+    clock = new Date(clock.getTime() + 60_000)
+    answers.push(await sent(), await sent())
+    expect(answers).toEqual(['sms', 'TOO_SOON:30', 'sms', 'TOO_SOON:60', 'sms', 'RATE_LIMITED'])
   })
 
   it('counts WhatsApp and SMS sends together: three in ten minutes', async () => {

@@ -8,7 +8,7 @@ import { deleteExpiredSignups } from '#db/scoped/signup'
 import type { ProvisioningStep } from '#db/schema/saas'
 import { activityLog } from '#saas/activity/index'
 import { prepareEmail } from '#saas/email/index'
-import { testCodeChannels } from './support/codeChannels'
+import { testCodeChannels, testNotifyChannels } from './support/codeChannels'
 import { createTestDatabase, type TestDatabase } from './support/database'
 import { seedTenants, type Tenants } from './support/fixtures'
 
@@ -313,6 +313,16 @@ describe('the number step by WhatsApp first, only while the partner’s WhatsApp
     expect(byText).toMatchObject({ kind: 'sms', message: 'code.verify_phone' })
     if (byWhatsApp.code !== byText.code) expect((await post('/api/auth/sign-up/verify-phone', { code: byWhatsApp.code }, signup)).body).toMatchObject({ ok: false, code: 'WRONG_CODE' })
     expect((await post('/api/auth/sign-up/verify-phone', { code: byText.code }, signup)).body['step']).toBe('done')
+  })
+
+  it('waits 30 s, then 60 s, between SMS codes where they go through AWS Notify', async () => {
+    const signup = await throughStore('notify.signup@a.example', 'notify-signup')
+    const phone = '+919845000203'
+    const send = async (seconds: number) => {
+      const answer = (await post('/api/auth/sign-up/send-phone', { phone, channel: 'sms' }, signup, deps({ now: () => new Date(now.getTime() + seconds * 1000), codeChannels: testNotifyChannels }))).body
+      return answer['code'] === 'TOO_SOON' ? `TOO_SOON:${String(answer['seconds'])}` : (answer['channel'] ?? answer['code'])
+    }
+    expect([await send(0), await send(10), await send(30), await send(60), await send(90)]).toEqual(['sms', 'TOO_SOON:20', 'sms', 'TOO_SOON:30', 'sms'])
   })
 
   it('signs up with a code sent by WhatsApp', async () => {

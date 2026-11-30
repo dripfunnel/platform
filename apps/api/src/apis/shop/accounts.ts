@@ -1,7 +1,7 @@
 import { GraphQLError } from 'graphql'
 import type { ShopperChannel, SignedIn } from '#auth/shopperAuth'
 import type { TenantContext } from '#core/tenancy'
-import { withScope } from '#db/scoped/index'
+import { withScope, type ScopedSql } from '#db/scoped/index'
 import { selectCustomerAuth } from '#db/scoped/shopper'
 import { createCartService } from '#engine/modules/cart/index'
 import { createShopperAccount, shopperAccountAudit, type AccountResult, type AddressRow } from '#engine/modules/shopperAccount/index'
@@ -36,7 +36,19 @@ const answered = <T>(result: AccountResult<T> | { ok: true; value: T } | { ok: f
 const signInOf = (ctx: ShopContext) => {
   const { sql, shopper } = shopOf(ctx)
   if (shopper.preview) throw refuse('NOT_IN_PREVIEW')
-  return createShopperSignIn({ sql, storeId: shopper.context.storeId, partnerId: shopper.context.partnerId, activity: ctx.activity, facts: ctx.facts, allowAttempt: ctx.allowAttempt ?? (async () => false), codeCheck: ctx.codeCheck, now: ctx.now })
+  const { partnerId } = shopper.context
+  const channels = ctx.codeChannels
+  return createShopperSignIn({
+    sql,
+    storeId: shopper.context.storeId,
+    partnerId,
+    activity: ctx.activity,
+    facts: ctx.facts,
+    allowAttempt: ctx.allowAttempt ?? (async () => false),
+    codeCheck: ctx.codeCheck,
+    ...(channels ? { textsCodesOnly: (tx: ScopedSql, phone: string) => channels.smsCodesOnly(tx, partnerId, phone) } : {}),
+    now: ctx.now,
+  })
 }
 
 /** The signed-in shopper's own id, from the session the server resolved; never from an argument. */

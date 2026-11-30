@@ -136,6 +136,10 @@ export const countCodesSince = async (tx: ScopedSql, userId: string, since: Date
   return row?.n ?? 0
 }
 
+/** When each SMS code went to this person since a moment: the Notify resend wait reads them (ACCESS.md §4). */
+export const selectSmsCodeTimesSince = async (tx: ScopedSql, userId: string, since: Date): Promise<Date[]> =>
+  (await tx<{ at: Date }[]>`select created_at as at from verification_code where subject_kind = 'user' and subject_id = ${userId} and channel = 'sms' and created_at > ${since}`).map((r) => r.at)
+
 export const bumpCodeAttempt = async (tx: ScopedSql, id: string): Promise<void> => {
   await tx`update verification_code set attempts = attempts + 1 where id = ${id}`
 }

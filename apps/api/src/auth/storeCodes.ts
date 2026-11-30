@@ -42,6 +42,17 @@ export type OpenCodeChannels = Record<CodeChannel, boolean>
 /** After a code goes by WhatsApp, an SMS for the same purpose waits this long (ACCESS.md §4). */
 export const smsAfterWhatsAppMs = 20_000
 
+/** On an AWS Notify route each SMS code waits longer: 30 s before the 2nd in 10 minutes, 60 s before the 3rd (ACCESS.md §4). */
+export const notifyResendWaitsMs = [30_000, 60_000] as const
+
+/** Seconds left before another SMS code on a Notify route, from the SMS codes sent to the number in the last 10 minutes. */
+export const notifyWaitSeconds = (sent: readonly Date[], now: Date): number => {
+  if (sent.length === 0) return 0
+  const wait = notifyResendWaitsMs[Math.min(sent.length, notifyResendWaitsMs.length) - 1] ?? 0
+  const last = Math.max(...sent.map((d) => d.getTime()))
+  return Math.max(0, Math.ceil((last + wait - now.getTime()) / 1000))
+}
+
 export type ChannelRefusal = { code: 'CHANNEL_OFF' } | { code: 'TOO_SOON'; seconds: number }
 
 /** The asked channel, else WhatsApp while it is open, else SMS; refused when closed, or SMS within 20 s of a WhatsApp send. */

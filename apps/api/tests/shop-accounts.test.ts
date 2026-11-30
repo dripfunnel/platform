@@ -11,7 +11,9 @@ import type { TenantContext } from '#core/tenancy'
 import { withScope, withSystemScope } from '#db/scoped/index'
 import { purgeShopperIdentity } from '#db/scoped/shopper'
 import { activityLog } from '#saas/activity/index'
+import type { CodeChannelCheck } from '#saas/portalCodes/index'
 import { prepareEmail } from '#saas/email/compose'
+import { testNotifyChannels } from './support/codeChannels'
 import { createTestDatabase, type TestDatabase } from './support/database'
 import { seedTenants, type Tenants } from './support/fixtures'
 
@@ -53,12 +55,12 @@ afterAll(async () => {
   await db?.drop()
 })
 
-const gql = async (source: string, who: { host?: string; session?: string; cart?: string; codeCheck?: '0' } = {}) => {
+const gql = async (source: string, who: { host?: string; session?: string; cart?: string; codeCheck?: '0'; codeChannels?: CodeChannelCheck } = {}) => {
   const host = who.host ?? hostOf.india
   const headers: Record<string, string> = { ...(who.session ? { 'x-shop-session': who.session } : {}), ...(who.cart ? { 'x-shop-cart': who.cart } : {}) }
   const found = await resolveShopper(db.sql, new Request(`https://${host}/shop-api`, { headers }), host, 'shop.example')
   if (found.kind !== 'found') throw new Error('no store')
-  const contextValue: ShopContext = { sql: db.sql, shopper: found.shopper, origin: `https://${host}`, activity: activityLog, facts: { requestId: 'r', ip: '203.0.113.7', userAgent: null }, allowAttempt: async (key) => (limiterKeys.push(key), allow), sessionToken: who.session ?? null, allowNewCart: async () => true, codeCheck: who.codeCheck, now }
+  const contextValue: ShopContext = { sql: db.sql, shopper: found.shopper, origin: `https://${host}`, activity: activityLog, facts: { requestId: 'r', ip: '203.0.113.7', userAgent: null }, allowAttempt: async (key) => (limiterKeys.push(key), allow), sessionToken: who.session ?? null, allowNewCart: async () => true, codeCheck: who.codeCheck, ...(who.codeChannels ? { codeChannels: who.codeChannels } : {}), now }
   const result = await graphql({ schema: shopSchema as GraphQLSchema, source, contextValue })
   return { data: result.data as Record<string, unknown> | null | undefined, code: result.errors?.[0]?.extensions['code'] as string | undefined }
 }
@@ -148,6 +150,18 @@ describe('signing in by a texted code', () => {
     await gql('mutation { requestSignInCode(channel: PHONE, to: "+919800000001") }')
     await gql('mutation { requestSignInCode(channel: PHONE, to: "+919800000001") }')
     expect((await gql('mutation { requestSignInCode(channel: PHONE, to: "+919800000001") }')).code).toBe('RATE_LIMITED')
+  })
+
+  it('waits 30 s, then 60 s, between texted codes where they go through AWS Notify, refused as the limit is', async () => {
+    const ask = () => gql('mutation { requestSignInCode(channel: PHONE, to: "+919800000077") }', { codeChannels: testNotifyChannels })
+    const backdate = (seconds: number) => db.sql`update customer_code set created_at = created_at - ${`${seconds} seconds`}::interval where target = '+919800000077'`
+    expect((await ask()).data?.['requestSignInCode']).toBe(true)
+    expect((await ask()).code).toBe('RATE_LIMITED')
+    await backdate(31)
+    expect((await ask()).data?.['requestSignInCode']).toBe(true)
+    expect((await ask()).code).toBe('RATE_LIMITED')
+    await backdate(61)
+    expect((await ask()).data?.['requestSignInCode']).toBe(true)
   })
 })
 
