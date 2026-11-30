@@ -39,6 +39,7 @@ const homeSchema = z.object({
       products: z.boolean().nullable(),
       collections: z.boolean().nullable(),
       brand: z.boolean().nullable(),
+      brandSkipped: z.boolean().nullable(),
     })
     .nullable(),
 })
@@ -51,26 +52,14 @@ export const loadHome = async (): Promise<StoreHome | null> =>
       `{ home { timeZone hasOrders toShip partlyShipped oldestToShipAt paymentsToCollect { count firstOrderId } awaitingApproval lowStock { count names }
         rejectedCouriers ordersToday ordersYesterday sales { yesterday { amount currency } dayBefore { amount currency } averageWeek { amount currency } }
         returningCustomers latestOrders { id number placedAt state paymentState fulfilmentState customerName items total { amount currency } test }
-        setup { category products collections brand } } }`,
+        setup { category products collections brand brandSkipped } } }`,
       z.object({ home: homeSchema.nullable() }),
     )
   ).home
 
-const localeSchema = z.object({
-  storeInfo: z.object({ country: z.string().nullable() }).nullable(),
-  storeLocale: z.object({ pricingCurrency: z.string().nullable(), mainLanguage: z.string().nullable() }).nullable(),
-})
-
-/** The locale check's facts (§5): the country set at sign-up, the pricing currency and the main language. */
-export interface StoreLocaleFacts {
-  country: string | null
-  currency: string | null
-  language: string | null
-}
-
-export const loadLocaleFacts = async (): Promise<StoreLocaleFacts> => {
-  const { storeInfo, storeLocale } = await query('{ storeInfo { country } storeLocale { pricingCurrency mainLanguage } }', localeSchema)
-  return { country: storeInfo?.country ?? null, currency: storeLocale?.pricingCurrency ?? null, language: storeLocale?.mainLanguage ?? null }
+/** The Owner puts the favicon off for later (FIRST-RELEASE §5): the logo step then counts as done. */
+export const skipFavicon = async (skipped: boolean): Promise<void> => {
+  await query('mutation S($skipped: Boolean!) { skipSetupStep(step: brand, skipped: $skipped) }', z.object({ skipSetupStep: z.boolean().nullable() }), { skipped })
 }
 
 /** Whether the store has taken an order: the sample catalog is offered only before the first (CATALOG-DESIGN A4). */
