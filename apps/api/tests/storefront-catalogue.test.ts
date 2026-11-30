@@ -20,7 +20,7 @@ const live = async (storeId: string) => {
   const [run] = await db.sql<{ id: string }[]>`
     insert into publish_run (store_id, kind, state, commit, template, core_version, uses_allowance, started_by_kind, created_at, finished_at)
     values (${storeId}, 'design', 'live', ${'c'.repeat(40)}, 'linen', '1.0.0', false, 'system', now(), now()) returning id`
-  await db.sql`update storefront set live_build_id = ${run?.id ?? null}, changes_since = null, changed_kinds = '{}', changed_count = 0 where store_id = ${storeId}`
+  await db.sql`update storefront set live_build_id = ${run?.id ?? null}, changes_since = null, changed_kinds = '{}', changed_count = 0, changed_product_ids = '{}' where store_id = ${storeId}`
   await db.sql`insert into design_version (store_id, number, commit, template, core_version, build_id, published_at, state) values (${storeId}, 1, ${'c'.repeat(40)}, 'linen', '1.0.0', ${run?.id ?? ''}, now(), 'live')`
   liveRun[storeId] = run?.id ?? ''
 }
@@ -186,5 +186,78 @@ describe('the meters and the history', () => {
       values (${t.storeA2}, 'history_days', 365, 'always', 'Keeps a year', 'partner_user', 'Partner', now())`
     await pruneHistory(db.sql, new Date())
     expect((await db.sql<{ number: number }[]>`select number from design_version where store_id = ${t.storeA2} order by number`).map((v) => v.number)).toEqual([1, 3, 4])
+  })
+})
+
+// #1761: the banner counts each changed product once, however often it is saved.
+describe('products changed since the last publish', () => {
+  const reset = () => db.sql`update storefront set changes_since = null, changed_kinds = '{}', changed_count = 0, changed_product_ids = '{}' where store_id = ${t.storeA1}`
+  const addProduct = async (name: string) => (await db.sql<{ id: string }[]>`
+    insert into product (store_id, name, slug, visibility) values (${t.storeA1}, ${name}, ${`c-${crypto.randomUUID().slice(0, 8)}`}, 'visible') returning id`)[0]?.id ?? ''
+  const rename = (id: string, name: string) => db.sql`update product set name = ${name} where id = ${id}`
+  const changed = async () => (await catalogue('owner'))?.catalogue['changedProducts']
+  const queuedRun = async () => {
+    await db.sql`update publish_run set state = 'failed' where store_id = ${t.storeA1} and state = 'queued'`
+    return (await db.sql<{ id: string }[]>`
+      insert into publish_run (store_id, kind, state, commit, template, core_version, uses_allowance, started_by_kind, created_at)
+      values (${t.storeA1}, 'design', 'queued', ${'e'.repeat(40)}, 'linen', '1.0.0', false, 'system', now()) returning id`)[0]?.id ?? ''
+  }
+
+  it('counts one product saved five times once', async () => {
+    await reset()
+    const id = await addProduct('Kurta')
+    await reset()
+    for (let i = 1; i <= 5; i += 1) await rename(id, `Kurta ${i}`)
+    expect(await changed()).toBe(1)
+  })
+
+  it('counts three products as three, and again as three', async () => {
+    await reset()
+    const ids = [await addProduct('A'), await addProduct('B'), await addProduct('C')]
+    await reset()
+    for (const id of ids) await rename(id, 'First')
+    expect(await changed()).toBe(3)
+    for (const id of ids) await rename(id, 'Second')
+    expect(await changed()).toBe(3)
+  })
+
+  it('counts several products changed by one statement', async () => {
+    await reset()
+    await addProduct('D')
+    await addProduct('E')
+    expect(await changed()).toBe(2)
+    await db.sql`update product set name = 'Renamed' where store_id = ${t.storeA1} and name in ('D', 'E')`
+    expect(await changed()).toBe(2)
+  })
+
+  it('counts an added and a deleted product once each', async () => {
+    await reset()
+    const keep = await addProduct('Keep')
+    await reset()
+    const added = await addProduct('Added')
+    await db.sql`delete from product where id = ${keep}`
+    await rename(added, 'Added again')
+    expect(await changed()).toBe(2)
+  })
+
+  it('starts again from 0 once a publish is live, and keeps what changed during it', async () => {
+    await reset()
+    const id = await addProduct('Before')
+    const other = await addProduct('Other')
+    const first = await queuedRun()
+    await goLive(first)
+    expect(await changed()).toBe(0)
+    expect(await db.sql`select cardinality(changed_product_ids)::int as n from storefront where store_id = ${t.storeA1}`).toEqual([{ n: 0 }])
+    await rename(id, 'After')
+    const second = await queuedRun()
+    await withSystemScope(db.sql, async (tx) => {
+      const run = await selectRun(tx, second)
+      if (!run) throw new Error('no run')
+      await startRun(tx, run, now())
+      await rename(other, 'During')
+      await tx`update publish_run set state = 'deploying', switched_at = now() where id = ${second}`
+      await confirmLive(tx, run, now())
+    })
+    expect(await changed()).toBe(2)
   })
 })
