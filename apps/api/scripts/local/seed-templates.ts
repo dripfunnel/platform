@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
@@ -9,9 +8,9 @@ import { getPlatformProxy } from 'wrangler'
 import type { R2Bucket } from '@cloudflare/workers-types'
 import { resolveReleasedCore } from '#db/scoped/coreReleases'
 import { withSystemScope } from '#db/scoped/index'
-import { amzDate, authorization } from '#integrations/ses/sigv4'
 import { isThemeMediaPath, isThemePath } from '#saas/storefronts/paths'
 import { assertLocalHost } from '../migrate/host-guard'
+import { putRemote, sha256Hex } from './r2-put'
 
 // Writes the layout templates.ts reads into the sites bucket (storefront ARCHITECTURE §2.3), each theme's preview being
 // the fast gate's bundle (PREVIEW §4). Local wrangler R2 by default; `--remote` writes STOREFRONT_SITES_BUCKET over R2's
@@ -56,15 +55,6 @@ const target = remote
   ? { account: need('R2_STOREFRONT_ACCOUNT_ID'), keyId: need('R2_STOREFRONT_ACCESS_KEY_ID'), secret: need('R2_STOREFRONT_SECRET_ACCESS_KEY'), bucket: need('STOREFRONT_SITES_BUCKET') }
   : null
 const proxy = target ? null : await getPlatformProxy<{ STOREFRONT_SITES: R2Bucket }>({ environment: 'local' })
-const sha256Hex = (body: string | Uint8Array) => createHash('sha256').update(body).digest('hex')
-const putRemote = async (t: NonNullable<typeof target>, key: string, body: string | Uint8Array<ArrayBuffer>, contentType: string) => {
-  const host = `${t.account}.r2.cloudflarestorage.com`
-  const path = `/${t.bucket}/${key.split('/').map(encodeURIComponent).join('/')}`
-  const headers = { host, 'content-type': contentType, 'x-amz-content-sha256': sha256Hex(body), 'x-amz-date': amzDate(new Date()) }
-  const signed = await authorization({ accessKeyId: t.keyId, secretAccessKey: t.secret, region: 'auto', service: 's3' }, { method: 'PUT', path, headers, body })
-  const response = await fetch(`https://${host}${path}`, { method: 'PUT', headers: { ...headers, authorization: signed }, body })
-  if (!response.ok) throw new Error(`PUT ${key} answered ${response.status}: ${(await response.text()).slice(0, 300)}`)
-}
 const put = async (key: string, body: string | Uint8Array<ArrayBuffer>, contentType = 'application/json') => {
   if (target) return putRemote(target, key, body, contentType)
   await proxy?.env.STOREFRONT_SITES.put(key, body, { httpMetadata: { contentType } })
