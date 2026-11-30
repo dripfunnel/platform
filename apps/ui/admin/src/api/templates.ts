@@ -1,5 +1,5 @@
 // The template catalogue on the Admin API (CONSOLE-DESIGN L4, FIRST-RELEASE §11d): every role reads it and opens a
-// ready preview; a Super admin's first Preview sets up the template's demo store.
+// ready preview; a Super admin's Preview sets up the template's demo store, again once its sample is newer (#1777).
 import { z } from 'zod'
 import type { StaffRole } from '../features/shell/staffRoles'
 import { query } from './client'

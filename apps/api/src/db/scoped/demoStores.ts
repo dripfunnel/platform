@@ -9,13 +9,21 @@ export interface DemoTemplateRow {
   category_id: string | null
   /** The category's sample currency; null while the category has no sample. */
   currency: string | null
+  stale: boolean
 }
+
+/** Whether `storefront_template t`'s demo was made before its category's sample was last saved (admin FIRST-RELEASE §11d). */
+export const demoStale = (tx: ScopedSql) => tx`exists (
+  select 1 from store s
+  join lateral (select id from store_category where template_key = t.key and archived_at is null order by position, id limit 1) sc on true
+  join store_category_sample sx on sx.category_id = sc.id
+  where s.id = t.demo_store_id and sx.uploaded_at > s.created_at)`
 
 /** The offered template, locked, and the first live category that starts from it with its sample's currency. */
 export const lockDemoTemplate = async (tx: ScopedSql, key: string): Promise<DemoTemplateRow | null> =>
   (
     await tx<DemoTemplateRow[]>`
-      select t.key, t.demo_store_id, c.id as category_id, x.currency
+      select t.key, t.demo_store_id, c.id as category_id, x.currency, ${demoStale(tx)} as stale
       from storefront_template t
       left join lateral (select id from store_category where template_key = t.key and archived_at is null order by position, id limit 1) c on true
       left join store_category_sample x on x.category_id = c.id

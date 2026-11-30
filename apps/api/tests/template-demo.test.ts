@@ -69,10 +69,11 @@ beforeAll(async () => {
     staff.set(role, { id: row?.id ?? '', email: `${role}@dripfunnel.example`, name: role, role })
   }
   const [fashion] = await db.sql<{ id: string }[]>`select id from store_category where key = 'fashion_apparel'`
-  await db.sql`insert into store_category_sample (category_id, file, currency, collections) values (${fashion?.id ?? ''}, ${sampleCsv}, 'INR', ${db.sql.json([
+  // Saved before the service's fixed clock, so the demo it makes isn't already older than its sample.
+  await db.sql`insert into store_category_sample (category_id, file, currency, collections, uploaded_at) values (${fashion?.id ?? ''}, ${sampleCsv}, 'INR', ${db.sql.json([
     { name: 'Tops', skus: ['TE-1'] },
     { name: 'Dresses', skus: ['TE-1', 'TE-2'] },
-  ])})`
+  ])}, ${new Date('2026-11-20T06:00:00Z')})`
   await putText(sites, 'templates/current.json', JSON.stringify({ core }))
   const index = '<!doctype html><title>Thread</title>'
   const runtime = 'export {}'
@@ -219,5 +220,37 @@ describe('the demo host', () => {
     await expect(db.sql.unsafe(migration)).rejects.toThrow(/holds the slug "demo"/)
     await db.sql`update store set slug = ${before?.slug ?? null} where id = ${t.storeA1}`
     await db.sql.unsafe(migration)
+  })
+})
+
+describe('a demo whose category’s sample is newer (#1777)', () => {
+  const ownerEmail = async (storeId: string) =>
+    (await db.sql<{ email: string }[]>`select u.email from membership m join "user" u on u.id = m.user_id where m.store_id = ${storeId}`)[0]?.email
+
+  it('keeps opening for a role that can’t manage categories', async () => {
+    const old = await demoId()
+    // Made before its sample was saved (2026-11-20, beforeAll); a demo made now is newer than it.
+    await db.sql`update store set created_at = ${new Date('2026-11-19T06:00:00Z')} where id = ${old}`
+    expect((await press('staff-support')).data?.templatePreviewLink).toEqual({ demo: 'ready', url: `https://demo.${domain}/?theme=fashion` })
+    expect(await demoId()).toBe(old)
+  })
+
+  it('is made again by a Super admin’s Preview, once, the old one closed and the change logged', async () => {
+    const old = await demoId()
+    expect((await press('staff-super-admin')).data?.templatePreviewLink).toEqual({ demo: 'creating', url: null })
+    const fresh = await demoId()
+    expect(fresh).not.toBe(old)
+    const [closed] = await db.sql<{ status: string; closed_by_label: string | null }[]>`select status, closed_by_label from store where id = ${old}`
+    expect(closed).toEqual({ status: 'closed', closed_by_label: 'DripFunnel' })
+    expect(await ownerEmail(old)).toBe('demo-fashion@demo.dripfunnel.invalid')
+    expect(await ownerEmail(fresh)).toBe('demo-fashion-2@demo.dripfunnel.invalid')
+    expect(await db.sql`select 1 from outbox where store_id = ${fresh} and kind = ${demoTemplateKind}`).toHaveLength(1)
+    const [logged] = await db.sql<{ changes: { field: string; before: string; after: string }[] }[]>`
+      select changes from activity_log where action = 'storefront_template.demo_created' and store_id = ${fresh}`
+    expect(logged?.changes).toEqual([expect.objectContaining({ field: 'demo_store', before: old, after: fresh })])
+    // Made after the sample was saved, so a second press makes nothing more.
+    expect((await press('staff-super-admin')).data?.templatePreviewLink.demo).toBe('creating')
+    expect(await demoId()).toBe(fresh)
+    expect(await db.sql`select 1 from store where is_demo`).toHaveLength(2)
   })
 })
