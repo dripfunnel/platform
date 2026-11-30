@@ -396,21 +396,24 @@ and **Publish…**.
 
 ### 8.1 Look
 
-Product name merchants see; **Colours**, a choice of themes, each a card with its two
-swatches (primary · accent) and its name. The themes are the list in
-`apps/ui/platform/src/features/branding/brandPresets.ts`; adding one is a line there and its name
-in the console's messages, and its test fails a theme the API's contrast check would refuse.
-Picking one sets the draft's primary and accent; colours saved before the themes show as "Your current colours" with
-no card picked, and stay until a theme is published. Decided 2026-11-30, overriding the
-prototype's picker, hex and contrast panel: free colours are not offered for now; font (Nunito, Source Sans 3, Manrope,
-Lora, DM Sans); corners (Rounded · Soft · Square); sign-in background (Sand texture · Plain
-colour · Photo); the four files — logo for light backgrounds, logo for dark, mark, favicon —
-each with its picture, Replace and Remove (Remove clears the draft; Publish saves it, and the
-old file stays in the bucket). Under **Mobile app**, the same rows for the merchant app's icon,
-Android icon foreground and splash, each saying what it must be (#495). The preview draws the same files the portal will: the logo for
-the background, else the mark, else a plain tile. Every theme passes the API's contrast check,
-which still refuses a failing pair on publish (`CONTRAST_FAILS`, SAAS §3.3); the screen no
-longer shows or asks for the check.
+Product name merchants see; **Colours** (below); font (Nunito, Source Sans 3, Manrope, Lora,
+DM Sans); corners (Rounded · Soft · Square); sign-in background (Sand texture · Plain colour ·
+Photo); the four files — logo for light backgrounds, logo for dark, mark, favicon — each with its
+picture, Replace and Remove (Remove clears the draft; Publish saves it, and the old file stays in
+the bucket). Under **Mobile app**, the same rows for the merchant app's icon, Android icon
+foreground and splash, each saying what it must be (#495). The preview draws the same files the
+portal will: the logo for the background, else the mark, else a plain tile.
+
+**Colours** is a choice of themes, each a card with its two swatches (primary · accent) and its
+name. The themes are the list in `apps/ui/platform/src/features/branding/brandPresets.ts`;
+adding one is a line there and its name in the console's messages, and its test fails a theme
+the API's contrast check would refuse. Picking one sets the draft's primary and accent. Colours
+saved before the themes show as "Your current colours" with no card picked, and stay until a
+theme is published. The API still refuses a failing pair on publish (`CONTRAST_FAILS`, SAAS
+§3.3); the screen no longer shows or asks for the check.
+
+Decided 2026-11-30 (#1795), overriding the prototype's picker, hex fields and contrast panel:
+free colours are not offered for now.
 
 **Preview · merchant portal**: Sign in · Sign up · Home · Products · Settings, at Desktop or
 Phone, Light or Dark, rendered with the partner's tokens inside a frame. Until `apps/ui/store`
@@ -910,7 +913,7 @@ api/README.md §2.1); a partner id in a request is not authority.
 | Dashboard | `dashboard(range)` | |
 | Stores | `stores(filter, after, before)`, `store(id)` (with the per-action permission block, §6.4) | `createStore`, `changeStorePlan(id, planId, when, reason)`, `extendTrial(id, days, reason)`, `addLimitOverride(id, limit, amount, duration, reason)`, `removeLimitOverride(id, overrideId, reason)`, `suspendStore(id, reason)`, `restoreStore(id, reason)`, `resendStoreOwnerInvite(id)`, `retryProvisioningStep(id)`, `setStoreBillingStatus(id, status)` (own billing only), `exportStores(filter)` (a job) |
 | Plans | `plans`, `plan(id)` (ceilings, wholesale fee, margin per currency), `planComparison`, `planPickerPreview`, `storeDefaults` (with the platform-allowed options) | `createPlan`, `updatePlan(id, …, applyTo)`, `makePlanLive(id)`, `retirePlan(id, keepOrMoveTo, date)`, `updateStoreDefaults` |
-| Branding | `branding` (look, words, what the contract fixes, contrast results), `emailTemplates`, `brandingHistory` | `saveBrandingDraft`, `publishBranding(when)`, `cancelScheduledBranding(id)`, `rollbackBranding(id)`, `updateEmailTemplate`, `sendTestEmail(template)` |
+| Branding | `branding` (look, words, what the contract fixes, contrast results, unused by the console since §8.1's themes), `emailTemplates`, `brandingHistory` | `saveBrandingDraft`, `publishBranding(when)`, `cancelScheduledBranding(id)`, `rollbackBranding(id)`, `updateEmailTemplate`, `sendTestEmail(template)` |
 | Domains | `partnerDomains`, `merchantDomains(after, before)` | `addPartnerDomain(kind, host)`, `recheckPartnerDomain(kind)`, `recheckMerchantDomain(storeId)` |
 | Reports | `reportGrowth(range, plan, country)`, `reportRevenue(…)`, `reportPlans(…)`, `reportStorePerformance(…)`, `reportUsage(…)`, `reportSetupHealth(…)` | `exportReport(tab, filter)` (a job) |
 | Billing | `merchantPayments(after, before)`, `payouts(after, before)`, `nextPayout`, `partnerInvoices(after, before)`, `billingSettings`, `razorpayAccount` | `downloadInvoice(id)`, `connectRazorpay(mode, keyId, keySecret, webhookSecret)`, `disconnectRazorpay(mode)` (#1744) |
