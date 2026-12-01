@@ -10,7 +10,7 @@ depend on Stripe Connect, the Store API and the support-session handoff, none of
 so their API cards come after the others' (§16). The screens are specified here so the
 fixtures they are built on are honest about the contract.
 
-Last updated: 2026-11-30 (the Look tab's colours are a choice of themes listed in `brandPresets.ts`, each tested against the contrast check; the contrast panel gone, §8.1). Before: 2026-11-30 (#1789: the SMS panel's AWS Notify account, codes only). Before: 2026-11-26 (#1744: Billing's Razorpay account, §11.4). Before: 2026-11-26 (#1743: Billing no longer offers "Who bills your merchants": every partner bills its own, §11.4). Before: 2026-11-24 (#1579: the Email sender's line says its emails reach shoppers too, and a live Email sender is the address every email for the partner's stores comes from, §9). Before: 2026-11-20 (#1657: a store's Domain cell shows its domain's own status, §6.1). Before: 2026-11-19 (#1614: the Google Maps panel built, §14.5). Before: 2026-11-19 (#1612: the API behind Integrations › Google Maps, a partner's own key and its choice of whose key its stores use, §14.5; the panel is #1614's). Before: 2026-11-17 (#1544: DripFunnel's SMS per route and WhatsApp's whose-account choice where Admin enabled them, and what turning them off does, §14.5). Before: 2026-11-16 (#1018: the SMS panel built, with AWS SNS and the choice per route, §14.5). Before: 2026-11-16 (with Gaurav: the SMS panel's Turn off says people on phone codes sign in without 2-factor while WhatsApp is off too, in the WhatsApp panel's own sentence, §14.5). Before: 2026-11-16 (#1505: the WhatsApp panel built, §14.5). Before: 2026-11-16 (#1504: the WhatsApp panel's API built, §14.5). Before: 2026-11-16 (#1017: the SMS panel's API built, AWS SNS and the routes included, §14.5). Before: 2026-11-16 (with Gaurav, not built yet: the WhatsApp and SMS panels in Settings › Integrations). Before: 2026-11-16 (a partner's OpenAI key is tested on Add and Test, like the store's). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`, its hosts without `dev-`). Before: 2026-11-08 (#1340: changes without asking until a store's own domain connects, shoppers' details hidden, §12). Before: 2026-11-06 (#1328: a support session lasts 90 minutes, extendable once by 30, §12). Before: 2026-11-05 (#1293: support on a new store's invited Owner, §12.1). Before: 2026-10-30 (#811: the help-centre link is what every Help link in the merchant portal opens; empty hides Help, §8.2). Before: 2026-10-23 (#890: the house partner may add a DripFunnel domain, §9.2). Before: 2026-10-15 (with Gaurav: no shop address, stores on `my-store.one`; checklist item 4 retired, §4, §9, §19; built on #744, #745). Before: 2026-10-15 (#720: Remove address in a setup session, §9.1). Before: 2026-10-11 (#518: the preview address gone from Domains, the checklist and a store's Storefront tab). Before: 2026-10-09 (the preview wildcard retired).
+Last updated: 2026-12-01 (#1837: the Plans list's **Default** tag and **Make default**, §7.1; retiring the default refused, §7.3; the default plan moves out of §7.5). Before: 2026-11-30 (the Look tab's colours are a choice of themes listed in `brandPresets.ts`, each tested against the contrast check; the contrast panel gone, §8.1). Before: 2026-11-30 (#1789: the SMS panel's AWS Notify account, codes only). Before: 2026-11-26 (#1744: Billing's Razorpay account, §11.4). Before: 2026-11-26 (#1743: Billing no longer offers "Who bills your merchants": every partner bills its own, §11.4). Before: 2026-11-24 (#1579: the Email sender's line says its emails reach shoppers too, and a live Email sender is the address every email for the partner's stores comes from, §9). Before: 2026-11-20 (#1657: a store's Domain cell shows its domain's own status, §6.1). Before: 2026-11-19 (#1614: the Google Maps panel built, §14.5). Before: 2026-11-19 (#1612: the API behind Integrations › Google Maps, a partner's own key and its choice of whose key its stores use, §14.5; the panel is #1614's). Before: 2026-11-17 (#1544: DripFunnel's SMS per route and WhatsApp's whose-account choice where Admin enabled them, and what turning them off does, §14.5). Before: 2026-11-16 (#1018: the SMS panel built, with AWS SNS and the choice per route, §14.5). Before: 2026-11-16 (with Gaurav: the SMS panel's Turn off says people on phone codes sign in without 2-factor while WhatsApp is off too, in the WhatsApp panel's own sentence, §14.5). Before: 2026-11-16 (#1505: the WhatsApp panel built, §14.5). Before: 2026-11-16 (#1504: the WhatsApp panel's API built, §14.5). Before: 2026-11-16 (#1017: the SMS panel's API built, AWS SNS and the routes included, §14.5). Before: 2026-11-16 (with Gaurav, not built yet: the WhatsApp and SMS panels in Settings › Integrations). Before: 2026-11-16 (a partner's OpenAI key is tested on Add and Test, like the store's). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`, its hosts without `dev-`). Before: 2026-11-08 (#1340: changes without asking until a store's own domain connects, shoppers' details hidden, §12). Before: 2026-11-06 (#1328: a support session lasts 90 minutes, extendable once by 30, §12). Before: 2026-11-05 (#1293: support on a new store's invited Owner, §12.1). Before: 2026-10-30 (#811: the help-centre link is what every Help link in the merchant portal opens; empty hides Help, §8.2). Before: 2026-10-23 (#890: the house partner may add a DripFunnel domain, §9.2). Before: 2026-10-15 (with Gaurav: no shop address, stores on `my-store.one`; checklist item 4 retired, §4, §9, §19; built on #744, #745). Before: 2026-10-15 (#720: Remove address in a setup session, §9.1). Before: 2026-10-11 (#518: the preview address gone from Domains, the checklist and a store's Storefront tab). Before: 2026-10-09 (the preview wildcard retired).
 
 Rules that still apply in full: [README.md](README.md) (what the console is, roles, never-do
 list), [../README.md](../README.md) (how every SPA is built),
@@ -326,6 +326,12 @@ $18.00 / store / month" under them), Trial, Stores (a link to the filtered list)
 (Live · Draft · Retired). Header buttons: **Compare plans**, **Defaults for new stores**, **New
 plan** (Owner, Admin).
 
+**Default plan** (built on #1837): the plan a self-signup store starts its trial on (SAAS §4.1) has a
+**Default** tag beside its name, for every role. Owner and Admin get **Make default** under the
+status of every other Live plan ("New stores now start their trial on {plan}."); other roles see no
+button, the header's **New plan** already saying why. One plan at most, and only a Live one. With
+none, signup uses the cheapest Live plan. Audited as `plan.made_default`.
+
 ### 7.2 Plan editor
 
 Status pill, **Preview the plan picker** (→ §7.4), **Make live** (Draft only; refused until
@@ -363,7 +369,8 @@ can't edit plans. Owners and Admins can. You can change prices."); Support and R
   it's Live." Plans are versioned so a subscription points at the version it bought.
 - **Retiring**: "{plan} disappears from signup now. 44 stores are on it." — **Keep {plan} as it
   is** or **Move them to another plan on a date** (1 Nov · 1 Dec · 1 Jan). Retiring the last
-  Live plan is refused (`LAST_LIVE_PLAN`).
+  Live plan is refused (`LAST_LIVE_PLAN`), and so is retiring the default plan (`DEFAULT_PLAN`: "New
+  stores start on this plan. Make another plan the default first.", #1837).
 
 ### 7.4 Compare plans
 
@@ -376,7 +383,8 @@ change."
 
 ### 7.5 Defaults for new stores
 
-"What a new store starts with, from what DripFunnel offers." Default plan; trial length;
+"What a new store starts with, from what DripFunnel offers." Trial length (the default plan is
+chosen on the Plans list since #1837, §7.1);
 checkbox groups for **Countries merchants can sign up from**, **Currencies**, **Languages**,
 **Payment providers**, **Couriers** — "Only what DripFunnel offers in your region is listed.
 Existing stores keep their settings." Save (Owner, Admin): "Saved. Only new stores get these;
@@ -912,7 +920,7 @@ api/README.md §2.1); a partner id in a request is not authority.
 | Onboarding | `onboarding` (checklist with status and who did each item, go-live checks, the sent-back reason, submitted when and by whom) | `submitForApproval` |
 | Dashboard | `dashboard(range)` | |
 | Stores | `stores(filter, after, before)`, `store(id)` (with the per-action permission block, §6.4) | `createStore`, `changeStorePlan(id, planId, when, reason)`, `extendTrial(id, days, reason)`, `addLimitOverride(id, limit, amount, duration, reason)`, `removeLimitOverride(id, overrideId, reason)`, `suspendStore(id, reason)`, `restoreStore(id, reason)`, `resendStoreOwnerInvite(id)`, `retryProvisioningStep(id)`, `setStoreBillingStatus(id, status)` (own billing only), `exportStores(filter)` (a job) |
-| Plans | `plans`, `plan(id)` (ceilings, wholesale fee, margin per currency), `planComparison`, `planPickerPreview`, `storeDefaults` (with the platform-allowed options) | `createPlan`, `updatePlan(id, …, applyTo)`, `makePlanLive(id)`, `retirePlan(id, keepOrMoveTo, date)`, `updateStoreDefaults` |
+| Plans | `plans`, `plan(id)` (ceilings, wholesale fee, margin per currency), `planComparison`, `planPickerPreview`, `storeDefaults` (with the platform-allowed options) | `createPlan`, `updatePlan(id, …, applyTo)`, `makePlanLive(id)`, `makeDefaultPlan(id)`, `retirePlan(id, keepOrMoveTo, date)`, `updateStoreDefaults` |
 | Branding | `branding` (look, words, what the contract fixes, contrast results, unused by the console since §8.1's themes), `emailTemplates`, `brandingHistory` | `saveBrandingDraft`, `publishBranding(when)`, `cancelScheduledBranding(id)`, `rollbackBranding(id)`, `updateEmailTemplate`, `sendTestEmail(template)` |
 | Domains | `partnerDomains`, `merchantDomains(after, before)` | `addPartnerDomain(kind, host)`, `recheckPartnerDomain(kind)`, `recheckMerchantDomain(storeId)` |
 | Reports | `reportGrowth(range, plan, country)`, `reportRevenue(…)`, `reportPlans(…)`, `reportStorePerformance(…)`, `reportUsage(…)`, `reportSetupHealth(…)` | `exportReport(tab, filter)` (a job) |

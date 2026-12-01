@@ -27,7 +27,7 @@ const editorFor = (id: 'growth' | null, role: PartnerRole = 'partner-owner') => 
 
 describe('the Plans list', () => {
   it('shows every plan with its prices per currency, the fee, trial, stores and status, and New plan for Owners', async () => {
-    const html = await render(<Plans me={owner} page={plansPages['partner-owner']} forced={null} onReload={noop} />)
+    const html = await render(<Plans me={owner} page={plansPages['partner-owner']} forced={null} busy={false} onMakeDefault={noop} onReload={noop} />)
     const text = textOf(html)
     for (const column of Object.values(words.columns)) expect(text).toContain(column)
     expect(text).toContain('$49.00 / month · $490.00 / year')
@@ -43,9 +43,26 @@ describe('the Plans list', () => {
 
   it('disables New plan with the reason for Finance, Support and Read-only', async () => {
     for (const role of ['partner-finance', 'partner-support', 'partner-read-only'] as const) {
-      const html = await render(<Plans me={{ ...owner, role }} page={plansPages[role]} forced={null} onReload={noop} />)
+      const html = await render(<Plans me={{ ...owner, role }} page={plansPages[role]} forced={null} busy={false} onMakeDefault={noop} onReload={noop} />)
       expect(hrefs(html)).not.toContain('/plans/new')
       expect(textOf(html)).toContain(words.refused.OWNERS_AND_ADMINS_ONLY)
+    }
+  })
+
+  it('tags the default plan and offers Make default on every other Live plan to Owners and Admins', async () => {
+    for (const role of ['partner-owner', 'partner-admin'] as const) {
+      const html = await render(<Plans me={{ ...owner, role }} page={plansPages[role]} forced={null} busy={false} onMakeDefault={noop} onReload={noop} />)
+      expect(textOf(html)).toContain(words.default)
+      const labels = [...html.matchAll(/aria-label="([^"]*)"/g)].map((match) => match[1]).filter((label) => label?.includes('start on'))
+      expect(labels).toEqual(['Growth', 'Pro'].map((plan) => words.makeDefaultLabel.replace('{plan}', plan)))
+    }
+  })
+
+  it('shows the default to Finance, Support and Read-only with no Make default', async () => {
+    for (const role of ['partner-finance', 'partner-support', 'partner-read-only'] as const) {
+      const html = await render(<Plans me={{ ...owner, role }} page={plansPages[role]} forced={null} busy={false} onMakeDefault={noop} onReload={noop} />)
+      expect(textOf(html)).toContain(words.default)
+      expect(textOf(html)).not.toContain(words.makeDefault)
     }
   })
 })
@@ -122,7 +139,7 @@ describe('the plan editor', () => {
     expect(text).not.toContain('DripFunnel’s fee')
     const page = plansPages['partner-owner']
     const unfeed = { ...page, items: page.items.map((plan) => ({ ...plan, prices: plan.prices.map((price) => ({ ...price, fee: null })) })) }
-    expect(textOf(await render(<Plans me={owner} page={unfeed} forced={null} onReload={noop} />))).not.toContain('DripFunnel’s fee')
+    expect(textOf(await render(<Plans me={owner} page={unfeed} forced={null} busy={false} onMakeDefault={noop} onReload={noop} />))).not.toContain('DripFunnel’s fee')
   })
 
   it('words a refused Make live by the currency missing a price, or the plan having none', () => {

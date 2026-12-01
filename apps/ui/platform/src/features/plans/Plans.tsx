@@ -1,5 +1,5 @@
 // States (?state=): loading, empty, error, readonly, denied. Without one the screen shows the API's catalogue.
-import { ClickableRow, EmptyState, ErrorState, ListHeader, LoadingState, PermissionDenied, ReadOnlyNotice } from '@dripfunnel/shared/ui'
+import { ClickableRow, EmptyState, ErrorState, ListHeader, LoadingState, PermissionDenied, ReadOnlyNotice, StatusPill } from '@dripfunnel/shared/ui'
 import '@dripfunnel/shared/ui/list.css'
 import { Link } from '@tanstack/react-router'
 import type { Me } from '../../api/me'
@@ -16,6 +16,8 @@ export interface PlansProps {
   me: Me
   page: PlansPage
   forced: PlansState | null
+  busy: boolean
+  onMakeDefault: (plan: PlanRow) => void
   onReload: () => void
 }
 
@@ -44,13 +46,17 @@ export const PlansError = ({ onRetry }: { onRetry: () => void }) => (
   </div>
 )
 
-const Row = ({ plan }: { plan: PlanRow }) => (
+// The header's New plan already says why a role can't; a row offers Make default only to one that can.
+const Row = ({ plan, canMakeDefault, busy, onMakeDefault }: { plan: PlanRow; canMakeDefault: boolean; busy: boolean; onMakeDefault: (plan: PlanRow) => void }) => (
   <ClickableRow>
     <th scope="row">
       <div className="df-stack">
-        <Link to="/plans/$planId" params={{ planId: plan.id }} className="df-row-title">
-          {plan.name}
-        </Link>
+        <span className="df-plans-name">
+          <Link to="/plans/$planId" params={{ planId: plan.id }} className="df-row-title">
+            {plan.name}
+          </Link>
+          {plan.isDefault && <StatusPill tone="info" icon="ok" label={words.default} />}
+        </span>
         <span className="df-muted">{plan.description}</span>
       </div>
     </th>
@@ -75,12 +81,19 @@ const Row = ({ plan }: { plan: PlanRow }) => (
       </Link>
     </td>
     <td>
-      <PlanStatusPill status={plan.status} />
+      <div className="df-stack">
+        <PlanStatusPill status={plan.status} />
+        {canMakeDefault && plan.status === 'live' && !plan.isDefault && (
+          <button type="button" className="df-button" disabled={busy} aria-label={fill(words.makeDefaultLabel, { plan: plan.name })} onClick={() => onMakeDefault(plan)}>
+            {words.makeDefault}
+          </button>
+        )}
+      </div>
     </td>
   </ClickableRow>
 )
 
-export const Plans = ({ me, page, forced, onReload }: PlansProps) => {
+export const Plans = ({ me, page, forced, busy, onMakeDefault, onReload }: PlansProps) => {
   if (forced === 'loading') return <PlansLoading />
   if (forced === 'error') return <PlansError onRetry={onReload} />
   if (forced === 'empty' || page.items.length === 0) {
@@ -109,7 +122,7 @@ export const Plans = ({ me, page, forced, onReload }: PlansProps) => {
           </thead>
           <tbody>
             {page.items.map((plan) => (
-              <Row key={plan.id} plan={plan} />
+              <Row key={plan.id} plan={plan} canMakeDefault={page.actions.makeDefault.allowed && forced !== 'readonly'} busy={busy} onMakeDefault={onMakeDefault} />
             ))}
           </tbody>
         </table>

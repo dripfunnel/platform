@@ -4,7 +4,7 @@ import { verifySignupPhone } from '#apis/store/signup'
 import { hashPassword } from '#auth/password'
 import { mintSignupEmailCode } from '#auth/signupCodes'
 import { withSystemScope } from '#db/scoped/index'
-import { deleteExpiredSignups } from '#db/scoped/signup'
+import { deleteExpiredSignups, selectSignupPlan } from '#db/scoped/signup'
 import type { ProvisioningStep } from '#db/schema/saas'
 import { activityLog } from '#saas/activity/index'
 import { prepareEmail } from '#saas/email/index'
@@ -183,6 +183,23 @@ describe('signing up', () => {
     expect(await db.sql`select 1 from signup where email = 'owner.new@a.example'`).toHaveLength(0)
     const [entry] = await db.sql<{ visibility: string }[]>`select visibility from activity_log where action = 'store.created' and store_id = ${store?.id ?? ''}`
     expect(entry?.visibility).toBe('store')
+  })
+
+  it('starts the trial on the partner’s default plan where it has a monthly price, else the cheapest (#1837)', async () => {
+    const pick = (currency: string) => withSystemScope(db.sql, (tx) => selectSignupPlan(tx, t.partnerA, currency))
+    expect((await pick('INR'))?.monthly).toBe(99900)
+    const [plan] = await db.sql<{ id: string }[]>`insert into plan (partner_id, name, status) values (${t.partnerA}, 'Rupee only', 'live') returning id`
+    const id = plan?.id ?? ''
+    await db.sql`update plan_version set trial_days = 30 where plan_id = ${id}`
+    await db.sql`insert into plan_price (plan_id, partner_id, version, currency, monthly_amount) values (${id}, ${t.partnerA}, 1, 'INR', 499900)`
+    await db.sql`update partner set default_plan_id = ${id} where id = ${t.partnerA}`
+    try {
+      expect(await pick('INR')).toMatchObject({ id, trial_days: 30, monthly: 499900 })
+      expect((await pick('USD'))?.monthly).toBe(1900)
+    } finally {
+      await db.sql`update partner set default_plan_id = null where id = ${t.partnerA}`
+      await db.sql`update plan set status = 'retired' where id = ${id}`
+    }
   })
 
   it('still refuses an expired sign-up code and one out of tries when CODE_CHECK is 0', async () => {

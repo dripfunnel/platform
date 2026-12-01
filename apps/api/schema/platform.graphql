@@ -379,6 +379,7 @@ type Mutation {
   extendTrial(days: Int!, id: ID!, reason: String!): StoreActionResult
   finishPartnerAiOauth(response: String!): PartnerAiKeyResult
   inviteTeamMember(email: String!, name: String!, role: String!): TeamResult
+  makeDefaultPlan(id: ID!): PlanResult
   makePlanLive(id: ID!): PlanResult
   publishBranding(input: BrandingInput!): PublishBrandingResult
   reauthenticate(code: String!): ReauthResult
@@ -912,6 +913,7 @@ type PlanResult {
 type PlanRow {
   description: String
   id: ID
+  isDefault: Boolean
   name: String
   prices: [PlanPrice!]
   status: String
@@ -928,6 +930,7 @@ type PlansPage {
   chargedBy: String
   create: PlanPermission
   items: [PlanRow!]
+  makeDefault: PlanPermission
   pageInfo: PlansPageInfo
 }
 

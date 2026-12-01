@@ -4,6 +4,17 @@
   min-width: 900px;
 }
 
+.df-plans-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--df-space-2);
+}
+
+.df-plans-table td .df-stack {
+  justify-items: start;
+}
+
 .df-editor {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 18rem;

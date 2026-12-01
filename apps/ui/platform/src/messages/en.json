@@ -1993,11 +1993,15 @@
       "retired": "Retired"
     },
     "newPlan": "New plan",
+    "default": "Default",
+    "makeDefault": "Make default",
+    "makeDefaultLabel": "Make {plan} the plan new stores start on",
     "refused": {
       "OWNERS_AND_ADMINS_ONLY": "Your role can’t edit plans. Owners and Admins can.",
       "PRICES_ONLY": "Your role can change prices only.",
       "ABOVE_CEILING": "{row} is above DripFunnel’s maximum.",
       "LAST_LIVE_PLAN": "This is your last Live plan. Make another plan Live first.",
+      "DEFAULT_PLAN": "New stores start on this plan. Make another plan the default first.",
       "UNPRICED_CURRENCY": "Price {currency} before making this plan live.",
       "NEEDS_APPLY_TO": "Say who gets the change first.",
       "UNPRICED": "Add a monthly price first. A plan needs one before it can go live.",
@@ -2209,6 +2213,7 @@
       "savedRenewal": "{plan} saved for everyone at their next renewal.",
       "live": "Marked Live. Merchants see {plan} at signup.",
       "retired": "{plan} is retired.",
+      "madeDefault": "New stores now start their trial on {plan}.",
       "failed": "That didn’t go through. Nothing was changed. Try again in a moment.",
       "refused": "The partner service refused it: {reason}"
     }
@@ -2713,6 +2718,7 @@
       "plan.created": "{actor} created the {target} plan",
       "plan.updated": "{actor} changed the {target} plan",
       "plan.made_live": "{actor} made the {target} plan live",
+      "plan.made_default": "{actor} made {target} the plan new stores start on",
       "plan.retired": "{actor} retired the {target} plan",
       "branding.published": "{actor} published the branding",
       "branding.file_uploaded": "{actor} uploaded {target}",
@@ -2774,6 +2780,7 @@
       "plan.created": "Plan created",
       "plan.updated": "Plan changed",
       "plan.made_live": "Plan made live",
+      "plan.made_default": "Default plan changed",
       "plan.retired": "Plan retired",
       "branding.published": "Branding published",
       "branding.file_uploaded": "Brand file uploaded",
