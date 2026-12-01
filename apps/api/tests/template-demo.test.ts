@@ -12,7 +12,7 @@ import { activityLog } from '#saas/activity/index'
 import { allowanceFor } from '#saas/entitlements/index'
 import { isReservedSlug } from '#saas/stores/slug'
 import { createTemplateAdminService, lookupDemoSite } from '#saas/storefrontTemplates/index'
-import { demoName, demoTemplateKind, fillDemo } from '#saas/storefrontTemplates/demo'
+import { demoTemplateKind, fillDemo } from '#saas/storefrontTemplates/demo'
 import { createTestDatabase, type TestDatabase } from './support/database'
 import { seedTenants, type Tenants } from './support/fixtures'
 import { fakeSites, putText, type FakeSites } from './support/sites'
@@ -77,6 +77,8 @@ beforeAll(async () => {
   await putText(sites, 'templates/current.json', JSON.stringify({ core }))
   const index = '<!doctype html><title>Thread</title>'
   const runtime = 'export {}'
+  const theme = [{ path: 'src/theme/pages/HomePage.tsx', content: 'export const HomePage = () => null' }, { path: 'src/theme/media/logo.png', content: btoa('wordmark'), encoding: 'base64' }, { path: 'src/theme/media/favicon.png', content: btoa('mark'), encoding: 'base64' }]
+  await putText(sites, `templates/${core}/themes/fashion/source.json`, JSON.stringify({ files: theme }))
   await putText(sites, `templates/${core}/themes/fashion/preview/files/index.html`, index, 'text/html')
   await putText(sites, `templates/${core}/themes/fashion/preview/files/assets/core/boot.js`, runtime, 'text/javascript')
   const sha = async (text: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -111,7 +113,7 @@ describe('a template’s demo store', () => {
     const id = await demoId()
     const [store] = await db.sql<{ name: string; partner_id: string; is_demo: boolean; status: string; pricing_currency: string }[]>`
       select name, partner_id, is_demo, status, pricing_currency from store where id = ${id}`
-    expect(store).toEqual({ name: demoName, partner_id: house, is_demo: true, status: 'active', pricing_currency: 'INR' })
+    expect(store).toEqual({ name: 'Thread', partner_id: house, is_demo: true, status: 'active', pricing_currency: 'INR' })
     expect(await db.sql`select 1 from outbox where store_id = ${id} and kind = ${demoTemplateKind}`).toHaveLength(1)
     expect(await db.sql`select 1 from activity_log where action = 'storefront_template.demo_created' and target_id = 'fashion'`).toHaveLength(1)
     // A second press while it fills makes nothing more.
@@ -134,14 +136,16 @@ describe('a template’s demo store', () => {
     await expect(db.sql`insert into store (partner_id, name, code, is_demo) values (${t.partnerA}, 'Fake', 'fake', true)`).rejects.toThrow(/house partner/)
   })
 
-  it('is filled with the logo, its category’s sample and the template’s preview, and allowed the sample’s products', async () => {
+  it('is filled with the template’s wordmark and mark as its logo and favicon, its category’s sample and the template’s preview, and allowed the sample’s products', async () => {
     const id = await demoId()
     expect(await fill(id)).toBe('filled')
-    const [store] = await db.sql<{ logo: string | null; brand: string | null }[]>`
-      select s.logo_asset_id as logo, b.logo_asset_id as brand from store s left join storefront_brand b on b.store_id = s.id where s.id = ${id}`
+    const [store] = await db.sql<{ logo: string | null; brand: string | null; favicon: string | null }[]>`
+      select s.logo_asset_id as logo, b.logo_asset_id as brand, b.favicon_asset_id as favicon from store s left join storefront_brand b on b.store_id = s.id where s.id = ${id}`
     expect(store?.logo).toBeTruthy()
     expect(store?.brand).toBe(store?.logo)
-    expect([...assets.keys()]).toEqual([expect.stringMatching(new RegExp(`^stores/${id}/assets/[0-9a-f-]{36}\\.png$`))])
+    expect(store?.favicon).toBeTruthy()
+    expect(store?.favicon).not.toBe(store?.logo)
+    expect([...assets.values()].map((v) => new TextDecoder().decode(v)).sort()).toEqual(['mark', 'wordmark'])
     expect(await db.sql`select 1 from catalog_import where store_id = ${id} and sample_category_id is not null`).toHaveLength(1)
     expect(sites.keys(`stores/${id}/preview/demo/`)).toEqual([`stores/${id}/preview/demo/assets/core/boot.js`, `stores/${id}/preview/demo/index.html`])
     const [owner] = await db.sql<{ user_id: string }[]>`select user_id from membership where store_id = ${id}`
@@ -149,7 +153,7 @@ describe('a template’s demo store', () => {
     expect(await allowanceFor(db.sql, context, 'products', now)).toBe(50)
     // A retry adds nothing twice.
     expect(await fill(id)).toBe('filled')
-    expect(assets.size).toBe(1)
+    expect(assets.size).toBe(2)
     expect(await db.sql`select 1 from catalog_import where store_id = ${id}`).toHaveLength(1)
   })
 
@@ -252,5 +256,14 @@ describe('a demo whose category’s sample is newer (#1777)', () => {
     expect((await press('staff-super-admin')).data?.templatePreviewLink.demo).toBe('creating')
     expect(await demoId()).toBe(fresh)
     expect(await db.sql`select 1 from store where is_demo`).toHaveLength(2)
+  })
+
+  it('is made again once it doesn’t carry its template’s name, as a demo made before #1799 as "Shopstore" doesn’t', async () => {
+    const old = await demoId()
+    await db.sql`update store set name = 'Shopstore' where id = ${old}`
+    expect((await press('staff-super-admin')).data?.templatePreviewLink).toEqual({ demo: 'creating', url: null })
+    const fresh = await demoId()
+    expect(fresh).not.toBe(old)
+    expect((await db.sql<{ name: string }[]>`select name from store where id = ${fresh}`)[0]?.name).toBe('Thread')
   })
 })

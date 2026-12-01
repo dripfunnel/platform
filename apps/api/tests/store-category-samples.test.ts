@@ -161,7 +161,7 @@ describe('a category’s sample, as staff upload it', () => {
   // The built-in data is seeded (0401); each case writes the file it checks in its place.
   const run = async (file: string, role: StaffRole = 'staff-super-admin', category = ids.footwear) => {
     await db.sql`insert into store_category_default_sample (category_id, file, currency) values (${category}, ${file}, 'INR')
-      on conflict (category_id) do update set file = excluded.file, currency = excluded.currency`
+      on conflict (category_id) do update set file = excluded.file, currency = excluded.currency, collection_photos = '{}'`
     return admin<Saved>(save, role, { c: category, r: 'Launch samples' })
   }
   const codes = async (file: string) => (await run(file)).data?.addDefaultStoreCategorySample.problems.map((p) => p.code)

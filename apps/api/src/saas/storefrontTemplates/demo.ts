@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { ActivityLog } from '#auth/activity'
 import type { TenantContext } from '#core/tenancy'
 import { insertAsset } from '#db/scoped/catalog'
-import { insertDemoOwner, insertDemoStore, lockDemoTemplate, selectDemoStore, selectHousePartner, setDemoLogo, setTemplateDemo, type DemoStoreRow } from '#db/scoped/demoStores'
+import { insertDemoOwner, insertDemoStore, lockDemoTemplate, selectDemoStore, selectHousePartner, setDemoBrand, setTemplateDemo, type DemoStoreRow } from '#db/scoped/demoStores'
 import { withSystemScope, type ScopedSql } from '#db/scoped/index'
 import { freeStoreCode } from '#db/scoped/partnerCreateStore'
 import { upsertDesignDraft } from '#db/scoped/storefronts'
@@ -12,18 +12,17 @@ import { createCatalogImportService, type AssetStore } from '#engine/modules/cat
 import { queueSideEffect } from '#saas/outbox/index'
 import { createStoreCategoryService } from '#saas/storeCategories/index'
 import { previewFolder } from '#saas/storefronts/layout'
-import { copyTemplatePreview, currentCore, type SitesBucket } from '#saas/storefronts/templates'
+import { copyTemplatePreview, currentCore, templateTheme, type SitesBucket } from '#saas/storefronts/templates'
 import { freeStoreSlug } from '#saas/stores/slug'
-import { demoLogoPng } from './demoLogo'
 
 // A category template's demo store (admin FIRST-RELEASE §11d): made in system scope, again once its sample is newer, then filled by the
-// `template.demo` job with the fixed name and logo, the category's sample and the template's ready-built preview.
+// `template.demo` job with the template's wordmark and mark as its logo and favicon, the category's sample and the template's ready-built preview.
 
 export const demoTemplateKind = 'template.demo'
 export const demoParams = z.strictObject({ storeId: z.guid(), template: z.string().regex(/^[a-z0-9-]{1,40}$/) })
 export type DemoParams = z.infer<typeof demoParams>
 
-export const demoName = 'Shopstore'
+const demoName = 'Shopstore'
 /** From the store's own code, so a rebuilt demo's owner never collides with the one it replaces. */
 const demoEmail = (code: string) => `${code}@demo.dripfunnel.invalid`
 /** The preview's folder name: a demo has one preview, never replaced by a studio change. */
@@ -49,7 +48,7 @@ export const startDemo = async (tx: ScopedSql, key: string, at: Date): Promise<S
   const storeId = await insertDemoStore(tx, {
     partnerId: house.id,
     categoryId: template.category_id,
-    name: demoName,
+    name: template.name,
     code,
     slug: await freeStoreSlug(tx, code),
     country: house.country,
@@ -80,14 +79,24 @@ const contextOf = (demo: DemoStoreRow): TenantContext => ({
 
 const hex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('')
 
-const addLogo = async (d: DemoFillDeps, demo: DemoStoreRow): Promise<void> => {
-  const bytes = Uint8Array.from(atob(demoLogoPng), (c) => c.charCodeAt(0))
-  const key = `stores/${demo.store_id}/assets/${crypto.randomUUID()}.png`
-  await d.assets.put(key, bytes, { httpMetadata: { contentType: 'image/png' } })
-  const checksum = hex(await crypto.subtle.digest('SHA-256', bytes))
+/** Each theme's own wordmark and mark (templates/storefront/themes/{key}/src/theme/media), drawn for its demo. */
+const brandFiles = { logo: 'src/theme/media/logo.png', favicon: 'src/theme/media/favicon.png' } as const
+
+const addBrand = async (d: DemoFillDeps, demo: DemoStoreRow, template: string): Promise<void> => {
+  const theme = await templateTheme(d.sites, await currentCore(d.sites), template)
+  const logo = theme.find((f) => f.path === brandFiles.logo)
+  const favicon = theme.find((f) => f.path === brandFiles.favicon)
+  if (!logo || !favicon) return
+  const store = async (content: string) => {
+    const bytes = Uint8Array.from(atob(content), (c) => c.charCodeAt(0))
+    const key = `stores/${demo.store_id}/assets/${crypto.randomUUID()}.png`
+    await d.assets.put(key, bytes, { httpMetadata: { contentType: 'image/png' } })
+    return { key, bytes: bytes.length, checksum: hex(await crypto.subtle.digest('SHA-256', bytes)) }
+  }
+  const [l, f] = await Promise.all([store(logo.content), store(favicon.content)])
   await withSystemScope(d.sql, async (tx) => {
-    const assetId = await insertAsset(tx, { storeId: demo.store_id, sellerId: null, key, kind: 'image', mime: 'image/png', bytes: bytes.length, width: 256, height: 256, checksum, createdBy: null })
-    await setDemoLogo(tx, demo.store_id, assetId)
+    const asset = (a: typeof l) => insertAsset(tx, { storeId: demo.store_id, sellerId: null, key: a.key, kind: 'image', mime: 'image/png', bytes: a.bytes, width: null, height: null, checksum: a.checksum, createdBy: null })
+    await setDemoBrand(tx, demo.store_id, await asset(l), await asset(f))
   })
 }
 
@@ -126,6 +135,6 @@ const copyPreview = async (d: DemoFillDeps, demo: DemoStoreRow, template: string
 export const fillDemo = async (d: DemoFillDeps, p: DemoParams): Promise<'filled' | 'gone'> => {
   const demo = await withSystemScope(d.sql, (tx) => selectDemoStore(tx, p.storeId))
   if (!demo) return 'gone'
-  await Promise.all([demo.has_logo ? null : addLogo(d, demo), addSample(d, demo), demo.preview_ref ? null : copyPreview(d, demo, p.template)])
+  await Promise.all([demo.has_logo ? null : addBrand(d, demo, p.template), addSample(d, demo), demo.preview_ref ? null : copyPreview(d, demo, p.template)])
   return 'filled'
 }

@@ -77,17 +77,6 @@ export const Layout = ({ children }: { children: ReactNode }) => {
                 </Link>
               </nav>
             </Menu>
-            {collections.length ? (
-              <ul className={styles.chips} aria-label={t('common.nav.categories')}>
-                {collections.map((c) => (
-                  <li key={c.id}>
-                    <Link href={c.href} className={styles.chip}>
-                      {c.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
           </div>
         </div>
       </header>

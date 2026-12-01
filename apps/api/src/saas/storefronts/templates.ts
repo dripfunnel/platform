@@ -55,10 +55,13 @@ const skeletonOf = async (bucket: SitesBucket, core: string): Promise<RepoFiles>
   return skeleton
 }
 
+/** The template's own theme files, its images as base64. */
+export const templateTheme = async (bucket: SitesBucket, core: string, template: string): Promise<RepoFiles> => (await readJson(bucket, `${templateRoot(core, template)}source.json`, sourceSchema)).files
+
 /** The skeleton and the template's theme. */
 export const templateFiles = async (bucket: SitesBucket, core: string, template: string): Promise<{ skeleton: RepoFiles; theme: RepoFiles }> => {
   const skeleton = await skeletonOf(bucket, core)
-  const theme = (await readJson(bucket, `${templateRoot(core, template)}source.json`, sourceSchema)).files
+  const theme = await templateTheme(bucket, core, template)
   if (!theme.some((f) => isThemePath(f.path)) || !theme.every((f) => isThemePath(f.path) || isThemeMediaPath(f.path))) throw new TemplateMissing(`the ${template} theme writes outside ARCHITECTURE §3.4's paths`)
   return { skeleton, theme }
 }
