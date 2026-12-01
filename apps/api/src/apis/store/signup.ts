@@ -55,6 +55,19 @@ export type SignupRefusal = Refusal | { code: 'SUBDOMAIN_TAKEN'; suggestions: st
 
 export const offeredCountries = async (tx: ScopedSql, partnerId: string) => countriesIn(new Set(await selectSignupCurrencies(tx, partnerId))).map((c) => ({ code: c.code, name: c.name, currency: c.currency }))
 
+/** Where Cloudflare places the caller; null off Cloudflare (tests, a plain local run). */
+const requestCountry = (request: Request): string | null => {
+  const country = request.cf && 'country' in request.cf ? request.cf.country : null
+  return typeof country === 'string' ? country : null
+}
+
+/** What the store step offers, and the caller's own country among them to start on (null: the browser guesses). */
+export const countryChoice = async (tx: ScopedSql, partnerId: string, request: Request) => {
+  const countries = await offeredCountries(tx, partnerId)
+  const here = requestCountry(request)
+  return { countries, suggestedCountry: countries.some((c) => c.code === here) ? here : null }
+}
+
 /** Step 1: the same answer, and the same email (a code, or how to sign in), whether or not the address has an account. */
 export const startSignup = async (request: Request, deps: StoreAuthDeps): Promise<Response> => {
   const input = await readBody(request, startInput)
@@ -98,12 +111,12 @@ export const openGoogleSignup = async (deps: StoreAuthDeps, google: { name: stri
 }
 
 /** Where a sign-up stands, for a portal coming back from Google: the step, who it is for, and what step 3 offers. */
-export const resumeSignup = async (deps: StoreAuthDeps, cookie: string | null): Promise<Response> => {
+export const resumeSignup = async (request: Request, deps: StoreAuthDeps, cookie: string | null): Promise<Response> => {
   const outcome = await withSignup(deps, cookie, ['email', 'store', 'phone'], async (tx, s) => ({
     step: s.stage === 'email' ? 'verify-email' : s.stage,
     name: s.name,
     email: s.email,
-    countries: await offeredCountries(tx, deps.partnerId),
+    ...(await countryChoice(tx, deps.partnerId, request)),
     shopDomain: deps.shopDomain ?? null,
     codeChannels: await deps.codeChannels.forPartner(tx, deps.partnerId, null),
   }))
@@ -145,7 +158,7 @@ export const verifySignupEmail = async (request: Request, deps: StoreAuthDeps, c
     const wrong = input ? await checkCode(tx, s, 'email', input.code, now, deps.codeCheck) : { code: 'WRONG_CODE' as const }
     if (wrong) return wrong
     await advanceSignup(tx, s.id, 'store')
-    return { countries: await offeredCountries(tx, deps.partnerId), shopDomain: deps.shopDomain ?? null }
+    return { ...(await countryChoice(tx, deps.partnerId, request)), shopDomain: deps.shopDomain ?? null }
   })
   return answer(outcome, { step: 'store', ...(isRefusal(outcome) ? {} : outcome) })
 }

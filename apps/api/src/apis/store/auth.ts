@@ -132,7 +132,7 @@ export const handleStoreAuth = async (request: Request, deps: StoreAuthDeps): Pr
   if (url.pathname === paths.signUpPhone) return sendSignupPhoneCode(request, deps, signup)
   if (url.pathname === paths.signUpVerifyPhone) return verifySignupPhone(request, deps, facts, signup)
   const inSupport = readCookie(request.headers.get('cookie'), staffCookieName) !== null
-  if (url.pathname === paths.newStoreOptions) return newStoreOptions(deps, sessionId, inSupport)
+  if (url.pathname === paths.newStoreOptions) return newStoreOptions(request, deps, sessionId, inSupport)
   if (url.pathname === paths.newStore) return createAnotherStore(request, deps, facts, sessionId, inSupport)
   return enrol(request, deps, facts, sessionId)
 }

@@ -222,7 +222,8 @@ it was started. **Built on #290** (`apis/store/signup.ts`): name, email and pass
 emailed when the email is sent (made for every sign-up, so the next step answers alike; an
 address that already has an account is emailed how to sign in instead, without it); starts
 capped per typed address, per client address and per partner (500 an hour); store name, web address and country (the partner's live plans'
-currencies decide which countries, the country decides the currency); a code to the number (three per sign-up in ten minutes, three per number a day, 200 per partner an hour, WhatsApp and SMS counted together); then
+currencies decide which countries, the country decides the currency; the step starts on Cloudflare's country for the request
+(`suggestedCountry`, when offered), else the browser's time zone's, else the United States, else the first offered); a code to the number (three per sign-up in ten minutes, three per number a day, 200 per partner an hour, WhatsApp and SMS counted together); then
 steps 1–3. **The number step only while the partner's WhatsApp is on** (decided 2026-11-16 with Gaurav, built on #1506): its
 code goes by WhatsApp first, by SMS on request after 20 seconds ([ACCESS.md](ACCESS.md) §4). `sign-up/store` answers
 `step: 'phone'` with `codeChannels` while the partner's WhatsApp is on; with it off it makes the store there and then, with no

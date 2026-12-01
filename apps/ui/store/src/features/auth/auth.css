@@ -358,6 +358,12 @@
   font-size: 16px;
 }
 
+/* The select is transparent, so Windows paints its open list black unless the options have their own colours. */
+.df-auth-control select option {
+  background: var(--df-color-surface);
+  color: var(--df-color-text);
+}
+
 .df-auth-control--code input {
   font-family: var(--df-font-mono);
   letter-spacing: 0.5em;

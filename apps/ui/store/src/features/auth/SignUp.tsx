@@ -11,6 +11,7 @@ import { productName } from '../common/productName'
 import { afterRefusedSend, CodeResend, useResendWait, type SentCode } from '../common/CodeResend'
 import { CodeField, Field, Foot, GoogleButton, NewPasswordField, Primary, Terms } from './fields'
 import { draftSubdomain, emptyStoreDraft, StoreFields, storeDraftProblem } from './StoreFields'
+import { startingCountry } from './startingCountry'
 import { googleOutcomeText, signupText, type GoogleOutcome } from './refusals'
 import { looksLikeEmail } from '@dripfunnel/shared/format'
 
@@ -156,7 +157,7 @@ export const SignUp = ({ fromGoogle = false, google }: SignUpProps = {}) => {
       if (isRefusal(answer)) return answer.code === 'SIGNUP_EXPIRED' ? refused(answer) : setError(signupText(answer))
       setName(answer.name)
       setEmail(answer.email)
-      setDraft((d) => ({ ...d, country: answer.countries[0]?.code ?? '' }))
+      setDraft((d) => ({ ...d, country: startingCountry(answer.countries, answer.suggestedCountry) }))
       setWithNumber(answer.codeChannels.whatsapp)
       const store = { countries: answer.countries, shopDomain: answer.shopDomain }
       // Where the sign-up stands, not where Google left it: a reload after the store step goes on to the phone.
@@ -206,7 +207,7 @@ export const SignUp = ({ fromGoogle = false, google }: SignUpProps = {}) => {
           if (code.length !== 6) return setError(words.secondFactor.incomplete)
           const answer = await verifySignupEmail(code)
           if (isRefusal(answer)) return refused(answer)
-          setDraft((d) => ({ ...d, country: answer.countries[0]?.code ?? '' }))
+          setDraft((d) => ({ ...d, country: startingCountry(answer.countries, answer.suggestedCountry) }))
           return go({ kind: 'store', countries: answer.countries, shopDomain: answer.shopDomain ?? null })
         }
         if (view.kind === 'store') {
