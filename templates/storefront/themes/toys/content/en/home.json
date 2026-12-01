@@ -1,0 +1,81 @@
+{
+  "hero": {
+    "eyebrow": "Toys and games",
+    "title": "Let the fun",
+    "accent": "begin",
+    "lead": "Toys, games and building sets for curious kids and playful grown-ups.",
+    "shop": "Shop all toys",
+    "newest": "New arrivals",
+    "alt": "Bright wooden building blocks in red, blue, green and yellow"
+  },
+  "play": {
+    "eyebrow": "Pick your play",
+    "title": "Pretend, play or build?",
+    "action": "Shop now",
+    "pretend": {
+      "title": "Pretend",
+      "body": "Trains, cars and dolls for big imaginations.",
+      "alt": "A wooden toy train in red and yellow on a carpet"
+    },
+    "games": {
+      "title": "Games",
+      "body": "Board games, cards and dice for game night.",
+      "alt": "Two see-through dice, one blue and one red"
+    },
+    "build": {
+      "title": "Build",
+      "body": "Blocks and sets to stack, snap and make again.",
+      "alt": "Small colourful building blocks scattered on a green mat"
+    }
+  },
+  "collections": {
+    "eyebrow": "Browse",
+    "title": "Shop by collection",
+    "all": "Shop all"
+  },
+  "newest": {
+    "eyebrow": "Just in",
+    "title": "New arrivals",
+    "all": "See all new",
+    "empty": "New products will show here soon."
+  },
+  "banner": {
+    "eyebrow": "Our story",
+    "title": "Made for the joy of play",
+    "body": "Tell shoppers who you are, how you choose your toys and games, and what makes play special to you.",
+    "action": "Read our story",
+    "alt": "A child reaching into a white toy box full of toys"
+  },
+  "picks": {
+    "eyebrow": "Keep browsing",
+    "title": "More to explore",
+    "all": "Shop all"
+  },
+  "promises": {
+    "label": "Shopping with us",
+    "secure": {
+      "title": "Secure checkout",
+      "body": "Checkout over an encrypted connection."
+    },
+    "track": {
+      "title": "Track your order",
+      "body": "Follow each order from your account."
+    },
+    "save": {
+      "title": "Save for later",
+      "body": "Keep a wishlist for birthdays and holidays."
+    }
+  },
+  "signup": {
+    "title": "Join the fun",
+    "body": "Create an account to save favourites, follow your orders and check out faster.",
+    "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "hero": {
+    "eyebrow": "New season",
+    "title": "Made to",
+    "accent": "move",
+    "lead": "Shoes for every day, every street and every plan.",
+    "shop": "Shop all shoes",
+    "newest": "New arrivals",
+    "alt": "A red high-top trainer with a strap and a light-up sole, on a pale studio background"
+  },
+  "styles": {
+    "eyebrow": "Browse",
+    "title": "Shop by style",
+    "all": "Shop all"
+  },
+  "newest": {
+    "eyebrow": "Fresh pairs",
+    "title": "Just dropped",
+    "all": "See all new",
+    "empty": "New pairs will show here soon."
+  },
+  "duo": {
+    "everyday": "Everyday pairs",
+    "everydayAlt": "Two pairs of trainers side by side on green grass",
+    "fresh": "New arrivals",
+    "freshAlt": "A pair of red trainers on a wooden deck scattered with leaves",
+    "shop": "Shop"
+  },
+  "fit": {
+    "eyebrow": "Find your fit",
+    "title": "The right size, first time",
+    "body": "Tell shoppers how your sizes run, how to measure their feet and what to do if a pair doesn't fit.",
+    "help": "Sizing questions",
+    "story": "Our story",
+    "alt": "A runner tying the laces of a black and pink running shoe on a bench"
+  },
+  "picks": {
+    "eyebrow": "Keep browsing",
+    "title": "More pairs to explore",
+    "all": "Shop all"
+  },
+  "banner": {
+    "title": "Every pair, one place",
+    "body": "See the whole range, from everyday trainers to shoes for best.",
+    "action": "Shop all",
+    "alt": "Looking down at a pair of white trainers on dark asphalt"
+  },
+  "promises": {
+    "label": "Shopping with us",
+    "secure": {
+      "title": "Secure checkout",
+      "body": "Checkout over an encrypted connection."
+    },
+    "track": {
+      "title": "Track your order",
+      "body": "Follow each order from your account."
+    },
+    "save": {
+      "title": "Save your favourites",
+      "body": "Keep a wishlist of the pairs you have your eye on."
+    }
+  },
+  "signup": {
+    "title": "Join the club",
+    "body": "Create an account to save pairs you love, follow your orders and check out faster.",
+    "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
+  }
+}

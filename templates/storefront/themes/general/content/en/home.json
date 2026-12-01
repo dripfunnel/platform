@@ -1,0 +1,74 @@
+{
+  "hero": {
+    "eyebrow": "Everyday finds",
+    "title": "Good things for every day",
+    "lead": "Useful, well-made things for your home, your desk and your day.",
+    "shop": "Start shopping",
+    "alt": "A white jug of fresh white flowers on a wooden table in a bright room"
+  },
+  "side": {
+    "eyebrow": "Just in",
+    "title": "New arrivals",
+    "action": "See what's new",
+    "alt": "Two white ceramic mugs on a white shelf"
+  },
+  "departments": {
+    "title": "Shop by department",
+    "all": "See all"
+  },
+  "newest": {
+    "title": "New in store",
+    "all": "See all new",
+    "empty": "New products will show here soon."
+  },
+  "everyday": {
+    "action": "Shop now",
+    "home": {
+      "title": "For the home",
+      "body": "Little touches that make a room feel like yours.",
+      "alt": "Stacked ceramic pots in cream, blue and sand glazes"
+    },
+    "desk": {
+      "title": "For the desk",
+      "body": "Bits and pieces for a tidy, happy workspace.",
+      "alt": "A small green plant in a white pot on a white desk"
+    }
+  },
+  "picks": {
+    "title": "More to explore",
+    "all": "See all"
+  },
+  "banner": {
+    "title": "Everything, in one place",
+    "body": "Browse the whole shop, from everyday essentials to gifts.",
+    "action": "Browse the shop",
+    "alt": "A cosy living room with blue striped sofas and shelves full of books"
+  },
+  "promises": {
+    "label": "Shopping with us",
+    "secure": {
+      "title": "Secure checkout",
+      "body": "Checkout over an encrypted connection."
+    },
+    "track": {
+      "title": "Track your order",
+      "body": "Follow each order from your account."
+    },
+    "save": {
+      "title": "Save for later",
+      "body": "Keep a wishlist of things you have your eye on."
+    }
+  },
+  "signup": {
+    "title": "Make shopping easier",
+    "body": "Create an account to save favourites, follow your orders and check out faster.",
+    "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
+  }
+}

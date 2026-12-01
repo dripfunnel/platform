@@ -1,0 +1,48 @@
+@theme {
+  --color-danger: #b42318;
+  --color-focus: #00519f;
+  --color-on-photo: #fff;
+  --color-bg: #fbf6f3;
+  --color-surface: #fff;
+  --color-soft: #f6e6ec;
+  --color-tint: #f6e6ec;
+  --color-ink: #2a1530;
+  --color-ink-soft: #45284b;
+  --color-muted: #5f4664;
+  --color-line: #ead8df;
+  --color-accent: #6b2152;
+  --color-accent-ink: #fff;
+  --color-gold: #d4a24c;
+  --color-gold-ink: #2a1530;
+  --radius-card: 14px;
+  --radius-button: 999px;
+  --font-heading: 'Cormorant Garamond', 'Garamond', 'Georgia', serif;
+  --heading-weight: 700;
+  --brand-weight: 700;
+  --heading-case: none;
+  --heading-spacing: 0em;
+  --font-body: 'Lato', 'Segoe UI', roboto, sans-serif;
+  --color-header-bg: #4a1739;
+  --color-header-ink: #fbf6f3;
+  --color-header-hover: #5e2049;
+  --color-footer-bg: #2a1530;
+  --color-footer-ink: #fbf6f3;
+  --color-footer-muted: #dccbe0;
+  --color-footer-line: #45284b;
+  --picture: linear-gradient(160deg, #f6e6ec, #d4a24c);
+  --picture-alt: linear-gradient(160deg, #f6e6ec, #ead8df);
+  --color-shade-0: rgb(42 21 48 / 0);
+  --color-shade-50: rgb(42 21 48 / 0.5);
+  --color-shade-85: rgb(42 21 48 / 0.85);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);
+  }
+  40%,
+  100% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);
+  }
+}

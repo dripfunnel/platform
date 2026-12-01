@@ -1,0 +1,48 @@
+@theme {
+  --color-bg: #f3f6f1;
+  --color-surface: #fff;
+  --color-soft: #e8eee3;
+  --color-tint: #dfe8d8;
+  --color-ink: #1f2b24;
+  --color-ink-soft: #3b4a40;
+  --color-muted: #536157;
+  --color-line: #d6dfd0;
+  --color-accent: #3f6b4f;
+  --color-accent-ink: #fff;
+  --color-clay: #ecdccd;
+  --color-clay-ink: #5a3b28;
+  --color-danger: #9a3412;
+  --color-focus: #00519f;
+  --radius-card: 28px;
+  --radius-button: 999px;
+  --font-heading: 'Outfit', 'Quicksand', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --heading-weight: 500;
+  --brand-weight: 600;
+  --heading-case: none;
+  --heading-spacing: -0.02em;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', roboto, sans-serif;
+  --color-header-bg: #fff;
+  --color-header-ink: #1f2b24;
+  --color-header-hover: #e8eee3;
+  --color-footer-bg: #24382c;
+  --color-footer-ink: #f3f6f1;
+  --color-footer-muted: #bccdbf;
+  --color-footer-line: #3a5243;
+  --picture: linear-gradient(160deg, #cfdcc6, #9fb79a);
+  --picture-alt: linear-gradient(160deg, #eef3ea, #dce6d5);
+  --color-on-photo: #fff;
+  --color-shade-0: rgb(31 43 36 / 0);
+  --color-shade-60: rgb(31 43 36 / 0.6);
+  --color-tone-1f2b24-10: rgb(31 43 36 / 0.1);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);
+  }
+  40%,
+  100% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);
+  }
+}

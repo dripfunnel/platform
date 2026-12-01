@@ -1,0 +1,8 @@
+{
+  "key": "cameras",
+  "name": "Shutter",
+  "tag": "Cameras & photography",
+  "description": "Charcoal and paper with a red record dot and monospace labels. Viewfinder-framed photos and cards for lenses, tripods and film.",
+  "demoStore": null,
+  "coreMinVersion": "0.14.0"
+}

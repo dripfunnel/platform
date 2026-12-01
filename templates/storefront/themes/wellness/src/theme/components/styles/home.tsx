@@ -1,0 +1,63 @@
+import { clsx } from 'clsx'
+
+// The home styles' Tailwind classes, by the names the theme's markup uses (storefront ARCHITECTURE §3.4 "Classes").
+const sectionBase = clsx('box-border w-[min(100%,1240px)] mx-auto px-4 min-[900px]:px-8')
+const focus = clsx('focus-visible:[outline:2px_solid_var(--color-focus)] focus-visible:outline-offset-[3px]')
+const buttonShape = clsx('py-0 px-6 inline-flex min-h-12 items-center justify-center gap-x-2 rounded-button text-[15px] font-semibold no-underline')
+const eyebrowBase = clsx('m-0 text-[13px] font-semibold tracking-[0.06em] uppercase')
+const headingBase = clsx('m-0 font-heading font-[var(--heading-weight)] tracking-[var(--heading-spacing)] [text-wrap:balance]')
+
+export const home = {
+  accent: clsx('text-accent'),
+  actions: clsx('pt-2 flex flex-wrap items-center gap-x-5 gap-y-3'),
+  arrow: clsx('w-4 h-4 shrink-0 [fill:none] [stroke:currentcolor] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:2]'),
+  banner: clsx('relative overflow-hidden min-h-80 rounded-card [background:var(--picture)] min-[900px]:min-h-[440px]'),
+  bannerBody: clsx('m-0 max-w-[40ch] text-[16px] leading-[1.6]'),
+  bannerCopy: clsx('absolute inset-0 p-6 flex flex-col items-center justify-center gap-y-4 text-center text-on-photo'),
+  bannerShade: clsx('absolute inset-0 bg-[linear-gradient(0deg,var(--color-shade-60),var(--color-shade-0))]'),
+  bannerTitle: clsx(headingBase, 'text-[34px] leading-[1.1] min-[900px]:text-[52px]'),
+  button: clsx(buttonShape, focus, 'bg-accent text-accent-ink hover:bg-ink'),
+  buttonLight: clsx(buttonShape, 'bg-surface text-ink hover:bg-clay focus-visible:[outline:2px_solid_var(--color-surface)] focus-visible:outline-offset-[3px]'),
+  cell: clsx('min-w-0'),
+  collection: clsx('min-w-0'),
+  collectionArrow: clsx('inline-flex w-10 h-10 shrink-0 items-center justify-center rounded-full bg-soft text-accent group-hover/coll:bg-accent group-hover/coll:text-accent-ink'),
+  collectionLink: clsx('group/coll flex items-center gap-x-4 p-3 pr-4 rounded-card bg-surface text-ink no-underline hover:[box-shadow:0_10px_30px_var(--color-tone-1f2b24-10)]', focus),
+  collectionName: clsx('flex-1 font-heading text-[20px] leading-[1.2] wrap-anywhere min-[900px]:text-[22px]'),
+  collectionPicture: clsx('relative block w-20 h-20 shrink-0 overflow-hidden rounded-[20px] [background:var(--picture-alt)] min-[900px]:w-24 min-[900px]:h-24'),
+  collections: clsx('p-0 m-0 grid list-none gap-3 min-[900px]:grid-cols-[repeat(2,minmax(0,1fr))] min-[900px]:gap-4'),
+  cover: clsx('absolute inset-0 block w-full h-full object-cover'),
+  eyebrow: clsx(eyebrowBase, 'text-accent'),
+  eyebrowClay: clsx(eyebrowBase, 'text-clay-ink'),
+  grid: clsx('p-0 m-0 grid list-none grid-cols-[repeat(2,minmax(0,1fr))] gap-x-4 gap-y-8 min-[900px]:grid-cols-[repeat(4,minmax(0,1fr))] min-[900px]:gap-x-6 min-[900px]:gap-y-10'),
+  head: clsx('flex flex-wrap items-end justify-between gap-x-6 gap-y-3'),
+  headCopy: clsx('flex flex-col gap-y-2'),
+  heading: clsx(headingBase, 'text-[30px] leading-[1.12] min-[900px]:text-[40px]'),
+  hero: clsx(sectionBase, 'pt-8 grid items-center gap-y-10 gap-x-14 min-[900px]:pt-14 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]'),
+  heroArt: clsx('relative'),
+  heroCopy: clsx('flex flex-col items-start gap-y-5 [order:2] min-[900px]:[order:0]'),
+  heroPicture: clsx('relative w-full aspect-[5/4] overflow-hidden rounded-[40px] [background:var(--picture)]'),
+  heroTitle: clsx(headingBase, 'text-[42px] leading-[1.05] min-[900px]:text-[62px]'),
+  lead: clsx('m-0 max-w-[40ch] text-ink-soft text-[17px] leading-[1.65]'),
+  leaf: clsx('w-4 h-4 shrink-0 [fill:none] [stroke:currentcolor] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.8]'),
+  more: clsx('inline-flex min-h-11 items-center gap-x-2 text-accent text-[15px] font-semibold no-underline hover:underline underline-offset-[6px]', focus),
+  pill: clsx('m-0 py-1.5 px-4 inline-flex items-center gap-x-2 rounded-full bg-tint text-accent text-[13px] font-semibold'),
+  promise: clsx('p-5 flex items-start gap-x-4 rounded-card bg-surface'),
+  promiseBody: clsx('block text-muted text-[15px]'),
+  promiseCopy: clsx('flex flex-col gap-y-1'),
+  promiseIcon: clsx('inline-flex w-10 h-10 shrink-0 items-center justify-center rounded-full bg-tint text-accent'),
+  promiseTitle: clsx('block font-heading text-[18px] font-semibold'),
+  promises: clsx('p-0 m-0 grid list-none gap-4 min-[900px]:grid-cols-[repeat(3,minmax(0,1fr))] min-[900px]:gap-6'),
+  quiet: clsx('inline-flex min-h-12 items-center text-ink text-[15px] font-semibold underline underline-offset-[6px] decoration-1 hover:text-accent', focus),
+  ritual: clsx('min-w-0 flex flex-col gap-y-2'),
+  ritualBand: clsx('p-6 flex flex-col gap-y-8 rounded-card bg-clay min-[900px]:p-12'),
+  ritualBody: clsx('m-0 max-w-[34ch] text-ink-soft text-[15px] leading-[1.6]'),
+  ritualPicture: clsx('relative w-full aspect-[3/2] overflow-hidden rounded-[22px] [background:var(--picture-alt)]'),
+  ritualTime: clsx(eyebrowBase, 'pt-2 text-clay-ink'),
+  ritualTitle: clsx(headingBase, 'text-[22px] leading-[1.2]'),
+  rituals: clsx('p-0 m-0 grid list-none gap-y-8 gap-x-6 min-[900px]:grid-cols-[repeat(3,minmax(0,1fr))]'),
+  section: clsx(sectionBase, 'pt-16 flex flex-col gap-y-8 min-[900px]:pt-24 min-[900px]:gap-y-10'),
+  signup: clsx('py-14 px-6 flex flex-col items-center gap-y-4 rounded-card bg-tint text-center min-[900px]:py-20'),
+  signupBody: clsx('m-0 max-w-[50ch] text-ink-soft text-[16px] leading-[1.65]'),
+  signupTitle: clsx(headingBase, 'text-[30px] leading-[1.1] min-[900px]:text-[42px]'),
+  sticker: clsx('absolute -bottom-5 left-4 m-0 inline-flex w-28 h-28 items-center justify-center rounded-full bg-accent text-accent-ink text-center font-heading text-[16px] leading-[1.15] [transform:rotate(-10deg)] [box-shadow:0_10px_24px_var(--color-tone-1f2b24-10)] min-[900px]:-left-8 min-[900px]:w-32 min-[900px]:h-32 min-[900px]:text-[18px]'),
+}

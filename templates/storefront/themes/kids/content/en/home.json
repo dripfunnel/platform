@@ -1,0 +1,81 @@
+{
+  "hero": {
+    "eyebrow": "Baby and kids",
+    "title": "Made for little",
+    "accent": "adventures",
+    "lead": "Toys, clothes and everyday things for babies, toddlers and growing kids.",
+    "shop": "Shop all",
+    "newest": "New arrivals",
+    "alt": "A bright nursery with a cot, soft toys and a mobile"
+  },
+  "moments": {
+    "eyebrow": "Every little moment",
+    "title": "Play, learn and dress up",
+    "action": "Shop now",
+    "play": {
+      "title": "Play",
+      "body": "Toys that stack, roll and squeak, for busy little hands.",
+      "alt": "A colourful wooden ring-stacking toy"
+    },
+    "learn": {
+      "title": "Learn",
+      "body": "Blocks, puzzles and books that grow with them.",
+      "alt": "Wooden alphabet blocks in bright colours"
+    },
+    "wear": {
+      "title": "Wear",
+      "body": "Soft, easy clothes for naps, nurseries and the park.",
+      "alt": "Small folded baby clothes in soft colours"
+    }
+  },
+  "collections": {
+    "eyebrow": "Browse",
+    "title": "Shop by collection",
+    "all": "Shop all"
+  },
+  "newest": {
+    "eyebrow": "Just in",
+    "title": "New arrivals",
+    "all": "See all new",
+    "empty": "New products will show here soon."
+  },
+  "banner": {
+    "eyebrow": "Our story",
+    "title": "Chosen with little ones in mind",
+    "body": "Tell parents who you are, how you pick what you sell and what matters to you about safe, lasting things for kids.",
+    "action": "Read our story",
+    "alt": "A parent and a small child walking hand in hand outdoors"
+  },
+  "picks": {
+    "eyebrow": "Keep browsing",
+    "title": "More to explore",
+    "all": "Shop all"
+  },
+  "promises": {
+    "label": "Shopping with us",
+    "secure": {
+      "title": "Secure checkout",
+      "body": "Checkout over an encrypted connection."
+    },
+    "track": {
+      "title": "Track your order",
+      "body": "Follow each order from your account."
+    },
+    "save": {
+      "title": "Save for later",
+      "body": "Keep a wishlist for birthdays and growth spurts."
+    }
+  },
+  "signup": {
+    "title": "Join the family",
+    "body": "Create an account to save favourites, follow your orders and check out faster.",
+    "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
+  }
+}
