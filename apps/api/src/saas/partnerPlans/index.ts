@@ -12,7 +12,6 @@ import { insertPlan, lockPartnerForPlanSave } from '#db/scoped/partners'
 import {
   lockLivePlans,
   scheduleSubscriptionMoves,
-  updateDefaultPlan,
   selectCatalogue,
   selectCataloguePlan,
   selectLivePlanChoices,
@@ -21,6 +20,7 @@ import {
   selectCeilings,
   selectContractTerms,
   selectCurrentVersions,
+  updateDefaultPlan,
   updatePlanStatus,
   updatePlanText,
   type CatalogueRow,

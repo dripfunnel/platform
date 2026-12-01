@@ -110,7 +110,7 @@ export const updateDefaultPlan = async (tx: ScopedSql, partnerId: string, planId
   await tx`update partner set default_plan_id = ${planId} where id = ${partnerId}`
 }
 
-export const updatePlanText =async (tx: ScopedSql, planId: string, partnerId: string, name: string, description: string): Promise<void> => {
+export const updatePlanText = async (tx: ScopedSql, planId: string, partnerId: string, name: string, description: string): Promise<void> => {
   await tx`update plan set name = ${name}, description = ${description} where id = ${planId} and partner_id = ${partnerId}`
 }
 
