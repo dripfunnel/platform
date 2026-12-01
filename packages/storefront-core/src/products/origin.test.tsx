@@ -83,7 +83,7 @@ describe('a listing page', () => {
     answerListing({ id: 'c1', name: 'Swaddles', slug: 'swaddles', description: null, image: null })
     render(<Provided><Listing /></Provided>)
     await waitFor(() => expect(screen.getByTestId('found').textContent).toBe('found'))
-    expect(JSON.parse(sessionStorage.getItem('df:listing') ?? 'null')).toEqual({ href: '/collections/swaddles/', name: 'Swaddles' })
+    await waitFor(() => expect(JSON.parse(sessionStorage.getItem('df:listing') ?? 'null')).toEqual({ href: '/collections/swaddles/', name: 'Swaddles' }))
     cleanup()
     history.replaceState(null, '', '/collections/all/')
     answerListing(null)
