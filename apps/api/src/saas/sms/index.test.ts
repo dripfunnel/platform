@@ -9,7 +9,7 @@ describe('the SMS catalogue', () => {
       to: '+919845022113',
       text: 'Kesari Threads: 482913 is your sign-in code. It works for 10 minutes. Never share it.',
       dlt: { templateId: 'tmpl-2fa', vars: ['Kesari Threads', '482913'] },
-      oneTimeCode: { code: '482913', brand: 'Kesari Threads' },
+      oneTimeCode: { code: '482913' },
     })
     const shipped: SmsPayload = { message: 'order.shipped', to: '+16145550199', brand: 'Juniper & Co.', vars: { order: 'JC-1042', courier: 'USPS', link: 'https://juniperandco.com/t/abc' }, expiresAt: null }
     expect(composeSms(shipped, null)).toEqual({ to: '+16145550199', text: 'Juniper & Co.: order JC-1042 is on its way with USPS. Track it: https://juniperandco.com/t/abc', dlt: null })

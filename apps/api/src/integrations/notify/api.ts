@@ -53,7 +53,7 @@ export const notifySender = (deps: Deps): SmsSender => ({
     if (!sms.oneTimeCode) throw new SmsRefused('notify_codes_only')
     let answer: Answer
     try {
-      answer = await call(deps, 'SendNotifyTextMessage', { NotifyConfigurationId: deps.configurationId, DestinationPhoneNumber: sms.to, TemplateVariables: { brandName: sms.oneTimeCode.brand, code: sms.oneTimeCode.code } }, signal)
+      answer = await call(deps, 'SendNotifyTextMessage', { NotifyConfigurationId: deps.configurationId, DestinationPhoneNumber: sms.to, TemplateVariables: { code: sms.oneTimeCode.code } }, signal)
     } catch {
       throw new SmsUnavailable('no answer')
     }

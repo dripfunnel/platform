@@ -3,7 +3,7 @@ import { SmsRefused, SmsUnavailable, type OutgoingSms } from '#core/sms'
 import { checkNotifyAccount, notifySender } from './api'
 
 const keys = { accessKeyId: 'AKIAABCDEFGHIJKLMNOP', secretAccessKey: 'a'.repeat(40), region: 'ap-south-1', configurationId: 'notify-a03ff6c485d24405821789c2eee5ea86', now: () => new Date('2026-11-30T09:00:00Z') }
-const code: OutgoingSms = { to: '+919845022113', text: 'Kesari Threads: 482913 is your sign-in code.', dlt: null, oneTimeCode: { code: '482913', brand: 'Kesari Threads' } }
+const code: OutgoingSms = { to: '+919845022113', text: 'Kesari Threads: 482913 is your sign-in code.', dlt: null, oneTimeCode: { code: '482913' } }
 
 const answering = (status: number, body: unknown, seen: Request[] = [], headers: Record<string, string> = {}) =>
   (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -22,7 +22,7 @@ describe('the Notify sender', () => {
     expect(request?.headers.get('x-amz-target')).toBe('PinpointSMSVoiceV2.SendNotifyTextMessage')
     expect(request?.headers.get('content-type')).toBe('application/x-amz-json-1.0')
     expect(request?.headers.get('authorization')).toMatch(/^AWS4-HMAC-SHA256 Credential=AKIAABCDEFGHIJKLMNOP\/20261130\/ap-south-1\/sms-voice\/aws4_request, SignedHeaders=content-type;host;x-amz-date;x-amz-target, /)
-    expect(await request?.json()).toEqual({ NotifyConfigurationId: 'notify-a03ff6c485d24405821789c2eee5ea86', DestinationPhoneNumber: '+919845022113', TemplateVariables: { brandName: 'Kesari Threads', code: '482913' } })
+    expect(await request?.json()).toEqual({ NotifyConfigurationId: 'notify-a03ff6c485d24405821789c2eee5ea86', DestinationPhoneNumber: '+919845022113', TemplateVariables: { code: '482913' } })
   })
 
   it('refuses a text that carries no code before any call', async () => {
