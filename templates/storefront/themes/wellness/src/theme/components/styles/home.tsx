@@ -37,7 +37,7 @@ export const home = {
   heroCopy: clsx('flex flex-col items-start gap-y-5 [order:2] min-[900px]:[order:0]'),
   heroPicture: clsx('relative w-full aspect-[5/4] overflow-hidden rounded-[40px] [background:var(--picture)]'),
   heroTitle: clsx(headingBase, 'text-[42px] leading-[1.05] min-[900px]:text-[62px]'),
-  lead: clsx('m-0 max-w-[40ch] text-ink-soft text-[17px] leading-[1.65]'),
+  lead: clsx('m-0 max-w-[40ch] text-ink-soft text-[17px] leading-[1.65] wrap-anywhere'),
   leaf: clsx('w-4 h-4 shrink-0 [fill:none] [stroke:currentcolor] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.8]'),
   more: clsx('inline-flex min-h-11 items-center gap-x-2 text-accent text-[15px] font-semibold no-underline hover:underline underline-offset-[6px]', focus),
   pill: clsx('m-0 py-1.5 px-4 inline-flex items-center gap-x-2 rounded-full bg-tint text-accent text-[13px] font-semibold'),
