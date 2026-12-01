@@ -2,7 +2,7 @@ import { Icon } from '@dripfunnel/shared/ui'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { loadCollections, type CollectionSummary } from '../../api/collections'
-import type { CatalogImport } from '../../api/imports'
+import { loadImport, type CatalogImport } from '../../api/imports'
 import { loadProducts, type ProductRow } from '../../api/products'
 import { harnessSearch } from '../../harness'
 import { fill, formatCount, messages, plural } from '../../messages'
@@ -21,6 +21,9 @@ const newest = { filter: 'all', search: '', supplier: '', sort: 'updated' } as c
 const maxBeforePages = 20
 /** How many pages one poll follows while every row on them is new. */
 const maxNewPages = 5
+/** How long, and how often, the feed waits for photos still coming after the import is done. */
+const photoWaitMs = 60_000
+const photoPollMs = 2000
 
 /** Every product the shop has, or null when that can't be read in full. */
 const productIds = async (): Promise<Set<string> | null> => {
@@ -35,14 +38,17 @@ const productIds = async (): Promise<Set<string> | null> => {
   return null
 }
 
-/** The products added since the last read, newest first: pages are followed until one reaches a product already seen. */
-const newProducts = async (seen: (id: string) => boolean): Promise<ProductRow[]> => {
+/**
+ * The sample's products as they now are, newest first, listed ones included so a photo that arrived since shows; pages are
+ * followed until one reaches a product already seen.
+ */
+const sampleProducts = async (known: Set<string>, listed: (id: string) => boolean): Promise<ProductRow[]> => {
   const rows: ProductRow[] = []
   let after: string | null = null
   for (let n = 0; n < maxNewPages; n++) {
     const page = await loadProducts(newest, { after })
-    rows.push(...page.rows.filter((r) => !seen(r.id)))
-    if (!page.next || page.rows.some((r) => seen(r.id))) break
+    rows.push(...page.rows.filter((r) => !known.has(r.id)))
+    if (!page.next || page.rows.some((r) => known.has(r.id) || listed(r.id))) break
     after = page.next
   }
   return rows
@@ -84,22 +90,23 @@ export const SampleFeed = ({ onStart, onDone, others }: { onStart: () => void; o
     const [known, beforeCollections] = await Promise.all([productIds().catch(() => null), loadCollections().then((c) => new Set(c.map((r) => r.id)), () => null)])
     const listed = new Map<string, ProductRow>()
     const order: string[] = []
+    const readProducts = async () => {
+      const fresh = known ? await sampleProducts(known, (r) => listed.has(r)).catch(() => null) : null
+      if (!fresh || !alive.current) return
+      // Oldest first, so each new product lands at the bottom; a later read only fills in a photo that arrived.
+      for (const row of fresh.reverse()) {
+        if (!listed.has(row.id)) order.push(row.id)
+        listed.set(row.id, row)
+      }
+      setProducts(order.flatMap((r) => listed.get(r) ?? []))
+    }
     const outcome = await runSample({
       followPastWait: true,
       alive: () => alive.current,
       onHandOver: () => setSlow(true),
       onRead: async (job) => {
-        const fresh = known ? await newProducts((r) => known.has(r) || listed.has(r)).catch(() => null) : null
-        if (!alive.current) return
-        if (fresh) {
-          // Oldest first, so each new product lands at the bottom; a later read only fills in a photo that arrived.
-          for (const row of fresh.reverse()) {
-            if (!listed.has(row.id)) order.push(row.id)
-            listed.set(row.id, row)
-          }
-          setProducts(order.flatMap((r) => listed.get(r) ?? []))
-        }
-        setFeed({ kind: 'adding', job })
+        await readProducts()
+        if (alive.current) setFeed({ kind: 'adding', job })
       },
     })
     if (outcome.kind === 'stopped') return
@@ -114,6 +121,14 @@ export const SampleFeed = ({ onStart, onDone, others }: { onStart: () => void; o
     setCollections(made)
     setFeed({ kind: 'done', job: outcome.job })
     onDone(made.length > 0)
+    // An import is done before its photos are all in (`photosPending`), so their rows are read until they are.
+    let job = outcome.job
+    const until = Date.now() + photoWaitMs
+    while (job.photosPending > 0 && Date.now() < until && alive.current) {
+      await new Promise((resolve) => setTimeout(resolve, photoPollMs))
+      job = (await loadImport(job.id).catch(() => null)) ?? job
+      await readProducts()
+    }
   }
 
   // The collections arrive together when the import finishes; they're shown one after another.

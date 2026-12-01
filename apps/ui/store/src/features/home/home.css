@@ -507,12 +507,6 @@ a.df-home-number:hover {
   background: var(--df-color-success);
 }
 
-.df-setup-step--current {
-  margin: 6px 0;
-  border-color: color-mix(in srgb, var(--df-color-brand) 45%, var(--df-color-border));
-  background: color-mix(in srgb, var(--df-color-brand) 6%, var(--df-color-surface));
-}
-
 .df-setup-node {
   position: relative;
   z-index: 1;
