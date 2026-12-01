@@ -21,7 +21,7 @@ vi.setConfig({ testTimeout: 600_000, hookTimeout: 120_000 })
 
 const themesDir = fileURLToPath(new URL('../../../templates/storefront/themes/', import.meta.url))
 // The category templates are built from baseline (#1537), so they run its baseline-only checks too.
-const fromBaseline = ['accessories', 'bags', 'baseline', 'beauty', 'electronics', 'fashion', 'footwear', 'general', 'grocery', 'home', 'jewelry', 'perfumes', 'watches']
+const fromBaseline = ['accessories', 'bags', 'baseline', 'beauty', 'electronics', 'fashion', 'footwear', 'furniture', 'general', 'grocery', 'home', 'jewelry', 'kitchen', 'perfumes', 'watches', 'wellness']
 const keys = readdirSync(themesDir).filter((k) => statSync(join(themesDir, k)).isDirectory()).sort()
 const chrome = [process.env['CHROME_PATH'], '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((p): p is string => p !== undefined && existsSync(p))
 
@@ -129,7 +129,7 @@ afterAll(async () => {
 })
 
 it('has the starting themes the gallery offers, each in its own folder', () => {
-  expect(keys).toEqual(['accessories', 'bags', 'baseline', 'beauty', 'electronics', 'fashion', 'footwear', 'general', 'grocery', 'home', 'jewelry', 'perfumes', 'watches'])
+  expect(keys).toEqual(['accessories', 'bags', 'baseline', 'beauty', 'electronics', 'fashion', 'footwear', 'furniture', 'general', 'grocery', 'home', 'jewelry', 'kitchen', 'perfumes', 'watches', 'wellness'])
   for (const key of keys) expect(templateSchema.parse(JSON.parse(readFileSync(join(themesDir, key, 'template.json'), 'utf8'))).key).toBe(key)
 })
 
