@@ -208,6 +208,12 @@ describe('a category’s sample, as staff upload it', () => {
     expect(photos).toEqual([{ name: 'Sandals', photo: null }, { name: 'Sneakers', photo: expect.stringMatching(/^sample-photo:[0-9a-f]{64}$/) }])
     await db.sql`delete from store_category_sample where category_id = ${ids.watches}`
   })
+
+  it('keeps every built-in photo off StockSnap, which refuses the Worker (0437)', async () => {
+    const onStockSnap = await db.sql<{ key: string }[]>`select c.key from store_category_default_sample d join store_category c on c.id = d.category_id
+      where d.file like '%cdn.stocksnap.io%' or d.collection_photos::text like '%cdn.stocksnap.io%'`
+    expect(onStockSnap).toEqual([])
+  })
 })
 
 describe('adding the sample to a store', () => {
