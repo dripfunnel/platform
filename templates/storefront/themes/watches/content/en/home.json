@@ -1,0 +1,69 @@
+{
+  "hero": {
+    "eyebrow": "Timepieces",
+    "title": "Time,",
+    "accent": "well kept",
+    "lead": "Watches for every wrist, from everyday classics to pieces for a special occasion.",
+    "shop": "Shop watches",
+    "newest": "New arrivals",
+    "alt": "A hand holding up a wristwatch against an evening sky over a field"
+  },
+  "collections": {
+    "eyebrow": "Browse",
+    "title": "The collections",
+    "discover": "Discover"
+  },
+  "newest": {
+    "eyebrow": "Just arrived",
+    "title": "New arrivals",
+    "all": "See all new watches",
+    "empty": "New watches will show here soon."
+  },
+  "craft": {
+    "eyebrow": "Inside every watch",
+    "title": "The craft behind the dial",
+    "body": "Tell shoppers about your watches: the movements inside, the materials of the case and strap, and how to look after them.",
+    "more": "Read our story",
+    "movementAlt": "The inside of a watch case, showing its movement through the caseback",
+    "pocketAlt": "An open gold pocket watch with an engraved lid",
+    "gearsAlt": "A close view of a watch movement's gears and red jewels"
+  },
+  "picks": {
+    "eyebrow": "Keep browsing",
+    "title": "More to discover"
+  },
+  "banner": {
+    "eyebrow": "The whole range",
+    "title": "Find the watch that suits you",
+    "action": "Shop all",
+    "alt": "A wristwatch, a camera, a phone and a laptop laid out on a dark wooden desk"
+  },
+  "promises": {
+    "label": "Shopping with us",
+    "secure": {
+      "title": "Secure checkout",
+      "body": "Checkout over an encrypted connection."
+    },
+    "track": {
+      "title": "Track your order",
+      "body": "Follow each order from your account."
+    },
+    "save": {
+      "title": "Save your favourites",
+      "body": "Keep a wishlist of the watches you're considering."
+    }
+  },
+  "signup": {
+    "eyebrow": "Your account",
+    "title": "Keep track of your orders",
+    "body": "Create an account to save watches you love, follow your orders and check out faster.",
+    "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
+  }
+}

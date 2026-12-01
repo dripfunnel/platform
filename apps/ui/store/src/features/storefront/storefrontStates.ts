@@ -70,6 +70,9 @@ const templateRows: readonly (readonly [string, string, string, string])[] = har
       ['grocery', 'Basket', 'Food & grocery', 'Bright, friendly and quick to browse. Categories first, big search, compact grids and clear prices.'],
       ['home', 'Nest', 'Home & living', 'Earthy tones, generous photos and a warm serif. A full-width hero, rooms to shop and a photo collage.'],
       ['electronics', 'Volt', 'Electronics & gadgets', 'Crisp and modern on a dark stage. Square category cards, a product spotlight and clear prices.'],
+      ['footwear', 'Stride', 'Footwear', 'Bold and sporty: condensed capitals, a clean white header under a find-your-pair bar, a studio shoe hero and square product shots.'],
+      ['bags', 'Carry', 'Bags & luggage', 'Calm sand and deep teal with soft rounded shapes. A split travel hero, big collection cards and a trip-by-trip guide.'],
+      ['watches', 'Dial', 'Watches', 'Quiet luxury: a midnight hero, ivory pages, a fine serif and champagne details, with centred collections and a craft story.'],
     ]
   : []
 
