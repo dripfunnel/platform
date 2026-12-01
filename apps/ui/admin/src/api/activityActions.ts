@@ -95,6 +95,7 @@ export const activityActions = {
   'branding.file_uploaded': { level: 'partner', category: 'write' },
   'plan.updated': { level: 'partner', category: 'write' },
   'plan.made_live': { level: 'partner', category: 'write' },
+  'plan.made_default': { level: 'partner', category: 'write' },
   'plan.retired': { level: 'partner', category: 'write' },
   'store.created': { level: 'partner', category: 'write' },
   'store.plan_changed': { level: 'partner', category: 'write' },

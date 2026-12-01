@@ -68,7 +68,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 31
+        "stores": 31,
+        "isDefault": true
       },
       {
         "id": "growth",
@@ -132,7 +133,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 44
+        "stores": 44,
+        "isDefault": false
       },
       {
         "id": "pro",
@@ -196,7 +198,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 11
+        "stores": 11,
+        "isDefault": false
       },
       {
         "id": "basic24",
@@ -260,12 +263,16 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 0
+        "stores": 0,
+        "isDefault": false
       }
     ],
     "chargedBy": "DripFunnel for Northstar",
     "actions": {
       "create": {
+        "allowed": true
+      },
+      "makeDefault": {
         "allowed": true
       }
     }
@@ -334,7 +341,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 31
+        "stores": 31,
+        "isDefault": true
       },
       {
         "id": "growth",
@@ -398,7 +406,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 44
+        "stores": 44,
+        "isDefault": false
       },
       {
         "id": "pro",
@@ -462,7 +471,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 11
+        "stores": 11,
+        "isDefault": false
       },
       {
         "id": "basic24",
@@ -526,12 +536,16 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 0
+        "stores": 0,
+        "isDefault": false
       }
     ],
     "chargedBy": "DripFunnel for Northstar",
     "actions": {
       "create": {
+        "allowed": true
+      },
+      "makeDefault": {
         "allowed": true
       }
     }
@@ -600,7 +614,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 31
+        "stores": 31,
+        "isDefault": true
       },
       {
         "id": "growth",
@@ -664,7 +679,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 44
+        "stores": 44,
+        "isDefault": false
       },
       {
         "id": "pro",
@@ -728,7 +744,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 11
+        "stores": 11,
+        "isDefault": false
       },
       {
         "id": "basic24",
@@ -792,12 +809,17 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 0
+        "stores": 0,
+        "isDefault": false
       }
     ],
     "chargedBy": "DripFunnel for Northstar",
     "actions": {
       "create": {
+        "allowed": false,
+        "reason": "OWNERS_AND_ADMINS_ONLY"
+      },
+      "makeDefault": {
         "allowed": false,
         "reason": "OWNERS_AND_ADMINS_ONLY"
       }
@@ -867,7 +889,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 31
+        "stores": 31,
+        "isDefault": true
       },
       {
         "id": "growth",
@@ -931,7 +954,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 44
+        "stores": 44,
+        "isDefault": false
       },
       {
         "id": "pro",
@@ -995,7 +1019,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 11
+        "stores": 11,
+        "isDefault": false
       },
       {
         "id": "basic24",
@@ -1059,12 +1084,17 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 0
+        "stores": 0,
+        "isDefault": false
       }
     ],
     "chargedBy": "DripFunnel for Northstar",
     "actions": {
       "create": {
+        "allowed": false,
+        "reason": "OWNERS_AND_ADMINS_ONLY"
+      },
+      "makeDefault": {
         "allowed": false,
         "reason": "OWNERS_AND_ADMINS_ONLY"
       }
@@ -1134,7 +1164,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 31
+        "stores": 31,
+        "isDefault": true
       },
       {
         "id": "growth",
@@ -1198,7 +1229,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 44
+        "stores": 44,
+        "isDefault": false
       },
       {
         "id": "pro",
@@ -1262,7 +1294,8 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 11
+        "stores": 11,
+        "isDefault": false
       },
       {
         "id": "basic24",
@@ -1326,12 +1359,17 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
             }
           }
         ],
-        "stores": 0
+        "stores": 0,
+        "isDefault": false
       }
     ],
     "chargedBy": "DripFunnel for Northstar",
     "actions": {
       "create": {
+        "allowed": false,
+        "reason": "OWNERS_AND_ADMINS_ONLY"
+      },
+      "makeDefault": {
         "allowed": false,
         "reason": "OWNERS_AND_ADMINS_ONLY"
       }
@@ -1404,6 +1442,7 @@ export const growthEditors: Record<PartnerRole, PlanEditor> = {
         }
       ],
       "stores": 44,
+      "isDefault": false,
       "entitlements": {
         "custom_domain": true,
         "offers": true,
@@ -1531,6 +1570,7 @@ export const growthEditors: Record<PartnerRole, PlanEditor> = {
         }
       ],
       "stores": 44,
+      "isDefault": false,
       "entitlements": {
         "custom_domain": true,
         "offers": true,
@@ -1658,6 +1698,7 @@ export const growthEditors: Record<PartnerRole, PlanEditor> = {
         }
       ],
       "stores": 44,
+      "isDefault": false,
       "entitlements": {
         "custom_domain": true,
         "offers": true,
@@ -1786,6 +1827,7 @@ export const growthEditors: Record<PartnerRole, PlanEditor> = {
         }
       ],
       "stores": 44,
+      "isDefault": false,
       "entitlements": {
         "custom_domain": true,
         "offers": true,
@@ -1915,6 +1957,7 @@ export const growthEditors: Record<PartnerRole, PlanEditor> = {
         }
       ],
       "stores": 44,
+      "isDefault": false,
       "entitlements": {
         "custom_domain": true,
         "offers": true,

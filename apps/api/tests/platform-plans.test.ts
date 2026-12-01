@@ -408,6 +408,39 @@ describe('making live and retiring', () => {
     expect(emails?.n).toBe(onPro?.n)
   })
 
+  it('lets Owners and Admins make one Live plan the default, refuses the rest, and never retires the default (#1837)', async () => {
+    const makeDefault = `mutation($id: ID!) { makeDefaultPlan(id: $id) { ok reason } }`
+    const [p] = await db.sql<{ id: string }[]>`insert into partner (name) values ('Default Plans') returning id`
+    const pid = p?.id ?? ''
+    const [a, b, draft] = await db.sql<{ id: string }[]>`insert into plan (partner_id, name, status) values (${pid}, 'A', 'live'), (${pid}, 'B', 'live'), (${pid}, 'C', 'draft') returning id`
+    const [aId, bId, draftId] = [a?.id ?? '', b?.id ?? '', draft?.id ?? '']
+    const defaults = async (role: PartnerRole) =>
+      (await run<{ plans: { items: { id: string; isDefault: boolean }[]; makeDefault: { allowed: boolean } } }>(`{ plans { items { id isDefault } makeDefault { allowed } } }`, callerOf(pid, role))).data?.plans
+    expect((await defaults('partner-owner'))?.items.filter((i) => i.isDefault)).toEqual([])
+    for (const role of ['partner-finance', 'partner-support', 'partner-read-only'] as const) {
+      expect((await defaults(role))?.makeDefault.allowed).toBe(false)
+      const refused = await run<Record<string, { ok: boolean; reason: string | null }>>(makeDefault, callerOf(pid, role), { id: aId })
+      expect(refused.data?.['makeDefaultPlan'] ?? { ok: false, reason: refused.code }).toMatchObject({ ok: false })
+    }
+    expect((await run<Record<string, unknown>>(makeDefault, callerOf(pid, 'partner-owner'), { id: draftId })).data?.['makeDefaultPlan']).toMatchObject({ ok: false, reason: 'INVALID_STATE' })
+    expect((await run<Record<string, unknown>>(makeDefault, callerOf(pid, 'partner-owner'), { id: aId })).data?.['makeDefaultPlan']).toMatchObject({ ok: true })
+    expect((await run<Record<string, unknown>>(makeDefault, callerOf(pid, 'partner-admin'), { id: bId })).data?.['makeDefaultPlan']).toMatchObject({ ok: true })
+    expect((await defaults('partner-read-only'))?.items.filter((i) => i.isDefault).map((i) => i.id)).toEqual([bId])
+    expect((await run<Record<string, unknown>>(retire, callerOf(pid, 'partner-owner'), { id: bId, input: { keep: true } })).data?.['retirePlan']).toMatchObject({ ok: false, reason: 'DEFAULT_PLAN' })
+    expect((await run<Record<string, unknown>>(retire, callerOf(pid, 'partner-owner'), { id: aId, input: { keep: true } })).data?.['retirePlan']).toMatchObject({ ok: true })
+    expect(await entriesFor(bId)).toEqual(['plan.made_default'])
+  })
+
+  it('never lets a partner make another partner’s plan its default, nor see it as one', async () => {
+    const makeDefault = `mutation($id: ID!) { makeDefaultPlan(id: $id) { ok reason } }`
+    expect((await run<Record<string, unknown>>(makeDefault, callerOf(ids.kl, 'partner-owner'), { id: ids.growth })).data?.['makeDefaultPlan']).toMatchObject({ ok: false, reason: 'NOT_FOUND' })
+    expect(await db.sql`select default_plan_id from partner where id = ${ids.kl}`).toEqual([{ default_plan_id: null }])
+    await expect(db.sql`update partner set default_plan_id = ${ids.growth} where id = ${ids.kl}`).rejects.toThrow(/partner_default_plan_fkey/)
+    expect((await run<Record<string, unknown>>(makeDefault, callerOf(ids.ns, 'partner-owner'), { id: ids.growth })).data?.['makeDefaultPlan']).toMatchObject({ ok: true })
+    const theirs = (await run<{ plans: { items: { id: string; isDefault: boolean }[] } }>(`{ plans { items { id isDefault } } }`, callerOf(ids.kl, 'partner-owner'))).data?.plans.items
+    expect(theirs?.some((i) => i.id === ids.growth || i.isDefault)).toBe(false)
+  })
+
   it('retires with the stores moved on an offered date, and never the last Live plan', async () => {
     const owner = callerOf(ids.kl, 'partner-owner', 'Jonas Weber')
     const [basis, plus] = await Promise.all([
