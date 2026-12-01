@@ -3,8 +3,6 @@ import { clsx } from 'clsx'
 // The home styles' Tailwind classes, by the names the theme's markup uses (storefront ARCHITECTURE §3.4 "Classes").
 const sectionBase = clsx('box-border w-[min(100%,1320px)] mx-auto px-4 min-[900px]:px-10')
 const focus = clsx('focus-visible:[outline:2px_solid_var(--color-focus)] focus-visible:outline-offset-[3px]')
-// On maroon the blue ring is too faint (WCAG 1.4.11), so those controls ring in saffron.
-const focusOnDark = clsx('focus-visible:[outline:2px_solid_var(--color-saffron)] focus-visible:outline-offset-[3px]')
 const buttonShape = clsx('py-0 px-7 inline-flex min-h-12 items-center justify-center gap-x-2 rounded-button text-[15px] font-semibold no-underline')
 const eyebrowBase = clsx('m-0 text-[13px] font-semibold tracking-[0.18em] uppercase')
 const headingBase = clsx('m-0 font-heading font-[var(--heading-weight)] tracking-[var(--heading-spacing)] [text-wrap:balance]')
