@@ -20,6 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
+      # A schedule runs on the default branch; dev is named so the nightly run stays on dev if that changes.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
       - uses: ./.github/actions/setup
       - run: pnpm turbo run test --filter=@dripfunnel/sandbox
