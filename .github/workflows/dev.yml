@@ -126,10 +126,15 @@ jobs:
       # behind the same guard, pinned to the disposable test branch rather than the dev one.
       - name: Gates
         if: vars.GATES_CHECK != '0'
-        run: THEMES="$(bash .github/themes-to-gate.sh "$BEFORE" "$GITHUB_SHA")" pnpm turbo run build typecheck lint test
+        # Themes changed since the last successful run, so a theme from a failed push is gated again.
+        run: |
+          passed="$(gh run list --workflow dev.yml --branch dev --status success --limit 1 --json headSha --jq '.[0].headSha // ""')" || passed=""
+          THEMES="$(bash .github/themes-to-gate.sh "$passed" "$GITHUB_SHA")"
+          echo "Themes to gate: $THEMES"
+          THEMES="$THEMES" pnpm turbo run build typecheck lint test
         working-directory: .
         env:
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
           DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
           ALLOW_REMOTE_MIGRATIONS: '1'
           ALLOWED_MIGRATION_HOST: ${{ vars.ALLOWED_TEST_HOST }}

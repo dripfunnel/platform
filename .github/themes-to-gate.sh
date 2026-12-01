@@ -6,9 +6,10 @@ base="${1:-}"
 head="${2:-HEAD}"
 dir=templates/storefront/themes
 
+# No commit known to have passed: nothing tells which themes are untested, so every one is.
 if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] \
    || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
-  echo baseline
+  find "$dir" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | paste -sd, -
   exit 0
 fi
 

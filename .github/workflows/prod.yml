@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: read
+  # Read-only, to find the last successful run's commit for the themes gate.
+  actions: read
 
 concurrency:
   # Separate from promote.yml's group: a queued promote must not be dropped by a later push.
@@ -27,7 +29,7 @@ jobs:
       run:
         working-directory: apps/api
     steps:
-      # themes-to-gate.sh diffs against the previous commit; the default checkout is shallow.
+      # themes-to-gate.sh diffs against an earlier commit; the default checkout is shallow.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -47,10 +49,15 @@ jobs:
             exit 1
           fi
       # runner.test.ts applies migrations too, so it runs behind the same guard as Migrations below.
-      - run: THEMES="$(bash .github/themes-to-gate.sh "$BEFORE" "$GITHUB_SHA")" pnpm turbo run build typecheck lint test
+      # Themes changed since the last successful run, so a theme from a failed push is gated again.
+      - run: |
+          passed="$(gh run list --workflow prod.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // ""')" || passed=""
+          THEMES="$(bash .github/themes-to-gate.sh "$passed" "$GITHUB_SHA")"
+          echo "Themes to gate: $THEMES"
+          THEMES="$THEMES" pnpm turbo run build typecheck lint test
         working-directory: .
         env:
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
           DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
           ALLOW_REMOTE_MIGRATIONS: '1'
           ALLOWED_MIGRATION_HOST: ${{ vars.ALLOWED_TEST_HOST }}

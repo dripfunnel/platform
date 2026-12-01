@@ -83,8 +83,10 @@ and `dev.yml`'s own gates still stop a broken deploy. A push to `main` runs `gat
 
 **The themes test** (`apps/sandbox/src/themes.test.ts`, about 3–4 minutes a theme) runs in those gates, `dev.yml` and
 `prod.yml` only for the themes [`.github/themes-to-gate.sh`](../../.github/themes-to-gate.sh) names: each theme whose
-folder the change touches, plus `baseline` when it touches `storefront-core`, `apps/sandbox`, the rest of
-`templates/storefront`, the root package files or `.github/`. [`themes.yml`](../../.github/workflows/themes.yml) runs every
+folder changed, plus `baseline` when `storefront-core`, `apps/sandbox`, the rest of
+`templates/storefront`, the root package files or `.github/` changed. A pull request counts from its base; `dev.yml` and
+`prod.yml` from their last successful run, so a theme from a push whose gates failed is gated again (a run with
+`GATES_CHECK=0` counts as passed). With no such commit every theme runs. [`themes.yml`](../../.github/workflows/themes.yml) runs every
 theme against `dev` each night (and by hand), so a core change that breaks only a category theme shows there within a day.
 Locally, `THEMES=baseline,wellness` limits the test the same way; unset runs every theme.
 
