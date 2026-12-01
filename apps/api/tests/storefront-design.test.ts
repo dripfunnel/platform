@@ -122,7 +122,7 @@ describe('the template gallery', () => {
   it('lists the offered templates by key, without the retired "Start from scratch"; the Manager reads it, Staff and suppliers are refused', async () => {
     const read = await w.gql('owner', '{ storefrontTemplates { key name tag current demoUrl } }')
     const rows = read.data?.['storefrontTemplates'] as { key: string; current: boolean; demoUrl: string | null }[]
-    expect(rows.map((r) => r.key)).toEqual(['accessories', 'auto', 'bags', 'beauty', 'beverages', 'books', 'cameras', 'crafts', 'electronics', 'fashion', 'footwear', 'furniture', 'garden', 'general', 'gifts', 'grocery', 'hobbies', 'home', 'jewelry', 'kids', 'kitchen', 'perfumes', 'pets', 'sports', 'toys', 'watches', 'wellness'])
+    expect(rows.map((r) => r.key)).toEqual(['accessories', 'auto', 'bags', 'beauty', 'beverages', 'books', 'cameras', 'crafts', 'electronics', 'fashion', 'footwear', 'furniture', 'garden', 'general', 'gifts', 'grocery', 'hobbies', 'home', 'jewelry', 'kids', 'kitchen', 'office', 'perfumes', 'pets', 'spiritual', 'sports', 'tools', 'toys', 'watches', 'wellness'])
     expect(rows.some((r) => r.current)).toBe(false)
     expect(rows.every((r) => r.demoUrl === null)).toBe(true)
     expect((await w.gql('manager', '{ storefrontTemplates { key } }')).code).toBeUndefined()
@@ -134,13 +134,16 @@ describe('the template gallery', () => {
       ((await w.gql(who, '{ storefrontTemplates { key forCategory } }')).data?.['storefrontTemplates'] as { key: string; forCategory: boolean }[])
     await db.sql`update store set category_id = (select id from store_category where key = 'fashion_apparel') where id = ${t.storeA1}`
     await db.sql`update store set category_id = (select id from store_category where key = 'religious_spiritual') where id = ${t.storeB1}`
+    // Every category starts from a template since #1799, so storeB1's goes without one for this case.
+    await db.sql`update store_category set template_key = null where key = 'religious_spiritual'`
     try {
       expect((await forCategory('owner'))[0]).toEqual({ key: 'fashion', forCategory: true })
       expect((await forCategory('owner')).filter((r) => r.forCategory)).toHaveLength(1)
-      expect((await forCategory('bOwner')).map((r) => r.key)).toEqual(['accessories', 'auto', 'bags', 'beauty', 'beverages', 'books', 'cameras', 'crafts', 'electronics', 'fashion', 'footwear', 'furniture', 'garden', 'general', 'gifts', 'grocery', 'hobbies', 'home', 'jewelry', 'kids', 'kitchen', 'perfumes', 'pets', 'sports', 'toys', 'watches', 'wellness'])
+      expect((await forCategory('bOwner')).map((r) => r.key)).toEqual(['accessories', 'auto', 'bags', 'beauty', 'beverages', 'books', 'cameras', 'crafts', 'electronics', 'fashion', 'footwear', 'furniture', 'garden', 'general', 'gifts', 'grocery', 'hobbies', 'home', 'jewelry', 'kids', 'kitchen', 'office', 'perfumes', 'pets', 'spiritual', 'sports', 'tools', 'toys', 'watches', 'wellness'])
       expect((await forCategory('bOwner')).some((r) => r.forCategory)).toBe(false)
     } finally {
       await db.sql`update store set category_id = null where id in (${t.storeA1}, ${t.storeB1})`
+      await db.sql`update store_category set template_key = 'spiritual' where key = 'religious_spiritual'`
     }
   })
 })
