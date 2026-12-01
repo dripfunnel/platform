@@ -21,7 +21,7 @@ controls reach the states. `designs/DF Store Pricing.dc.html` says what each pla
 which is what the portal's plan gates and upgrade prompts follow. The prototype decides
 **behaviour**, `docs/` decides **scope and rules** ([../../README.md](../../README.md) §3).
 
-Last updated: 2026-11-25 (#1717: a supplier shows and hides its own product). Before: 2026-11-09 (#1367: a supplier sees its own lines' answers in either shipping mode, the access table's Orders row). Before: 2026-11-02 (#1008: 2-factor optional for everyone, Owners included, My profile, the settled 2-factor question). Before: 2026-11-01 (#1112: `/support/enter`, §6). Before: 2026-11-01 (#1111: the shell's reads in one request). Before: 2026-10-05.
+Last updated: 2026-12-01 (#1356: a join asked again after signing in, not answered from before). Before: 2026-11-25 (#1717: a supplier shows and hides its own product). Before: 2026-11-09 (#1367: a supplier sees its own lines' answers in either shipping mode, the access table's Orders row). Before: 2026-11-02 (#1008: 2-factor optional for everyone, Owners included, My profile, the settled 2-factor question). Before: 2026-11-01 (#1112: `/support/enter`, §6). Before: 2026-11-01 (#1111: the shell's reads in one request). Before: 2026-10-05.
 
 | Document | Covers |
 |---|---|
@@ -190,7 +190,7 @@ The shared structure is in [../README.md](../README.md) §2. On top of it:
   (`readShell`; a refused badge count only draws no badge); no acting store, or one no longer held,
   opens the chooser at `/stores`, which refuses none, opens one and lists several. A person with none
   who signed in from an invitation link (`next=/join?token=…`, a person removed and invited again)
-  follows it and joins instead of being refused (#1356); any other `next` still shows "You don't
+  follows it and joins instead of being refused (#1356); the join asks the server again once they have signed in, since its first answer, "sign in first", is about the session and not the link; any other `next` still shows "You don't
   belong to a store here". A Google sign-in that then needs two-step set-up comes back without
   `next`, so it still ends at the refusal until the API carries it.
 - **Partner look, built on #291**: the primary colour paints the header and side bar

@@ -120,12 +120,13 @@ export const isPassing = (answer: { ok: boolean; code?: string }): boolean => !a
 const spending = new Map<string, Promise<{ ok: boolean }>>()
 
 // A single-use token is asked for once at a time (StrictMode runs effects twice); a definite answer is
-// kept for the page's life, a failed request isn't, so "Try again" asks the server again.
-const spendOnce = <T extends { ok: boolean }>(key: string, ask: () => Promise<T>): Promise<T> => {
+// kept for the page's life, a failed request isn't, so "Try again" asks the server again. `forget` names answers that
+// say nothing about the link either.
+const spendOnce = <T extends { ok: boolean; code?: string }>(key: string, ask: () => Promise<T>, forget: (answer: T) => boolean = isPassing): Promise<T> => {
   const held = spending.get(key)
   if (held) return held as Promise<T>
   const asked = ask().then((answer) => {
-    if (isPassing(answer)) spending.delete(key)
+    if (forget(answer)) spending.delete(key)
     return answer
   })
   spending.set(key, asked)
@@ -134,7 +135,8 @@ const spendOnce = <T extends { ok: boolean }>(key: string, ask: () => Promise<T>
 
 export const confirmEmailChangeOnce = (token: string) => spendOnce(`confirm:${token}`, () => confirmEmailChange(token))
 
-export const joinStoreOnce = (token: string) => spendOnce(`join:${token}`, () => joinStore(token))
+// "Sign in first" is about the session, not the link: after signing in the same page asks again (#1356).
+export const joinStoreOnce = (token: string) => spendOnce(`join:${token}`, () => joinStore(token), (answer) => isPassing(answer) || joinOutcome(answer) === 'signIn')
 
 /** Where a join's answer leads: the store, setting up two-step sign-in, signing in first, a dead link, or trying again. */
 export const joinOutcome = (answer: Awaited<ReturnType<typeof joinStore>>): 'done' | 'enrol' | 'signIn' | 'bad' | 'retry' => {
