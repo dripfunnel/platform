@@ -1,0 +1,51 @@
+@theme {
+  --color-bg: #f6efe6;
+  --color-surface: #fffaf3;
+  --color-soft: #eee2d2;
+  --color-tint: #ead8c3;
+  --color-ink: #2b1d16;
+  --color-ink-soft: #4a372c;
+  --color-muted: #5c483c;
+  --color-line: #e0d0bc;
+  --color-accent: #6f3b1e;
+  --color-accent-ink: #fff;
+  --color-caramel: #d39a55;
+  --color-caramel-ink: #24170f;
+  --color-espresso: #24170f;
+  --color-espresso-ink: #f6efe6;
+  --color-espresso-muted: #cbb9a6;
+  --color-danger: #9a3412;
+  --color-focus: #00519f;
+  --radius-card: 4px;
+  --radius-button: 4px;
+  --font-heading: 'Abril Fatface', 'Bodoni 72', 'Didot', 'Playfair Display', georgia, serif;
+  --heading-weight: 400;
+  --brand-weight: 400;
+  --heading-case: none;
+  --heading-spacing: 0em;
+  --font-body: 'Barlow', 'Avenir Next', 'Segoe UI', roboto, sans-serif;
+  --color-header-bg: #24170f;
+  --color-header-ink: #f6efe6;
+  --color-header-hover: #3a271b;
+  --color-footer-bg: #24170f;
+  --color-footer-ink: #f6efe6;
+  --color-footer-muted: #cbb9a6;
+  --color-footer-line: #3f2c20;
+  --picture: linear-gradient(160deg, #5a3a26, #2b1d16);
+  --picture-alt: linear-gradient(160deg, #f1e6d7, #e2cfb8);
+  --color-on-photo: #fff;
+  --color-shade-0: rgb(36 23 15 / 0);
+  --color-shade-50: rgb(36 23 15 / 0.5);
+  --color-shade-85: rgb(36 23 15 / 0.85);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);
+  }
+  40%,
+  100% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);
+  }
+}
