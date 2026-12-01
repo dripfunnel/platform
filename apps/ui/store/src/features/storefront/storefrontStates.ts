@@ -85,6 +85,9 @@ const templateRows: readonly (readonly [string, string, string, string])[] = har
       ['toys', 'Romp', 'Toys & games', 'Bold primary colours and chunky rounded type. A blue header with a sticker logo, toy-block buttons and play, game and build cards.'],
       ['pets', 'Wag', 'Pet supplies', 'Warm orange and navy with a friendly bold sans. A logo on a hanging pet tag, arch-framed photos and cards for cats, food and walks.'],
       ['cameras', 'Shutter', 'Cameras & photography', 'Charcoal and paper with a red record dot and monospace labels. Viewfinder-framed photos and cards for lenses, tripods and film.'],
+      ['sports', 'Pulse', 'Sports & fitness', 'High-energy black and coral with italic condensed capitals. Slanted menu chips, a diagonal-cut hero and cards to train, play and move.'],
+      ['auto', 'Torque', 'Automotive', 'Charcoal and racing yellow with wide black capitals. A chequered strip over the header, yellow-framed photos and cards to wash, drive and hit the road.'],
+      ['books', 'Folio', 'Books & stationery', 'Cream paper, burgundy and a classic serif. A header ruled like a notebook page, a book-cover hero and cards to read, write and draw.'],
     ]
   : []
 
