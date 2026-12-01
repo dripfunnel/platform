@@ -1,0 +1,81 @@
+{
+  "hero": {
+    "eyebrow": "Pet supplies",
+    "title": "Everything for your",
+    "accent": "best friend",
+    "lead": "Food, treats, toys and gear for dogs, cats and every pet in between.",
+    "shop": "Shop all",
+    "newest": "New arrivals",
+    "alt": "A black and white dog looking straight at the camera against an orange wall"
+  },
+  "pets": {
+    "eyebrow": "For every pet",
+    "title": "Naps, meals and walks",
+    "action": "Shop now",
+    "cats": {
+      "title": "Cats",
+      "body": "Beds, scratchers and toys for curious cats.",
+      "alt": "A tabby cat asleep on a soft white blanket"
+    },
+    "food": {
+      "title": "Food and treats",
+      "body": "Meals, snacks and bowls for every age.",
+      "alt": "A steel bowl full of dry pet food"
+    },
+    "walks": {
+      "title": "Walks",
+      "body": "Leads, collars and harnesses for the daily walk.",
+      "alt": "A person walking a fluffy dog on a lead along a pavement"
+    }
+  },
+  "collections": {
+    "eyebrow": "Browse",
+    "title": "Shop by collection",
+    "all": "Shop all"
+  },
+  "newest": {
+    "eyebrow": "Just in",
+    "title": "New arrivals",
+    "all": "See all new",
+    "empty": "New products will show here soon."
+  },
+  "banner": {
+    "eyebrow": "Our story",
+    "title": "Made by pet people, for pet people",
+    "body": "Tell shoppers who you are, the pets that inspire you and how you choose what goes on your shelves.",
+    "action": "Read our story",
+    "alt": "A black and white dog running through green grass"
+  },
+  "picks": {
+    "eyebrow": "Keep browsing",
+    "title": "More to explore",
+    "all": "Shop all"
+  },
+  "promises": {
+    "label": "Shopping with us",
+    "secure": {
+      "title": "Secure checkout",
+      "body": "Checkout over an encrypted connection."
+    },
+    "track": {
+      "title": "Track your order",
+      "body": "Follow each order from your account."
+    },
+    "save": {
+      "title": "Save for later",
+      "body": "Keep a wishlist for your pet's next treat."
+    }
+  },
+  "signup": {
+    "title": "Join the pack",
+    "body": "Create an account to save favourites, follow your orders and check out faster.",
+    "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
+  }
+}

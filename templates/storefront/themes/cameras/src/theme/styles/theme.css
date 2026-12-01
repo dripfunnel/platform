@@ -1,0 +1,51 @@
+@theme {
+  --color-bg: #f4f4f1;
+  --color-surface: #fff;
+  --color-soft: #e8e8e3;
+  --color-tint: #e8e8e3;
+  --color-ink: #121314;
+  --color-ink-soft: #2b2d31;
+  --color-muted: #4b4e54;
+  --color-line: #d6d6cf;
+  --color-accent: #c8261b;
+  --color-accent-ink: #fff;
+  --color-stage: #121314;
+  --color-stage-ink: #f4f4f1;
+  --color-stage-muted: #b9bcc2;
+  --color-stage-line: #34373c;
+  --color-danger: #b42318;
+  --color-focus: #00519f;
+  --radius-card: 2px;
+  --radius-button: 2px;
+  --font-heading: 'Space Grotesk', 'Segoe UI', 'Helvetica Neue', arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Consolas', 'Menlo', 'Courier New', monospace;
+  --heading-weight: 700;
+  --brand-weight: 700;
+  --heading-case: none;
+  --heading-spacing: -0.03em;
+  --font-body: 'Inter', 'Segoe UI', roboto, 'Helvetica Neue', arial, sans-serif;
+  --color-header-bg: #121314;
+  --color-header-ink: #f4f4f1;
+  --color-header-hover: #2b2d31;
+  --color-footer-bg: #121314;
+  --color-footer-ink: #f4f4f1;
+  --color-footer-muted: #b9bcc2;
+  --color-footer-line: #34373c;
+  --picture: linear-gradient(160deg, #3a3d42, #121314);
+  --picture-alt: linear-gradient(160deg, #e8e8e3, #d6d6cf);
+  --color-on-photo: #fff;
+  --color-shade-0: rgb(18 19 20 / 0);
+  --color-shade-50: rgb(18 19 20 / 0.5);
+  --color-shade-85: rgb(18 19 20 / 0.85);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);
+  }
+  40%,
+  100% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);
+  }
+}
