@@ -222,7 +222,8 @@ import banner is built on #302 from the caller's own `catalogImports`, not `stor
 ## 4. Getting in (DESIGN-BRIEF A, flows 1–7, 13)
 
 - **Sign-up** (`PortalAuth` `su1`–`su4`, SAAS §4.1, §5): name, email, password (10 characters or
-  more, ACCESS §4) → email code → store name, web address and country, which sets the currency (languages are set later in Settings, decided on #290) → phone
+  more, ACCESS §4) → email code → store name, web address and country, which sets the currency (languages are set later in Settings, decided on #290;
+  the country starts on where Cloudflare places the person, else their browser's time zone, else the United States, SAAS §4.1) → phone
   code (only while the partner's WhatsApp is on, sent by WhatsApp first with "Send by SMS instead" after 20 seconds,
   ACCESS §4; built on #1506 and #1507, below) → a real progress screen driven by the provisioning job. Open only while the partner is
   Live. Responds identically whether or not the email has an account.

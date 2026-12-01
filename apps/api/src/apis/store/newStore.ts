@@ -6,7 +6,7 @@ import { countOwnStores, countStoresCreatedSince, selectOwnNewStore, selectPartn
 import { provisionStore, type FailAt } from '#saas/provisioning/index'
 import type { StoreAuthDeps } from './admission'
 import { json, readBody, refuse } from './authHttp'
-import { checkStoreStep, isRefusal, offeredCountries, refuseSignup, startsPerPartnerPerHour, storeInput, suggestionsFor, type SignupRefusal } from './signup'
+import { checkStoreStep, countryChoice, isRefusal, refuseSignup, startsPerPartnerPerHour, storeInput, suggestionsFor, type SignupRefusal } from './signup'
 
 // "Create another store" (FIRST-RELEASE §4, PortalAuth `pick` → su3; #1136): a signed-in person opens a
 // store under this partner as its Owner, on sign-up's store step, with no new account and no texted code.
@@ -18,16 +18,16 @@ const retryMs = 10 * 60_000
 export const storesPerPerson = 5
 
 /** What the store step offers a signed-in person: the partner's countries and the free address's domain. */
-export const newStoreOptions = async (deps: StoreAuthDeps, sessionId: string | null, inSupport: boolean): Promise<Response> => {
+export const newStoreOptions = async (request: Request, deps: StoreAuthDeps, sessionId: string | null, inSupport: boolean): Promise<Response> => {
   if (inSupport) return refuse({ code: 'FORBIDDEN' })
-  const outcome = await withSystemScope(deps.sql, async (tx): Promise<SignupRefusal | { countries: Awaited<ReturnType<typeof offeredCountries>> }> => {
+  const outcome = await withSystemScope(deps.sql, async (tx): Promise<SignupRefusal | Awaited<ReturnType<typeof countryChoice>>> => {
     const user = sessionId ? await readUserSession(tx, sessionId, deps.partnerId, deps.now()) : null
     if (!user) return { code: 'INVALID_CREDENTIALS' }
     if ((await selectPartnerState(tx, deps.partnerId)) !== 'live') return { code: 'SIGNUP_CLOSED' }
     if ((await countOwnStores(tx, user.userId)) >= storesPerPerson) return { code: 'STORE_LIMIT', limit: storesPerPerson }
-    return { countries: await offeredCountries(tx, deps.partnerId) }
+    return countryChoice(tx, deps.partnerId, request)
   })
-  return isRefusal(outcome) ? refuseSignup(outcome) : json(200, { ok: true, countries: outcome.countries, shopDomain: deps.shopDomain ?? null })
+  return isRefusal(outcome) ? refuseSignup(outcome) : json(200, { ok: true, ...outcome, shopDomain: deps.shopDomain ?? null })
 }
 
 /** Makes the store in one transaction (SAAS.md §5 steps 1–3). */
