@@ -74,22 +74,6 @@ export const Layout = ({ children }: { children: ReactNode }) => {
             </Link>
           </div>
         </div>
-        {collections.length ? (
-          <ul className={styles.chips}>
-            <li>
-              <Link href="/collections/all/" className={styles.chip}>
-                {t('common.footer.all')}
-              </Link>
-            </li>
-            {collections.map((c) => (
-              <li key={c.id}>
-                <Link href={c.href} className={styles.chip}>
-                  {c.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : null}
       </header>
       <main className={styles.main}>{children}</main>
       <footer className={styles.footer}>
