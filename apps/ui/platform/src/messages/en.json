@@ -972,7 +972,7 @@
             "accessKeyId": "An IAM user’s key allowed sms-voice:SendNotifyTextMessage and sms-voice:DescribeNotifyConfigurations: AKIA or ASIA and 16 more.",
             "region": "Where the Notify configuration is, such as ap-south-1."
           },
-          "notifyNote": "AWS Notify sends sign-in and phone codes only, in AWS’s template with your product’s or the store’s name. Order updates and rider invites aren’t sent on a route it serves.",
+          "notifyNote": "AWS Notify sends sign-in and phone codes only, in AWS’s template under the Notify configuration’s display name, not your product’s or the store’s. Order updates and rider invites aren’t sent on a route it serves.",
           "templatesMsg91": "Each message’s MSG91 Flow id, all seven, each on your DLT-approved template.",
           "indiaSns": "India, optional: your DLT sender id, entity id and all seven DLT template ids. Leave them all blank to send to numbers outside India only.",
           "incomplete": {
