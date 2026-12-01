@@ -6,6 +6,7 @@ import type { CatalogImport } from '../../api/imports'
 import { loadProducts, type ProductRow } from '../../api/products'
 import { harnessSearch } from '../../harness'
 import { fill, formatCount, messages, plural } from '../../messages'
+import { AssetImage } from '../common/AssetImage'
 import { runSample } from '../common/sampleRun'
 import { moneyText } from '../orders/orderView'
 
@@ -62,12 +63,13 @@ export const SampleFeed = ({ onStart, onDone, others }: { onStart: () => void; o
   const [all, setAll] = useState({ products: false, collections: false })
   const [slow, setSlow] = useState(false)
   const alive = useRef(true)
-  useEffect(
-    () => () => {
+  // StrictMode mounts twice in development: the second mount must mark the screen alive again.
+  useEffect(() => {
+    alive.current = true
+    return () => {
       alive.current = false
-    },
-    [],
-  )
+    }
+  }, [])
 
   const start = async () => {
     // A retry starts clean: nothing from a failed run stays listed.
@@ -168,7 +170,7 @@ export const SampleFeed = ({ onStart, onDone, others }: { onStart: () => void; o
         <ul className="df-sample-rows">
           {productRows.map((row) => (
             <li key={row.id} className="df-sample-row">
-              {row.photoUrl ? <img className="df-sample-thumb" src={row.photoUrl} alt="" /> : <span className="df-sample-thumb df-sample-thumb--waiting" title={words.noPhoto} />}
+              {row.photoUrl ? <AssetImage className="df-sample-thumb" url={row.photoUrl} alt="" placeholder="" /> : <span className="df-sample-thumb df-sample-thumb--waiting" title={words.noPhoto} />}
               <span className="df-sample-row-text">
                 <span className="df-sample-row-name">{row.name}</span>
                 {row.minPrice && <span className="df-sample-row-meta">{moneyText(row.minPrice)}</span>}

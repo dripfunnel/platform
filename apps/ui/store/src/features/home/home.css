@@ -464,7 +464,8 @@ a.df-home-number:hover {
   padding: 12px 14px;
   border: 1px solid transparent;
   border-radius: var(--df-radius-card);
-  animation: df-setup-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Backwards only: a fill kept after the entrance makes each step a stacking context that hides the category list. */
+  animation: df-setup-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .df-setup-step:nth-child(2) {
@@ -510,7 +511,6 @@ a.df-home-number:hover {
   margin: 6px 0;
   border-color: color-mix(in srgb, var(--df-color-brand) 45%, var(--df-color-border));
   background: color-mix(in srgb, var(--df-color-brand) 6%, var(--df-color-surface));
-  box-shadow: 0 10px 30px -18px var(--df-color-brand);
 }
 
 .df-setup-node {

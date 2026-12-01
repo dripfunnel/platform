@@ -306,7 +306,7 @@ describe('the Home screen', () => {
     it('lists each sample product as the import adds it, then its collections, and stays on Home', async () => {
       chosen(shoes)
       categories.addSampleCatalog.mockResolvedValue('job-7')
-      productsApi.loadProducts.mockResolvedValueOnce(page([])).mockResolvedValue(page([row('p2', 'Canvas sneaker'), row('p1', 'Leather loafer', 'https://media.example/p1.jpg')]))
+      productsApi.loadProducts.mockResolvedValueOnce(page([])).mockResolvedValue(page([row('p2', 'Canvas sneaker'), row('p1', 'Leather loafer', '/api/assets/a1')]))
       collectionsApi.loadCollections.mockResolvedValueOnce([]).mockResolvedValue([collection('k1', 'Everyday shoes', 2)])
       importsApi.loadImport.mockResolvedValue({ id: 'job-7', state: 'done', products: 2, done: 2 })
       const router = await show(owner)
@@ -321,6 +321,8 @@ describe('the Home screen', () => {
       // Oldest first, so each one lands under the last.
       expect(products.getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringContaining('Leather loafer'), expect.stringContaining('Canvas sneaker')])
       expect(products.getAllByRole('link', { name: 'Leather loafer' })[0]?.getAttribute('href')).toBe('/products/p1')
+      // A store photo needs the acting store's headers, which a bare <img> can't send (AssetImage).
+      expect(document.querySelector('img[src="/api/assets/a1"]')).toBeNull()
       expect(within(screen.getByRole('region', { name: s.sample.collections })).getByText('Everyday shoes')).toBeTruthy()
       expect(router.state.location.pathname).toBe('/home')
       // Products and collections both done now.
@@ -874,6 +876,19 @@ describe('the Home screen', () => {
     fireEvent.click(screen.getByRole('button', { name: words.error.retry }))
     await settle()
     expect(screen.getByText('Delhivery stopped working')).toBeTruthy()
+  })
+
+  it('loads the new store’s Home when the switcher opens another store on Home', async () => {
+    api.loadHome.mockResolvedValueOnce(busy).mockResolvedValueOnce({ ...fresh, setup: { ...fresh.setup, category: false } })
+    let acting = owner
+    const router = await show(() => acting)
+    expect(screen.getByText('Delhivery stopped working')).toBeTruthy()
+    acting = { ...owner, store: { id: 's2', name: 'Aurelia Home' } }
+    await act(async () => router.invalidate())
+    await settle()
+    expect(api.loadHome).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText('Delhivery stopped working')).toBeNull()
+    expect(screen.getByRole('region', { name: words.setup.title })).toBeTruthy()
   })
 
   it('never lets a slow answer for the seat before replace the latest one', async () => {

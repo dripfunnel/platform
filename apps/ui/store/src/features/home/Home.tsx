@@ -64,6 +64,12 @@ const statusTone = { toShip: 'brand', partly: 'warning', shipped: 'success', ref
 
 /** Home (PortalHome, FIRST-RELEASE §5): what needs the seat, the checklist for a new store, the numbers and the latest orders. */
 export const Home = () => {
+  const { acting } = shellRoute.useLoaderData()
+  // The store switcher reopens /home in place: a new seat gets a fresh Home, never the last store's figures or steps.
+  return <HomeScreen key={`${acting.store.id}:${acting.seller?.id ?? ''}`} />
+}
+
+const HomeScreen = () => {
   const { me, acting, state } = shellRoute.useLoaderData()
   const forced = useScreenState(homeStates, harnessEnabled)
   const sample = useMemo(() => homeSample(forced), [forced])
