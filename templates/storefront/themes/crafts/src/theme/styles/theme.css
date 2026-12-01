@@ -1,0 +1,51 @@
+@theme {
+  --color-danger: #b42318;
+  --color-focus: #00519f;
+  --color-on-photo: #fff;
+  --color-bg: #fdfcf8;
+  --color-surface: #fff;
+  --color-soft: #f4f1ea;
+  --color-tint: #f4f1ea;
+  --color-ink: #22223b;
+  --color-ink-soft: #3a3a55;
+  --color-muted: #55556e;
+  --color-line: #e6e2d8;
+  --color-accent: #c23b22;
+  --color-accent-ink: #fff;
+  --color-teal: #2a9d8f;
+  --color-mustard: #e9c46a;
+  --color-plum: #6d597a;
+  --color-tape: #efe3c2;
+  --color-clear: rgb(255 255 255 / 0);
+  --radius-card: 4px;
+  --radius-button: 999px;
+  --font-heading: 'DM Serif Display', 'Playfair Display', georgia, serif;
+  --heading-weight: 400;
+  --brand-weight: 400;
+  --heading-case: none;
+  --heading-spacing: 0em;
+  --font-body: 'Nunito Sans', 'Segoe UI', roboto, sans-serif;
+  --color-header-bg: #fff;
+  --color-header-ink: #22223b;
+  --color-header-hover: #f4f1ea;
+  --color-footer-bg: #22223b;
+  --color-footer-ink: #fdfcf8;
+  --color-footer-muted: #cfcfe0;
+  --color-footer-line: #3a3a55;
+  --picture: linear-gradient(160deg, #e9c46a, #2a9d8f);
+  --picture-alt: linear-gradient(160deg, #f4f1ea, #e6e2d8);
+  --color-shade-0: rgb(34 34 59 / 0);
+  --color-shade-50: rgb(34 34 59 / 0.5);
+  --color-shade-85: rgb(34 34 59 / 0.85);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);
+  }
+  40%,
+  100% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);
+  }
+}

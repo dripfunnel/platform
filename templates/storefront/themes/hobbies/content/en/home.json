@@ -1,0 +1,81 @@
+{
+  "hero": {
+    "eyebrow": "Collectibles and hobbies",
+    "title": "Treasures worth",
+    "accent": "keeping",
+    "lead": "Coins, stamps, models and gear for collectors and weekend hobbyists.",
+    "shop": "Shop the collection",
+    "newest": "New arrivals",
+    "alt": "A pile of coins from many countries"
+  },
+  "cabinet": {
+    "eyebrow": "From the cabinet",
+    "title": "Collect, build, explore",
+    "action": "Shop now",
+    "collect": {
+      "title": "Collect",
+      "body": "Coins, stamps and albums to start or grow a collection.",
+      "alt": "A heap of colourful postage stamps"
+    },
+    "build": {
+      "title": "Build",
+      "body": "Model cars, trains and kits to put together.",
+      "alt": "A red toy car with luggage on its roof rack"
+    },
+    "explore": {
+      "title": "Explore",
+      "body": "Telescopes and instruments for curious minds.",
+      "alt": "A coin-operated viewer looking out over a calm blue sea"
+    }
+  },
+  "collections": {
+    "eyebrow": "Browse",
+    "title": "Shop by collection",
+    "all": "Shop all"
+  },
+  "newest": {
+    "eyebrow": "Just in",
+    "title": "New arrivals",
+    "all": "See all new",
+    "empty": "New products will show here soon."
+  },
+  "banner": {
+    "eyebrow": "Our story",
+    "title": "Every piece has a past",
+    "body": "Tell shoppers who you are, what you collect and how you find the pieces you sell.",
+    "action": "Read our story",
+    "alt": "An antique shop crowded with clocks, lamps, frames and furniture"
+  },
+  "picks": {
+    "eyebrow": "Keep browsing",
+    "title": "More to explore",
+    "all": "Shop all"
+  },
+  "promises": {
+    "label": "Shopping with us",
+    "secure": {
+      "title": "Secure checkout",
+      "body": "Checkout over an encrypted connection."
+    },
+    "track": {
+      "title": "Track your order",
+      "body": "Follow each order from your account."
+    },
+    "save": {
+      "title": "Save for later",
+      "body": "Keep a wishlist of the pieces you are hunting for."
+    }
+  },
+  "signup": {
+    "title": "Join the collectors’ club",
+    "body": "Create an account to save favourites, follow your orders and check out faster.",
+    "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
+  }
+}
