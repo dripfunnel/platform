@@ -1,0 +1,81 @@
+{
+  "hero": {
+    "eyebrow": "Books and stationery",
+    "title": "Stories to read,",
+    "accent": "pages to fill",
+    "lead": "Books, journals, pens and pencils for readers, writers and doodlers.",
+    "shop": "Shop all",
+    "newest": "New arrivals",
+    "alt": "Library shelves full of books with warm light falling across them"
+  },
+  "shelf": {
+    "eyebrow": "From the shelf",
+    "title": "Read, write, draw",
+    "action": "Shop now",
+    "read": {
+      "title": "Read",
+      "body": "Novels, cookbooks and poetry for every kind of reader.",
+      "alt": "A stack of old cloth-bound books on a dark table"
+    },
+    "write": {
+      "title": "Write",
+      "body": "Journals, notebooks and pens for lists, letters and ideas.",
+      "alt": "A blank notebook with a pen lying on it"
+    },
+    "draw": {
+      "title": "Draw",
+      "body": "Pencils and sets for sketching and colouring.",
+      "alt": "A row of coloured pencils on a pale blue background"
+    }
+  },
+  "collections": {
+    "eyebrow": "Browse",
+    "title": "Shop by collection",
+    "all": "Shop all"
+  },
+  "newest": {
+    "eyebrow": "Just in",
+    "title": "New arrivals",
+    "all": "See all new",
+    "empty": "New products will show here soon."
+  },
+  "banner": {
+    "eyebrow": "Our story",
+    "title": "For the love of a good page",
+    "body": "Tell shoppers who you are, the books that shaped you and how you choose what goes on your shelves.",
+    "action": "Read our story",
+    "alt": "An open book on a knitted blanket beside glasses and a warm drink"
+  },
+  "picks": {
+    "eyebrow": "Keep browsing",
+    "title": "More to explore",
+    "all": "Shop all"
+  },
+  "promises": {
+    "label": "Shopping with us",
+    "secure": {
+      "title": "Secure checkout",
+      "body": "Checkout over an encrypted connection."
+    },
+    "track": {
+      "title": "Track your order",
+      "body": "Follow each order from your account."
+    },
+    "save": {
+      "title": "Save for later",
+      "body": "Keep a wishlist of what to read next."
+    }
+  },
+  "signup": {
+    "title": "Join our reading room",
+    "body": "Create an account to save favourites, follow your orders and check out faster.",
+    "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
+  }
+}
