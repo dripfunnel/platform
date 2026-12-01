@@ -42,7 +42,7 @@ export const home = {
   heroCopy: clsx('flex flex-col items-start gap-y-5 [order:2] min-[900px]:[order:0]'),
   heroEyebrow: clsx(eyebrowBase, 'text-champagne'),
   heroInner: clsx(sectionBase, 'py-10 grid items-center gap-y-10 gap-x-14 min-[900px]:py-20 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]'),
-  heroLead: clsx('m-0 max-w-[40ch] text-midnight-muted text-[17px] leading-[1.7]'),
+  heroLead: clsx('m-0 max-w-[40ch] text-midnight-muted text-[17px] leading-[1.7] wrap-anywhere'),
   heroPicture: clsx('relative w-full aspect-[3/2] overflow-hidden rounded-card [background:var(--picture)]'),
   heroTitle: clsx(headingBase, 'text-[48px] leading-[1.02] min-[900px]:text-[76px]'),
   mosaic: clsx('relative grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] grid-rows-[auto_auto] gap-3 min-[900px]:gap-4'),

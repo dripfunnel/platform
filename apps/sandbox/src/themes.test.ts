@@ -23,6 +23,9 @@ const themesDir = fileURLToPath(new URL('../../../templates/storefront/themes/',
 // The category templates are built from baseline (#1537), so they run its baseline-only checks too.
 const fromBaseline = ['accessories', 'auto', 'bags', 'baseline', 'beauty', 'beverages', 'books', 'cameras', 'crafts', 'electronics', 'fashion', 'footwear', 'furniture', 'garden', 'general', 'gifts', 'grocery', 'hobbies', 'home', 'jewelry', 'kids', 'kitchen', 'office', 'perfumes', 'pets', 'spiritual', 'sports', 'tools', 'toys', 'watches', 'wellness']
 const keys = readdirSync(themesDir).filter((k) => statSync(join(themesDir, k)).isDirectory()).sort()
+// CI names the themes a change touched (WORKFLOW.md §2.2); unset runs every theme.
+const only = process.env['THEMES']?.split(',').filter(Boolean)
+const gated = (list: readonly string[]) => (only === undefined ? [...list] : list.filter((k) => only.includes(k)))
 const chrome = [process.env['CHROME_PATH'], '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((p): p is string => p !== undefined && existsSync(p))
 
 if (!chrome && process.env['CI']) throw new Error('The starting themes’ tests need Chromium in CI; set CHROME_PATH.')
@@ -133,7 +136,7 @@ it('has the starting themes the gallery offers, each in its own folder', () => {
   for (const key of keys) expect(templateSchema.parse(JSON.parse(readFileSync(join(themesDir, key, 'template.json'), 'utf8'))).key).toBe(key)
 })
 
-describe.each(keys)('the %s theme', (key) => {
+describe.each(gated(keys))('the %s theme', (key) => {
   const dir = join(themesDir, key)
 
   it('passes the validator for an Indian and an American store, neither of whose details it repeats', async () => {
@@ -631,7 +634,7 @@ const openAccount = async (b: Browser, out: string, state: AccountState, width =
 }
 
 // Card #1404: Account › Your details lets a shopper add or change their mobile number, proved by a text code.
-describe.each(fromBaseline)('the %s theme’s account, mobile number', (key) => {
+describe.each(gated(fromBaseline))('the %s theme’s account, mobile number', (key) => {
   let out = ''
   const fresh = (over: Partial<AccountState> = {}): AccountState => ({ phone: null, verified: false, takesMobile: true, refuseCode: false, offline: false, sentTo: [], ...over })
   const mobileRow = (page: Page) => page.locator('dl > div').filter({ has: page.locator('dt', { hasText: 'Mobile number' }) })
@@ -836,7 +839,7 @@ const openScrollList = async (b: Browser, out: string, route: 'accountOrders' | 
 }
 
 // Card #1570: Account › Orders and the Blog load their next page by themselves, as the product grids do, with no Load more.
-describe.each(fromBaseline)('the %s theme’s lists on the live site', (key) => {
+describe.each(gated(fromBaseline))('the %s theme’s lists on the live site', (key) => {
   let out = ''
   const lists = [
     { name: 'Account › Orders', route: 'accountOrders' as const, path: '/account/orders/', item: 'a[href^="/account/orders/o-"]', first: 20, all: 45, noun: 'orders', failed: "We couldn't load more orders. Try again." },
@@ -961,7 +964,7 @@ const openSignIn = async (b: Browser, out: string, route: 'register' | 'signIn' 
 }
 
 // Card #1566: the link under the code box follows the store's sign-in setting, on Create an account, Sign in and Forgot password.
-describe.each(fromBaseline)('the %s theme’s "use another" link on the live site', (key) => {
+describe.each(gated(fromBaseline))('the %s theme’s "use another" link on the live site', (key) => {
   let out = ''
   beforeAll(async () => {
     if (!browser) return
