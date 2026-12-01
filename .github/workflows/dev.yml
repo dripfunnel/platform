@@ -129,7 +129,7 @@ jobs:
         # Themes changed since the last successful run, so a theme from a failed push is gated again.
         run: |
           passed="$(gh run list --workflow dev.yml --branch dev --status success --limit 1 --json headSha --jq '.[0].headSha // ""')" || passed=""
-          THEMES="$(bash .github/themes-to-gate.sh "$passed" "$GITHUB_SHA")"
+          THEMES="$(bash scripts/ci/themes-to-gate.sh "$passed" "$GITHUB_SHA")"
           echo "Themes to gate: $THEMES"
           THEMES="$THEMES" pnpm turbo run build typecheck lint test
         working-directory: .

@@ -255,7 +255,9 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
-      - run: THEMES="$(bash .github/themes-to-gate.sh "$BASE" "$GITHUB_SHA")" pnpm turbo run build typecheck lint test
+      # The script below decides which themes these gates skip, so its own test runs first.
+      - run: node --test 'scripts/ci/*.test.mjs'
+      - run: THEMES="$(bash scripts/ci/themes-to-gate.sh "$BASE" "$GITHUB_SHA")" pnpm turbo run build typecheck lint test
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           DATABASE_URL: postgres://dripfunnel_dev:dripfunnel_dev@localhost:5432/dripfunnel

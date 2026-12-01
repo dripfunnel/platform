@@ -20,7 +20,7 @@ themes="$(echo "$files" | sed -n "s#^$dir/\([^/]*\)/.*#\1#p" | sort -u | while r
 done)"
 
 # What every theme is built and checked with: the baseline stands for them all; the nightly run checks the rest.
-if echo "$files" | grep -v "^$dir/" | grep -Eq '^(packages/storefront-core/|apps/sandbox/|templates/storefront/|pnpm-lock\.yaml|package\.json|turbo\.json|\.github/)'; then
+if echo "$files" | grep -v "^$dir/" | grep -Eq '^(packages/storefront-core/|apps/sandbox/|templates/storefront/|pnpm-lock\.yaml|package\.json|turbo\.json|\.github/|scripts/ci/)'; then
   themes="$(printf '%s\nbaseline\n' "$themes")"
 fi
 

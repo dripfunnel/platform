@@ -82,7 +82,7 @@ and `dev.yml`'s own gates still stop a broken deploy. A push to `main` runs `gat
 (storefront-core's release, ARCHITECTURE.md §5); a push to `dev` also runs `release.yml`, for the dev channel. A push to `dev` touching `templates/storefront/**`, and each successful `release.yml` run on `dev`, runs `templates.yml`, which uploads the templates to the dev sites bucket (docs/setup/dev.md §2.8); on `main`, `release.yml`'s `templates-prod` job uploads them to prod's once the image is recorded, for the version just recorded (docs/setup/prod.md §3.6).
 
 **The themes test** (`apps/sandbox/src/themes.test.ts`, about 3–4 minutes a theme) runs in those gates, `dev.yml` and
-`prod.yml` only for the themes [`.github/themes-to-gate.sh`](../../.github/themes-to-gate.sh) names: each theme whose
+`prod.yml` only for the themes [`scripts/ci/themes-to-gate.sh`](../../scripts/ci/themes-to-gate.sh) names: each theme whose
 folder changed, plus `baseline` when `storefront-core`, `apps/sandbox`, the rest of
 `templates/storefront`, the root package files or `.github/` changed. A pull request counts from its base; `dev.yml` and
 `prod.yml` from their last successful run, so a theme from a push whose gates failed is gated again (a run with
