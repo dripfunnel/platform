@@ -4,7 +4,7 @@ How work moves from a task card to `main`. It applies to every person and every 
 working in this repo. The coding rules themselves are in [../../AGENTS.md](../../AGENTS.md)
 and [DESIGN.md](DESIGN.md); this document is about the process around them.
 
-Last updated: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`). Before: 2026-10-26 (#921: the review reads the diff as per-file pieces from `.review/`, §7). Before: 2026-10-26 (`templates.yml` uploads prod's templates, §2.2). Before: 2026-10-17 (`templates.yml`, §2.2). Before: 2026-10-09 (#522: `@claude` in issues and pull request comments, §7).
+Last updated: 2026-12-01 (the gates run the themes test only for the themes a change touches; `themes.yml` runs every theme nightly, §2.2). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`). Before: 2026-10-26 (#921: the review reads the diff as per-file pieces from `.review/`, §7). Before: 2026-10-26 (`templates.yml` uploads prod's templates, §2.2). Before: 2026-10-17 (`templates.yml`, §2.2). Before: 2026-10-09 (#522: `@claude` in issues and pull request comments, §7).
 
 ---
 
@@ -80,6 +80,13 @@ stacked one skips it and runs `naming` and `changesets` after the review. A stac
 moved onto `dev` gets its gates on its next push or a re-run; until then `gates` shows *skipped*,
 and `dev.yml`'s own gates still stop a broken deploy. A push to `main` runs `gates` (unless the repo variable `GATES_CHECK` is `0`, #870; `GATES_CHECK=pr` skips only the pull-request run, so the gates still run on `dev.yml` and `prod.yml`, #961), and `release.yml`
 (storefront-core's release, ARCHITECTURE.md §5); a push to `dev` also runs `release.yml`, for the dev channel. A push to `dev` touching `templates/storefront/**`, and each successful `release.yml` run on `dev`, runs `templates.yml`, which uploads the templates to the dev sites bucket (docs/setup/dev.md §2.8); on `main`, `release.yml`'s `templates-prod` job uploads them to prod's once the image is recorded, for the version just recorded (docs/setup/prod.md §3.6).
+
+**The themes test** (`apps/sandbox/src/themes.test.ts`, about 3–4 minutes a theme) runs in those gates, `dev.yml` and
+`prod.yml` only for the themes [`.github/themes-to-gate.sh`](../../.github/themes-to-gate.sh) names: each theme whose
+folder the change touches, plus `baseline` when it touches `storefront-core`, `apps/sandbox`, the rest of
+`templates/storefront`, the root package files or `.github/`. [`themes.yml`](../../.github/workflows/themes.yml) runs every
+theme against `dev` each night (and by hand), so a core change that breaks only a category theme shows there within a day.
+Locally, `THEMES=baseline,wellness` limits the test the same way; unset runs every theme.
 
 The rules live in one place, [`scripts/git/naming.mjs`](../../scripts/git/naming.mjs), with
 tests beside it. The hooks, the pull-request check and the feature-environment names

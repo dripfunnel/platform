@@ -1,0 +1,25 @@
+name: themes
+
+# Every starting theme through apps/sandbox/src/themes.test.ts: nightly on dev, or by hand on any branch, since the
+# push gates run only the themes a change touched (WORKFLOW.md §2.2).
+
+on:
+  schedule:
+    - cron: '30 20 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: themes
+  cancel-in-progress: false
+
+jobs:
+  every-theme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm turbo run test --filter=@dripfunnel/sandbox
