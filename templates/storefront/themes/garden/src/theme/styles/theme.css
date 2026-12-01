@@ -1,0 +1,50 @@
+@theme {
+  --color-bg: #f4f1e8;
+  --color-surface: #fffdf7;
+  --color-soft: #e9e5d6;
+  --color-tint: #dfe7d3;
+  --color-ink: #1e2a1c;
+  --color-ink-soft: #364433;
+  --color-muted: #525d4b;
+  --color-line: #d5d3c1;
+  --color-accent: #2f5d34;
+  --color-accent-ink: #fff;
+  --color-terra: #a8532a;
+  --color-terra-ink: #fff;
+  --color-moss: #dbe7c9;
+  --color-moss-ink: #24401f;
+  --color-danger: #9a3412;
+  --color-focus: #00519f;
+  --radius-card: 12px;
+  --radius-button: 8px;
+  --font-heading: 'Merriweather', 'Bitter', 'Iowan Old Style', georgia, serif;
+  --heading-weight: 700;
+  --brand-weight: 900;
+  --heading-case: none;
+  --heading-spacing: -0.01em;
+  --font-body: 'Mulish', 'Avenir Next', 'Segoe UI', roboto, sans-serif;
+  --color-header-bg: #f4f1e8;
+  --color-header-ink: #1e2a1c;
+  --color-header-hover: #e9e5d6;
+  --color-footer-bg: #1f3a22;
+  --color-footer-ink: #f4f1e8;
+  --color-footer-muted: #bccbb2;
+  --color-footer-line: #33533a;
+  --picture: linear-gradient(160deg, #c7d8b3, #8fae7c);
+  --picture-alt: linear-gradient(160deg, #eef0e4, #dfe2cf);
+  --color-on-photo: #fff;
+  --color-shade-0: rgb(30 42 28 / 0);
+  --color-shade-45: rgb(30 42 28 / 0.45);
+  --color-shade-80: rgb(30 42 28 / 0.8);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);
+  }
+  40%,
+  100% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);
+  }
+}

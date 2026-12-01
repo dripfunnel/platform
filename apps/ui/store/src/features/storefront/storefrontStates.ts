@@ -79,6 +79,9 @@ const templateRows: readonly (readonly [string, string, string, string])[] = har
       ['wellness', 'Vital', 'Health & wellness', 'Calm sage and clay with soft rounded shapes. A floating pill header, a mindful hero and gentle daily-ritual cards.'],
       ['furniture', 'Oak', 'Furniture', 'Warm oak and walnut with a classic serif. A walnut utility bar, a room-sized hero, a lookbook of spaces and big product photos.'],
       ['kitchen', 'Hearth', 'Kitchen & dining', 'Warm and welcoming: tomato red, cream and a rich serif. A steaming hero, things for cooking and the table, and recipe-card tiles.'],
+      ['garden', 'Grove', 'Garden & outdoor', 'Linen and forest green with a sturdy serif. A greenhouse hero, seasonal growing tips and earthy tiles for plants, pots and tools.'],
+      ['beverages', 'Brew', 'Beverages', 'Espresso and crema with a bold display serif. A slanted cream label logo, a latte-art hero and a menu board of drinks.'],
+      ['kids', 'Pebble', 'Baby & kids', 'Soft pastels and rounded type. Colourful pill menus, a scalloped header edge and playful cards for play, learning and little wardrobes.'],
     ]
   : []
 
