@@ -349,6 +349,25 @@ describe('the Home screen', () => {
       expect(within(screen.getByRole('region', { name: s.sample.products })).getByText('Leather loafer')).toBeTruthy()
     })
 
+    it('fills in a photo that arrives after the product is listed, even once the import is done', async () => {
+      chosen(shoes)
+      categories.addSampleCatalog.mockResolvedValue('job-11')
+      productsApi.loadProducts.mockResolvedValueOnce(page([])).mockResolvedValueOnce(page([row('p1', 'Leather loafer')])).mockResolvedValue(page([row('p1', 'Leather loafer', '/api/assets/a1')]))
+      collectionsApi.loadCollections.mockResolvedValue([])
+      importsApi.loadImport.mockResolvedValueOnce({ id: 'job-11', state: 'done', products: 1, done: 1, photosPending: 1 }).mockResolvedValue({ id: 'job-11', state: 'done', products: 1, done: 1, photosPending: 0 })
+      const photo = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['x'], { type: 'image/png' })))
+      await show(owner)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      expect(photo).not.toHaveBeenCalledWith('/api/assets/a1', expect.anything())
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 2500)))
+      expect(importsApi.loadImport).toHaveBeenCalledTimes(2)
+      expect(photo).toHaveBeenCalledWith('/api/assets/a1', expect.anything())
+      photo.mockRestore()
+    })
+
     it('leaves out the products the shop had before the sample', async () => {
       chosen(shoes)
       categories.addSampleCatalog.mockResolvedValue('job-9')
@@ -558,6 +577,26 @@ describe('the Home screen', () => {
       expect(brandApi.chooseTemplate).toHaveBeenCalledWith('fashion', true)
       expect(setupRegion().getByText(sf.building)).toBeTruthy()
       expect(setupRegion().queryByRole('button', { name: /Create/ })).toBeNull()
+    })
+
+    it('builds from the category’s template once the Owner chooses the category on Home', async () => {
+      api.loadHome.mockResolvedValue({ ...ready, setup: { ...ready.setup, category: false } })
+      categories.loadShopCategory.mockResolvedValue({ options: [shoes, food], current: null })
+      categories.chooseShopCategory.mockResolvedValue(shoes)
+      brandApi.loadOverview.mockResolvedValue(overview('not_started'))
+      // No category yet, so no template is the category's; once it's chosen, the API names one.
+      brandApi.loadTemplates.mockResolvedValueOnce([grocery, { ...fashion, forCategory: false }]).mockResolvedValue([grocery, fashion])
+      brandApi.chooseTemplate.mockResolvedValue('creating')
+      await show(siteOwner)
+      const setup = setupRegion()
+      fireEvent.focus(setup.getByRole('combobox', { name: s.category.picker }))
+      fireEvent.mouseDown(screen.getByRole('option', { name: 'Footwear' }))
+      await act(async () => {
+        fireEvent.click(setup.getByRole('button', { name: s.category.save }))
+      })
+      await settle()
+      expect(brandApi.chooseTemplate).toHaveBeenCalledWith('fashion', true)
+      expect(setupRegion().queryByRole('link', { name: sf.pickLook })).toBeNull()
     })
 
     it('builds once the favicon was skipped too', async () => {
