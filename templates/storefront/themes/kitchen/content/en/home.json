@@ -1,0 +1,81 @@
+{
+  "hero": {
+    "eyebrow": "Kitchen and dining",
+    "title": "Good food starts",
+    "accent": "here",
+    "lead": "Cookware, tableware and everything in between for the heart of the home.",
+    "shop": "Shop the kitchen",
+    "newest": "New arrivals",
+    "alt": "Steam rising from a pan on a stove in warm, low light"
+  },
+  "duo": {
+    "action": "Shop now",
+    "cook": {
+      "label": "Cook",
+      "title": "For the stove and the board",
+      "alt": "A wooden chopping board with avocado, eggs, tomatoes and herbs"
+    },
+    "serve": {
+      "label": "Serve",
+      "title": "For the table",
+      "alt": "Stacked white plates and silver cutlery on a white table"
+    }
+  },
+  "collections": {
+    "eyebrow": "Browse",
+    "title": "Shop by collection",
+    "label": "Collection",
+    "all": "Shop all"
+  },
+  "newest": {
+    "eyebrow": "Just in",
+    "title": "New arrivals",
+    "all": "See all new",
+    "empty": "New products will show here soon."
+  },
+  "story": {
+    "eyebrow": "From our kitchen",
+    "title": "Made to be used every day",
+    "body": "Tell shoppers what goes into your cookware and tableware, how to care for it and the dishes you love to make with it.",
+    "more": "Read our story",
+    "alt": "Hands chopping fresh green herbs on a wooden board"
+  },
+  "picks": {
+    "eyebrow": "Keep browsing",
+    "title": "More to explore",
+    "all": "Shop all"
+  },
+  "banner": {
+    "title": "Everything for your kitchen",
+    "body": "See every pot, pan and plate in the shop, all in one place.",
+    "action": "Shop all",
+    "alt": "A cosy kitchen with a vintage stove, copper pans and red curtains"
+  },
+  "promises": {
+    "label": "Shopping with us",
+    "secure": {
+      "title": "Secure checkout",
+      "body": "Checkout over an encrypted connection."
+    },
+    "track": {
+      "title": "Track your order",
+      "body": "Follow each order from your account."
+    },
+    "save": {
+      "title": "Save for later",
+      "body": "Keep a wishlist for your next kitchen upgrade."
+    }
+  },
+  "signup": {
+    "title": "Join our table",
+    "body": "Create an account to save favourites, follow your orders and check out faster.",
+    "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
+  }
+}

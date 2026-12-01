@@ -1,0 +1,49 @@
+@theme {
+  --color-bg: #fbf6ef;
+  --color-surface: #fff;
+  --color-soft: #f3e9dc;
+  --color-tint: #f8e3cf;
+  --color-ink: #2a1a14;
+  --color-ink-soft: #4a352b;
+  --color-muted: #5e4a3e;
+  --color-line: #e7d8c6;
+  --color-accent: #b0302a;
+  --color-accent-ink: #fff;
+  --color-mustard: #e8b04a;
+  --color-mustard-ink: #2a1a14;
+  --color-danger: #9a3412;
+  --color-focus: #00519f;
+  --radius-card: 16px;
+  --radius-button: 999px;
+  --font-heading: 'DM Serif Display', 'Playfair Display', 'Iowan Old Style', georgia, serif;
+  --heading-weight: 400;
+  --brand-weight: 400;
+  --heading-case: none;
+  --heading-spacing: -0.01em;
+  --font-body: 'Rubik', 'Inter', system-ui, 'Segoe UI', roboto, sans-serif;
+  --color-header-bg: #b0302a;
+  --color-header-ink: #fff7ee;
+  --color-header-hover: #962722;
+  --color-footer-bg: #2a1a14;
+  --color-footer-ink: #fbf6ef;
+  --color-footer-muted: #d3c2b4;
+  --color-footer-line: #4a352b;
+  --picture: linear-gradient(160deg, #e9c3a3, #c07a55);
+  --picture-alt: linear-gradient(160deg, #f6ede1, #ead9c4);
+  --color-on-photo: #fff;
+  --color-shade-0: rgb(42 26 20 / 0);
+  --color-shade-40: rgb(42 26 20 / 0.4);
+  --color-shade-80: rgb(42 26 20 / 0.8);
+  --color-tone-2a1a14-14: rgb(42 26 20 / 0.14);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);
+  }
+  40%,
+  100% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);
+  }
+}

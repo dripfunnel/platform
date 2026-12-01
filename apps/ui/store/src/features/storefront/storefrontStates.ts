@@ -76,6 +76,9 @@ const templateRows: readonly (readonly [string, string, string, string])[] = har
       ['general', 'Corner', 'General', 'Friendly everyday store: cobalt and sunshine yellow, a big search up top, departments in round tiles and quick-to-scan grids.'],
       ['accessories', 'Clasp', 'Fashion accessories', 'Editorial blush and black with an italic serif. A portrait-led hero, numbered collections and a styled-with story.'],
       ['perfumes', 'Essence', 'Perfumes & fragrances', 'Quiet apothecary style: paper tones, typewriter labels and a fine serif. A dark still-life hero, scent notes and an index of collections.'],
+      ['wellness', 'Vital', 'Health & wellness', 'Calm sage and clay with soft rounded shapes. A floating pill header, a mindful hero and gentle daily-ritual cards.'],
+      ['furniture', 'Oak', 'Furniture', 'Warm oak and walnut with a classic serif. A walnut utility bar, a room-sized hero, a lookbook of spaces and big product photos.'],
+      ['kitchen', 'Hearth', 'Kitchen & dining', 'Warm and welcoming: tomato red, cream and a rich serif. A steaming hero, things for cooking and the table, and recipe-card tiles.'],
     ]
   : []
 
