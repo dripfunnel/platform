@@ -130,8 +130,8 @@ describe('texts through the outbox', () => {
     const counts = await relay(accountsOf({ [t.partnerA]: [notify] }), senders)
     expect(counts).toMatchObject({ delivered: 2, dropped: 1 })
     expect(sent.map((s) => [s.provider, s.sms.to, s.sms.oneTimeCode, s.sms.dlt]).sort()).toEqual([
-      ['notify', '+16145550199', { code: '482913', brand: 'Northstar' }, null],
-      ['notify', '+919845022113', { code: '482913', brand: 'Northstar' }, null],
+      ['notify', '+16145550199', { code: '482913' }, null],
+      ['notify', '+919845022113', { code: '482913' }, null],
     ])
     const [row] = await db.sql<{ last_error: string }[]>`select last_error from outbox where id = ${orderId ?? ''}`
     expect(row?.last_error).toBe('notify_codes_only')

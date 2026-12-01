@@ -46,8 +46,8 @@ export interface OutgoingSms {
    * order. MSG91 sends the template, never free text; null where no DLT applies.
    */
   dlt: { templateId: string; vars: readonly string[] } | null
-  /** A `code.*` text's code and sender name, for a provider that fills its own template with them (Notify). */
-  oneTimeCode?: { code: string; brand: string } | undefined
+  /** A `code.*` text's code, for a provider that fills its own template with it (Notify). */
+  oneTimeCode?: { code: string } | undefined
 }
 
 export interface SmsSender {

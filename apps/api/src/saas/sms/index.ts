@@ -95,7 +95,7 @@ const en: Record<SmsMessage, Filled> = {
 export const composeSms = (payload: SmsPayload, dltTemplateId: string | null): OutgoingSms => {
   const filled = en[payload.message](payload.brand, payload.vars)
   const code = payload.message.startsWith('code.') ? payload.vars['code'] : undefined
-  return { to: payload.to, text: filled.text, dlt: dltTemplateId ? { templateId: dltTemplateId, vars: filled.vars } : null, ...(code ? { oneTimeCode: { code, brand: payload.brand } } : {}) }
+  return { to: payload.to, text: filled.text, dlt: dltTemplateId ? { templateId: dltTemplateId, vars: filled.vars } : null, ...(code ? { oneTimeCode: { code } } : {}) }
 }
 
 type Templates = Partial<Record<SmsMessage, string>>

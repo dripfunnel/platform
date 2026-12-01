@@ -2899,7 +2899,7 @@
         "msg91": "Sends to Indian numbers, with DripFunnel’s DLT-approved templates.",
         "twilio": "Sends to numbers outside India.",
         "sns": "Sends to numbers outside India, and to Indian numbers once its DLT details are in.",
-        "notify": "Sends sign-in and phone codes only, to Indian numbers and the other countries the Notify configuration allows, in AWS’s own wording with the partner’s product or store name. No DLT registration needed; order updates and rider invites aren’t sent on its routes."
+        "notify": "Sends sign-in and phone codes only, to Indian numbers and the other countries the Notify configuration allows, in AWS’s own wording, under the Notify configuration’s display name, never the partner’s or the store’s. No DLT registration needed; order updates and rider invites aren’t sent on its routes."
       },
       "notSetUp": "Not set up",
       "secretLabels": { "msg91": "Auth key", "twilio": "Auth token", "sns": "Secret access key", "notify": "Secret access key" },
@@ -2954,7 +2954,7 @@
           "accessKeyId": "An IAM user’s key allowed only sms-voice:SendNotifyTextMessage and sms-voice:DescribeNotifyConfigurations: AKIA or ASIA and 16 more.",
           "region": "Where the Notify configuration is, such as ap-south-1."
         },
-        "notifyNote": "AWS Notify sends sign-in and phone codes only, in AWS’s template with each partner’s product or store name, for every partner using DripFunnel’s SMS. Order updates and rider invites aren’t sent on a route it serves.",
+        "notifyNote": "AWS Notify sends sign-in and phone codes only, in AWS’s template under this configuration’s display name, never the partner’s or the store’s, for every partner using DripFunnel’s SMS. Order updates and rider invites aren’t sent on a route it serves.",
         "templatesMsg91": "Each message’s MSG91 Flow id, all seven, each on DripFunnel’s DLT-approved template.",
         "indiaSns": "India, optional: the DLT sender id, entity id and all seven DLT template ids. Leave them all blank to send to numbers outside India only.",
         "incomplete": {
