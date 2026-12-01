@@ -9,4 +9,9 @@ describe('the checklist steps', () => {
     expect(step).toMatch(/animation: df-setup-in [^;]* backwards;/)
     expect(step).not.toMatch(/z-index|transform|opacity|filter/)
   })
+
+  it('mark the current step by its icon and badge alone, with no box, tint or glow around it', () => {
+    const css = readFileSync(new URL('./home.css', import.meta.url), 'utf8')
+    expect(css).not.toMatch(/\.df-setup-step--current \{/)
+  })
 })
