@@ -82,6 +82,9 @@ const templateRows: readonly (readonly [string, string, string, string])[] = har
       ['garden', 'Grove', 'Garden & outdoor', 'Linen and forest green with a sturdy serif. A greenhouse hero, seasonal growing tips and earthy tiles for plants, pots and tools.'],
       ['beverages', 'Brew', 'Beverages', 'Espresso and crema with a bold display serif. A slanted cream label logo, a latte-art hero and a menu board of drinks.'],
       ['kids', 'Pebble', 'Baby & kids', 'Soft pastels and rounded type. Colourful pill menus, a scalloped header edge and playful cards for play, learning and little wardrobes.'],
+      ['toys', 'Romp', 'Toys & games', 'Bold primary colours and chunky rounded type. A blue header with a sticker logo, toy-block buttons and play, game and build cards.'],
+      ['pets', 'Wag', 'Pet supplies', 'Warm orange and navy with a friendly bold sans. A logo on a hanging pet tag, arch-framed photos and cards for cats, food and walks.'],
+      ['cameras', 'Shutter', 'Cameras & photography', 'Charcoal and paper with a red record dot and monospace labels. Viewfinder-framed photos and cards for lenses, tripods and film.'],
     ]
   : []
 
