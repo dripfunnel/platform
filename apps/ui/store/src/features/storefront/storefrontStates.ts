@@ -91,6 +91,9 @@ const templateRows: readonly (readonly [string, string, string, string])[] = har
       ['crafts', 'Palette', 'Arts & crafts', 'Gallery white with paint-box colours and a display serif. A swatch-striped header, taped-up cards and photos stacked on colour swatches.'],
       ['gifts', 'Ribbon', 'Gifts & occasions', 'Festive plum, blush and gold with an elegant serif. A logo on a gold gift tag, photos tied with a gold ribbon and cards for hampers, parties and festivals.'],
       ['hobbies', 'Curio', 'Collectibles & hobbies', 'A collector’s cabinet in deep teal, parchment and brass. A name on a brass label plate, framed photos with museum labels and cards to collect, build and explore.'],
+      ['tools', 'Anvil', 'Tools & hardware', 'Steel grey and safety orange with heavy capitals. A header over a hazard-stripe edge, a pegboard hero and tool-tag cards to fix, drill and measure.'],
+      ['office', 'Ledger', 'Business & industrial', 'Crisp indigo and paper with a clean grotesk. Folder-tab menus, a graph-paper hero with a clipboard photo and filed cards for the desk, storage and safety.'],
+      ['spiritual', 'Lotus', 'Religious & spiritual', 'Warm maroon, saffron and cream with a graceful serif. A festive zigzag edge under the header, temple-arch photos and cards for meditation, pooja and sound.'],
     ]
   : []
 

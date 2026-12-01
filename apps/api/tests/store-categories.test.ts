@@ -112,13 +112,22 @@ describe('the staff list', () => {
   it('names each category’s starting template, read-only (0409)', async () => {
     const all = (await admin<{ storeCategories: { key: string; template: { key: string; name: string } | null }[] }>('{ storeCategories { key template { key name } } }', 'staff-support')).data?.storeCategories ?? []
     expect(all.find((c) => c.key === 'fashion_apparel')?.template).toEqual({ key: 'fashion', name: 'Thread' })
-    expect(all.find((c) => c.key === 'religious_spiritual')?.template).toBeNull()
+  })
+
+  it('answers no template for a category that has none', async () => {
+    await db.sql`update store_category set template_key = null where key = 'religious_spiritual'`
+    try {
+      const all = (await admin<{ storeCategories: { key: string; template: { key: string } | null }[] }>('{ storeCategories { key template { key } } }', 'staff-support')).data?.storeCategories ?? []
+      expect(all.find((c) => c.key === 'religious_spiritual')?.template).toBeNull()
+    } finally {
+      await db.sql`update store_category set template_key = 'spiritual' where key = 'religious_spiritual'`
+    }
   })
 
   it('lists the templates with the categories that start from them, for every role', async () => {
     type Template = { key: string; state: string; categories: { key: string }[]; storeCount: number; demo: string }
     const all = (await admin<{ storefrontTemplates: Template[] }>('{ storefrontTemplates { key state categories { key } storeCount demo } }', 'staff-support')).data?.storefrontTemplates ?? []
-    expect(all.map((x) => x.key)).toEqual(['accessories', 'auto', 'bags', 'beauty', 'beverages', 'books', 'cameras', 'crafts', 'electronics', 'fashion', 'footwear', 'furniture', 'garden', 'general', 'gifts', 'grocery', 'hobbies', 'home', 'jewelry', 'kids', 'kitchen', 'perfumes', 'pets', 'sports', 'toys', 'watches', 'wellness', 'baseline'])
+    expect(all.map((x) => x.key)).toEqual(['accessories', 'auto', 'bags', 'beauty', 'beverages', 'books', 'cameras', 'crafts', 'electronics', 'fashion', 'footwear', 'furniture', 'garden', 'general', 'gifts', 'grocery', 'hobbies', 'home', 'jewelry', 'kids', 'kitchen', 'office', 'perfumes', 'pets', 'spiritual', 'sports', 'tools', 'toys', 'watches', 'wellness', 'baseline'])
     expect(all.find((x) => x.key === 'fashion')).toMatchObject({ state: 'offered', categories: [{ key: 'fashion_apparel' }], storeCount: 0, demo: 'none' })
     expect(all.find((x) => x.key === 'baseline')).toMatchObject({ state: 'retired', categories: [] })
     expect((await admin('{ storefrontTemplates { key } }', 'staff-support').then((r) => r.code)) ?? null).toBeNull()
