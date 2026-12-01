@@ -53,7 +53,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          last="$(gh run list --workflow themes.yml --branch dev --status completed --limit 1 --json conclusion,url --jq '.[0] // {} | "\(.conclusion // "none") \(.url // "")"')"
+          # Scheduled runs belong to the default branch, whatever it is; a cancelled run says nothing either way.
+          last="$(gh run list --workflow themes.yml --status completed --limit 50 --json conclusion,url,event,headBranch --jq '
+            map(select((.event == "schedule" or .headBranch == "dev") and .conclusion != "cancelled" and .conclusion != "skipped"))
+            | .[0] // {} | "\(.conclusion // "none") \(.url // "")"')"
           echo "Latest themes run on dev: $last"
           case "${last%% *}" in
             failure|timed_out|startup_failure)
