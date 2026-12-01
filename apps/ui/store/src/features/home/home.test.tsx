@@ -2,6 +2,7 @@
 import { ApiError } from '@dripfunnel/shared/graphql'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StoreHome } from '../../api/home'
 import type { Acting } from '../../api/shell'
@@ -79,7 +80,7 @@ const manager: Acting = { ...owner, role: 'manager', permissions: ['orders.read'
 const staff: Acting = { ...owner, role: 'staff', permissions: ['orders.read', 'catalog.read'] }
 const supplier: Acting = { ...owner, role: 'supplier-member', tier: 'vendor-orders-fulfil', seller: { id: 'v1', name: 'Northwind' }, permissions: ['orders.read'] }
 
-const show = async (acting: Acting | (() => Acting), { readOnly = false } = {}) => {
+const show = async (acting: Acting | (() => Acting), { readOnly = false, strict = false } = {}) => {
   const root = createRootRoute({ component: Outlet })
   const seat = () => (typeof acting === 'function' ? acting() : acting)
   const app = createRoute({ getParentRoute: () => root, id: '_app', loader: () => ({ me: { id: 'p1', name: 'Farhan Ali', email: 'farhan@example.in', acting: seat() }, acting: seat(), state: { readOnly } }), component: Outlet })
@@ -88,7 +89,7 @@ const show = async (acting: Acting | (() => Acting), { readOnly = false } = {}) 
   const others = ['/orders', '/orders/$orderId', '/products', '/products/$productId', '/products/import', '/settings', '/collections', '/customers', '/reports', '/storefront'].map(blank)
   const router = createRouter({ routeTree: root.addChildren([app.addChildren([page, ...others])]), history: createMemoryHistory({ initialEntries: ['/home'] }) })
   await act(async () => {
-    render(<RouterProvider router={router} />)
+    render(strict ? <StrictMode><RouterProvider router={router} /></StrictMode> : <RouterProvider router={router} />)
   })
   await settle()
   return router
@@ -331,6 +332,21 @@ describe('the Home screen', () => {
         fireEvent.click(screen.getByRole('button', { name: s.sample.openProducts }))
       })
       expect(router.state.location.pathname).toBe('/products')
+    })
+
+    it('lists the sample under StrictMode, which mounts Home twice in development', async () => {
+      chosen(shoes)
+      categories.addSampleCatalog.mockResolvedValue('job-8')
+      productsApi.loadProducts.mockResolvedValueOnce(page([])).mockResolvedValue(page([row('p1', 'Leather loafer')]))
+      collectionsApi.loadCollections.mockResolvedValue([])
+      importsApi.loadImport.mockResolvedValue({ id: 'job-8', state: 'done', products: 1, done: 1 })
+      await show(owner, { strict: true })
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      expect(importsApi.loadImport).toHaveBeenCalledWith('job-8')
+      expect(within(screen.getByRole('region', { name: s.sample.products })).getByText('Leather loafer')).toBeTruthy()
     })
 
     it('leaves out the products the shop had before the sample', async () => {
