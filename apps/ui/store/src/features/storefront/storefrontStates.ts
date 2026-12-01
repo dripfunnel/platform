@@ -73,6 +73,9 @@ const templateRows: readonly (readonly [string, string, string, string])[] = har
       ['footwear', 'Stride', 'Footwear', 'Bold and sporty: condensed capitals, a clean white header under a find-your-pair bar, a studio shoe hero and square product shots.'],
       ['bags', 'Carry', 'Bags & luggage', 'Calm sand and deep teal with soft rounded shapes. A split travel hero, big collection cards and a trip-by-trip guide.'],
       ['watches', 'Dial', 'Watches', 'Quiet luxury: a midnight hero, ivory pages, a fine serif and champagne details, with centred collections and a craft story.'],
+      ['general', 'Corner', 'General', 'Friendly everyday store: cobalt and sunshine yellow, a big search up top, departments in round tiles and quick-to-scan grids.'],
+      ['accessories', 'Clasp', 'Fashion accessories', 'Editorial blush and black with an italic serif. A portrait-led hero, numbered collections and a styled-with story.'],
+      ['perfumes', 'Essence', 'Perfumes & fragrances', 'Quiet apothecary style: paper tones, typewriter labels and a fine serif. A dark still-life hero, scent notes and an index of collections.'],
     ]
   : []
 
