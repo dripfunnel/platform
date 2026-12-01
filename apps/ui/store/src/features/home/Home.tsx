@@ -198,7 +198,7 @@ const HomeScreen = () => {
         : v,
     )
     // The category decides the site's template, so the site read before it is out of date (FIRST-RELEASE §5).
-    if (!sample && view.kind === 'ready' && view.storefront) await retrySite().catch(() => undefined)
+    if (!sample && view.kind === 'ready' && view.storefront) await retrySite().catch(() => setView((v) => (v.kind === 'ready' ? { ...v, siteFailed: true } : v)))
   }
 
   const brandAdded = useCallback(() => setSetup({ brand: true }), [setSetup])

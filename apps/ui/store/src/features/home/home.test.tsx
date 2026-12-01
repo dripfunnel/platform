@@ -599,6 +599,31 @@ describe('the Home screen', () => {
       expect(setupRegion().queryByRole('link', { name: sf.pickLook })).toBeNull()
     })
 
+    it('says the site can’t be read, with Try again, when the read after choosing the category fails', async () => {
+      api.loadHome.mockResolvedValue({ ...ready, setup: { ...ready.setup, category: false } })
+      categories.loadShopCategory.mockResolvedValue({ options: [shoes, food], current: null })
+      categories.chooseShopCategory.mockResolvedValue(shoes)
+      brandApi.loadOverview.mockResolvedValueOnce(overview('not_started')).mockRejectedValueOnce(new Error('down')).mockResolvedValue(overview('not_started'))
+      brandApi.loadTemplates.mockResolvedValueOnce([grocery, { ...fashion, forCategory: false }]).mockResolvedValue([grocery, fashion])
+      brandApi.chooseTemplate.mockResolvedValue('creating')
+      await show(siteOwner)
+      const setup = setupRegion()
+      fireEvent.focus(setup.getByRole('combobox', { name: s.category.picker }))
+      fireEvent.mouseDown(screen.getByRole('option', { name: 'Footwear' }))
+      await act(async () => {
+        fireEvent.click(setup.getByRole('button', { name: s.category.save }))
+      })
+      await settle()
+      expect(setupRegion().getByText(sf.unavailable)).toBeTruthy()
+      expect(setupRegion().queryByRole('link', { name: sf.pickLook })).toBeNull()
+      expect(brandApi.chooseTemplate).not.toHaveBeenCalled()
+      await act(async () => {
+        fireEvent.click(setupRegion().getByRole('button', { name: sf.retry }))
+      })
+      await settle()
+      expect(brandApi.chooseTemplate).toHaveBeenCalledWith('fashion', true)
+    })
+
     it('builds once the favicon was skipped too', async () => {
       api.loadHome.mockResolvedValue({ ...ready, setup: { ...ready.setup, brand: false, brandSkipped: true } })
       brandApi.loadOverview.mockResolvedValue(overview('not_started'))
