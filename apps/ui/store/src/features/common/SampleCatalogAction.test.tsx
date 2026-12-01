@@ -2,6 +2,7 @@
 import { ApiError } from '@dripfunnel/shared/graphql'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
+import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { messages } from '../../messages'
 
@@ -17,13 +18,13 @@ const { SampleCatalogAction } = await import('./SampleCatalogAction')
 const words = messages.sampleCatalog
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
 
-const show = async () => {
+const show = async (strict = false) => {
   const root = createRootRoute({ component: Outlet })
   const start = createRoute({ getParentRoute: () => root, path: '/start', component: () => <SampleCatalogAction /> })
   const products = createRoute({ getParentRoute: () => root, path: '/products', component: () => null })
   const router = createRouter({ routeTree: root.addChildren([start, products]), history: createMemoryHistory({ initialEntries: ['/start'] }) })
   await act(async () => {
-    render(<RouterProvider router={router} />)
+    render(strict ? <StrictMode><RouterProvider router={router} /></StrictMode> : <RouterProvider router={router} />)
   })
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: words.add }))
@@ -42,6 +43,14 @@ describe('Add sample catalog on Products', () => {
     api.addSampleCatalog.mockResolvedValue('job-7')
     api.loadImport.mockResolvedValue({ id: 'job-7', state: 'done', products: 5, done: 5 })
     const router = await show()
+    expect(api.loadImport).toHaveBeenCalledWith('job-7')
+    expect(router.state.location.pathname).toBe('/products')
+  })
+
+  it('follows the sample under StrictMode, which mounts every screen twice in development', async () => {
+    api.addSampleCatalog.mockResolvedValue('job-7')
+    api.loadImport.mockResolvedValue({ id: 'job-7', state: 'done', products: 5, done: 5 })
+    const router = await show(true)
     expect(api.loadImport).toHaveBeenCalledWith('job-7')
     expect(router.state.location.pathname).toBe('/products')
   })

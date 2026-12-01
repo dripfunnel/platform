@@ -2,6 +2,7 @@
 import { ApiError } from '@dripfunnel/shared/graphql'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StoreHome } from '../../api/home'
 import type { Acting } from '../../api/shell'
@@ -79,7 +80,7 @@ const manager: Acting = { ...owner, role: 'manager', permissions: ['orders.read'
 const staff: Acting = { ...owner, role: 'staff', permissions: ['orders.read', 'catalog.read'] }
 const supplier: Acting = { ...owner, role: 'supplier-member', tier: 'vendor-orders-fulfil', seller: { id: 'v1', name: 'Northwind' }, permissions: ['orders.read'] }
 
-const show = async (acting: Acting | (() => Acting), { readOnly = false } = {}) => {
+const show = async (acting: Acting | (() => Acting), { readOnly = false, strict = false } = {}) => {
   const root = createRootRoute({ component: Outlet })
   const seat = () => (typeof acting === 'function' ? acting() : acting)
   const app = createRoute({ getParentRoute: () => root, id: '_app', loader: () => ({ me: { id: 'p1', name: 'Farhan Ali', email: 'farhan@example.in', acting: seat() }, acting: seat(), state: { readOnly } }), component: Outlet })
@@ -88,7 +89,7 @@ const show = async (acting: Acting | (() => Acting), { readOnly = false } = {}) 
   const others = ['/orders', '/orders/$orderId', '/products', '/products/$productId', '/products/import', '/settings', '/collections', '/customers', '/reports', '/storefront'].map(blank)
   const router = createRouter({ routeTree: root.addChildren([app.addChildren([page, ...others])]), history: createMemoryHistory({ initialEntries: ['/home'] }) })
   await act(async () => {
-    render(<RouterProvider router={router} />)
+    render(strict ? <StrictMode><RouterProvider router={router} /></StrictMode> : <RouterProvider router={router} />)
   })
   await settle()
   return router
@@ -306,7 +307,7 @@ describe('the Home screen', () => {
     it('lists each sample product as the import adds it, then its collections, and stays on Home', async () => {
       chosen(shoes)
       categories.addSampleCatalog.mockResolvedValue('job-7')
-      productsApi.loadProducts.mockResolvedValueOnce(page([])).mockResolvedValue(page([row('p2', 'Canvas sneaker'), row('p1', 'Leather loafer', 'https://media.example/p1.jpg')]))
+      productsApi.loadProducts.mockResolvedValueOnce(page([])).mockResolvedValue(page([row('p2', 'Canvas sneaker'), row('p1', 'Leather loafer', '/api/assets/a1')]))
       collectionsApi.loadCollections.mockResolvedValueOnce([]).mockResolvedValue([collection('k1', 'Everyday shoes', 2)])
       importsApi.loadImport.mockResolvedValue({ id: 'job-7', state: 'done', products: 2, done: 2 })
       const router = await show(owner)
@@ -321,6 +322,8 @@ describe('the Home screen', () => {
       // Oldest first, so each one lands under the last.
       expect(products.getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringContaining('Leather loafer'), expect.stringContaining('Canvas sneaker')])
       expect(products.getAllByRole('link', { name: 'Leather loafer' })[0]?.getAttribute('href')).toBe('/products/p1')
+      // A store photo needs the acting store's headers, which a bare <img> can't send (AssetImage).
+      expect(document.querySelector('img[src="/api/assets/a1"]')).toBeNull()
       expect(within(screen.getByRole('region', { name: s.sample.collections })).getByText('Everyday shoes')).toBeTruthy()
       expect(router.state.location.pathname).toBe('/home')
       // Products and collections both done now.
@@ -329,6 +332,21 @@ describe('the Home screen', () => {
         fireEvent.click(screen.getByRole('button', { name: s.sample.openProducts }))
       })
       expect(router.state.location.pathname).toBe('/products')
+    })
+
+    it('lists the sample under StrictMode, which mounts Home twice in development', async () => {
+      chosen(shoes)
+      categories.addSampleCatalog.mockResolvedValue('job-8')
+      productsApi.loadProducts.mockResolvedValueOnce(page([])).mockResolvedValue(page([row('p1', 'Leather loafer')]))
+      collectionsApi.loadCollections.mockResolvedValue([])
+      importsApi.loadImport.mockResolvedValue({ id: 'job-8', state: 'done', products: 1, done: 1 })
+      await show(owner, { strict: true })
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      expect(importsApi.loadImport).toHaveBeenCalledWith('job-8')
+      expect(within(screen.getByRole('region', { name: s.sample.products })).getByText('Leather loafer')).toBeTruthy()
     })
 
     it('leaves out the products the shop had before the sample', async () => {
@@ -874,6 +892,19 @@ describe('the Home screen', () => {
     fireEvent.click(screen.getByRole('button', { name: words.error.retry }))
     await settle()
     expect(screen.getByText('Delhivery stopped working')).toBeTruthy()
+  })
+
+  it('loads the new store’s Home when the switcher opens another store on Home', async () => {
+    api.loadHome.mockResolvedValueOnce(busy).mockResolvedValueOnce({ ...fresh, setup: { ...fresh.setup, category: false } })
+    let acting = owner
+    const router = await show(() => acting)
+    expect(screen.getByText('Delhivery stopped working')).toBeTruthy()
+    acting = { ...owner, store: { id: 's2', name: 'Aurelia Home' } }
+    await act(async () => router.invalidate())
+    await settle()
+    expect(api.loadHome).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText('Delhivery stopped working')).toBeNull()
+    expect(screen.getByRole('region', { name: words.setup.title })).toBeTruthy()
   })
 
   it('never lets a slow answer for the seat before replace the latest one', async () => {

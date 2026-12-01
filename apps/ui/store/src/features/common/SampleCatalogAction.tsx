@@ -12,12 +12,13 @@ export const SampleCatalogAction = ({ className = 'df-button' }: { className?: s
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const alive = useRef(true)
-  useEffect(
-    () => () => {
+  // StrictMode mounts twice in development: the second mount must mark the screen alive again.
+  useEffect(() => {
+    alive.current = true
+    return () => {
       alive.current = false
-    },
-    [],
-  )
+    }
+  }, [])
   const add = async () => {
     setBusy(true)
     setFailure(null)
