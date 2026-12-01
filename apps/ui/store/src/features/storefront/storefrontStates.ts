@@ -88,6 +88,9 @@ const templateRows: readonly (readonly [string, string, string, string])[] = har
       ['sports', 'Pulse', 'Sports & fitness', 'High-energy black and coral with italic condensed capitals. Slanted menu chips, a diagonal-cut hero and cards to train, play and move.'],
       ['auto', 'Torque', 'Automotive', 'Charcoal and racing yellow with wide black capitals. A chequered strip over the header, yellow-framed photos and cards to wash, drive and hit the road.'],
       ['books', 'Folio', 'Books & stationery', 'Cream paper, burgundy and a classic serif. A header ruled like a notebook page, a book-cover hero and cards to read, write and draw.'],
+      ['crafts', 'Palette', 'Arts & crafts', 'Gallery white with paint-box colours and a display serif. A swatch-striped header, taped-up cards and photos stacked on colour swatches.'],
+      ['gifts', 'Ribbon', 'Gifts & occasions', 'Festive plum, blush and gold with an elegant serif. A logo on a gold gift tag, photos tied with a gold ribbon and cards for hampers, parties and festivals.'],
+      ['hobbies', 'Curio', 'Collectibles & hobbies', 'A collector’s cabinet in deep teal, parchment and brass. A name on a brass label plate, framed photos with museum labels and cards to collect, build and explore.'],
     ]
   : []
 
