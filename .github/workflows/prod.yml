@@ -48,6 +48,19 @@ jobs:
             echo "ALLOWED_TEST_HOST must not equal ALLOWED_MIGRATION_HOST: Gates must not be allowed to touch the production database." >&2
             exit 1
           fi
+      # Core changes gate only the baseline here, so every theme's nightly run on dev must be green (WORKFLOW.md §2.2).
+      - name: Nightly themes run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last="$(gh run list --workflow themes.yml --branch dev --status completed --limit 1 --json conclusion,url --jq '.[0] // {} | "\(.conclusion // "none") \(.url // "")"')"
+          echo "Latest themes run on dev: $last"
+          case "${last%% *}" in
+            failure|timed_out|startup_failure)
+              echo "::error::The latest themes run on dev failed (${last#* }). Fix the theme, then run themes.yml on dev by hand." >&2
+              exit 1
+              ;;
+          esac
       # runner.test.ts applies migrations too, so it runs behind the same guard as Migrations below.
       # Themes changed since the last successful run, so a theme from a failed push is gated again.
       - run: |

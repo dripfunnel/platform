@@ -88,6 +88,8 @@ folder changed, plus `baseline` when `storefront-core`, `apps/sandbox`, the rest
 `prod.yml` from their last successful run, so a theme from a push whose gates failed is gated again (a run with
 `GATES_CHECK=0` counts as passed). With no such commit every theme runs. [`themes.yml`](../../.github/workflows/themes.yml) runs every
 theme against `dev` each night (and by hand), so a core change that breaks only a category theme shows there within a day.
+A red run on `dev` opens (or adds to) the issue "The nightly themes run failed on dev", and `prod.yml` refuses to deploy
+until a later run on `dev` passes. A core change shipped to prod before that night's run is the one gap (decided on #1824).
 Locally, `THEMES=baseline,wellness` limits the test the same way; unset runs every theme.
 
 The rules live in one place, [`scripts/git/naming.mjs`](../../scripts/git/naming.mjs), with
