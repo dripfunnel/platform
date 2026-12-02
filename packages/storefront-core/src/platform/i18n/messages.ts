@@ -132,7 +132,10 @@ export const en = {
   'checkout.noDelivery': 'We can’t deliver to this address. Check it, or choose another.',
   'checkout.noPayment': 'This shop can’t take payment right now. Try again later.',
   'checkout.method.card': 'Card',
+  // Kept though core no longer renders it: MessageKey is public, so removing a key is a major (docs/code/ARCHITECTURE.md §5).
   'checkout.method.upi': 'UPI, cards and netbanking',
+  'checkout.method.razorpay': 'Razorpay - UPI, cards and netbanking',
+  'checkout.method.cashfree': 'Cashfree - UPI, cards and netbanking',
   'checkout.method.phonepe': 'PhonePe',
   'checkout.method.paypal': 'PayPal',
   'checkout.method.cod': 'Cash on delivery',

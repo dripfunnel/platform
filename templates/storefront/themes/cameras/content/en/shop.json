@@ -174,7 +174,8 @@
     "payAgain": "Try paying again",
     "methods": {
       "card": "Card",
-      "upi": "UPI, cards and netbanking",
+      "razorpay": "Razorpay - UPI, cards and netbanking",
+      "cashfree": "Cashfree - UPI, cards and netbanking",
       "phonepe": "PhonePe",
       "paypal": "PayPal",
       "cod": "Cash on delivery",

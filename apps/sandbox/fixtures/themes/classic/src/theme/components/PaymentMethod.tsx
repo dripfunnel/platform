@@ -9,13 +9,15 @@ export const PaymentMethod = ({ provider }: { provider: string }) => {
         ? t('shop.checkout.methods.cod')
         : provider === 'bank_transfer'
           ? t('shop.checkout.methods.transfer')
-          : provider === 'razorpay' || provider === 'cashfree'
-            ? t('shop.checkout.methods.upi')
-            : provider === 'phonepe'
-              ? t('shop.checkout.methods.phonepe')
-              : provider === 'paypal'
-                ? t('shop.checkout.methods.paypal')
-                : t('shop.checkout.methods.card')}
+          : provider === 'razorpay'
+            ? t('shop.checkout.methods.razorpay')
+            : provider === 'cashfree'
+              ? t('shop.checkout.methods.cashfree')
+              : provider === 'phonepe'
+                ? t('shop.checkout.methods.phonepe')
+                : provider === 'paypal'
+                  ? t('shop.checkout.methods.paypal')
+                  : t('shop.checkout.methods.card')}
     </>
   )
 }

@@ -11,12 +11,12 @@ import { CheckoutBoundary } from './fallback'
 const flat = { id: 'flat', provider: null, service: null, amount: usd(0), before: null, minDays: 3, maxDays: 5, hours: null }
 
 /** A Shop API that moves the cart as the engine does, in the preview's test mode. */
-const engine = () => {
+const engine = (providers: readonly string[] = ['cod']) => {
   const cart = cartOf([line('v1', 1)])
   return shopAnswering((a) => {
     const v = a.variables
     const change = (key: string) => ({ data: { [key]: { cart, cartToken: null } } })
-    if (a.query.includes('paymentOptions')) return { data: { paymentOptions: [{ provider: 'cod', kind: 'cod', instructions: null, mode: 'test', publicKey: null }], store: { markets: [{ id: 'm', countries: ['US'] }] } } }
+    if (a.query.includes('paymentOptions')) return { data: { paymentOptions: providers.map((provider) => ({ provider, kind: provider === 'cod' ? 'cod' : 'upi', instructions: null, mode: 'test', publicKey: null })), store: { markets: [{ id: 'm', countries: ['US'] }] } } }
     if (a.query.includes('setCartContact')) return (Object.assign(cart, { email: v['email'], phone: v['phone'] }), change('setCartContact'))
     if (a.query.includes('setShippingAddress')) return (Object.assign(cart, { shippingAddress: v['address'], shippingOptions: [flat], checkoutStep: 'ship' }), change('setShippingAddress'))
     if (a.query.includes('setShippingOption')) return (Object.assign(cart, { shippingOption: v['option'], shipping: usd(0) }), change('setShippingOption'))
@@ -79,6 +79,22 @@ describe('the baseline checkout', () => {
     await press('Place order')
     expect(asked.filter((a) => a.query.includes('placeOrder')).map((a) => a.variables)).toEqual([{ provider: 'cod' }])
     expect(assign).toHaveBeenCalledWith('/order/o-1/')
+  })
+
+  it('names the provider on Razorpay and Cashfree, so two online options can be told apart', async () => {
+    engine(['razorpay', 'cashfree', 'cod'])
+    await show()
+    type('Email', 'maya@example.com')
+    await press('Continue')
+    type('Full name', 'Maya Chen')
+    type('Address', '88 Neil Ave')
+    type('City', 'Columbus')
+    type('State', 'OH')
+    type('ZIP code', '43215')
+    type('Phone for delivery', '+16145550100')
+    await press('Continue')
+    await settle()
+    expect(screen.getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual(['Razorpay - UPI, cards and netbanking', 'Cashfree - UPI, cards and netbanking', 'Cash on delivery'])
   })
 
   it('takes the mobile number beside a country code that starts in the store’s market, and saves it once as E.164', async () => {

@@ -59,8 +59,15 @@ const style = () => {
 }
 
 const stepWord: Record<CheckoutStepId, MessageKey> = { contact: 'checkout.contact', address: 'checkout.address', delivery: 'checkout.delivery', payment: 'checkout.payment', review: 'checkout.review' }
-const methodWord = (provider: string): MessageKey =>
-  provider === 'cod' ? 'checkout.method.cod' : provider === 'bank_transfer' ? 'checkout.method.transfer' : provider === 'razorpay' || provider === 'cashfree' ? 'checkout.method.upi' : provider === 'phonepe' ? 'checkout.method.phonepe' : provider === 'paypal' ? 'checkout.method.paypal' : 'checkout.method.card'
+const methodWords: Record<string, MessageKey> = {
+  cod: 'checkout.method.cod',
+  bank_transfer: 'checkout.method.transfer',
+  razorpay: 'checkout.method.razorpay',
+  cashfree: 'checkout.method.cashfree',
+  phonepe: 'checkout.method.phonepe',
+  paypal: 'checkout.method.paypal',
+}
+const methodWord = (provider: string): MessageKey => methodWords[provider] ?? 'checkout.method.card'
 const refusalWord = (code: string): MessageKey =>
   code === 'OUT_OF_STOCK' ? 'checkout.refused.outOfStock' : code === 'PHONE_REQUIRED' ? 'checkout.refused.phone' : code === 'NOT_READY' ? 'checkout.refused.notReady' : code === 'CART_CHANGED' ? 'checkout.refused.changed' : code === 'AGE_CONFIRMATION_REQUIRED' ? 'checkout.refused.age' : 'checkout.refused.other'
 
