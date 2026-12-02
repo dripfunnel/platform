@@ -18,7 +18,7 @@ const TransactionId = ({ id }: { id: string }) => {
   return (
     <>
       <span className="df-order-txn">{id}</span>
-      <button type="button" className="df-order-copy" onClick={() => void copyText(id).then(setCopied)}>
+      <button type="button" className="df-order-copy" aria-live="polite" onClick={() => void copyText(id).then(setCopied)}>
         {copied === null ? words.totals.copy : copied ? words.totals.copied : words.totals.copyFailed}
       </button>
     </>
