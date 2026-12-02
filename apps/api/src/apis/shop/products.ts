@@ -24,11 +24,12 @@ const refused = (reason: string) => {
 }
 
 export const registerProducts = ({ builder, pageInfo, image, money: MoneyType }: ShopBuilder) => {
-  const Photo = builder.objectRef<{ assetId: string; alt: string | null; versionId: string | null }>('ShopPhoto').implement({
+  const Photo = builder.objectRef<{ assetId: string; alt: string | null; versionId: string | null; versionIds: string[] }>('ShopPhoto').implement({
     fields: (t) => ({
       image: t.field({ type: image, resolve: (p, _, ctx) => ({ id: p.assetId, url: assetUrl(ctx, p.assetId) }) }),
       alt: t.exposeString('alt', { nullable: true }),
       versionId: t.exposeID('versionId', { nullable: true }),
+      versionIds: t.idList({ resolve: (p) => p.versionIds }),
     }),
   })
   const Badge = builder.objectRef<{ label: string; tone: string }>('ShopBadge').implement({ fields: (t) => ({ label: t.exposeString('label'), tone: t.exposeString('tone') }) })

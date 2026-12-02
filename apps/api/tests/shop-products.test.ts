@@ -349,8 +349,8 @@ describe('recording the catalogue for a live build', () => {
     expect(await recorder().store('nobody.shop.example')).toBeNull()
   })
 
-  // Card #1460: a photo is listed once however many versions show it, with its version when only one does.
-  it('lists each photo once: with its version when one version shows it, and as a product photo when several do', async () => {
+  // Card #1460: a photo is listed once however many versions show it, with its version when only one does; #1820: with every version that shows it.
+  it('lists each photo once: with its version when one version shows it, and as a product photo when several do, naming every version that shows it', async () => {
     const asset = async () => {
       const [file] = await db.sql<{ id: string }[]>`insert into asset (store_id, r2_key, kind, mime, bytes, checksum) values (${t.storeA1}, ${`stores/${t.storeA1}/assets/${crypto.randomUUID()}.png`}, 'image', 'image/png', 1, ${'0'.repeat(64)}) returning id`
       if (!file) throw new Error('no asset')
@@ -365,16 +365,21 @@ describe('recording the catalogue for a live build', () => {
     expect(listed(one)).toEqual([shared, single])
     expect(one.find((p) => p.asset_id === single)?.version_id).toBe(ids.red)
     expect(one.find((p) => p.asset_id === shared)?.version_id).toBeNull()
+    expect(one.find((p) => p.asset_id === single)?.version_ids).toEqual([ids.red])
+    expect(one.find((p) => p.asset_id === shared)?.version_ids).toEqual([])
     await db.sql`update product_version set photo_asset_id = ${shared} where product_id = ${ids.kurta}`
     const many = await read()
     expect(listed(many)).toEqual([shared, single])
     expect(new Set(listed(many)).size).toBe(many.length)
     expect(many.find((p) => p.asset_id === shared)?.version_id).toBeNull()
+    const all = await db.sql<{ id: string }[]>`select id from product_version where product_id = ${ids.kurta} and deleted_at is null order by position, id`
+    expect(many.find((p) => p.asset_id === shared)?.version_ids).toEqual(all.map((v) => v.id))
     await db.sql`update product_photo set version_id = ${ids.red} where product_id = ${ids.kurta} and asset_id = ${shared}`
     expect((await read()).find((p) => p.asset_id === shared)?.version_id).toBeNull()
     await db.sql`update product_version set photo_asset_id = null where product_id = ${ids.kurta}`
     const legacy = await read()
     expect(legacy.find((p) => p.asset_id === shared)?.version_id).toBe(ids.red)
+    expect(legacy.find((p) => p.asset_id === shared)?.version_ids).toEqual([ids.red])
     await db.sql`update product_version set photo_asset_id = null where product_id = ${ids.kurta}`
     await db.sql`delete from product_photo where product_id = ${ids.kurta}`
   })
