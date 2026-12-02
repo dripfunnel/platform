@@ -327,9 +327,11 @@ $18.00 / store / month" under them), Trial, Stores (a link to the filtered list)
 plan** (Owner, Admin).
 
 **Default plan** (built on #1837): the plan a self-signup store starts its trial on (SAAS §4.1) has a
-**Default** tag beside its name, for every role. Owner and Admin get **Make default** under the
-status of every other Live plan ("New stores now start their trial on {plan}."); other roles see no
-button, the header's **New plan** already saying why. One plan at most, and only a Live one. With
+**Default** tag beside its name, for every role. Owner and Admin get a **⋮** menu beside the
+status of every other Live plan, with **Make default**, which asks first ("Make {plan} the default plan?" — "New stores will
+start their trial on {plan} instead of {current}. Stores already signed up keep the plan they're on.")
+and then says "New stores now start their trial on {plan}."; other roles see no
+menu, the header's **New plan** already saying why. One plan at most, and only a Live one. With
 none, signup uses the cheapest Live plan. Audited as `plan.made_default`.
 
 ### 7.2 Plan editor
