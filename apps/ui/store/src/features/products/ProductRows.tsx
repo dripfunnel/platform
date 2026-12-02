@@ -1,10 +1,9 @@
-import { StatusPill, type StatusIconName, type StatusTone } from '@dripfunnel/shared/ui'
+import { RowMenu, StatusPill, type StatusIconName, type StatusTone } from '@dripfunnel/shared/ui'
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import type { ProductRow } from '../../api/products'
 import { fill, messages } from '../../messages'
 import { AssetImage } from '../common/AssetImage'
-import { RowMenu } from '../common/RowMenu'
 import { QuickEdit } from './QuickEdit'
 import { priceText, readyOf, reviewChecks, statusOf, stockOf, subOf, type ProductAccess, type RowStatus } from './productView'
 

@@ -8,7 +8,7 @@ import type { PartnerRole } from '../shell/partnerRoles'
 import { PlanEditor } from './PlanEditor'
 import { makeLiveRefusal } from './PlanEditorScreen'
 import { draftOf, inputOf, isDirty, rowsAboveCeiling } from './planDraft'
-import { retireDialog, retireInput, saveDialog } from './planDialogs'
+import { makeDefaultDialog, retireDialog, retireInput, saveDialog } from './planDialogs'
 import { Plans } from './Plans'
 import { growthEditors, newPlanEditor, plansPages } from './plansTestData'
 
@@ -49,12 +49,12 @@ describe('the Plans list', () => {
     }
   })
 
-  it('tags the default plan and offers Make default on every other Live plan to Owners and Admins', async () => {
+  it('tags the default plan and gives every other Live plan a ⋮ menu for Owners and Admins', async () => {
     for (const role of ['partner-owner', 'partner-admin'] as const) {
       const html = await render(<Plans me={{ ...owner, role }} page={plansPages[role]} forced={null} busy={false} onMakeDefault={noop} onReload={noop} />)
       expect(textOf(html)).toContain(words.default)
-      const labels = [...html.matchAll(/aria-label="([^"]*)"/g)].map((match) => match[1]).filter((label) => label?.includes('start on'))
-      expect(labels).toEqual(['Growth', 'Pro'].map((plan) => words.makeDefaultLabel.replace('{plan}', plan)))
+      const menus = [...html.matchAll(/aria-label="([^"]*)" aria-haspopup="menu"/g)].map((match) => match[1])
+      expect(menus).toEqual(['Growth', 'Pro'].map((plan) => words.moreActionsFor.replace('{plan}', plan)))
     }
   })
 
@@ -63,6 +63,7 @@ describe('the Plans list', () => {
       const html = await render(<Plans me={{ ...owner, role }} page={plansPages[role]} forced={null} busy={false} onMakeDefault={noop} onReload={noop} />)
       expect(textOf(html)).toContain(words.default)
       expect(textOf(html)).not.toContain(words.makeDefault)
+      expect(html).not.toContain('aria-haspopup="menu"')
     }
   })
 })
@@ -199,6 +200,15 @@ describe('the plan editor', () => {
 
   it('reads prices as money and keeps a half-typed one as text', () => {
     expect(inputOf({ ...original, prices: { ...original.prices, USD: { monthly: 'abc', yearly: '' } } })).toBeNull()
+  })
+
+  it('asks before making a plan the default, naming the default it replaces', () => {
+    const [starter, growth] = plansPages['partner-owner'].items
+    if (!starter || !growth) throw new Error('no plans')
+    const ask = makeDefaultDialog(growth, starter)
+    expect(ask).toMatchObject({ title: 'Make Growth the default plan?', target: 'Growth', confirmLabel: words.dialogs.makeDefault.confirm })
+    expect(ask.consequence).toBe('New stores will start their trial on Growth instead of Starter. Stores already signed up keep the plan they’re on.')
+    expect(makeDefaultDialog(growth, undefined).consequence).toBe('New stores will start their trial on Growth. Stores already signed up keep the plan they’re on.')
   })
 
   it('asks the grandfathering question for a plan stores are on and names the stores a retirement affects', () => {
