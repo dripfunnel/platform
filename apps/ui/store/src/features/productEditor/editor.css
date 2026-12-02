@@ -480,6 +480,11 @@
   cursor: pointer;
 }
 
+.df-editor-link:disabled {
+  color: var(--df-color-muted);
+  cursor: default;
+}
+
 .df-editor-values {
   display: flex;
   flex-wrap: wrap;
