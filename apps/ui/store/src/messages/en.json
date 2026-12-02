@@ -1801,8 +1801,7 @@
       "aplusOpen": "Edit A+ content",
       "aplusStart": "Add A+ content",
       "aplusSummary": "Big photos and feature blocks below your product",
-      "aplusSaveFirst": "Save the product first, then add its A+ content.",
-      "aplusPlan": "A+ content isn’t on your plan."
+      "aplusSaveFirst": "Save the product first, then add its A+ content."
     },
     "side": {
       "onStore": "On your store",
@@ -1854,6 +1853,12 @@
     },
     "cancel": "Cancel",
     "apply": "Apply",
+    "notInPlan": {
+      "size_charts": "Size charts aren’t included in your plan.",
+      "faqs_related": "FAQs and related products aren’t included in your plan.",
+      "badges": "Badges aren’t included in your plan.",
+      "product_video": "Product video isn’t included in your plan."
+    },
     "refused": {
       "NAME_REQUIRED": "Give the product a name.",
       "INVALID_INPUT": "Something in this product isn’t valid. Check its text, sizes and codes, then save again.",

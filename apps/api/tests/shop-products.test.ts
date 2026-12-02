@@ -36,6 +36,15 @@ beforeAll(async () => {
   t = await seedTenants(db.sql)
   await db.sql`update store set pricing_currency = 'INR', country = 'IN', status = 'active' where id in (${t.storeA1}, ${t.storeB1})`
   await db.sql`update partner set state = 'live' where id in (${t.partnerA}, ${t.partnerB})`
+  // A product page shows a section only when the store's plan includes it as well as the store's switch (CATALOG P4, P5).
+  for (const [storeId, partnerId] of [[t.storeA1, t.partnerA], [t.storeB1, t.partnerB]] as const) {
+    const [plan] = await db.sql<{ id: string }[]>`insert into plan (partner_id, name, status) values (${partnerId}, 'Full', 'live') returning id`
+    for (const key of ['size_charts', 'badges', 'faqs_related', 'product_video', 'aplus'])
+      await db.sql`insert into plan_entitlement (plan_id, partner_id, version, key, enabled) values (${plan?.id ?? ''}, ${partnerId}, 1, ${key}, true)`
+    await db.sql`update store set plan_id = ${plan?.id ?? ''} where id = ${storeId}`
+    await db.sql`insert into store_subscription (store_id, partner_id, plan_id, plan_version, status, interval, currency, amount, period_start, period_end)
+      values (${storeId}, ${partnerId}, ${plan?.id ?? ''}, 1, 'active', 'month', 'INR', 0, now(), now() + interval '30 days')`
+  }
   await db.sql`update market set countries = '["IN"]' where store_id = ${t.storeA1}`
   await db.sql`insert into store_currency (store_id, currency, mode, rounding, status, position) values (${t.storeA1}, 'USD', 'convert', 'ends-99', 'active', 0)`
   await db.sql`insert into store_language (store_id, language, status, position) values (${t.storeA1}, 'hi-IN', 'active', 1)`
@@ -235,6 +244,19 @@ describe('a product page', () => {
     expect(result.data?.['product']).toEqual({ related: [{ slug: 'dress' }], story: [{ kind: 'compare', products: [{ slug: 'dress' }] }] })
     const usa = await gql('{ product(slug: "kurta") { related { slug } } }', { 'x-shop-market': ids.usa })
     expect(usa.data?.['product']).toEqual({ related: [{ slug: 'shirt' }, { slug: 'dress' }] })
+  })
+
+  it('leaves out a section the store’s plan doesn’t include, though the store has it switched on, and brings it back with the plan', async () => {
+    const page = '{ product(slug: "kurta") { faqs { question } related { slug } } }'
+    const plan = db.sql`(select plan_id from store_subscription where store_id = ${t.storeA1})`
+    expect((await gql(page)).data?.['product']).toEqual({ faqs: [{ question: 'Washable?' }], related: [{ slug: 'dress' }] })
+    await db.sql`update plan_entitlement set enabled = false where key = 'faqs_related' and plan_id = ${plan}`
+    try {
+      expect((await gql(page)).data?.['product']).toEqual({ faqs: [], related: [] })
+    } finally {
+      await db.sql`update plan_entitlement set enabled = true where key = 'faqs_related' and plan_id = ${plan}`
+    }
+    expect((await gql(page)).data?.['product']).toEqual({ faqs: [{ question: 'Washable?' }], related: [{ slug: 'dress' }] })
   })
 
   it('shows at most 10 related products, 5 a comparison and 20 compared in all', async () => {

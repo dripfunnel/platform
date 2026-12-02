@@ -19,7 +19,7 @@ export interface ListingChoices {
   /** The merchant side's: its hand-picked collections, and the automatic ones the product is in; null for a supplier. */
   collections: { handPicked: readonly { id: string; name: string }[]; automatic: readonly ProductCollection[] } | null
   /** A+ content: switched on and on the plan, switched on but not on the plan, or off. */
-  aplus: 'on' | 'plan' | null
+  aplus: 'on' | null
   /** Choices that failed to load: shown as such and not offered, so a save can't drop what wasn't read. */
   unavailable: ReadonlySet<UnavailableChoice>
 }
@@ -175,14 +175,12 @@ const SpecsSection = ({ draft, update, disabled, specs, highlights }: { draft: D
   )
 }
 
-/** A+ content opens its own screen (CatAPlus); a new product is saved first, and a plan without it says so. */
-const AplusSection = ({ productId, aplus }: { productId: string | null; aplus: 'on' | 'plan' }) => {
+/** A+ content opens its own screen (CatAPlus); a new product is saved first. */
+const AplusSection = ({ productId }: { productId: string | null }) => {
   const [open, setOpen] = useState(false)
   return (
-    <Section title={words.aplus} summary={aplus === 'plan' ? words.aplusPlan : words.aplusSummary} open={open} onToggle={() => setOpen((o) => !o)} problem={false}>
-      {aplus === 'plan' ? (
-        <p className="df-editor-hint">{words.aplusPlan}</p>
-      ) : productId ? (
+    <Section title={words.aplus} summary={words.aplusSummary} open={open} onToggle={() => setOpen((o) => !o)} problem={false}>
+      {productId ? (
         <Link className="df-button" to="/products/$productId/story" params={{ productId }}>
           {words.aplusOpen}
         </Link>
@@ -305,7 +303,7 @@ export const ListingSections = ({ draft, update, disabled, choices, productId, r
   <>
     {choices.shown.has('sizeCharts') && draft.kind === 'physical' && <SizeChartSection draft={draft} update={update} disabled={disabled} charts={choices.sizeCharts} failed={choices.unavailable.has('sizeCharts')} />}
     {(choices.shown.has('specs') || choices.shown.has('highlights')) && <SpecsSection draft={draft} update={update} disabled={disabled} specs={choices.shown.has('specs')} highlights={choices.shown.has('highlights')} />}
-    {choices.aplus && <AplusSection productId={productId} aplus={choices.aplus} />}
+    {choices.aplus && <AplusSection productId={productId} />}
     {choices.shown.has('faqs') && <FaqsSection draft={draft} update={update} disabled={disabled} />}
     {choices.shown.has('related') && <RelatedSection draft={draft} update={update} disabled={disabled} productId={productId} />}
     <LegalSection draft={draft} update={update} disabled={disabled} readiness={readiness} />

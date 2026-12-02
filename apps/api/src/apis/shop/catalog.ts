@@ -1,6 +1,8 @@
 import { GraphQLError } from 'graphql'
 import type { Page } from '#core/paging'
 import { createStorefrontCatalog, type ShopCollectionRow, type ShopMenuItem, type ShopStoreRow } from '#engine/modules/storefront/index'
+import type { Shopper } from '#auth/shopCaller'
+import { featuresInPlan } from '#saas/entitlements/index'
 import { socialNetworks } from '#saas/storefrontSettings/index'
 import { shopOf, type ShopContext } from './access'
 import type { ShopBuilder } from './builder'
@@ -13,9 +15,15 @@ export const assetUrl = (ctx: ShopContext, id: string) => `${ctx.origin}${shopAs
 
 export const imageOf = (ctx: ShopContext, id: string | null) => (id ? { id, url: assetUrl(ctx, id) } : null)
 
-export const catalogOf = (ctx: ShopContext) => {
+export const catalogOf = (ctx: ShopContext, features?: Shopper['features']) => {
   const { sql, shopper } = shopOf(ctx)
-  return createStorefrontCatalog({ sql, context: shopper.context, language: shopper.language, currency: shopper.currency, marketId: shopper.marketId, features: shopper.features, now: ctx.now })
+  return createStorefrontCatalog({ sql, context: shopper.context, language: shopper.language, currency: shopper.currency, marketId: shopper.marketId, features: features ?? shopper.features, now: ctx.now })
+}
+
+/** A product page's or listing's catalogue: a section shows when the store has it on and its plan includes it (CATALOG P4, P5). */
+export const plannedCatalogOf = async (ctx: ShopContext) => {
+  const { sql, shopper } = shopOf(ctx)
+  return catalogOf(ctx, await featuresInPlan(sql, shopper.context, shopper.features, ctx.now()))
 }
 
 export const registerCatalog = ({ builder, pageInfo, image }: ShopBuilder) => {
