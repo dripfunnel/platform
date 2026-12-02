@@ -127,79 +127,89 @@ const ChoiceRow = ({ choice, set, setPhoto, remove, move, first, last, many, cur
   const own = problems.filter((p) => p.question === questionKey)
   return (
     <li className="df-question-choice">
-      <input aria-label={words.choice} maxLength={100} value={choice.label} readOnly={disabled} onChange={(e) => set({ ...choice, label: e.target.value })} />
-      <Problem problems={own} field="label" choice={choice.key} currency={currency} />
-      <label className="df-editor-switch">
-        <input type="checkbox" checked={choice.available} disabled={disabled} onChange={(e) => set({ ...choice, available: e.target.checked })} />
-        {words.available}
-      </label>
-      {many && (
-        <label>
-          {fill(words.maxQuantity, { n: choice.maxQuantity })}
-          <input inputMode="numeric" value={choice.maxQuantity} readOnly={disabled} onChange={(e) => set({ ...choice, maxQuantity: e.target.value })} />
-        </label>
-      )}
-      <Problem problems={own} field="quantity" choice={choice.key} currency={currency} />
-      <span className="df-question-photo">
-        {choice.photoAssetId ? (
-          <>
-            <AssetImage url={`/api/assets/${choice.photoAssetId}`} alt="" className="df-question-photo-img" placeholder="" />
-            {!disabled && (
-              <button type="button" className="df-editor-link" onClick={() => set({ ...choice, photoAssetId: null })}>
-                {words.photoRemove}
-              </button>
-            )}
-          </>
-        ) : uploading ? (
-          <span role="status">{words.photoUploading}</span>
-        ) : (
-          !disabled && (
-            <label className="df-editor-link">
-              {words.photoAdd}
-              <input
-                type="file"
-                accept="image/*"
-                className="df-visually-hidden"
-                aria-label={`${words.photoAdd}: ${choice.label || words.choice}`}
-                onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  e.target.value = ''
-                  if (!file) return
-                  setUploading(true)
-                  setPhotoFailed(false)
-                  uploadPhoto(file)
-                    .then((result) => {
-                      // By the choice's key against the latest list, so edits made meanwhile, or a move, are kept (never this render's copy).
-                      if (result.ok) setPhoto(result.assetId)
-                      else setPhotoFailed(true)
-                    }, () => setPhotoFailed(true))
-                    .finally(() => setUploading(false))
-                }}
-              />
-            </label>
-          )
+      <div className="df-question-choice-head">
+        <div className="df-question-cell df-question-name">
+          <input aria-label={words.choice} maxLength={100} value={choice.label} readOnly={disabled} onChange={(e) => set({ ...choice, label: e.target.value })} />
+          <Problem problems={own} field="label" choice={choice.key} currency={currency} />
+        </div>
+        {!disabled && (
+          <span className="df-question-actions">
+            <button type="button" className="df-editor-link" disabled={first} aria-label={`${words.moveUp}: ${choice.label || words.choice}`} onClick={() => move(-1)}>
+              {words.moveUp}
+            </button>
+            <button type="button" className="df-editor-link" disabled={last} aria-label={`${words.moveDown}: ${choice.label || words.choice}`} onClick={() => move(1)}>
+              {words.moveDown}
+            </button>
+            <button type="button" className="df-editor-link" aria-label={`${words.removeChoice}: ${choice.label}`} onClick={remove}>
+              {words.removeChoice}
+            </button>
+          </span>
         )}
-      </span>
-      {photoFailed && (
-        <p className="df-editor-problem" role="alert">
-          {words.photoFailed}
-        </p>
-      )}
-      <PriceEditor price={choice.price} set={(price) => set({ ...choice, price })} kind="CHOICE_ROW" currency={currency} manual={manual} versions={versions} disabled={disabled} label={choice.label || words.choice} />
-      <Problem problems={own} field="price" choice={choice.key} currency={currency} percent={choice.price?.mode === 'PERCENT'} />
-      {!disabled && (
-        <span className="df-question-actions">
-          <button type="button" className="df-editor-link" disabled={first} aria-label={`${words.moveUp}: ${choice.label || words.choice}`} onClick={() => move(-1)}>
-            {words.moveUp}
-          </button>
-          <button type="button" className="df-editor-link" disabled={last} aria-label={`${words.moveDown}: ${choice.label || words.choice}`} onClick={() => move(1)}>
-            {words.moveDown}
-          </button>
-          <button type="button" className="df-editor-link" aria-label={`${words.removeChoice}: ${choice.label}`} onClick={remove}>
-            {words.removeChoice}
-          </button>
+      </div>
+      <div className="df-question-choice-options">
+        <label className="df-editor-switch">
+          <input type="checkbox" checked={choice.available} disabled={disabled} onChange={(e) => set({ ...choice, available: e.target.checked })} />
+          {words.available}
+        </label>
+        {many && (
+          <div className="df-question-cell">
+            <label className="df-question-inline">
+              {fill(words.maxQuantity, { n: choice.maxQuantity })}
+              <input className="df-question-number" inputMode="numeric" value={choice.maxQuantity} readOnly={disabled} onChange={(e) => set({ ...choice, maxQuantity: e.target.value })} />
+            </label>
+            <Problem problems={own} field="quantity" choice={choice.key} currency={currency} />
+          </div>
+        )}
+        <span className="df-question-photo">
+          {choice.photoAssetId ? (
+            <>
+              <AssetImage url={`/api/assets/${choice.photoAssetId}`} alt="" className="df-question-photo-img" placeholder="" />
+              {!disabled && (
+                <button type="button" className="df-editor-link" onClick={() => set({ ...choice, photoAssetId: null })}>
+                  {words.photoRemove}
+                </button>
+              )}
+            </>
+          ) : uploading ? (
+            <span role="status">{words.photoUploading}</span>
+          ) : (
+            !disabled && (
+              <label className="df-editor-link">
+                {words.photoAdd}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="df-visually-hidden"
+                  aria-label={`${words.photoAdd}: ${choice.label || words.choice}`}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    e.target.value = ''
+                    if (!file) return
+                    setUploading(true)
+                    setPhotoFailed(false)
+                    uploadPhoto(file)
+                      .then((result) => {
+                        // By the choice's key against the latest list, so edits made meanwhile, or a move, are kept (never this render's copy).
+                        if (result.ok) setPhoto(result.assetId)
+                        else setPhotoFailed(true)
+                      }, () => setPhotoFailed(true))
+                      .finally(() => setUploading(false))
+                  }}
+                />
+              </label>
+            )
+          )}
         </span>
-      )}
+        {photoFailed && (
+          <p className="df-editor-problem" role="alert">
+            {words.photoFailed}
+          </p>
+        )}
+        <div className="df-question-cell">
+          <PriceEditor price={choice.price} set={(price) => set({ ...choice, price })} kind="CHOICE_ROW" currency={currency} manual={manual} versions={versions} disabled={disabled} label={choice.label || words.choice} />
+          <Problem problems={own} field="price" choice={choice.key} currency={currency} percent={choice.price?.mode === 'PERCENT'} />
+        </div>
+      </div>
     </li>
   )
 }
@@ -303,28 +313,30 @@ const QuestionCard = ({ q, index, all, setQ, patchChoice, move, remove, props, p
             ))}
           <fieldset disabled={disabled}>
             <legend>{words.howMany}</legend>
-            <label>
+            <label className="df-editor-switch">
               <input type="radio" name={`${q.key}-many`} checked={!many} onChange={() => setQ({ ...q, maxPicks: '1', minPicks: q.required ? '1' : '0', freePicks: '0' })} />
               {words.pickOne}
             </label>
-            <label>
-              <input type="radio" name={`${q.key}-many`} checked={many} onChange={() => setQ({ ...q, maxPicks: '3' })} />
-              {words.pickUpTo}
-            </label>
-            {many && (
-              <>
-                <input aria-label={words.pickUpTo} inputMode="numeric" value={q.maxPicks} onChange={(e) => setQ({ ...q, maxPicks: e.target.value })} />
-                <label>
-                  {words.atLeast}
-                  <input inputMode="numeric" value={q.minPicks} onChange={(e) => setQ({ ...q, minPicks: e.target.value, required: Number(e.target.value) >= 1 })} />
-                </label>
-                {q.choices.some((c) => c.price !== null) && (
-                  <label>
-                    {fill(words.free, { n: q.freePicks })}
-                    <input inputMode="numeric" value={q.freePicks} onChange={(e) => setQ({ ...q, freePicks: e.target.value })} />
+            <div className="df-question-line">
+              <label className="df-editor-switch">
+                <input type="radio" name={`${q.key}-many`} checked={many} onChange={() => setQ({ ...q, maxPicks: '3' })} />
+                {words.pickUpTo}
+              </label>
+              {many && (
+                <>
+                  <input className="df-question-number" aria-label={words.pickUpTo} inputMode="numeric" value={q.maxPicks} onChange={(e) => setQ({ ...q, maxPicks: e.target.value })} />
+                  <label className="df-question-inline df-question-then">
+                    {words.atLeast}
+                    <input className="df-question-number" inputMode="numeric" value={q.minPicks} onChange={(e) => setQ({ ...q, minPicks: e.target.value, required: Number(e.target.value) >= 1 })} />
                   </label>
-                )}
-              </>
+                </>
+              )}
+            </div>
+            {many && q.choices.some((c) => c.price !== null) && (
+              <label className="df-question-inline">
+                {fill(words.free, { n: q.freePicks })}
+                <input className="df-question-number" inputMode="numeric" value={q.freePicks} onChange={(e) => setQ({ ...q, freePicks: e.target.value })} />
+              </label>
             )}
           </fieldset>
           <Problem problems={own} field="picks" currency={currency} />
@@ -333,17 +345,17 @@ const QuestionCard = ({ q, index, all, setQ, patchChoice, move, remove, props, p
       )}
       {q.kind === 'TEXT' && (
         <fieldset disabled={disabled}>
-          <label>
+          <label className="df-editor-switch">
             <input type="radio" name={`${q.key}-lines`} checked={!q.multiline} onChange={() => setQ({ ...q, multiline: false })} />
             {words.single}
           </label>
-          <label>
+          <label className="df-editor-switch">
             <input type="radio" name={`${q.key}-lines`} checked={q.multiline} onChange={() => setQ({ ...q, multiline: true })} />
             {words.paragraph}
           </label>
-          <label>
+          <label className="df-question-inline">
             {words.maxLength}
-            <input inputMode="numeric" value={q.maxLength} onChange={(e) => setQ({ ...q, maxLength: e.target.value })} />
+            <input className="df-question-number" inputMode="numeric" value={q.maxLength} onChange={(e) => setQ({ ...q, maxLength: e.target.value })} />
           </label>
           <Problem problems={own} field="maxLength" currency={currency} />
           <label>
@@ -362,9 +374,9 @@ const QuestionCard = ({ q, index, all, setQ, patchChoice, move, remove, props, p
               <option value="IMAGE_PDF">{words.acceptBoth}</option>
             </select>
           </label>
-          <label>
+          <label className="df-question-inline">
             {words.maxFiles}
-            <input inputMode="numeric" value={q.maxFiles} onChange={(e) => setQ({ ...q, maxFiles: e.target.value })} />
+            <input className="df-question-number" inputMode="numeric" value={q.maxFiles} onChange={(e) => setQ({ ...q, maxFiles: e.target.value })} />
           </label>
           <Problem problems={own} field="maxFiles" currency={currency} />
           <p className="df-editor-hint">{words.sizeNote}</p>
@@ -418,7 +430,7 @@ const QuestionCard = ({ q, index, all, setQ, patchChoice, move, remove, props, p
           {versions.map((v) => {
             const ticked = q.versions === null || q.versions.includes(v.key)
             return (
-              <label key={v.key}>
+              <label key={v.key} className="df-editor-switch">
                 <input
                   type="checkbox"
                   checked={ticked}
