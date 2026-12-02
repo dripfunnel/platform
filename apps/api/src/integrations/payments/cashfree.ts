@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { logEvent } from '#core/log'
 import { fromDecimalRounded, toMajor } from '#core/money'
 import { PaymentNeedsPhone, PaymentRefused, type GatewayAccount, type PaymentGateway, type PaymentMode, type PaymentOutcome } from '#core/payments'
 import { callProvider, hmacBase64, referenceOf, sameText } from './http'
@@ -34,6 +35,7 @@ const paidPaymentId = async (fetchImpl: typeof fetch, account: GatewayAccount, p
     const paid = payments.find((p) => p.payment_status === 'SUCCESS')
     return paid ? String(paid.cf_payment_id) : null
   } catch {
+    logEvent({ event: 'payment_unreadable', api: 'system', code: 'cashfree_payment_id' })
     return null
   }
 }

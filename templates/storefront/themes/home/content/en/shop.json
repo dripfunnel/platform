@@ -226,6 +226,8 @@
     "checkAgain": "Check again",
     "method": "Delivery",
     "transactionId": "Transaction id",
+    "providerRazorpay": "Razorpay",
+    "providerCashfree": "Cashfree",
     "summary": "Order {number}",
     "backToAccount": "← Your account",
     "payAgain": "Try paying again",
