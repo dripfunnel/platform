@@ -5191,6 +5191,10 @@
         "totalInclusiveTax": "Total (Inclusive of {amount} tax)",
         "refunded": "Refunded",
         "paidWith": "Paid with",
+        "transactionId": "Transaction id",
+        "copy": "Copy",
+        "copied": "Copied",
+        "copyFailed": "Couldn’t copy",
         "less": "−{amount}"
       },
       "customer": {
@@ -5310,6 +5314,7 @@
     "history": {
       "withDetail": "{action} · {detail}",
       "by": "{what} · {name}",
+      "withTransaction": "{line} · {id}",
       "actions": {
         "order.placed": "Order placed",
         "order.paid": "Paid",

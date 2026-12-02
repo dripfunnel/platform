@@ -151,9 +151,10 @@ describe('the merchant side’s Orders', () => {
   })
 
   it('shows an order’s detail: its parts by who packs them, money, payment and the shopper', async () => {
+    await db.sql`update payment set provider_payment_id = 'pay_kept' where order_id = ${orders.cod}`
     const detail = (await gql(`{ order(id: "${orders.cod}") { number email phone total { amount } shipping { amount } paymentMethod billingAddress { city }
       parts { supplierName shippingMode state lines { name quantity unitPrice { amount } amount { amount } tax { amount } total { amount } } }
-      payments { provider state mode amount { amount } } } }`, 'staff')).data?.['order']
+      payments { provider state mode amount { amount } transactionId } } }`, 'staff')).data?.['order']
     expect(detail).toEqual({
       number: 'A-1001', email: 'priya@example.com', phone: '+919800000001', total: { amount: '245900' }, shipping: { amount: '5000' }, paymentMethod: 'cod', billingAddress: { city: 'Pune' },
       parts: [
@@ -161,7 +162,7 @@ describe('the merchant side’s Orders', () => {
         { supplierName: 'Anand Textiles', shippingMode: 'to-shopper', state: 'to_ship', lines: [{ name: 'Anand scarf', quantity: 2, unitPrice: { amount: '45000' }, amount: { amount: '90000' }, tax: { amount: '50' }, total: { amount: '89950' } }] },
         { supplierName: 'Bhatia Threads', shippingMode: 'to-store', state: 'to_ship', lines: [{ name: 'Bhatia stole', quantity: 1, unitPrice: { amount: '30000' }, amount: { amount: '30000' }, tax: { amount: '50' }, total: { amount: '29950' } }] },
       ],
-      payments: [{ provider: 'cod', state: 'pending', mode: 'live', amount: { amount: '245900' } }],
+      payments: [{ provider: 'cod', state: 'pending', mode: 'live', amount: { amount: '245900' }, transactionId: 'pay_kept' }],
     })
     expect((await gql(`{ order(id: "${orders.elsewhere}") { id } }`, 'owner')).data?.['order']).toBeNull()
     expect((await gql(`{ order(id: "${orders.cart}") { id } }`, 'owner')).data?.['order']).toBeNull()
@@ -204,7 +205,7 @@ describe('a supplier’s own part (ACCESS §7.3)', () => {
   })
 
   it('reads its part only: its lines at the price sold, the shopper’s name and address only when it ships to the shopper', async () => {
-    const query = `{ order(id: "${orders.cod}") { number customerName shippingAddress { name city } email phone billingAddress { city } total { amount } paymentMethod payments { provider } adjustments { kind }
+    const query = `{ order(id: "${orders.cod}") { number customerName shippingAddress { name city } email phone billingAddress { city } total { amount } paymentMethod payments { provider transactionId } adjustments { kind }
       parts { supplierName shippingMode lines { name quantity unitPrice { amount } amount { amount currency } discount { amount } tax { amount } total { amount } } } history { action actorName note } } }`
     expect((await gql(query, 'drop')).data?.['order']).toEqual({
       number: 'A-1001', customerName: 'Priya Shah', shippingAddress: { name: 'Priya Shah', city: 'Pune' }, email: null, phone: null, billingAddress: null, total: null, paymentMethod: null, payments: [], adjustments: [],

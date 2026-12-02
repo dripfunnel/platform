@@ -396,7 +396,9 @@ Every animation stops under `prefers-reduced-motion`. A read-only session's step
   items, status, total and payment state. Export (a job). A supplier sees only orders holding its
   lines, with **no order total**.
 - **Detail**: the lines grouped by who packs them ("You pack these", "{Supplier} packs these"),
-  the history with team notes, payment (items, delivery, tax, total, how it was paid), the
+  the history with team notes, payment (items, delivery, tax, total, how it was paid, and for a
+  Razorpay or Cashfree payment the provider's **Transaction id** with a Copy, also on the history's
+  "Paid" line; #1858, nothing for an order paid before it), the
   customer and delivery address, the market. A supplier sees only its part and, by its shipping
   mode, nothing of the customer (`to-store`) or name and delivery address only (`to-shopper`,
   ACCESS §7.3); in both, its own lines' answers to a product's questions (ACCESS §7.1).

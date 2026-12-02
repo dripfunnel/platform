@@ -18,7 +18,7 @@ import { deliveryFields, deliverySchema, trackingOf, type OrderTracking } from '
 // coming back from a provider. Reading it asks the provider about a card payment still pending (Shop API `confirmPayment`).
 
 const m = `{ ${moneyFields} }`
-const orderFields = `id number state paymentState paymentMethod paymentDueBy shippingMethod placedAt pricesIncludeTax lines { name versionName quantity unitPrice ${m} lineTotal ${m} gift { recipientName sendOn } } subtotal ${m} discounts { name amount ${m} } shipping ${m} giftCard ${m} tax ${m} total ${m} downloads { name url usesLeft expiresAt } licenceKeys { name key } shippingAddress { name line1 line2 city region postalCode country } shipments { courierName trackingNumber trackingUrl } ${deliveryFields}`
+const orderFields = `id number state paymentState paymentMethod cardPayment { provider transactionId } paymentDueBy shippingMethod placedAt pricesIncludeTax lines { name versionName quantity unitPrice ${m} lineTotal ${m} gift { recipientName sendOn } } subtotal ${m} discounts { name amount ${m} } shipping ${m} giftCard ${m} tax ${m} total ${m} downloads { name url usesLeft expiresAt } licenceKeys { name key } shippingAddress { name line1 line2 city region postalCode country } shipments { courierName trackingNumber trackingUrl } ${deliveryFields}`
 const confirmMutation = `mutation Order($orderId: ID!) { confirmPayment(orderId: $orderId) { ${orderFields} } }`
 const instructionsQuery = `query Instructions { paymentOptions { provider instructions } }`
 
@@ -30,6 +30,7 @@ const orderSchema = z.object({
   state: text,
   paymentState: text,
   paymentMethod: text,
+  cardPayment: z.object({ provider: z.string(), transactionId: z.string() }).nullable().optional().catch(null),
   paymentDueBy: text,
   shippingMethod: text,
   placedAt: text,
@@ -64,6 +65,8 @@ export type Order = {
   payment: OrderPayment
   /** The way it is paid, as the engine names it: stripe, razorpay, cod, bank_transfer, … */
   method: string | null
+  /** The provider's id for the captured Razorpay or Cashfree payment, to show beside its name; null before payment, for any other way to pay and for orders paid before it was kept. */
+  cardPayment?: { provider: string; transactionId: string } | null
   /** A bank transfer's details, as the store wrote them. */
   instructions: string | null
   /** When an unpaid bank transfer is cancelled, in the store's time zone and the shopper's words (themes have no `Intl`). */
@@ -113,6 +116,7 @@ const decode = (o: z.infer<typeof orderSchema>, instructions: string | null, whe
   cancelled: o.state === 'cancelled',
   payment: paymentOf(o),
   method: o.paymentMethod ?? null,
+  cardPayment: o.cardPayment ?? null,
   instructions,
   payBy: o.paymentDueBy ? when(o.paymentDueBy) : null,
   delivery: o.shippingMethod ?? null,

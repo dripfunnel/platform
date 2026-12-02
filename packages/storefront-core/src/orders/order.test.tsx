@@ -102,6 +102,20 @@ describe('useOrder', () => {
     expect(page().status).toBe('ready')
   })
 
+  it('carries the provider and its transaction id for a captured card payment, and null for any other order', async () => {
+    shopAnswering(() => ({ data: { confirmPayment: orderOf({ paymentMethod: 'razorpay', cardPayment: { provider: 'razorpay', transactionId: 'pay_Qm4xT8vKz2LrBn' } }) } }))
+    await show('/order/o-1/')
+    expect(page().order?.cardPayment).toEqual({ provider: 'razorpay', transactionId: 'pay_Qm4xT8vKz2LrBn' })
+    cleanup()
+    shopAnswering(() => ({ data: { confirmPayment: orderOf({ cardPayment: null }) } }))
+    await show('/order/o-1/')
+    expect(page().order?.cardPayment).toBeNull()
+    cleanup()
+    shopAnswering(() => ({ data: { confirmPayment: orderOf() } }))
+    await show('/order/o-1/')
+    expect(page().order?.cardPayment).toBeNull()
+  })
+
   it('offers Try paying again for a card payment that hasn’t gone through, and reads the order again once it has', async () => {
     let paid = false
     const asked = shopAnswering((a) =>

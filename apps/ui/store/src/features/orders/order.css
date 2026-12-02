@@ -330,6 +330,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+.df-order-total dd .df-order-txn {
+  overflow-wrap: anywhere;
+  margin-right: var(--df-space-2);
+}
+
+.df-order-copy {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--df-color-focus);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 .df-order-total--strong {
   font-weight: 700;
 }

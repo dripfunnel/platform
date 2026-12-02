@@ -40,6 +40,7 @@ const order = (over: Partial<Order> = {}): Order =>
     state: 'placed',
     placedAt: at(0),
     paymentMethod: 'razorpay',
+    payments: [],
     paymentState: 'paid',
     total: { amount: '579600', currency: 'INR' },
     shippingOption: 'own_delivery',

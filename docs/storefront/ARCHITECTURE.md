@@ -296,7 +296,9 @@ order). The prototype draws both (`designs/DF Storefront Prototype`: 14 days in 
   confirming, cash on delivery or a bank transfer awaited with the store's details and its pay-by date in the store's
   time zone, refunded, cancelled), and the sealed `<OrderSummary order>` lists its lines and what was charged. It also
   gives `shippingAddress` and `shipments`, each courier parcel with a tracking number (`courier`, `number`, `url`), which
-  the starting themes show as "{courier} · tracking {number}" with the number linked (#1691). A card
+  the starting themes show as "{courier} · tracking {number}" with the number linked (#1691). A captured
+  Razorpay or Cashfree payment gives `cardPayment` (`provider`, `transactionId`), which the starting themes
+  show under "Payment" as the provider and a "Transaction id" (#1858; null for any other order). A card
   payment that hasn't gone through (declined, or left at the provider) gets **"Try paying again"** (`payAgain`, core's
   `useRepay`): `payOrder` starts a new attempt through the same adapters in the sealed payment element the page places,
   and the order is read again once it is paid, or was meanwhile (`ALREADY_PAID`).

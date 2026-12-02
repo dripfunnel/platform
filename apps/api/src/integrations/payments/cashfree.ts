@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { logEvent } from '#core/log'
 import { fromDecimalRounded, toMajor } from '#core/money'
 import { PaymentNeedsPhone, PaymentRefused, type GatewayAccount, type PaymentGateway, type PaymentMode, type PaymentOutcome } from '#core/payments'
 import { callProvider, hmacBase64, referenceOf, sameText } from './http'
@@ -24,6 +25,20 @@ const phoneFor = (phone: string) => (/^\+91[6-9]\d{9}$/.test(phone) ? phone.slic
 const orderSchema = z.object({ order_id: z.string(), payment_session_id: z.string().min(1) }).loose()
 const statusSchema = z.object({ order_status: z.string(), order_amount: z.union([z.number(), z.string()]), order_currency: z.string() }).loose()
 const eventSchema = z.object({ data: z.object({ order: z.object({ order_id: z.string() }).loose() }).loose() }).loose()
+
+const paymentsSchema = z.array(z.object({ payment_status: z.string(), cf_payment_id: z.union([z.string(), z.number()]) }).loose())
+
+/** The successful payment's id; an order paid is never held back by failing to read it. */
+const paidPaymentId = async (fetchImpl: typeof fetch, account: GatewayAccount, providerRef: string): Promise<string | null> => {
+  try {
+    const payments = await callProvider(fetchImpl, `${baseFor(account.mode)}/orders/${providerRef}/payments`, { headers: headersOf(account) }, paymentsSchema)
+    const paid = payments.find((p) => p.payment_status === 'SUCCESS')
+    return paid ? String(paid.cf_payment_id) : null
+  } catch {
+    logEvent({ event: 'payment_unreadable', api: 'system', code: 'cashfree_payment_id' })
+    return null
+  }
+}
 
 export const cashfree = ({ fetchImpl = fetch }: { fetchImpl?: typeof fetch } = {}): PaymentGateway => ({
   available: () => true,
@@ -60,7 +75,9 @@ export const cashfree = ({ fetchImpl = fetch }: { fetchImpl?: typeof fetch } = {
     const order = await callProvider(fetchImpl, `${baseFor(account.mode)}/orders/${providerRef}`, { headers: headersOf(account) }, statusSchema)
     if (order.order_status === 'PAID') {
       const amount = fromDecimalRounded(String(order.order_amount), order.order_currency)
-      return amount ? { state: 'captured', amount } : { state: 'pending' }
+      if (!amount) return { state: 'pending' }
+      const paymentId = await paidPaymentId(fetchImpl, account, providerRef)
+      return paymentId ? { state: 'captured', amount, paymentId } : { state: 'captured', amount }
     }
     return order.order_status === 'EXPIRED' || order.order_status === 'TERMINATED' ? { state: 'failed' } : { state: 'pending' }
   },

@@ -102,7 +102,7 @@ export const applyOutcome = (deps: Pick<SettleDeps, 'sql' | 'activity' | 'now'>,
       await holdForMerchant(tx, p.store_id, p.order_id, p.id, at)
       return 'mismatch'
     }
-    await markPaymentCaptured(tx, p.id, at)
+    await markPaymentCaptured(tx, p.id, at, outcome.paymentId ?? null)
     if (p.order_payment_state === 'paid') {
       // An earlier attempt paid too: kept as captured and logged for the merchant to refund.
       await deps.activity.record(tx, providerEntry(p, provider, paymentAudit.paidTwice, order, null))
