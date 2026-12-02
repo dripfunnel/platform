@@ -14,10 +14,11 @@ const words = messages.imports
 
 export type FileError = { kind: 'type' | 'empty' | 'cols' | 'plan'; name: string } | { kind: 'big'; name: string; size: number } | { kind: 'other'; name: string; message: string }
 
-const errorWords = (error: FileError): { title: string | null; body: ReactNode } => {
+const errorWords = (error: FileError, canUpgrade: boolean): { title: string | null; body: ReactNode } => {
   const e = words.fileErrors
   switch (error.kind) {
     case 'plan': {
+      if (!canUpgrade) return { title: null, body: e.planAsk }
       const [before = '', after = ''] = e.plan.split('{upgrade}')
       return {
         title: null,
@@ -73,7 +74,7 @@ export const ImportStart = ({ mode, readOnly, checking, fileError, shopNote, loc
     { key: 'shopify', ...s.shopify, selected: mode === 'shopify', disabled: readOnly || checking, onClick: () => onMode('shopify') },
     { key: 'template', ...s.template, selected: false, disabled: false, onClick: onTemplate },
   ]
-  const said = fileError && errorWords(fileError)
+  const said = fileError && errorWords(fileError, canUpgrade)
   const inPanel = mode === 'file'
   const problem = said && !checking && (
     <div className="df-import-problem" role="alert">
