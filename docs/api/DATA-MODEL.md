@@ -1989,8 +1989,13 @@ gift_card_movement  (id, gift_card_id, store_id, kind ('issued'|'redeemed'|'rest
                     -- gift_message, gift_send_on); a gift card line is one card (#323)
 payment             (id, order_id, store_id, provider, provider_account_id, provider_ref, kind
                      ('card'|'wallet'|'upi'|'cod'|'bank_transfer'|'other'), state ('pending'|'authorised'
-                     |'captured'|'failed'|'refunded'|'mismatch'), amount, currency, captured_at)
+                     |'captured'|'failed'|'refunded'|'mismatch'), amount, currency, captured_at,
+                     provider_payment_id)
                     -- webhooks idempotent through provider_ref (PLATFORM-PROMPT §5.4 Payments)
+                    -- provider_payment_id (0439, #1858): the provider's own id for the captured payment
+                    -- (Razorpay's pay_…, Cashfree's payment id), set once when it is captured and null for
+                    -- any other provider and for payments captured before it. The merchant reads it with the
+                    -- order and a shopper reads their own order's (app_shop's column grant); a supplier never.
                     -- Built on #309 (migration 0068) with mode (test | live) and the order's placement
                     -- columns on "order" (number, placed_at, paid_at, cancelled_at, cancel_reason, the
                     -- amounts, shipping_method_label, payment_method, payment_due_by for a transfer,

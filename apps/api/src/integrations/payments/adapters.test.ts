@@ -41,9 +41,9 @@ describe('Razorpay', () => {
 
   it('reads the order’s payments back: captured, an authorised one captured now, or still open', async () => {
     const captured = stub(() => Response.json({ items: [{ id: 'pay_1', status: 'failed', amount: 129950, currency: 'INR' }, { id: 'pay_2', status: 'captured', amount: 129950, currency: 'INR' }] }))
-    expect(await razorpay({ fetchImpl: captured.fetchImpl }).outcome(keys, 'order_ABC123')).toEqual({ state: 'captured', amount: { amount: 129950n, currency: 'INR' } })
+    expect(await razorpay({ fetchImpl: captured.fetchImpl }).outcome(keys, 'order_ABC123')).toEqual({ state: 'captured', amount: { amount: 129950n, currency: 'INR' }, paymentId: 'pay_2' })
     const authorised = stub((a) => (a.url.endsWith('/capture') ? Response.json({ status: 'captured', amount: 129950, currency: 'INR' }) : Response.json({ items: [{ id: 'pay_3', status: 'authorized', amount: 129950, currency: 'INR' }] })))
-    expect(await razorpay({ fetchImpl: authorised.fetchImpl }).outcome(keys, 'order_ABC123')).toEqual({ state: 'captured', amount: { amount: 129950n, currency: 'INR' } })
+    expect(await razorpay({ fetchImpl: authorised.fetchImpl }).outcome(keys, 'order_ABC123')).toEqual({ state: 'captured', amount: { amount: 129950n, currency: 'INR' }, paymentId: 'pay_3' })
     expect(authorised.asked[1]?.url).toBe('https://api.razorpay.com/v1/payments/pay_3/capture')
     const open = stub(() => Response.json({ items: [{ id: 'pay_1', status: 'failed', amount: 129950, currency: 'INR' }] }))
     expect(await razorpay({ fetchImpl: open.fetchImpl }).outcome(keys, 'order_ABC123')).toEqual({ state: 'pending' })
@@ -95,6 +95,10 @@ describe('Cashfree', () => {
   it('reads the order’s status: paid with its amount, expired failed, otherwise open', async () => {
     const answer = (body: object) => cashfree({ fetchImpl: stub(() => Response.json(body)).fetchImpl }).outcome(keys, reference)
     expect(await answer({ order_status: 'PAID', order_amount: 1299.5, order_currency: 'INR' })).toEqual({ state: 'captured', amount: { amount: 129950n, currency: 'INR' } })
+    // The payment's own id is read from the order's payments; a read that fails never holds a paid order back.
+    const routed = (payments: Response) => cashfree({ fetchImpl: stub((a) => (a.url.endsWith('/payments') ? payments : Response.json({ order_status: 'PAID', order_amount: 1299.5, order_currency: 'INR' }))).fetchImpl }).outcome(keys, reference)
+    expect(await routed(Response.json([{ payment_status: 'FAILED', cf_payment_id: 1 }, { payment_status: 'SUCCESS', cf_payment_id: 5123456 }]))).toEqual({ state: 'captured', amount: { amount: 129950n, currency: 'INR' }, paymentId: '5123456' })
+    expect(await routed(new Response('', { status: 503 }))).toEqual({ state: 'captured', amount: { amount: 129950n, currency: 'INR' } })
     expect(await answer({ order_status: 'EXPIRED', order_amount: 1, order_currency: 'INR' })).toEqual({ state: 'failed' })
     expect(await answer({ order_status: 'ACTIVE', order_amount: 1, order_currency: 'INR' })).toEqual({ state: 'pending' })
   })

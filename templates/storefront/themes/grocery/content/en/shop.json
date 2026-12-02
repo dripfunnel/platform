@@ -175,7 +175,9 @@
     "payAgain": "Try paying again",
     "methods": {
       "card": "Card",
+
       "razorpay": "Razorpay - UPI, cards and netbanking",
+
       "cashfree": "Cashfree - UPI, cards and netbanking",
       "phonepe": "PhonePe",
       "paypal": "PayPal",
@@ -224,6 +226,7 @@
     "confirming": "We're waiting for your payment to be confirmed, which can take a minute. If it didn't go through, try paying again.",
     "checkAgain": "Check again",
     "method": "Delivery",
+    "transactionId": "Transaction id",
     "summary": "Order {number}",
     "backToAccount": "← Your account",
     "payAgain": "Try paying again",

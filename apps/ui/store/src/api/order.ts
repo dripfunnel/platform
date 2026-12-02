@@ -125,6 +125,8 @@ const orderSchema = z.object({
   paymentState: z.string().nullable(),
   fulfilmentState: z.string().nullable(),
   paymentMethod: z.string().nullable(),
+  // The provider's id for each captured card payment (Razorpay, Cashfree); empty for a supplier and for older orders.
+  payments: z.array(z.object({ state: z.string(), transactionId: z.string().nullable() })),
   test: z.boolean().nullable(),
   customerId: z.string().nullable(),
   email: z.string().nullable(),
@@ -156,7 +158,7 @@ const orderFields = `id number state placedAt customerName
   shipments { id kind supplierId warehouseName courierName trackingNumber trackingUrl shippedAt labelDocumentId pickupRequestedAt pickupDate lines ${quantities} }
   returns { id number state reason startedAt lines ${quantities} }
   refunds { id supplierId returnId amount ${money} lines ${quantities} }
-  paymentState fulfilmentState paymentMethod test customerId email phone marketName taxInclusive
+  paymentState fulfilmentState paymentMethod payments { state transactionId } test customerId email phone marketName taxInclusive
   subtotal ${money} discount ${money} shipping ${money} tax ${money} duties ${money} total ${money} refunded ${money}
   shippingOption shippingMethodLabel shopperNote
   delivery { id state failedReason failedNote cashCollectedAt codeLocked codeUnconfirmedAt rider { name phone vehicleType vehicleNumber } steps { deliveryId state at } }`

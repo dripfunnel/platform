@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Order, OrderLine, OrderPart } from '../../api/order'
 import type { Acting } from '../../api/shell'
 import { messages } from '../../messages'
-import { eventText, freeToReturn, leftInReturn, leftToShip } from './orderDetail'
+import { eventText, freeToReturn, leftInReturn, leftToShip, transactionIdOf } from './orderDetail'
 
 // An order's page driven as each seat would (FIRST-RELEASE §6): what it shows, and what shipping, marking paid,
 // cancelling, tracking, notes, returns and refunds send.
@@ -60,6 +60,7 @@ const placed: Order = {
   paymentState: 'paid',
   fulfilmentState: 'unfulfilled',
   paymentMethod: 'razorpay',
+  payments: [],
   test: false,
   customerId: 'c1',
   email: 'ananya@example.in',
@@ -130,6 +131,16 @@ describe('what an order page works out', () => {
     expect(leftToShip(line({ id: 'a', name: 'a', quantity: 3, fulfilledQuantity: 3 }), toShopper, true)).toBe(0)
   })
 
+  it('adds the provider’s transaction id to a paid line, only when one captured payment has it', () => {
+    const paid = { id: '1', action: 'order.paid', at: '', actorKind: 'provider', actorName: 'Razorpay', note: null }
+    expect(eventText(paid, 'pay_Qm4xT8vKz2LrBn')).toBe('Paid · Razorpay · pay_Qm4xT8vKz2LrBn')
+    expect(eventText(paid)).toBe('Paid · Razorpay')
+    expect(eventText({ ...paid, action: 'order.placed' }, 'pay_Qm4xT8vKz2LrBn')).toBe('Order placed · Razorpay')
+    expect(transactionIdOf({ payments: [{ state: 'captured', transactionId: 'pay_1' }, { state: 'pending', transactionId: null }] })).toBe('pay_1')
+    expect(transactionIdOf({ payments: [{ state: 'captured', transactionId: 'pay_1' }, { state: 'captured', transactionId: 'pay_2' }] })).toBeNull()
+    expect(transactionIdOf({ payments: [{ state: 'captured', transactionId: null }] })).toBeNull()
+  })
+
   it('words the history: a note as written, a cancellation’s reason, and who did it', () => {
     expect(eventText({ id: '1', action: 'order.note_added', at: '', actorKind: 'person', actorName: 'Farhan Ali', note: 'Gift wrap' })).toBe('Note · Gift wrap · Farhan Ali')
     expect(eventText({ id: '1', action: 'order.cancelled', at: '', actorKind: 'system', actorName: 'Unpaid transfer', note: 'unpaid_transfer' })).toBe('Cancelled · Transfer not paid in time · Unpaid transfer')
@@ -138,6 +149,26 @@ describe('what an order page works out', () => {
 })
 
 describe('an order’s page', () => {
+  it('shows the transaction id under Payment and in the history, copies it, and shows nothing for an order without one', async () => {
+    const copied: string[] = []
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (text: string) => (copied.push(text), Promise.resolve()) } })
+    const history = [{ id: 'e2', action: 'order.paid', at: '2026-10-28T09:00:00Z', actorKind: 'provider', actorName: 'Razorpay', note: null }]
+    await show(owner, { ...placed, history, payments: [{ state: 'captured', transactionId: 'pay_Qm4xT8vKz2LrBn' }] })
+    const totals = screen.getByRole('region', { name: words.totals.title })
+    expect(within(totals).getByText(words.totals.transactionId)).toBeTruthy()
+    expect(within(totals).getByText('pay_Qm4xT8vKz2LrBn')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: words.history.title })).getByText(/Paid · Razorpay · pay_Qm4xT8vKz2LrBn/)).toBeTruthy()
+    await act(async () => {
+      fireEvent.click(within(totals).getByRole('button', { name: words.totals.copy }))
+    })
+    expect(copied).toEqual(['pay_Qm4xT8vKz2LrBn'])
+    expect(within(totals).getByRole('button', { name: words.totals.copied })).toBeTruthy()
+    cleanup()
+    await show(owner, { ...placed, history })
+    expect(screen.queryByText(words.totals.transactionId)).toBeNull()
+    expect(within(screen.getByRole('region', { name: words.history.title })).getByText('Paid · Razorpay')).toBeTruthy()
+  })
+
   it('shows the lines by who packs them, the payment, the customer and the history', async () => {
     await show(owner, placed)
     expect(screen.getByRole('heading', { level: 1, name: 'KT-1042' })).toBeTruthy()

@@ -46,11 +46,18 @@ export const addressText = (address: OrderAddress, shopper: string | null): stri
 const cancelWords: Record<string, string> = words.cancel.reasons
 
 /** One line of the history: what happened, the coded reason worded, a team note as written, and who. */
-export const eventText = (event: OrderEvent): string => {
+export const eventText = (event: OrderEvent, transactionId: string | null = null): string => {
   const action = event.action in words.history.actions ? words.history.actions[event.action as keyof typeof words.history.actions] : words.history.actions.other
   const detail = event.action === 'order.note_added' ? event.note : event.action === 'order.cancelled' && event.note ? (cancelWords[event.note] ?? null) : null
   const what = detail ? fill(words.history.withDetail, { action, detail }) : action
-  return event.actorName ? fill(words.history.by, { what, name: event.actorName }) : what
+  const line = event.actorName ? fill(words.history.by, { what, name: event.actorName }) : what
+  return event.action === 'order.paid' && transactionId ? fill(words.history.withTransaction, { line, id: transactionId }) : line
+}
+
+/** The id of the order's one captured card payment; none when there are none or two (paid twice), so no line guesses. */
+export const transactionIdOf = (order: Pick<Order, 'payments'>): string | null => {
+  const ids = order.payments.filter((p) => p.state === 'captured' && p.transactionId !== null).map((p) => p.transactionId)
+  return ids.length === 1 ? (ids[0] ?? null) : null
 }
 
 const sum = (quantities: readonly { lineId: string; quantity: number }[], lineId: string) => quantities.reduce((total, l) => (l.lineId === lineId ? total + l.quantity : total), 0)

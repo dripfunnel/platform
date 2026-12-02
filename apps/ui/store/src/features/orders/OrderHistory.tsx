@@ -1,6 +1,6 @@
 import type { Order } from '../../api/order'
 import { fill, messages } from '../../messages'
-import { eventText } from './orderDetail'
+import { eventText, transactionIdOf } from './orderDetail'
 import { timeText, zoneName } from './orderView'
 
 const words = messages.orders.detail
@@ -19,7 +19,7 @@ export const OrderHistory = ({ order, timeZone, note }: { order: Order; timeZone
         {order.history.map((event) => (
           <li key={event.id}>
             <span className="df-order-event-time">{timeText(event.at, timeZone)}</span>
-            <span>{eventText(event)}</span>
+            <span>{eventText(event, transactionIdOf(order))}</span>
           </li>
         ))}
       </ol>

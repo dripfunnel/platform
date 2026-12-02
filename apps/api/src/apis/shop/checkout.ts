@@ -182,6 +182,9 @@ export const registerCheckout = (shop: ShopBuilder, Address: ReturnType<typeof r
       shippedAt: t.string({ resolve: (s) => new Date(s.shipped_at).toISOString() }),
     }),
   })
+  const CardPayment = builder.objectRef<NonNullable<ShopOrderRow['card_payment']>>('ShopCardPayment').implement({
+    fields: (t) => ({ provider: t.exposeString('provider'), transactionId: t.exposeString('transaction_id') }),
+  })
   const Order = builder.objectRef<ShopOrderRow>('ShopOrder').implement({
     fields: (t) => ({
       id: t.exposeID('id'),
@@ -190,6 +193,8 @@ export const registerCheckout = (shop: ShopBuilder, Address: ReturnType<typeof r
       state: t.exposeString('state'),
       paymentState: t.exposeString('payment_state'),
       paymentMethod: t.exposeString('payment_method', { nullable: true }),
+      // The provider and its id for the captured card payment (Razorpay, Cashfree); null before payment and for any other.
+      cardPayment: t.field({ type: CardPayment, nullable: true, resolve: (o) => o.card_payment }),
       placedAt: t.string({ resolve: (o) => new Date(o.placed_at).toISOString() }),
       paymentDueBy: t.string({ nullable: true, resolve: (o) => (o.payment_due_by ? new Date(o.payment_due_by).toISOString() : null) }),
       // courier, flat or pickup: the storefront words flat delivery and collection in the shopper's language.

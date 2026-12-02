@@ -163,9 +163,13 @@ export const OrderView = ({ inAccount = false }: { inAccount?: boolean }) => {
               {order.method ? (
                 <div>
                   <dt>{t('shop.checkout.payment')}</dt>
-                  <dd>
-                    <PaymentMethod provider={order.method} />
-                  </dd>
+                  <dd>{order.cardPayment ? (order.cardPayment.provider === 'cashfree' ? 'Cashfree' : 'Razorpay') : <PaymentMethod provider={order.method} />}</dd>
+                </div>
+              ) : null}
+              {order.cardPayment ? (
+                <div>
+                  <dt>{t('shop.order.transactionId')}</dt>
+                  <dd>{order.cardPayment.transactionId}</dd>
                 </div>
               ) : null}
             </dl>

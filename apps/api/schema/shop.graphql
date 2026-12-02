@@ -189,6 +189,11 @@ type ShopBlogPostPage {
   pageInfo: PageInfo
 }
 
+type ShopCardPayment {
+  provider: String
+  transactionId: String
+}
+
 type ShopCart {
   amountDue: ShopMoney
   availableOffers: [ShopAvailableOffer!]
@@ -512,6 +517,7 @@ type ShopOptionValue {
 }
 
 type ShopOrder {
+  cardPayment: ShopCardPayment
   delivery: ShopDelivery
   discount: ShopMoney
   discounts: [ShopOrderDiscount!]
