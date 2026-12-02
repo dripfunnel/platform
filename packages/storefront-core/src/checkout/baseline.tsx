@@ -61,6 +61,9 @@ const style = () => {
 const stepWord: Record<CheckoutStepId, MessageKey> = { contact: 'checkout.contact', address: 'checkout.address', delivery: 'checkout.delivery', payment: 'checkout.payment', review: 'checkout.review' }
 const methodWord = (provider: string): MessageKey =>
   provider === 'cod' ? 'checkout.method.cod' : provider === 'bank_transfer' ? 'checkout.method.transfer' : provider === 'razorpay' || provider === 'cashfree' ? 'checkout.method.upi' : provider === 'phonepe' ? 'checkout.method.phonepe' : provider === 'paypal' ? 'checkout.method.paypal' : 'checkout.method.card'
+/** Razorpay and Cashfree share one wording, so each names itself (the provider's own name, never translated). */
+const methodText = (t: (key: MessageKey) => string, provider: string): string =>
+  provider === 'razorpay' || provider === 'cashfree' ? `${provider === 'razorpay' ? 'Razorpay' : 'Cashfree'} - ${t(methodWord(provider))}` : t(methodWord(provider))
 const refusalWord = (code: string): MessageKey =>
   code === 'OUT_OF_STOCK' ? 'checkout.refused.outOfStock' : code === 'PHONE_REQUIRED' ? 'checkout.refused.phone' : code === 'NOT_READY' ? 'checkout.refused.notReady' : code === 'CART_CHANGED' ? 'checkout.refused.changed' : code === 'AGE_CONFIRMATION_REQUIRED' ? 'checkout.refused.age' : 'checkout.refused.other'
 
@@ -114,7 +117,7 @@ export const BaselineCheckout = () => {
         : id === 'delivery' && delivery
           ? deliveryName(delivery)
           : id === 'payment' && c.chosen
-            ? t(methodWord(c.chosen))
+            ? methodText(t, c.chosen)
             : null
 
   const body = (id: CheckoutStepId) => {
@@ -159,7 +162,7 @@ export const BaselineCheckout = () => {
         <p className="df-bc-line">{t('checkout.noPayment')}</p>
       ) : (
         <Form onSubmit={() => void c.review()}>
-          <Choices legend={t('checkout.payment')} value={c.chosen} onChange={c.choosePayment} options={c.payments.map((p) => ({ value: p.provider, content: <span>{t(methodWord(p.provider))}</span> }))} />
+          <Choices legend={t('checkout.payment')} value={c.chosen} onChange={c.choosePayment} options={c.payments.map((p) => ({ value: p.provider, content: <span>{methodText(t, p.provider)}</span> }))} />
           <SubmitButton disabled={c.busy || !c.chosen}>{t('checkout.continue')}</SubmitButton>
         </Form>
       )
