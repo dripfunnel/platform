@@ -2613,14 +2613,14 @@
       "other": {
         "title": "That file can’t be imported"
       },
+      "plan": "Your plan doesn’t include this. Ask your merchant or {upgrade}.",
+      "planUpgrade": "upgrade your plan",
       "excelUnreadable": "{name} is an Excel file we can’t read. Save it as CSV and choose it again.",
       "chooseAnother": "Choose another file",
       "template": "Download the template"
     },
     "shopifyTabs": {
       "label": "How to bring products from Shopify",
-      "plan": "Your plan doesn’t include this. Ask your merchant or {upgrade}.",
-      "planUpgrade": "upgrade your plan",
       "connect": "Connect Shopify",
       "csv": "Import CSV from Shopify"
     },

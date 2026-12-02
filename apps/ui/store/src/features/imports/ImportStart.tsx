@@ -1,7 +1,7 @@
 import { isApiError } from '@dripfunnel/shared/graphql'
 import { LoadingState } from '@dripfunnel/shared/ui'
 import { Link } from '@tanstack/react-router'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { ShopifyConnection } from '../../api/imports'
 import { fill, formatMegabytes, messages } from '../../messages'
 import { tabKeyHandler } from '../common/tabKeys'
@@ -14,11 +14,22 @@ const words = messages.imports
 
 export type FileError = { kind: 'type' | 'empty' | 'cols' | 'plan'; name: string } | { kind: 'big'; name: string; size: number } | { kind: 'other'; name: string; message: string }
 
-const errorWords = (error: FileError): { title: string | null; body: string } => {
+const errorWords = (error: FileError): { title: string | null; body: ReactNode } => {
   const e = words.fileErrors
   switch (error.kind) {
-    case 'plan':
-      return { title: null, body: fill(e.plan, { upgrade: e.planUpgrade }) }
+    case 'plan': {
+      const [before = '', after = ''] = e.plan.split('{upgrade}')
+      return {
+        title: null,
+        body: (
+          <>
+            {before}
+            <Link to="/billing">{e.planUpgrade}</Link>
+            {after}
+          </>
+        ),
+      }
+    }
     case 'big':
       return { title: e.big.title, body: fill(e.big.body, { name: error.name, size: formatMegabytes(error.size) }) }
     case 'other':
@@ -67,15 +78,7 @@ export const ImportStart = ({ mode, readOnly, checking, fileError, shopNote, loc
   const problem = said && !checking && (
     <div className="df-import-problem" role="alert">
       {said.title && <strong>{said.title}</strong>}
-      {fileError?.kind === 'plan' ? (
-        <span>
-          {words.fileErrors.plan.split('{upgrade}')[0]}
-          <Link to="/billing">{words.fileErrors.planUpgrade}</Link>
-          {words.fileErrors.plan.split('{upgrade}')[1]}
-        </span>
-      ) : (
-        <span>{said.body}</span>
-      )}
+      <span>{said.body}</span>
       <span className="df-import-problem-actions">
         {mode !== 'shopify' && fileError?.kind !== 'plan' && (
           <button type="button" onClick={choose} disabled={readOnly}>
