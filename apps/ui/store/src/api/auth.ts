@@ -120,12 +120,13 @@ export const isPassing = (answer: { ok: boolean; code?: string }): boolean => !a
 const spending = new Map<string, Promise<{ ok: boolean }>>()
 
 // A single-use token is asked for once at a time (StrictMode runs effects twice); a definite answer is
-// kept for the page's life, a failed request isn't, so "Try again" asks the server again.
-const spendOnce = <T extends { ok: boolean }>(key: string, ask: () => Promise<T>): Promise<T> => {
+// kept for the page's life, a failed request isn't, so "Try again" asks the server again. `forget` names answers that
+// say nothing about the link either.
+const spendOnce = <T extends { ok: boolean; code?: string }>(key: string, ask: () => Promise<T>, forget: (answer: T) => boolean = isPassing): Promise<T> => {
   const held = spending.get(key)
   if (held) return held as Promise<T>
   const asked = ask().then((answer) => {
-    if (isPassing(answer)) spending.delete(key)
+    if (forget(answer)) spending.delete(key)
     return answer
   })
   spending.set(key, asked)
@@ -134,7 +135,8 @@ const spendOnce = <T extends { ok: boolean }>(key: string, ask: () => Promise<T>
 
 export const confirmEmailChangeOnce = (token: string) => spendOnce(`confirm:${token}`, () => confirmEmailChange(token))
 
-export const joinStoreOnce = (token: string) => spendOnce(`join:${token}`, () => joinStore(token))
+// "Sign in first" is about the session, not the link: after signing in the same page asks again (#1356).
+export const joinStoreOnce = (token: string) => spendOnce(`join:${token}`, () => joinStore(token), (answer) => isPassing(answer) || joinOutcome(answer) === 'signIn')
 
 /** Where a join's answer leads: the store, setting up two-step sign-in, signing in first, a dead link, or trying again. */
 export const joinOutcome = (answer: Awaited<ReturnType<typeof joinStore>>): 'done' | 'enrol' | 'signIn' | 'bad' | 'retry' => {
@@ -147,13 +149,16 @@ const countrySchema = z.object({ code: z.string(), name: z.string(), currency: z
 
 export type Country = z.infer<typeof countrySchema>
 
+/** The caller's country as Cloudflare places it, when the partner offers it; optional while an older API answers. */
+const suggestedCountry = z.string().nullable().optional()
+
 export const startSignup = (name: string, email: string, password: string) => post('sign-up', { name, email, password }, z.object({ ok: z.literal(true), step: z.literal('verify-email') }))
 
-export const verifySignupEmail = (code: string) => post('sign-up/verify-email', { code }, z.object({ ok: z.literal(true), step: z.literal('store'), countries: z.array(countrySchema), shopDomain: z.string().nullable().optional() }))
+export const verifySignupEmail = (code: string) => post('sign-up/verify-email', { code }, z.object({ ok: z.literal(true), step: z.literal('store'), countries: z.array(countrySchema), suggestedCountry, shopDomain: z.string().nullable().optional() }))
 
 /** Where a sign-up stands, for a portal coming back from Google: who it's for and what step 3 offers. */
 export const resumeSignup = () =>
-  post('sign-up/resume', {}, z.object({ ok: z.literal(true), step: z.enum(['verify-email', 'store', 'phone']), name: z.string(), email: z.string(), countries: z.array(countrySchema), shopDomain: z.string().nullable(), codeChannels: codeChannelsSchema }))
+  post('sign-up/resume', {}, z.object({ ok: z.literal(true), step: z.enum(['verify-email', 'store', 'phone']), name: z.string(), email: z.string(), countries: z.array(countrySchema), suggestedCountry, shopDomain: z.string().nullable(), codeChannels: codeChannelsSchema }))
 
 /** The number's step follows while the partner's WhatsApp is on; with it off the store is made here (SAAS.md §4.1). */
 export const signupStore = (storeName: string, subdomain: string, country: string) =>
@@ -168,7 +173,7 @@ export const sendSignupPhone = (phone: string, channel?: CodeChannel) => post('s
 export const verifySignupPhone = (code: string) => post('sign-up/verify-phone', { code }, z.object({ ok: z.literal(true), step: z.enum(['done', 'enrol']), storeId: z.string() }))
 
 /** What the store step offers someone already signed in (#1136): the partner's countries and the free address's domain. */
-export const newStoreOptions = () => post('new-store/options', {}, z.object({ ok: z.literal(true), countries: z.array(countrySchema), shopDomain: z.string().nullable() }))
+export const newStoreOptions = () => post('new-store/options', {}, z.object({ ok: z.literal(true), countries: z.array(countrySchema), suggestedCountry, shopDomain: z.string().nullable() }))
 
 /** Opens another store with the signed-in person as its Owner. */
 export const createAnotherStore = (storeName: string, subdomain: string, country: string) =>

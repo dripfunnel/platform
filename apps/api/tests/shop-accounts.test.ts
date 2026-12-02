@@ -11,7 +11,9 @@ import type { TenantContext } from '#core/tenancy'
 import { withScope, withSystemScope } from '#db/scoped/index'
 import { purgeShopperIdentity } from '#db/scoped/shopper'
 import { activityLog } from '#saas/activity/index'
+import type { CodeChannelCheck } from '#saas/portalCodes/index'
 import { prepareEmail } from '#saas/email/compose'
+import { testNotifyChannels } from './support/codeChannels'
 import { createTestDatabase, type TestDatabase } from './support/database'
 import { seedTenants, type Tenants } from './support/fixtures'
 
@@ -53,12 +55,12 @@ afterAll(async () => {
   await db?.drop()
 })
 
-const gql = async (source: string, who: { host?: string; session?: string; cart?: string; codeCheck?: '0' } = {}) => {
+const gql = async (source: string, who: { host?: string; session?: string; cart?: string; codeCheck?: '0'; codeChannels?: CodeChannelCheck } = {}) => {
   const host = who.host ?? hostOf.india
   const headers: Record<string, string> = { ...(who.session ? { 'x-shop-session': who.session } : {}), ...(who.cart ? { 'x-shop-cart': who.cart } : {}) }
   const found = await resolveShopper(db.sql, new Request(`https://${host}/shop-api`, { headers }), host, 'shop.example')
   if (found.kind !== 'found') throw new Error('no store')
-  const contextValue: ShopContext = { sql: db.sql, shopper: found.shopper, origin: `https://${host}`, activity: activityLog, facts: { requestId: 'r', ip: '203.0.113.7', userAgent: null }, allowAttempt: async (key) => (limiterKeys.push(key), allow), sessionToken: who.session ?? null, allowNewCart: async () => true, codeCheck: who.codeCheck, now }
+  const contextValue: ShopContext = { sql: db.sql, shopper: found.shopper, origin: `https://${host}`, activity: activityLog, facts: { requestId: 'r', ip: '203.0.113.7', userAgent: null }, allowAttempt: async (key) => (limiterKeys.push(key), allow), sessionToken: who.session ?? null, allowNewCart: async () => true, codeCheck: who.codeCheck, ...(who.codeChannels ? { codeChannels: who.codeChannels } : {}), now }
   const result = await graphql({ schema: shopSchema as GraphQLSchema, source, contextValue })
   return { data: result.data as Record<string, unknown> | null | undefined, code: result.errors?.[0]?.extensions['code'] as string | undefined }
 }
@@ -149,6 +151,18 @@ describe('signing in by a texted code', () => {
     await gql('mutation { requestSignInCode(channel: PHONE, to: "+919800000001") }')
     expect((await gql('mutation { requestSignInCode(channel: PHONE, to: "+919800000001") }')).code).toBe('RATE_LIMITED')
   })
+
+  it('waits 30 s, then 60 s, between texted codes where they go through AWS Notify, refused as the limit is', async () => {
+    const ask = () => gql('mutation { requestSignInCode(channel: PHONE, to: "+919800000077") }', { codeChannels: testNotifyChannels })
+    const backdate = (seconds: number) => db.sql`update customer_code set created_at = created_at - ${`${seconds} seconds`}::interval where target = '+919800000077'`
+    expect((await ask()).data?.['requestSignInCode']).toBe(true)
+    expect((await ask()).code).toBe('RATE_LIMITED')
+    await backdate(31)
+    expect((await ask()).data?.['requestSignInCode']).toBe(true)
+    expect((await ask()).code).toBe('RATE_LIMITED')
+    await backdate(61)
+    expect((await ask()).data?.['requestSignInCode']).toBe(true)
+  })
 })
 
 describe('signing in by email', () => {
@@ -228,6 +242,21 @@ describe('signing in by email', () => {
       expect(logged?.count).toBe(1)
     })
 
+    it('makes the oldest linked order’s address the default, the newer ones saved beside it', async () => {
+      await ravisPhone('+919845099001', true)
+      const both = { email: 'ravi@example.com', phone: '+919845099001' }
+      // Inserted newest first, so the oldest isn't simply the first row.
+      const newer = await guest(stores.india, 'JP-9016', both, undefined, '6 Guest Lane')
+      const older = await guest(stores.india, 'JP-9017', both, undefined, '5 Guest Lane')
+      await db.sql`update "order" set placed_at = now() - interval '2 days' where id = ${older}`
+      await db.sql`update "order" set placed_at = now() - interval '1 day' where id = ${newer}`
+      await gql('mutation { signIn(email: "ravi@example.com", password: "a-long-passphrase") { sessionToken } }')
+      expect(await db.sql`select line1, is_default_shipping from customer_address where line1 like '% Guest Lane' and deleted_at is null order by line1`).toEqual([
+        { line1: '5 Guest Lane', is_default_shipping: true },
+        { line1: '6 Guest Lane', is_default_shipping: false },
+      ])
+    })
+
     const ravisId = async () => (await db.sql<{ id: string }[]>`select id from customer where store_id = ${stores.india} and email = 'ravi@example.com'`)[0]?.id ?? ''
     const keep = async (lines: string[], isDefault = false) => {
       const id = await ravisId()
@@ -260,9 +289,10 @@ describe('signing in by email', () => {
       await guest(stores.india, 'JP-9015', both, undefined, '8 Guest Lane')
       await signIn()
       const [after] = await db.sql<{ total: number; added: number }[]>`
-        select count(*)::int as total, count(*) filter (where line1 in ('7 Guest Lane', '8 Guest Lane'))::int as added
+        select count(*)::int as total, count(*) filter (where line1 in ('7 Guest Lane', '8 Guest Lane'))::int as added, bool_or(line1 = '7 Guest Lane') as oldest
         from customer_address where customer_id = ${await ravisId()} and deleted_at is null`
-      expect(after).toEqual({ total: 20, added: 1 })
+      // The oldest order's place is the one kept.
+      expect(after).toEqual({ total: 20, added: 1, oldest: true })
     })
 
     it('links them at a sign-in by code too, the one that makes the account', async () => {
@@ -332,6 +362,36 @@ describe('a signed-in shopper', () => {
     expect(await withScope(db.sql, { caller: { kind: 'shopper', customerId: null }, partnerId: t.partnerA, storeId: stores.other, sellerScope: { kind: 'all' }, subscription: 'active' }, (tx) => tx`select latitude from customer_address`)).toHaveLength(0)
     await gql(`mutation { deleteAddress(id: "${id}") }`, who)
     expect(await db.sql`select latitude, longitude from customer_address where id = ${id}`).toEqual([{ latitude: null, longitude: null }])
+  })
+
+  it('labels an address Home, Work or Other with a name, keeps it on an edit that leaves it out, and refuses a bad one', async () => {
+    const who = { session: phoneSession }
+    const place = 'name: "Asha", line1: "12 MG Road", city: "Pune", country: "IN"'
+    const labels = async () => ((await gql('{ account { addresses { id label { kind name } } } }', who)).data?.['account'] as { addresses: { id: string; label: unknown }[] }).addresses
+    const id = (await gql(`mutation { saveAddress(address: { ${place}, label: { kind: OTHER, name: "  Mom's place " } }) }`, who)).data?.['saveAddress'] as string
+    expect(await labels()).toEqual([{ id, label: { kind: 'OTHER', name: "Mom's place" } }])
+    // Make default sends the address as it was saved, without its label: the label stays.
+    await gql(`mutation { saveAddress(id: "${id}", address: { ${place} }, isDefault: true) }`, who)
+    expect(await labels()).toEqual([{ id, label: { kind: 'OTHER', name: "Mom's place" } }])
+    await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: { kind: WORK } }) }`, who)
+    expect(await labels()).toEqual([{ id, label: { kind: 'WORK', name: null } }])
+    await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: { kind: OTHER, name: "   " } }) }`, who)
+    expect(await labels()).toEqual([{ id, label: { kind: 'OTHER', name: null } }])
+    await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: null }) }`, who)
+    expect(await labels()).toEqual([{ id, label: null }])
+    for (const bad of ['{ kind: HOME, name: "Flat" }', '{ kind: WORK, name: "HQ" }', `{ kind: OTHER, name: "${'x'.repeat(25)}" }`]) {
+      expect((await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: ${bad} }) }`, who)).code).toBe('INVALID_INPUT')
+    }
+    expect(await labels()).toEqual([{ id, label: null }])
+    // Another shopper can't label it, and its name is erased with the address.
+    await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: { kind: OTHER, name: "Gym" } }) }`, who)
+    await gql('mutation { requestSignInCode(channel: PHONE, to: "+919845055446") }')
+    const other = { session: ((await verify('PHONE', '+919845055446', await textedCode('+919845055446'))).data?.['verifySignInCode'] as { sessionToken: string }).sessionToken }
+    expect((await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: { kind: HOME } }) }`, other)).code).toBe('NOT_FOUND')
+    expect((await gql(`mutation { saveAddress(id: "${id}", address: { ${place}, label: { kind: HOME } }) }`, { ...who, host: hostOf.other })).code).toBe('SIGNED_OUT')
+    expect(await labels()).toEqual([{ id, label: { kind: 'OTHER', name: 'Gym' } }])
+    await gql(`mutation { deleteAddress(id: "${id}") }`, who)
+    expect(await db.sql`select label_name from customer_address where id = ${id}`).toEqual([{ label_name: null }])
   })
 
   it('keeps at most 20 addresses, and still edits one at the cap', async () => {

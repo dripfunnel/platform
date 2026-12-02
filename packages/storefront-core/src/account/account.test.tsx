@@ -223,6 +223,33 @@ describe('useAccount', () => {
     expect(asked.filter((a) => a.query.includes('account {')).length).toBeGreaterThanOrEqual(3)
   })
 
+  it('reads and saves an address’s label, refuses a bad one before asking, and leaves it alone when making the address the default', async () => {
+    sessionStorage.setItem('df-session', 'sess-1')
+    const labelled = { ...raw, addresses: [{ ...raw.addresses[0], label: { kind: 'OTHER', name: "Mom's place" } }, { ...raw.addresses[0], id: 'a-2', isDefault: false, label: null }] }
+    const asked = shopAnswering((a) => (a.query.includes('account {') ? { data: { account: labelled } } : { data: { saveAddress: 'a-3' } }))
+    await show('account')
+    expect(shown(account).account?.addresses.map((a) => a.label)).toEqual([{ kind: 'other', name: "Mom's place" }, null])
+    const draft = { name: 'Maya Chen', line1: '1 Main St', line2: '', city: 'Austin', region: 'TX', postalCode: '78701', country: 'US', phone: '+15551234567' }
+    let problems: unknown = null
+    for (const label of [{ kind: 'home' as const, name: 'Flat' }, { kind: 'other' as const, name: 'x'.repeat(25) }]) {
+      await act(async () => {
+        problems = await shown(account).saveAddress({ id: null, address: draft, isDefault: false, label })
+      })
+      expect(problems).toEqual({ label: 'invalid' })
+    }
+    expect(asked.some((a) => a.query.includes('saveAddress'))).toBe(false)
+    await act(async () => {
+      problems = await shown(account).saveAddress({ id: null, address: draft, isDefault: false, label: { kind: 'other', name: '  Gym ' } })
+    })
+    expect(problems).toEqual({})
+    expect(asked.find((a) => a.query.includes('saveAddress'))?.variables).toMatchObject({ address: { line1: '1 Main St', label: { kind: 'OTHER', name: 'Gym' } } })
+    await act(async () => void (await shown(account).saveAddress({ id: 'a-1', address: draft, isDefault: false, label: null })))
+    expect(asked.filter((a) => a.query.includes('saveAddress')).at(-1)?.variables).toMatchObject({ address: { label: null } })
+    // Make default leaves the label out, so the Shop API keeps the one it has.
+    await act(async () => void (await shown(account).makeDefault('a-1')))
+    expect(asked.filter((a) => a.query.includes('saveAddress')).at(-1)?.variables).not.toHaveProperty('address.label')
+  })
+
   it('makes a saved address the default as it was saved, and keeps the Shop API’s refusal to show', async () => {
     sessionStorage.setItem('df-session', 'sess-1')
     // Saved before today's checks: no state, which core would now ask for.

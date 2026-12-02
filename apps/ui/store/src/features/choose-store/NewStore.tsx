@@ -10,6 +10,7 @@ import { AuthFrame } from '../auth/AuthFrame'
 import { Primary } from '../auth/fields'
 import { signupText } from '../auth/refusals'
 import { draftSubdomain, emptyStoreDraft, StoreFields, storeDraftProblem } from '../auth/StoreFields'
+import { startingCountry } from '../auth/startingCountry'
 
 const words = messages.chooseStore
 const su = messages.auth.signup
@@ -45,7 +46,7 @@ export const NewStore = () => {
     setView({ kind: 'loading' })
     const answer = await newStoreOptions()
     if (!isRefusal(answer)) {
-      setDraft((d) => ({ ...d, country: d.country || (answer.countries[0]?.code ?? '') }))
+      setDraft((d) => ({ ...d, country: d.country || startingCountry(answer.countries, answer.suggestedCountry) }))
       return setView({ kind: 'store', countries: answer.countries, shopDomain: answer.shopDomain })
     }
     if (answer.code === 'INVALID_CREDENTIALS') return toSignIn()

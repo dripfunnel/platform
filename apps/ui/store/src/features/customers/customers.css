@@ -370,14 +370,46 @@
 }
 
 .df-customer-orders a {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--df-space-2);
-  padding: 8px 0;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--df-space-3);
+  padding: 10px 0;
   border-top: 1px solid var(--df-color-border);
   color: var(--df-color-text);
   text-decoration: none;
+}
+
+.df-customer-orders a:hover .df-customer-order-number {
+  text-decoration: underline;
+}
+
+.df-customer-order-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.df-customer-order-money {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.df-customer-pay--pending {
+  color: var(--df-color-warning);
+}
+
+@media (max-width: 480px) {
+  .df-customer-orders a {
+    grid-template-columns: 1fr auto;
+  }
+
+  .df-customer-order-money {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    text-align: left;
+  }
 }
 
 .df-customer-order-number {

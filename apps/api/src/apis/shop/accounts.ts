@@ -1,7 +1,7 @@
 import { GraphQLError } from 'graphql'
 import type { ShopperChannel, SignedIn } from '#auth/shopperAuth'
 import type { TenantContext } from '#core/tenancy'
-import { withScope } from '#db/scoped/index'
+import { withScope, type ScopedSql } from '#db/scoped/index'
 import { selectCustomerAuth } from '#db/scoped/shopper'
 import { createCartService } from '#engine/modules/cart/index'
 import { createShopperAccount, shopperAccountAudit, type AccountResult, type AddressRow } from '#engine/modules/shopperAccount/index'
@@ -36,7 +36,19 @@ const answered = <T>(result: AccountResult<T> | { ok: true; value: T } | { ok: f
 const signInOf = (ctx: ShopContext) => {
   const { sql, shopper } = shopOf(ctx)
   if (shopper.preview) throw refuse('NOT_IN_PREVIEW')
-  return createShopperSignIn({ sql, storeId: shopper.context.storeId, partnerId: shopper.context.partnerId, activity: ctx.activity, facts: ctx.facts, allowAttempt: ctx.allowAttempt ?? (async () => false), codeCheck: ctx.codeCheck, now: ctx.now })
+  const { partnerId } = shopper.context
+  const channels = ctx.codeChannels
+  return createShopperSignIn({
+    sql,
+    storeId: shopper.context.storeId,
+    partnerId,
+    activity: ctx.activity,
+    facts: ctx.facts,
+    allowAttempt: ctx.allowAttempt ?? (async () => false),
+    codeCheck: ctx.codeCheck,
+    ...(channels ? { textsCodesOnly: (tx: ScopedSql, phone: string) => channels.smsCodesOnly(tx, partnerId, phone) } : {}),
+    now: ctx.now,
+  })
 }
 
 /** The signed-in shopper's own id, from the session the server resolved; never from an argument. */
@@ -76,6 +88,15 @@ export const registerAccounts = ({ builder }: ShopBuilder) => {
       created: t.exposeBoolean('created'),
     }),
   })
+  const LabelKind = builder.enumType('ShopAddressLabelKind', { values: ['HOME', 'WORK', 'OTHER'] as const })
+  type LabelKindValue = 'HOME' | 'WORK' | 'OTHER'
+  const Label = builder.objectRef<{ kind: LabelKindValue; name: string | null }>('ShopAddressLabel').implement({
+    fields: (t) => ({
+      kind: t.field({ type: LabelKind, resolve: (l) => l.kind }),
+      // Only with OTHER, and only when the shopper gave one.
+      name: t.exposeString('name', { nullable: true }),
+    }),
+  })
   const Address = builder.objectRef<AddressRow>('ShopSavedAddress').implement({
     fields: (t) => ({
       id: t.exposeID('id'),
@@ -91,6 +112,12 @@ export const registerAccounts = ({ builder }: ShopBuilder) => {
       // The shopper's map pin; null when not pinned.
       latitude: t.exposeFloat('latitude', { nullable: true }),
       longitude: t.exposeFloat('longitude', { nullable: true }),
+      // Home, Work or Other; null when the shopper gave none.
+      label: t.field({
+        type: Label,
+        nullable: true,
+        resolve: (a) => (a.label_kind ? { kind: a.label_kind.toUpperCase() as LabelKindValue, name: a.label_name } : null),
+      }),
     }),
   })
   type Account = NonNullable<Awaited<ReturnType<ReturnType<typeof createShopperAccount>['account']>>>
@@ -103,6 +130,13 @@ export const registerAccounts = ({ builder }: ShopBuilder) => {
       emailVerified: t.boolean({ resolve: (a) => a.email_verified_at !== null }),
       phoneVerified: t.boolean({ resolve: (a) => a.phone_verified_at !== null }),
       addresses: t.field({ type: [Address], resolve: (a) => a.addresses }),
+    }),
+  })
+  const LabelInput = builder.inputType('ShopAddressLabelInput', {
+    fields: (t) => ({
+      kind: t.field({ type: LabelKind, required: true }),
+      // Only with OTHER: 24 characters at most.
+      name: t.string(),
     }),
   })
   const AddressInput = builder.inputType('ShopSavedAddressInput', {
@@ -118,6 +152,8 @@ export const registerAccounts = ({ builder }: ShopBuilder) => {
       // Both or neither: -90..90 and -180..180.
       latitude: t.float(),
       longitude: t.float(),
+      // Left out, an edit keeps the label it had; null clears it.
+      label: t.field({ type: LabelInput }),
     }),
   })
   const Channel = builder.enumType('ShopSignInChannel', { values: ['EMAIL', 'PHONE'] as const })
@@ -214,8 +250,10 @@ export const registerAccounts = ({ builder }: ShopBuilder) => {
       args: { id: t.arg.id(), address: t.arg({ type: AddressInput, required: true }), isDefault: t.arg.boolean() },
       extensions: { access: { ...access, audit: shopperAccountAudit.addressSaved } },
       resolve: async (_, args, ctx) => {
-        long(...Object.values(args.address).filter((v) => typeof v === 'string'))
-        return answered(await accountOf(ctx).save(args.id ? String(args.id) : null, args.address, args.isDefault ?? null))
+        const { label, ...address } = args.address
+        long(...Object.values(address).filter((v) => typeof v === 'string'))
+        const labelArg = label ? { kind: label.kind.toLowerCase(), name: label.name } : label
+        return answered(await accountOf(ctx).save(args.id ? String(args.id) : null, address, args.isDefault ?? null, labelArg))
       },
     }),
     deleteAddress: t.boolean({

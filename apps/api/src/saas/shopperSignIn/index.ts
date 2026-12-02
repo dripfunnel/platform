@@ -20,6 +20,7 @@ export interface ShopperSignInDeps {
   facts: RequestFacts
   allowAttempt: (key: string) => Promise<boolean>
   codeCheck?: CodeCheck
+  textsCodesOnly?: (tx: ScopedSql, phone: string) => Promise<boolean>
   now: () => Date
 }
 

@@ -5,17 +5,27 @@ import type { ScopedSql } from './index'
 
 export interface DemoTemplateRow {
   key: string
+  /** The demo store's name (admin FIRST-RELEASE §11d). */
+  name: string
   demo_store_id: string | null
   category_id: string | null
   /** The category's sample currency; null while the category has no sample. */
   currency: string | null
+  stale: boolean
 }
+
+/** Whether `storefront_template t`'s demo was made before its category's sample was last saved, or before it took its template's name (admin FIRST-RELEASE §11d). */
+export const demoStale = (tx: ScopedSql) => tx`exists (
+  select 1 from store s
+  join lateral (select id from store_category where template_key = t.key and archived_at is null order by position, id limit 1) sc on true
+  join store_category_sample sx on sx.category_id = sc.id
+  where s.id = t.demo_store_id and (sx.uploaded_at > s.created_at or s.name is distinct from t.name))`
 
 /** The offered template, locked, and the first live category that starts from it with its sample's currency. */
 export const lockDemoTemplate = async (tx: ScopedSql, key: string): Promise<DemoTemplateRow | null> =>
   (
     await tx<DemoTemplateRow[]>`
-      select t.key, t.demo_store_id, c.id as category_id, x.currency
+      select t.key, t.name, t.demo_store_id, c.id as category_id, x.currency, ${demoStale(tx)} as stale
       from storefront_template t
       left join lateral (select id from store_category where template_key = t.key and archived_at is null order by position, id limit 1) c on true
       left join store_category_sample x on x.category_id = c.id
@@ -79,11 +89,11 @@ export const selectDemoStore = async (tx: ScopedSql, storeId: string): Promise<D
       order by m.created_at limit 1`
   )[0] ?? null
 
-/** The store's logo, and the brand step's logo and favicon, all one file. */
-export const setDemoLogo = async (tx: ScopedSql, storeId: string, assetId: string): Promise<void> => {
-  await tx`update store set logo_asset_id = ${assetId} where id = ${storeId} and is_demo`
+/** The template's wordmark as the store's and the brand step's logo, and its mark as the favicon (admin FIRST-RELEASE §11d). */
+export const setDemoBrand = async (tx: ScopedSql, storeId: string, logoId: string, faviconId: string): Promise<void> => {
+  await tx`update store set logo_asset_id = ${logoId} where id = ${storeId} and is_demo`
   await tx`
-    insert into storefront_brand (store_id, logo_asset_id, favicon_asset_id) values (${storeId}, ${assetId}, ${assetId})
+    insert into storefront_brand (store_id, logo_asset_id, favicon_asset_id) values (${storeId}, ${logoId}, ${faviconId})
     on conflict (store_id) do update set logo_asset_id = excluded.logo_asset_id, favicon_asset_id = excluded.favicon_asset_id`
 }
 

@@ -46,12 +46,12 @@ const person = async (email: string, membership: { storeId: string; role: string
   return { id, session }
 }
 
-const post = async (path: string, body: unknown, session: string | null, d = deps(), extraCookie = '') => {
+const post = async (path: string, body: unknown, session: string | null, d = deps(), extraCookie = '', country?: string) => {
   const cookie = [session ? `__Host-portal_session=${session}` : '', extraCookie].filter(Boolean).join('; ')
-  const response = await handleStoreAuth(
-    new Request(`https://${d.host}${path}`, { method: 'POST', headers: { origin: `https://${d.host}`, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.7', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) }),
-    d,
-  )
+  const request = new Request(`https://${d.host}${path}`, { method: 'POST', headers: { origin: `https://${d.host}`, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.7', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) })
+  // Cloudflare sets `cf` on the incoming request; Node's Request has none.
+  if (country) Object.defineProperty(request, 'cf', { value: { country } })
+  const response = await handleStoreAuth(request, d)
   return { status: response.status, body: (await response.json()) as Record<string, unknown>, setCookie: response.headers.get('set-cookie') }
 }
 
@@ -66,6 +66,13 @@ describe('creating another store', () => {
     expect(options.body['ok']).toBe(true)
     expect((options.body['countries'] as { code: string }[]).map((c) => c.code)).toEqual(expect.arrayContaining(['IN', 'US']))
     expect((await post('/api/auth/new-store/options', {}, null)).body).toEqual({ ok: false, code: 'INVALID_CREDENTIALS' })
+  })
+
+  it("suggests Cloudflare's country only when the partner offers it", async () => {
+    const { session } = await person('suggest@a.example', { storeId: t.storeA1, role: 'staff' })
+    expect((await post('/api/auth/new-store/options', {}, session, deps(), '', 'IN')).body['suggestedCountry']).toBe('IN')
+    expect((await post('/api/auth/new-store/options', {}, session, deps(), '', 'DE')).body['suggestedCountry']).toBeNull()
+    expect((await post('/api/auth/new-store/options', {}, session)).body['suggestedCountry']).toBeNull()
   })
 
   it('makes an Owner with 2-factor the Owner of a new trial store, and logs it as theirs', async () => {

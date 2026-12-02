@@ -1,0 +1,79 @@
+{
+  "hero": {
+    "eyebrow": "Garden and outdoor",
+    "title": "Grow something good",
+    "lead": "Plants, pots and tools for gardens, balconies and window sills.",
+    "shop": "Shop the garden",
+    "newest": "New arrivals",
+    "alt": "Rows of hanging baskets and green plants under the glass roof of a greenhouse"
+  },
+  "steps": {
+    "eyebrow": "Growing guide",
+    "title": "Plant, water, harvest",
+    "plant": {
+      "title": "Plant",
+      "body": "Start with good soil and a pot that drains well.",
+      "alt": "Two hands holding a scoop of dark, rich soil"
+    },
+    "water": {
+      "title": "Water",
+      "body": "Little and often, in the cool of the morning or evening.",
+      "alt": "A green watering can pouring water onto young plants"
+    },
+    "harvest": {
+      "title": "Harvest",
+      "body": "Pick herbs and leaves often to keep them growing.",
+      "alt": "Pots of fresh herbs seen from above"
+    }
+  },
+  "collections": {
+    "eyebrow": "Browse",
+    "title": "Shop by collection",
+    "all": "Shop all"
+  },
+  "newest": {
+    "eyebrow": "Just in",
+    "title": "New arrivals",
+    "all": "See all new",
+    "empty": "New products will show here soon."
+  },
+  "banner": {
+    "eyebrow": "Our story",
+    "title": "Rooted in a love of growing",
+    "body": "Tell shoppers who you are, where your plants come from and how to help them thrive.",
+    "action": "Read our story",
+    "alt": "Potted plants on a sunny window sill looking out to a green garden"
+  },
+  "picks": {
+    "eyebrow": "Keep browsing",
+    "title": "More to explore",
+    "all": "Shop all"
+  },
+  "promises": {
+    "label": "Shopping with us",
+    "secure": {
+      "title": "Secure checkout",
+      "body": "Checkout over an encrypted connection."
+    },
+    "track": {
+      "title": "Track your order",
+      "body": "Follow each order from your account."
+    },
+    "save": {
+      "title": "Save for later",
+      "body": "Keep a wishlist for this season's planting."
+    }
+  },
+  "signup": {
+    "title": "Grow with us",
+    "body": "Create an account to save favourites, follow your orders and check out faster.",
+    "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
+  }
+}

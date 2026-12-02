@@ -1,5 +1,5 @@
 import type { ApiMoney } from '../../api/orders'
-import type { StoreHome, StoreLocaleFacts } from '../../api/home'
+import type { StoreHome } from '../../api/home'
 import type { StorefrontStatus, StorefrontTemplate } from '../../api/storefront'
 import { fill, formatCount, locale, messages, plural } from '../../messages'
 import { moneyText } from '../orders/orderView'
@@ -47,7 +47,7 @@ export const tasksOf = (home: StoreHome): Task[] => {
   return tasks
 }
 
-export type SetupKey = 'locale' | 'category' | 'products' | 'collections' | 'brand' | 'storefront'
+export type SetupKey = 'category' | 'products' | 'collections' | 'brand' | 'storefront' | 'live'
 
 /** Where the store's first site is: waiting on the category and brand, ready to create, being made, failed, made, being published, published, or not read. */
 export type StorefrontPhase = 'locked' | 'ready' | 'creating' | 'failed' | 'open' | 'publishing' | 'done' | 'unavailable'
@@ -78,27 +78,32 @@ export const storefrontPhaseOf = (site: StorefrontSetup, prepared: boolean): Sto
   return 'open'
 }
 
-const languageName = (code: string) => new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code
-const countryName = (code: string) => new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code
+/** The site is made (or live): the preview step is done and Make it live can start. */
+export const siteMade = (phase: StorefrontPhase): boolean => phase === 'open' || phase === 'publishing' || phase === 'done'
+
+/** The logo step is done with a logo and a favicon, or a logo and the favicon put off for later. */
+export const brandDone = (setup: NonNullable<StoreHome['setup']>): boolean => setup.brand === true || setup.brandSkipped === true
 
 /**
- * The checklist, only the items the API gave this seat. The locale check has no "confirmed" fact in the API, so it
- * reads as done with what sign-up set, and "Change" opens Settings (decided on #326).
+ * The checklist, only the items the API gave this seat. The country, currency and language are set at sign-up, so they
+ * aren't a step; the site is two: see the preview, then make it live.
  */
-export const setupOf = (home: StoreHome, localeFacts: StoreLocaleFacts | null, categoryName: string | null = null, site: StorefrontSetup | 'unavailable' | null = null): SetupItem[] => {
+export const setupOf = (home: StoreHome, categoryName: string | null = null, site: StorefrontSetup | 'unavailable' | null = null, phase: StorefrontPhase | null = null): SetupItem[] => {
   if (!home.setup || home.hasOrders) return []
+  const setup = home.setup
   const items: SetupItem[] = []
-  if (localeFacts?.country && localeFacts.currency && localeFacts.language)
-    items.push({ key: 'locale', done: true, note: fill(words.setup.locale.note, { country: countryName(localeFacts.country), currency: localeFacts.currency, language: languageName(localeFacts.language) }) })
   // What the shop sells, the Owner's (DATA-MODEL §7.2): before products, as the sections it suggests shape them.
-  if (home.setup.category !== null) items.push({ key: 'category', done: home.setup.category, note: home.setup.category ? categoryName : null })
+  if (setup.category !== null) items.push({ key: 'category', done: setup.category, note: setup.category ? categoryName : null })
   // No payments or shipping step: new stores start with Cash on delivery and a flat rate (#1406).
-  for (const key of ['products', 'collections', 'brand'] as const) {
-    const done = home.setup[key]
-    if (done === null || done === undefined) continue
-    items.push({ key, done, note: null })
+  for (const key of ['products', 'collections'] as const) {
+    const done = setup[key]
+    if (done !== null) items.push({ key, done, note: null })
   }
-  if (site) items.push({ key: 'storefront', done: site !== 'unavailable' && site.published, note: null })
+  if (setup.brand !== null) items.push({ key: 'brand', done: brandDone(setup), note: null })
+  if (site) {
+    const made = site !== 'unavailable' && phase !== null && siteMade(phase)
+    items.push({ key: 'storefront', done: made, note: null }, { key: 'live', done: site !== 'unavailable' && site.published, note: null })
+  }
   return items
 }
 

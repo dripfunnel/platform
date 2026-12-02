@@ -40,7 +40,7 @@ const show = async (element: ReactNode) => {
 
 const settle = (ms = 0) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)))
 
-const options = { ok: true, countries: [{ code: 'IN', name: 'India', currency: 'INR' }, { code: 'US', name: 'United States', currency: 'USD' }], shopDomain: 'my-store.one' }
+const options = { ok: true, countries: [{ code: 'IN', name: 'India', currency: 'INR' }, { code: 'US', name: 'United States', currency: 'USD' }], suggestedCountry: 'IN', shopDomain: 'my-store.one' }
 
 const fillIn = (store: string) => {
   fireEvent.change(screen.getByLabelText(su3.store), { target: { value: store } })

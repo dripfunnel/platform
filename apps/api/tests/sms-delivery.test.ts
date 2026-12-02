@@ -44,7 +44,7 @@ const fakeSenders = () => {
       return { providerId: `p-${sent.length}` }
     },
   })
-  const senders: SmsSenders = { msg91: () => sender('msg91'), twilio: () => sender('twilio'), sns: () => sender('sns') }
+  const senders: SmsSenders = { msg91: () => sender('msg91'), twilio: () => sender('twilio'), sns: () => sender('sns'), notify: () => sender('notify') }
   return { senders, sent, failNext: (error: Error) => (next = error) }
 }
 
@@ -121,6 +121,22 @@ describe('texts through the outbox', () => {
     expect(rows.every((r) => r.delivered_at === null)).toBe(true)
   })
 
+  it('sends codes through Notify on both routes with no DLT template, and gives up its other texts', async () => {
+    const { senders, sent } = fakeSenders()
+    const notify: PartnerSmsAccount = { provider: 'notify', accessKeyId: 'AKIAABCDEFGHIJKLMNOP', secretAccessKey: 's', region: 'ap-south-1', configurationId: 'notify-a03ff6c485d24405821789c2eee5ea86' }
+    await queue(t.partnerA, code('+919845022113', { message: 'code.verify_phone' }))
+    await queue(t.partnerA, code('+16145550199'))
+    const orderId = await queue(t.partnerA, { message: 'order.confirmed', to: '+919845022114', brand: 'Northstar', vars: { order: 'NS-1' }, expiresAt: null })
+    const counts = await relay(accountsOf({ [t.partnerA]: [notify] }), senders)
+    expect(counts).toMatchObject({ delivered: 2, dropped: 1 })
+    expect(sent.map((s) => [s.provider, s.sms.to, s.sms.oneTimeCode, s.sms.dlt]).sort()).toEqual([
+      ['notify', '+16145550199', { code: '482913' }, null],
+      ['notify', '+919845022113', { code: '482913' }, null],
+    ])
+    const [row] = await db.sql<{ last_error: string }[]>`select last_error from outbox where id = ${orderId ?? ''}`
+    expect(row?.last_error).toBe('notify_codes_only')
+  })
+
   it('retries a provider outage with backoff, and drops a refusal', async () => {
     const { senders, sent, failNext } = fakeSenders()
     await queue(t.partnerA, code('+16145550199'))
@@ -173,6 +189,7 @@ describe('texts through the outbox', () => {
       msg91: (c) => ({ send: async (sms) => (used.push(`msg91:${c.authKey}:${sms.dlt?.templateId ?? ''}`), { providerId: 'm' }) }),
       twilio: (c) => ({ send: async () => (used.push(`twilio:${c.accountSid}`), { providerId: 't' }) }),
       sns: (c) => ({ send: async () => (used.push(`sns:${c.accessKeyId}`), { providerId: 's' }) }),
+      notify: (c) => ({ send: async () => (used.push(`notify:${c.configurationId}`), { providerId: 'n' }) }),
     }
     const accounts = accountsOf({
       [t.partnerA]: [msg91, twilio],

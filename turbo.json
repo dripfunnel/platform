@@ -11,6 +11,7 @@
     "lint": {},
     "test": {
       "dependsOn": ["^build"],
+      "env": ["THEMES"],
       "passThroughEnv": ["DATABASE_URL", "ALLOW_REMOTE_MIGRATIONS", "ALLOWED_MIGRATION_HOST", "CI"]
     },
     "schema": {

@@ -75,8 +75,8 @@ const change = async (field: string, args: string, call: string, variables: Reco
 export const savePlatformSms = (input: SmsAccountInput, reason: string) =>
   change(
     'savePlatformSmsAccount',
-    '($provider: String!, $authKey: String, $templates: [PlatformSmsTemplateInput!], $accountSid: String, $authToken: String, $messagingServiceSid: String, $accessKeyId: String, $secretAccessKey: String, $region: String, $senderId: String, $entityId: String, $reason: String!)',
-    '(provider: $provider, authKey: $authKey, templates: $templates, accountSid: $accountSid, authToken: $authToken, messagingServiceSid: $messagingServiceSid, accessKeyId: $accessKeyId, secretAccessKey: $secretAccessKey, region: $region, senderId: $senderId, entityId: $entityId, reason: $reason)',
+    '($provider: String!, $authKey: String, $templates: [PlatformSmsTemplateInput!], $accountSid: String, $authToken: String, $messagingServiceSid: String, $accessKeyId: String, $secretAccessKey: String, $region: String, $senderId: String, $entityId: String, $configurationId: String, $reason: String!)',
+    '(provider: $provider, authKey: $authKey, templates: $templates, accountSid: $accountSid, authToken: $authToken, messagingServiceSid: $messagingServiceSid, accessKeyId: $accessKeyId, secretAccessKey: $secretAccessKey, region: $region, senderId: $senderId, entityId: $entityId, configurationId: $configurationId, reason: $reason)',
     { ...input, reason },
   )
 

@@ -16,7 +16,8 @@
   "newest": {
     "eyebrow": "Just in",
     "title": "New in",
-    "all": "See everything new"
+    "all": "See everything new",
+    "empty": "New products will show here soon."
   },
   "routine": {
     "eyebrow": "How to shop",
@@ -79,5 +80,12 @@
     "body": "Create an account to save favourites, check out faster and follow every order.",
     "action": "Create an account",
     "alt": "A smiling woman with her hands on her cheeks"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
   }
 }

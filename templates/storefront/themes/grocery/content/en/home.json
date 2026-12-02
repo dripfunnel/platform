@@ -23,7 +23,8 @@
   },
   "newest": {
     "title": "New in store",
-    "all": "See all"
+    "all": "See all",
+    "empty": "New products will show here soon."
   },
   "budget": {
     "eyebrow": "By price",
@@ -64,5 +65,12 @@
     "title": "Shop faster next time",
     "body": "Create an account to save your address, see past orders and follow each one.",
     "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
   }
 }

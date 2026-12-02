@@ -1,10 +1,10 @@
 // States (?state=): loading, error, readonly, denied, confirm. Without one the screen shows the API's
-// branding with its contrast report and what this caller may change.
+// branding and what this caller may change.
 import { ActionControl, DetailTabs, ErrorState, LoadingState, ReadOnlyNotice } from '@dripfunnel/shared/ui'
 import '@dripfunnel/shared/ui/list.css'
 import '@dripfunnel/shared/ui/detail.css'
 import { Link } from '@tanstack/react-router'
-import type { BrandFile, Branding as BrandingData, ContrastReport } from '../../api/branding'
+import type { BrandFile, Branding as BrandingData } from '../../api/branding'
 import type { Me } from '../../api/me'
 import { fill, formatCount, messages, plural } from '../../messages'
 import { impressumMissing, invalidFields, isDirty, type BrandDraft } from './brandDraft'
@@ -25,7 +25,6 @@ export interface BrandingProps {
   branding: BrandingData
   draft: BrandDraft
   original: BrandDraft
-  contrast: ContrastReport
   tab: BrandingTab
   forced: BrandingState | null
   busy: boolean
@@ -64,14 +63,14 @@ export const BrandingError = ({ product, onRetry }: { product: string; onRetry: 
 
 const affectsText = (count: number) => (count === 0 ? words.affectsNone : fill(plural(words.affects, count), { count: formatCount(count) }))
 
-export const Branding = ({ me, branding, draft, original, contrast, tab, forced, busy, uploading, preview, onDraft, onDiscard, onPublish, onUpload, onReload }: BrandingProps) => {
+export const Branding = ({ me, branding, draft, original, tab, forced, busy, uploading, preview, onDraft, onDiscard, onPublish, onUpload, onReload }: BrandingProps) => {
   const product = me.partner.product
   if (forced === 'loading') return <BrandingLoading product={product} />
   if (forced === 'error') return <BrandingError product={product} onRetry={onReload} />
   const canEdit = branding.permission.allowed
   const dirty = isDirty(draft, original)
   const invalid = invalidFields(draft)
-  const publishRefusal = !canEdit ? words.viewNote : !contrast.passes ? words.fixContrast : invalid.length > 0 ? words.fixFields : impressumMissing(draft, branding) ? words.refused.IMPRESSUM_REQUIRED : null
+  const publishRefusal = !canEdit ? words.viewNote : invalid.length > 0 ? words.fixFields : impressumMissing(draft, branding) ? words.refused.IMPRESSUM_REQUIRED : null
   return (
     <div className="df-page df-list df-branding">
       <Header product={product} />
@@ -97,7 +96,7 @@ export const Branding = ({ me, branding, draft, original, contrast, tab, forced,
       )}
       <div className="df-brand-layout">
         {tab === 'look' ? (
-          <LookTab draft={draft} contrast={contrast} invalid={invalid} disabled={!canEdit || busy} uploading={uploading} onChange={(look) => onDraft({ ...draft, look })} onUpload={onUpload} />
+          <LookTab draft={draft} invalid={invalid} disabled={!canEdit || busy} uploading={uploading} onChange={(look) => onDraft({ ...draft, look })} onUpload={onUpload} />
         ) : (
           <WordsTab draft={draft} branding={branding} invalid={invalid} disabled={!canEdit} onChange={(next) => onDraft({ ...draft, words: next })} />
         )}

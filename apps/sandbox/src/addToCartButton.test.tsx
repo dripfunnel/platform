@@ -1,17 +1,14 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import type { ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { completeStore, createShopClient, StorefrontProvider } from '@dripfunnel/storefront-core'
+import { themeDir } from './test/themeDir'
 
 // #1292: the Classic theme's Add to cart button says "Adding…", with a spinner, from the press until the engine answers.
 
-// Built from the file's own path: happy-dom's URL is not the one `fileURLToPath` takes.
-const here = dirname(fileURLToPath(import.meta.url))
-const themeFile = (path: string) => resolve(here, '../../../templates/storefront/themes/classic', path)
+const themeFile = (path: string) => themeDir('classic', path)
 const { BuyButtons } = (await import(/* @vite-ignore */ themeFile('src/theme/components/interactive/BuyButtons.tsx'))) as { BuyButtons: (props: { page: never }) => ReactNode }
 
 // The theme's own English words, as its content files give them (`shop.json` is the `shop.` keys).

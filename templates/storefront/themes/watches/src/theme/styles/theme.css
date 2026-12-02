@@ -1,0 +1,53 @@
+@theme {
+  --color-bg: #f7f4ee;
+  --color-surface: #fff;
+  --color-soft: #efeae0;
+  --color-tint: #e9e3d6;
+  --color-ink: #12161c;
+  --color-ink-soft: #343a42;
+  --color-muted: #545a62;
+  --color-line: #e0d9cc;
+  --color-accent: #7d5f27;
+  --color-accent-ink: #fff;
+  --color-champagne: #d6b97f;
+  --color-champagne-ink: #12161c;
+  --color-midnight: #0e141b;
+  --color-midnight-raised: #18212b;
+  --color-midnight-line: #2a3440;
+  --color-midnight-ink: #f3eee4;
+  --color-midnight-muted: #b6ae9f;
+  --color-danger: #9a3412;
+  --color-focus: #00519f;
+  --radius-card: 2px;
+  --radius-button: 0px;
+  --font-heading: 'Cormorant Garamond', 'Playfair Display', 'Iowan Old Style', 'Palatino Linotype', georgia, serif;
+  --heading-weight: 500;
+  --brand-weight: 600;
+  --heading-case: none;
+  --heading-spacing: 0.005em;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', roboto, sans-serif;
+  --color-header-bg: #0e141b;
+  --color-header-ink: #f3eee4;
+  --color-header-hover: #1f2934;
+  --color-footer-bg: #0e141b;
+  --color-footer-ink: #f3eee4;
+  --color-footer-muted: #b6ae9f;
+  --color-footer-line: #2a3440;
+  --picture: linear-gradient(160deg, #18212b, #2f3b48);
+  --picture-alt: linear-gradient(160deg, #f3efe7, #e4dccd);
+  --color-on-photo: #fff;
+  --color-shade-0: rgb(14 20 27 / 0);
+  --color-shade-45: rgb(14 20 27 / 0.45);
+  --color-shade-85: rgb(14 20 27 / 0.85);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);
+  }
+  40%,
+  100% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);
+  }
+}

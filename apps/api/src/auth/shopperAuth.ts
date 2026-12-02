@@ -5,6 +5,7 @@ import {
   countCodeAttempt,
   countRecentCodes,
   countStoreTexts,
+  selectRecentTextTimes,
   endShopperSession,
   endShopperSessions,
   insertCode,
@@ -14,6 +15,7 @@ import {
   maxAddresses,
   proveShopper,
   saveAddress,
+  selectAccountOrderIdsWithPhone,
   selectAddresses,
   selectCustomerAuth,
   selectLiveCode,
@@ -27,7 +29,7 @@ import {
 import type { ActivityEntry, ActivityLog, RequestFacts } from './activity'
 import { hashPassword, minPasswordLength, verifyPassword } from './password'
 import { hashSessionId, newSessionId } from './session'
-import { hashSmsCode, maxSmsCodeAttempts, maxSmsCodesPer10Min, newSmsCode, smsCodeMs } from './storeCodes'
+import { hashSmsCode, maxSmsCodeAttempts, maxSmsCodesPer10Min, newSmsCode, notifyWaitSeconds, smsCodeMs } from './storeCodes'
 import { codeMatches, type CodeCheck } from './codeCheck'
 import { cleanEmail } from '#core/email'
 
@@ -58,6 +60,8 @@ export interface ShopperAuthDeps {
   /** The sign-in limiter (SIGN_IN_RATE_LIMITER), per store and IP and per store and email. */
   allowAttempt: (key: string) => Promise<boolean>
   codeCheck?: CodeCheck
+  /** Whether a text to the number goes through AWS Notify, whose codes wait longer between resends (ACCESS.md §4). */
+  textsCodesOnly?: (tx: ScopedSql, phone: string) => Promise<boolean>
   now: () => Date
 }
 
@@ -78,7 +82,7 @@ const placeKey = (a: { line1: string; line2: string | null; city: string; postal
 // Salted by the code's own row, as a merchant's are (storeCodes.ts).
 export const hashShopperCode = (codeId: string, code: string) => hashSmsCode(`shopper:${codeId}`, code)
 
-export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, allowAttempt, now, codeCheck }: ShopperAuthDeps) => {
+export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, allowAttempt, now, codeCheck, textsCodesOnly }: ShopperAuthDeps) => {
   const entry = (action: string, customerId: string | null, result: 'success' | 'failed' = 'success'): ActivityEntry => ({
     category: action.startsWith('customer.sign') ? 'auth' : 'write',
     action,
@@ -116,6 +120,10 @@ export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, al
       if ((await countRecentCodes(tx, storeId, { channel, target }, since)) >= maxSmsCodesPer10Min) return { ok: false, reason: 'RATE_LIMITED' }
       // Texts cost the partner: varying the number past the per-address cap still stops at the store's (ACCESS §2.1).
       if (channel === 'phone' && (await countStoreTexts(tx, storeId, since)) >= maxStoreTextsPer10Min) return { ok: false, reason: 'RATE_LIMITED' }
+      // Said as the cap is, so the storefront's words need no change.
+      if (channel === 'phone' && textsCodesOnly && (await textsCodesOnly(tx, target)) && notifyWaitSeconds(await selectRecentTextTimes(tx, storeId, target, since), now()) > 0) {
+        return { ok: false, reason: 'RATE_LIMITED' }
+      }
       const expiresAt = new Date(now().getTime() + smsCodeMs)
       const codeId = await insertCode(tx, { storeId, channel, target, codeHash: null, expiresAt })
       if (channel === 'email') return { ok: true, codeId, channel, target, code: null }
@@ -234,6 +242,8 @@ export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, al
       const holder = await selectShopperBy(tx, storeId, 'phone', target)
       if ((holder && holder.id !== customerId) || !(await setShopperPhone(tx, storeId, customerId, target, now()))) return refused()
       await linkOrders(tx, customerId)
+      // Orders linked earlier by email alone may now match both, so their addresses come too (ACCESS §2.1).
+      await keepOrderAddresses(tx, customerId, await selectAccountOrderIdsWithPhone(tx, storeId, customerId, target))
       await activity.record(tx, updated('success'))
       return { ok: true }
     })

@@ -1,0 +1,48 @@
+@theme {
+  --color-bg: #f7f3ec;
+  --color-surface: #fffdf9;
+  --color-soft: #eee6da;
+  --color-tint: #e6dccc;
+  --color-ink: #2b2118;
+  --color-ink-soft: #46392d;
+  --color-muted: #5c4f42;
+  --color-line: #ddd1bf;
+  --color-accent: #8a5a2b;
+  --color-accent-ink: #fff;
+  --color-walnut: #3b2a1e;
+  --color-walnut-ink: #f3ebdf;
+  --color-walnut-muted: #cdbba6;
+  --color-danger: #9a3412;
+  --color-focus: #00519f;
+  --radius-card: 6px;
+  --radius-button: 6px;
+  --font-heading: 'Libre Baskerville', 'Baskerville', 'Iowan Old Style', georgia, serif;
+  --heading-weight: 400;
+  --brand-weight: 700;
+  --heading-case: none;
+  --heading-spacing: -0.01em;
+  --font-body: 'Work Sans', 'Avenir Next', 'Segoe UI', roboto, sans-serif;
+  --color-header-bg: #f7f3ec;
+  --color-header-ink: #2b2118;
+  --color-header-hover: #eee6da;
+  --color-footer-bg: #3b2a1e;
+  --color-footer-ink: #f3ebdf;
+  --color-footer-muted: #cdbba6;
+  --color-footer-line: #57432f;
+  --picture: linear-gradient(160deg, #d8c3a5, #a8845e);
+  --picture-alt: linear-gradient(160deg, #f1e9dd, #e2d4c0);
+  --color-on-photo: #fff;
+  --color-shade-0: rgb(43 33 24 / 0);
+  --color-shade-70: rgb(43 33 24 / 0.7);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);
+  }
+  40%,
+  100% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);
+  }
+}

@@ -7,13 +7,13 @@ import { z } from 'zod'
 export const smsMessages = ['code.second_factor', 'code.verify_phone', 'code.shopper_sign_in', 'order.confirmed', 'order.shipped', 'order.delivered', 'rider.invited'] as const
 export type SmsMessage = (typeof smsMessages)[number]
 
-export const smsProviders = ['msg91', 'twilio', 'sns'] as const
+export const smsProviders = ['msg91', 'twilio', 'sns', 'notify'] as const
 export type SmsProvider = (typeof smsProviders)[number]
 
 /** `india` is +91 (DLT), `rest` every other number; each takes one provider at a time (THIRD-PARTY-ACCESS §4). */
 export const smsRoutes = ['india', 'rest'] as const
 export type SmsRoute = (typeof smsRoutes)[number]
-export const routeProviders = { india: ['msg91', 'sns'], rest: ['twilio', 'sns'] } as const satisfies Record<SmsRoute, readonly SmsProvider[]>
+export const routeProviders = { india: ['msg91', 'sns', 'notify'], rest: ['twilio', 'sns', 'notify'] } as const satisfies Record<SmsRoute, readonly SmsProvider[]>
 
 export const smsRouteFor = (to: string): SmsRoute => (to.startsWith('+91') ? 'india' : 'rest')
 
@@ -30,6 +30,8 @@ export const awsRegionSchema = z.string().regex(/^[a-z]{2}(-[a-z]+)+-\d$/, 'an A
 /** India's DLT header, which SNS sends as the SenderID. */
 export const dltSenderIdSchema = z.string().regex(/^[A-Za-z0-9]{3,11}$/, 'a DLT sender id')
 export const dltEntityIdSchema = z.string().regex(/^\d{10,30}$/, 'a DLT entity id')
+/** An AWS End User Messaging Notify configuration's id, as the console shows it: `notify-` and 32 hex digits. */
+export const notifyConfigurationIdSchema = z.string().regex(/^notify-[0-9a-f]{32}$/, 'a Notify configuration id')
 
 /** A credential check that sends nothing (#1017): the provider accepted it, refused it, or didn't answer. */
 export type SmsAccountCheck = 'ok' | 'rejected' | 'unavailable'
@@ -44,6 +46,8 @@ export interface OutgoingSms {
    * order. MSG91 sends the template, never free text; null where no DLT applies.
    */
   dlt: { templateId: string; vars: readonly string[] } | null
+  /** A `code.*` text's code, for a provider that fills its own template with it (Notify). */
+  oneTimeCode?: { code: string } | undefined
 }
 
 export interface SmsSender {

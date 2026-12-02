@@ -1,4 +1,4 @@
-import { demoServed } from './demoStores'
+import { demoServed, demoStale } from './demoStores'
 import type { ScopedSql } from './index'
 
 // The template catalogue as staff read it (admin CONSOLE-DESIGN L4, DATA-MODEL §7.8): every template, offered or retired,
@@ -27,7 +27,7 @@ export const selectTemplatesForStaff = (tx: ScopedSql): Promise<StaffTemplateRow
       t.demo_store_id, exists (select 1 from design_draft d where d.store_id = t.demo_store_id and d.preview_deploy_ref is not null) as demo_ready
     from storefront_template t
     left join (select template, count(*)::int as n from storefront where template is not null group by template) f on f.template = t.key
-    order by t.state = 'retired', t.key = 'classic' desc, t.key = 'baseline' desc, t.key
+    order by t.state = 'retired', t.key
     limit 100`
 
 export interface TemplateDemoRow {
@@ -37,13 +37,15 @@ export interface TemplateDemoRow {
   preview_ref: string | null
   /** The demo host serves it (demoStores.ts `demoServed`). */
   served: boolean
+  /** Its category's sample was saved after it was made (demoStores.ts `demoStale`). */
+  stale: boolean
 }
 
 /** A template and, when it has one, its demo store's preview, in one read. */
 export const selectTemplateDemo = async (tx: ScopedSql, key: string): Promise<TemplateDemoRow | null> =>
   (
     await tx<TemplateDemoRow[]>`
-      select t.name, t.demo_store_id, d.preview_deploy_ref as preview_ref, ${demoServed(tx)} as served
+      select t.name, t.demo_store_id, d.preview_deploy_ref as preview_ref, ${demoServed(tx)} as served, ${demoStale(tx)} as stale
       from storefront_template t
       left join design_draft d on d.store_id = t.demo_store_id
       where t.key = ${key}`

@@ -14,13 +14,13 @@ export interface TemplateRow {
   demo_ready: boolean
 }
 
-/** The gallery in a fixed order, Classic, "Start from scratch", then the rest by key (storefront ARCHITECTURE §2.3); one page of at most `maxPageSize`. */
+/** The gallery by key (storefront ARCHITECTURE §2.3); one page of at most `maxPageSize`. */
 export const selectOfferedTemplates = (tx: ScopedSql): Promise<TemplateRow[]> =>
   tx<TemplateRow[]>`
     select t.key, t.name, t.tag, t.description, ${demoServed(tx)} as demo_ready
     from storefront_template t
     where t.state = 'offered'
-    order by t.key = 'classic' desc, t.key = 'baseline' desc, t.key
+    order by t.key
     limit ${maxPageSize}`
 
 /** The starting template of the store's category (DATA-MODEL §7.2), or null. */

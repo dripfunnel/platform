@@ -121,7 +121,7 @@ export function StudioView({ client, designClient, data, refresh }: Props) {
   const closeSheet = () => setSheet(null)
   const culpritId = publishing.state.phase === 'failed' ? (publishing.state.run?.bisectMessageId ?? null) : null
   const culprit = culpritId === null ? null : messages.filter((message) => message.id === culpritId).map((message) => ({ id: message.id, text: message.text }))[0] ?? null
-  const templateName = (key: string) => templates.find((template) => template.key === key)?.name ?? key
+  const templateName = (key: string) => templates.find((template) => template.key === key)?.name ?? t('storefront.overview.custom')
   const title = t('storefront.studio.title', { template: overview.template ? templateName(overview.template) : t('storefront.overview.custom'), store: acting.storeName })
   const overlay = overlayText(sandbox)
   const options = pageOptions(pages).map((option) => ({ value: option.value, label: option.label, sub: option.group }))

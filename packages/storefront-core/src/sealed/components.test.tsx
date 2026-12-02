@@ -2,8 +2,9 @@
 import { cleanup, render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { coreRoutes, defineTheme } from '../contracts/theme'
+import { trackerStarted } from '../platform/consent/consent'
 import { createI18n } from '../platform/i18n/i18n'
 import { moneySchema } from '../pricing/money'
 import { manifestProblems, pageProblems, visibilityProblems } from '../testing/index'
@@ -13,6 +14,9 @@ import { visibilityProblem } from './visibility'
 
 const { t } = createI18n('en-US')
 const money = (amount: string, currency: string) => moneySchema.parse({ amount, currency })
+
+// The consent banner and Cookie settings show only once a tracker runs (consent.test.tsx covers the case without).
+beforeAll(trackerStarted)
 
 afterEach(() => {
   cleanup()

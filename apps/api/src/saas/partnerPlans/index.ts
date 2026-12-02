@@ -20,6 +20,7 @@ import {
   selectCeilings,
   selectContractTerms,
   selectCurrentVersions,
+  updateDefaultPlan,
   updatePlanStatus,
   updatePlanText,
   type CatalogueRow,
@@ -71,7 +72,7 @@ export interface PlanPrice {
 }
 
 export type Refusal =
-  | 'OWNERS_AND_ADMINS_ONLY' | 'PRICES_ONLY' | 'ABOVE_CEILING' | 'LAST_LIVE_PLAN' | 'UNPRICED_CURRENCY' | 'NEEDS_APPLY_TO'
+  | 'OWNERS_AND_ADMINS_ONLY' | 'PRICES_ONLY' | 'ABOVE_CEILING' | 'LAST_LIVE_PLAN' | 'DEFAULT_PLAN' | 'UNPRICED_CURRENCY' | 'NEEDS_APPLY_TO'
   | 'NOT_FOUND' | 'INVALID_STATE' | 'INVALID_TARGET' | 'INVALID_CURRENCY' | 'INVALID_INPUT'
 export type Permission = { allowed: true } | { allowed: false; reason: Refusal }
 export type Result = { ok: true; id: string } | { ok: false; reason: Refusal; row?: EntitlementRow; currency?: string }
@@ -84,13 +85,14 @@ export interface PlanRowDto {
   trialDays: number
   prices: PlanPrice[]
   stores: number
+  isDefault: boolean
 }
 
 export interface PlansPage {
   items: PlanRowDto[]
   pageInfo: { hasNextPage: boolean; endCursor: string | null }
   chargedBy: string
-  actions: { create: Permission }
+  actions: { create: Permission; makeDefault: Permission }
 }
 
 export const maxPlansPage = 50
@@ -107,7 +109,7 @@ export interface PlanEditorDto {
   retireDates: Date[]
 }
 
-export const planAudit = { createPlan: 'plan.created', updatePlan: 'plan.updated', makePlanLive: 'plan.made_live', retirePlan: 'plan.retired' } as const
+export const planAudit = { createPlan: 'plan.created', updatePlan: 'plan.updated', makePlanLive: 'plan.made_live', makeDefaultPlan: 'plan.made_default', retirePlan: 'plan.retired' } as const
 
 // FIRST-RELEASE §7.2's trial choices; the house partner's 10 days is set by staff.
 const trials = [0, 7, 14, 30]
@@ -182,6 +184,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
       trialDays: row.trial_days,
       prices: prices.map((p) => priceOf(terms, fee, p)),
       stores: row.stores,
+      isDefault: row.is_default,
     }
   }
 
@@ -201,7 +204,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
         items: page.map((r) => dtoOf(terms, lowest, r, versions.get(r.id)?.prices ?? [])),
         pageInfo: { hasNextPage: rows.length > size, endCursor: last ? encodeCursor({ occurredAt: last.created_at, id: last.id }) : null },
         chargedBy: chargedBy(),
-        actions: { create: may('plans.write') },
+        actions: { create: may('plans.write'), makeDefault: may('plans.write') },
       }
     })
 
@@ -343,6 +346,22 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
       return { ok: true, id }
     })
 
+  // Locked as retirePlan locks, so a plan can't be retired while it becomes the default.
+  const makeDefaultPlan = (id: string): Promise<Result> => {
+    const refused = may('plans.write')
+    if (!refused.allowed) return Promise.resolve({ ok: false, reason: refused.reason })
+    return withScope(sql, context, async (tx): Promise<Result> => {
+      await lockLivePlans(tx, partnerId)
+      const row = await selectCataloguePlan(tx, partnerId, id)
+      if (!row) return { ok: false, reason: 'NOT_FOUND' }
+      if (row.status !== 'live') return { ok: false, reason: 'INVALID_STATE' }
+      if (row.is_default) return { ok: true, id }
+      await updateDefaultPlan(tx, partnerId, id)
+      await activity.record(tx, entry(planAudit.makeDefaultPlan, row, null))
+      return { ok: true, id }
+    })
+  }
+
   const retireInput = z.discriminatedUnion('keep', [z.strictObject({ keep: z.literal(true) }), z.strictObject({ keep: z.literal(false), moveTo: z.string().uuid(), on: z.iso.datetime() })])
 
   const retirePlan = (id: string, raw: unknown): Promise<Result> => {
@@ -355,6 +374,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
       if (row.status !== 'live') return { ok: false, reason: 'INVALID_STATE' }
       // Locked, so two retirements at once cannot leave the partner with no Live plan.
       if ((await lockLivePlans(tx, partnerId)).length === 1) return { ok: false, reason: 'LAST_LIVE_PLAN' }
+      if ((await selectCataloguePlan(tx, partnerId, id))?.is_default) return { ok: false, reason: 'DEFAULT_PLAN' }
       const at = now()
       if (input.keep) {
         await updatePlanStatus(tx, id, partnerId, 'retired', { at, moveTo: null })
@@ -382,7 +402,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
     })
   }
 
-  return { plans, planEditor, quotePlanPrices, createPlan, updatePlan, makePlanLive, retirePlan }
+  return { plans, planEditor, quotePlanPrices, createPlan, updatePlan, makePlanLive, makeDefaultPlan, retirePlan }
 }
 
 export type PartnerPlansService = ReturnType<typeof createPartnerPlansService>

@@ -171,8 +171,8 @@ promotions (SAAS §14).
 ## Branding
 
 `/branding` (`src/features/branding/`, #118; FIRST-RELEASE.md §8) white-labels the merchant portal
-in two tabs held in `?tab=`: **Look** (product name, primary and accent colours as a picker and
-hex, the **Contrast check** with the API's ratios and its fix when a pair fails, font, corners,
+in two tabs held in `?tab=`: **Look** (product name, a choice of colour themes from
+`brandPresets.ts`, each setting the primary and accent, font, corners,
 sign-in background, the four files with Replace) and **Words** (support email and URL, help
 centre, terms, privacy, the data-processing agreement with "Needed before DripFunnel can approve
 you.", the Impressum where the law requires it, and "Powered by DripFunnel" on, off, or kept on
@@ -184,10 +184,10 @@ change shows "Unpublished changes. Merchants still see the published version. Th
 stores." with Discard and **Publish…**, which states the consequence first through
 `ConfirmDialog`. Replace uploads the file at once (`POST /api/uploads/brand-file?kind=`, #219)
 and puts the key it gets back in the draft; it shows only once published. Contrast is the
-server's check: publishing refuses a failing pair
+server's check, which every theme passes (`brandPresets.test.ts`): publishing refuses a failing pair
 (`CONTRAST_FAILS`, with the fix), a "Powered by" choice the contract keeps on
 (`POWERED_BY_FIXED_BY_CONTRACT`) and a missing Impressum where required (`IMPRESSUM_REQUIRED`);
-the screen marks the same (the contrast panel, the Impressum field) and never clamps or fixes a colour. Owner and Admin edit; others view
+the screen marks the Impressum field and shows saved colours that match no theme as "Your current colours". Owner and Admin edit; others view
 with the controls disabled and the reason. States: `?state=loading`, `error`, `readonly`,
 `denied`, `confirm`. Kaufladen's fixed "Powered by" and required Impressum come from the API:
 sign in as its Owner (`jonas@kaufladen.example`) rather than switching `?partner=`.

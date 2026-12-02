@@ -25,3 +25,22 @@ export const writeConsent = (c: Omit<ConsentChoice, 'at'>, now = new Date()): Co
   }
   return saved
 }
+
+let tracking = false
+const trackingListeners = new Set<() => void>()
+
+/** A tracker started on this page; until one does there is nothing to ask consent for (ARCHITECTURE §2.1 `platform/consent`). */
+export const trackerStarted = () => {
+  if (tracking) return
+  tracking = true
+  trackingListeners.forEach((l) => l())
+}
+
+export const isTracking = () => tracking
+
+export const onTrackerStarted = (listener: () => void) => {
+  trackingListeners.add(listener)
+  return () => {
+    trackingListeners.delete(listener)
+  }
+}

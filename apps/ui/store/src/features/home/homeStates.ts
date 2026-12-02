@@ -1,9 +1,9 @@
-import type { StoreHome, StoreLocaleFacts } from '../../api/home'
+import type { StoreHome } from '../../api/home'
 import type { StorefrontSetup } from './homeView'
 
-// Home's states under ?state= (ui/README.md §6): loading, error, owner, manager, staff, newStore, newManager, newStaff,
-// allClear, readOnly, denied. Each seat's sample is what the API answers that seat (§5: null where it may not see).
-export const homeStates = ['loading', 'error', 'owner', 'manager', 'staff', 'newStore', 'newManager', 'newStaff', 'allClear', 'readOnly', 'denied'] as const
+// Home's states under ?state= (ui/README.md §6), newSite walking the first site on fake waits. Each seat's sample is
+// what the API answers that seat (§5: null where it may not see).
+export const homeStates = ['loading', 'error', 'owner', 'manager', 'staff', 'newStore', 'newSite', 'newManager', 'newStaff', 'allClear', 'readOnly', 'denied'] as const
 export type HomeState = (typeof homeStates)[number]
 
 // A build-time constant Vite folds, so a production bundle carries none of these literals.
@@ -52,44 +52,46 @@ const fresh: StoreHome | null = busy && {
   sales: [],
   returningCustomers: 0,
   latestOrders: [],
-  setup: { category: false, products: true, collections: false, brand: false },
+  setup: { category: false, products: true, collections: false, brand: false, brandSkipped: false },
 }
 
 /** What `home` withholds from a Manager (approval, couriers) and Staff (money, payments, returning customers). */
-const asManager = (home: StoreHome): StoreHome => ({ ...home, awaitingApproval: null, rejectedCouriers: null, setup: home.setup && { ...home.setup, brand: null } })
+const asManager = (home: StoreHome): StoreHome => ({ ...home, awaitingApproval: null, rejectedCouriers: null, setup: home.setup && { ...home.setup, brand: null, brandSkipped: null } })
 const asStaff = (home: StoreHome): StoreHome => ({
   ...asManager(home),
   paymentsToCollect: null,
   sales: null,
   returningCustomers: null,
   latestOrders: home.latestOrders.map((o) => ({ ...o, total: null })),
-  setup: home.setup && { category: null, products: null, collections: null, brand: null },
+  setup: home.setup && { category: null, products: null, collections: null, brand: null, brandSkipped: null },
 })
 
 export interface HomeSample {
   home: StoreHome
-  locale: StoreLocaleFacts | null
   storefront?: StorefrontSetup | null
 }
 
-const indiaLocale: StoreLocaleFacts = { country: 'IN', currency: 'INR', language: 'en' }
+// The harness walks the whole first site from this template: made, previewed, then made live (Home fakes the waits).
+const sampleTemplate = { key: 'fashion', name: 'Thread', tag: 'Fashion & apparel', description: '', demoUrl: null, current: false, forCategory: true }
 
 export const homeSample = (state: HomeState | null): HomeSample | null => {
   if (!harness || !busy || !fresh || !state || state === 'loading' || state === 'error' || state === 'denied') return null
   switch (state) {
     case 'manager':
-      return { home: asManager(busy), locale: null }
+      return { home: asManager(busy) }
     case 'staff':
-      return { home: asStaff(busy), locale: null }
+      return { home: asStaff(busy) }
     case 'newStore':
-      return { home: fresh, locale: indiaLocale, storefront: { status: 'not_started', published: false, template: null, previewReady: false, publishing: null, host: null } }
+      return { home: fresh, storefront: { status: 'not_started', published: false, template: sampleTemplate, previewReady: false, publishing: null, host: null } }
+    case 'newSite':
+      return { home: { ...fresh, setup: { category: true, products: true, collections: false, brand: true, brandSkipped: false } }, storefront: { status: 'not_started', published: false, template: sampleTemplate, previewReady: false, publishing: null, host: null } }
     case 'newManager':
-      return { home: asManager(fresh), locale: null }
+      return { home: asManager(fresh) }
     case 'newStaff':
-      return { home: asStaff(fresh), locale: null }
+      return { home: asStaff(fresh) }
     case 'allClear':
-      return { home: { ...busy, toShip: 0, partlyShipped: 0, oldestToShipAt: null, paymentsToCollect: { count: 0, firstOrderId: null }, awaitingApproval: 0, lowStock: { count: 0, names: [] }, rejectedCouriers: [] }, locale: null }
+      return { home: { ...busy, toShip: 0, partlyShipped: 0, oldestToShipAt: null, paymentsToCollect: { count: 0, firstOrderId: null }, awaitingApproval: 0, lowStock: { count: 0, names: [] }, rejectedCouriers: [] } }
     default:
-      return { home: busy, locale: null }
+      return { home: busy }
   }
 }

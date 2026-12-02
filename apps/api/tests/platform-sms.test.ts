@@ -12,7 +12,7 @@ import { defaultRelayOptions, relayDue } from '#jobs/queues/outbox-relay'
 import { activityLog } from '#saas/activity/index'
 import { createPartnerSmsService } from '#saas/partnerCredentials/index'
 import { codeChannelsFor, queuePortalCode } from '#saas/portalCodes/index'
-import { expireUnsentSms, queueSms, smsAccountsFor, smsDeliveryFor, type OurSmsRoutes, type PartnerSmsAccount, type PartnerSmsAccounts, type SmsPayload } from '#saas/sms/index'
+import { expireUnsentSms, queueSms, smsAccountsFor, smsDeliveryFor, type OurSms, type OurSmsRoutes, type PartnerSmsAccount, type PartnerSmsAccounts, type SmsPayload } from '#saas/sms/index'
 import { seed } from '../scripts/seed/seed'
 import { createTestDatabase, type TestDatabase } from './support/database'
 
@@ -43,7 +43,7 @@ const callerOf = (partnerId: string, role: PartnerRole, staff = false, impersona
   partner: { id: partnerId, name: 'Northstar Commerce', product: 'Northstar Shops', host: null, state: 'live' },
 })
 
-const run = async <T>(source: string, caller: PartnerCaller, variables: Record<string, unknown> = {}) => {
+const run = async <T>(source: string, caller: PartnerCaller, variables: Record<string, unknown> = {}, ourSms: OurSms = async () => ({})) => {
   const sms = createPartnerSmsService({
     sql: db.sql,
     caller,
@@ -54,7 +54,7 @@ const run = async <T>(source: string, caller: PartnerCaller, variables: Record<s
       checked.push(account)
       return verdict
     },
-    ourSms: async () => ({}),
+    ourSms,
     now: () => now,
   })
   const result = await graphql({ schema: platformSchema as GraphQLSchema, source, variableValues: variables, contextValue: { caller, sms } })
@@ -66,9 +66,9 @@ const run = async <T>(source: string, caller: PartnerCaller, variables: Record<s
 const list = `{ smsAccounts { enabled accounts { provider hint status lastTestedAt templatesComplete } } }`
 type Listed = { smsAccounts: { enabled: boolean; accounts: { provider: string; hint: string; status: string; lastTestedAt: string | null; templatesComplete: boolean | null }[] } }
 const save = `mutation($provider: String!, $authKey: String, $templates: [PartnerSmsTemplateInput!], $accountSid: String, $authToken: String, $messagingServiceSid: String,
-  $accessKeyId: String, $secretAccessKey: String, $region: String, $senderId: String, $entityId: String) {
+  $accessKeyId: String, $secretAccessKey: String, $region: String, $senderId: String, $entityId: String, $configurationId: String) {
   saveSmsAccount(provider: $provider, authKey: $authKey, templates: $templates, accountSid: $accountSid, authToken: $authToken, messagingServiceSid: $messagingServiceSid,
-    accessKeyId: $accessKeyId, secretAccessKey: $secretAccessKey, region: $region, senderId: $senderId, entityId: $entityId) { ok reason status } }`
+    accessKeyId: $accessKeyId, secretAccessKey: $secretAccessKey, region: $region, senderId: $senderId, entityId: $entityId, configurationId: $configurationId) { ok reason status } }`
 type Saved = { saveSmsAccount: { ok: boolean; reason: string | null; status: string | null } }
 const test = `mutation($provider: String!) { testSmsAccount(provider: $provider) { ok reason status } }`
 const remove = `mutation($provider: String!) { removeSmsAccount(provider: $provider) { ok reason } }`
@@ -260,6 +260,50 @@ describe('an SNS account and the partner’s routes', () => {
   })
 })
 
+describe('an AWS Notify account', () => {
+  const notifySecret = ['n', 'q'.repeat(35), 'N0t1'].join('')
+  const notifyInput = { provider: 'notify', accessKeyId: 'AKIANOTIFY0000000001', secretAccessKey: notifySecret, region: 'ap-south-1', configurationId: `notify-${'a0'.repeat(16)}` }
+  const ourNotify: OurSms = async () => ({ india: { provider: 'notify', accessKeyId: 'AKIADRIPFUNNEL000002', secretAccessKey: 'o'.repeat(40), region: 'ap-south-1', configurationId: `notify-${'b1'.repeat(16)}` } })
+
+  it('saves it checked and sealed, with no templates, and refuses a bad, missing or extra field and a rejected or unreachable account', async () => {
+    const caller = callerOf(ids.fresh, 'partner-owner')
+    const reason = async (input: Record<string, unknown>) => (await run<Saved>(save, caller, input)).data?.saveSmsAccount.reason
+    expect(await reason({ ...notifyInput, configurationId: 'notify-abcdef' })).toBe('INVALID_INPUT')
+    expect(await reason({ ...notifyInput, configurationId: undefined })).toBe('INVALID_INPUT')
+    expect(await reason({ ...notifyInput, senderId: 'KAUFLD' })).toBe('INVALID_INPUT')
+    verdict = 'rejected'
+    expect(await reason(notifyInput)).toBe('KEY_REJECTED')
+    verdict = 'unavailable'
+    expect(await reason(notifyInput)).toBe('PROVIDER_UNAVAILABLE')
+    verdict = 'ok'
+    expect((await db.sql`select 1 from partner_credential where partner_id = ${ids.fresh}`).length).toBe(0)
+    expect((await run<Saved>(save, caller, notifyInput)).data?.saveSmsAccount).toEqual({ ok: true, reason: null, status: 'ok' })
+    expect(checked.at(-1)).toMatchObject({ provider: 'notify', configurationId: notifyInput.configurationId, secretAccessKey: notifySecret })
+    expect((await run<Listed>(list, caller)).data?.smsAccounts.accounts).toEqual([{ provider: 'notify', hint: '…N0t1', status: 'ok', lastTestedAt: now.toISOString(), templatesComplete: null }])
+    const [row] = await db.sql<{ key_enc: string; settings: unknown }[]>`select key_enc, settings from partner_credential where partner_id = ${ids.fresh} and provider = 'notify'`
+    expect(JSON.stringify(row)).not.toContain(notifySecret)
+    expect(row?.settings).toEqual({ accessKeyId: 'AKIANOTIFY0000000001', region: 'ap-south-1', configurationId: notifyInput.configurationId })
+  })
+
+  it('serves both routes with no DLT details', async () => {
+    const caller = callerOf(ids.fresh, 'partner-owner')
+    expect((await run<Routed>(setRoute, caller, { route: 'india', provider: 'notify' })).data?.setSmsRoute).toEqual({ ok: true, reason: null })
+    expect((await run<Routed>(setRoute, caller, { route: 'rest', provider: 'notify' })).data?.setSmsRoute).toEqual({ ok: true, reason: null })
+    await run(setRoute, caller, { route: 'india', provider: null })
+    await run(setRoute, caller, { route: 'rest', provider: null })
+    await run(remove, caller, { provider: 'notify' })
+  })
+
+  it('tells the partner where DripFunnel’s account sends codes only, without naming it', async () => {
+    const caller = callerOf(ids.fresh, 'partner-owner')
+    const routes = await run<{ smsAccounts: { routes: { route: string; dripfunnelCodesOnly: boolean }[] } }>(`{ smsAccounts { routes { route dripfunnelCodesOnly } } }`, caller, {}, ourNotify)
+    expect(routes.data?.smsAccounts.routes).toEqual([
+      { route: 'india', dripfunnelCodesOnly: true },
+      { route: 'rest', dripfunnelCodesOnly: false },
+    ])
+  })
+})
+
 describe('which account sends', () => {
   const ourMsg91 = { provider: 'msg91', authKey: 'ours-msg91', templates: Object.fromEntries(smsMessages.map((m) => [m, `ours-${m}`])) } as const
   const ours: OurSmsRoutes = { india: ourMsg91, rest: { provider: 'twilio', accountSid: 'AC-ours', authToken: 'ours-token', messagingServiceSid: 'MG-ours' } }
@@ -332,6 +376,7 @@ describe('the sms deliverer with real accounts', () => {
     msg91: (c) => ({ send: async (sms: OutgoingSms) => (used.push(`msg91:${c.authKey}:${sms.dlt?.templateId ?? ''}`), { providerId: 'm' }) }),
     twilio: (c) => ({ send: async () => (used.push(`twilio:${c.accountSid}`), { providerId: 't' }) }),
     sns: (c) => snsSender({ ...c, fetchImpl: snsFetch }),
+    notify: () => ({ send: async () => ({ providerId: 'n' }) }),
   }
   const dbNow = async () => (await db.sql<{ now: Date }[]>`select now() as now`)[0]?.now ?? new Date()
   const code = async (to: string): Promise<SmsPayload> => ({ message: 'code.second_factor', to, brand: 'Northstar', vars: { code: '482913' }, expiresAt: new Date((await dbNow()).getTime() + 600_000).toISOString() })
@@ -418,6 +463,7 @@ describe('a partner’s own account with no DripFunnel SMS (#1542)', () => {
       },
     }),
     sns: () => ({ send: async () => ({ providerId: 's' }) }),
+    notify: () => ({ send: async () => ({ providerId: 'n' }) }),
   }
   const ourRest: OurSmsRoutes = { rest: { provider: 'twilio', accountSid: sidOurs, authToken: '0'.repeat(32), messagingServiceSid: `MG${'0'.repeat(32)}` } }
   const withOurRest = () => smsAccountsFor(box, async () => ourRest)

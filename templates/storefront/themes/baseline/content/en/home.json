@@ -24,6 +24,14 @@
   },
   "newest": {
     "title": "New in",
-    "all": "See all"
+    "all": "See all",
+    "empty": "New products will show here soon."
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
   }
 }

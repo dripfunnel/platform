@@ -100,6 +100,22 @@ input ShopAddressInput {
   region: String
 }
 
+type ShopAddressLabel {
+  kind: ShopAddressLabelKind
+  name: String
+}
+
+input ShopAddressLabelInput {
+  kind: ShopAddressLabelKind!
+  name: String
+}
+
+enum ShopAddressLabelKind {
+  HOME
+  OTHER
+  WORK
+}
+
 type ShopAddressLines {
   city: String
   country: String
@@ -747,6 +763,7 @@ type ShopSavedAddress {
   country: String
   id: ID
   isDefault: Boolean
+  label: ShopAddressLabel
   latitude: Float
   line1: String
   line2: String
@@ -760,6 +777,7 @@ type ShopSavedAddress {
 input ShopSavedAddressInput {
   city: String!
   country: String!
+  label: ShopAddressLabelInput
   latitude: Float
   line1: String!
   line2: String

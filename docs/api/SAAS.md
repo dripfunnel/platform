@@ -13,7 +13,7 @@ those two win.
 **Status: specification only.** `apps/api/src/saas/` is an empty folder. Nothing below is
 built; which release each part ships in is **(release: decide)** unless it says otherwise.
 
-Last updated: 2026-11-26 (the scheduled domain check also takes portal hosts and merchant domains Cloudflare is still verifying or issuing, §8). Before: 2026-11-24 (#1579: once a partner's Email sender is live, its stores' email comes from it, §3.6). Before: 2026-11-18 (#1581: answerDesignQuestions and changeDesignPlan take a required `run` and start a `DesignRun` too, §9.2). Before: 2026-11-18 (#1563: askDesign and buildDesignPlan take a required `run` and start a `DesignRun` Workflow, read by `designRun`, §9.2; a DeepInfra key's models come from its own list on every call, `/api/v1` and a DeepInfra fallback included, §9.3). Before: 2026-11-17 (#1537: chooseTemplate later brings the template's own images, §9.2). Before: 2026-11-16 (#1506: the number step only while the partner's WhatsApp is on, its code by WhatsApp first and by SMS on request after 20 s, built, §4.1). Before: 2026-11-16 (with Gaurav, not built yet: a portal code goes by the partner's WhatsApp on Meta's Cloud API first, by SMS on request after 20 s; sign-up asks for a number only while the partner's WhatsApp is on, §4.1). Before: 2026-11-13 (DeepInfra's models only from families that call tools, §9). Before: 2026-11-13 (`OUT_OF_CREDIT` for a provider account out of credit, and a model that can't see images gets a note in place of each, §9). Before: 2026-11-13 (a failed tool result reaches the OpenAI formats as `Error:` text, §9.3). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`). Before: 2026-11-11 (#1416: the upgrade's commit refreshes the repo's template files from the new core, §10). Before: 2026-11-10 (#1406: a new store's default Cash on delivery and flat rate, §5 step 2). Before: 2026-11-08 (#1340: `store.domain_connected_at`, §8). Before: 2026-11-06 (#1316: a lost or crashed upgrade pins its store, `upgrade_stuck` and `upgrade_crashed`, §10). Before: 2026-11-06 (#1312: the Admin API's `coreRolloutStores` and the paused-rollouts badge, §10). Before: 2026-11-05 (#1243: a vague request's questions, plan and page-by-page build, one prompt unit with a run per page, §9.2). Before: 2026-11-05 (#1241: the studio's container stops when unused and wakes on `studioActivity`; a change's save follows the frame's swap, §9.2). Before: 2026-11-05 (#1238: the AI designer answers with edits, and its prompt is cached and priced at the cache rates, §9.2, §9.3). Before: 2026-11-05 (#1242: the AI designer's store summary and lookups, §9.2). Before: 2026-11-05 (#1237: the studio's live progress socket, §9.2). Before: 2026-11-02 (#1008: a new store's Owner is no longer held at enrolment, §5). Before: 2026-11-01 (#1107: portal hosts reach the API's default fetch, so its placement applies, §8). Before: 2026-10-31 (a release starts its own rollout, §10). Before: 2026-10-30 (the studio's `askDesign` mode, `cancelDesign`, `importDesignImage`, stock photos and the AI's photo tools, §9.2). Before: 2026-10-29 (#872: dispatch measurements, §12). Before: 2026-10-24 (#895: the house partner is refused only the fallback origins under `edge.`, not the whole environment zone, §3.5). Before: 2026-10-23 (#890: the house partner may add its `dripfunnel.ai` names, §3.5). Before: 2026-10-22 (own_delivery, riders and own_apps plan settings, §6.1, proposed). Before: 2026-10-21 (#428: two edge targets, store-proxy in prod). Before: 2026-10-18 (#790: the one secret a store repo reads is the org's `GHCR_PULL_TOKEN`, for the build image's pull). Before: 2026-10-15 (with Gaurav: every store's free addresses on `my-store.one` by its platform-unique `slug`, the partner's shop wildcard and #519's per-store hostnames removed in #744 and #745, §3.5, §4.1, §5, §8). Before: 2026-10-15 (#720: Remove address in the partner console, §5). Before: 2026-10-14 (#730: Retry and Undo of a failed `create-storefront` job, §5). Before: 2026-10-13 (#637: the portal host lookup kept 60 s in the cache, §8). Before: 2026-10-12 (#485: the upgrade bot, §10). Before: 2026-10-12 (#471: the merchant's domains on the Store API and the primary address, §8). Before: 2026-10-11 (#317: `cache.purge` delivered; before it #518: the partner preview address retired in the code, previews found by
+Last updated: 2026-12-01 (#1837: a self-signup store starts its trial on the partner's default plan, else the cheapest live plan, §4.1; the default can't be retired, §6.3). Before: 2026-11-30 (the partner console offers a choice of colour themes; the API still stores and checks the two colours, §3.3). Before: 2026-11-30 (#1487: what a publish carried stops waiting once it is live; changes made during it wait from its freeze; the bar never names a past automatic publish, §9.1). Before: 2026-11-27 (#1759: a Razorpay plan payment's invoice is Razorpay's own, recorded in Billing › Invoices, §7.4). Before: 2026-11-26 (#1744: a merchant pays its partner for its plan through the partner's own Razorpay, §7.4; §14's question on how the platform learns a store's status is answered). Before: 2026-11-26 (#1743: every partner bills its own merchants; DripFunnel no longer bills them on a partner's behalf, §7.1). Before: 2026-11-26 (the scheduled domain check also takes portal hosts and merchant domains Cloudflare is still verifying or issuing, §8). Before: 2026-11-24 (#1579: once a partner's Email sender is live, its stores' email comes from it, §3.6). Before: 2026-11-18 (#1581: answerDesignQuestions and changeDesignPlan take a required `run` and start a `DesignRun` too, §9.2). Before: 2026-11-18 (#1563: askDesign and buildDesignPlan take a required `run` and start a `DesignRun` Workflow, read by `designRun`, §9.2; a DeepInfra key's models come from its own list on every call, `/api/v1` and a DeepInfra fallback included, §9.3). Before: 2026-11-17 (#1537: chooseTemplate later brings the template's own images, §9.2). Before: 2026-11-16 (#1506: the number step only while the partner's WhatsApp is on, its code by WhatsApp first and by SMS on request after 20 s, built, §4.1). Before: 2026-11-16 (with Gaurav, not built yet: a portal code goes by the partner's WhatsApp on Meta's Cloud API first, by SMS on request after 20 s; sign-up asks for a number only while the partner's WhatsApp is on, §4.1). Before: 2026-11-13 (DeepInfra's models only from families that call tools, §9). Before: 2026-11-13 (`OUT_OF_CREDIT` for a provider account out of credit, and a model that can't see images gets a note in place of each, §9). Before: 2026-11-13 (a failed tool result reaches the OpenAI formats as `Error:` text, §9.3). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`). Before: 2026-11-11 (#1416: the upgrade's commit refreshes the repo's template files from the new core, §10). Before: 2026-11-10 (#1406: a new store's default Cash on delivery and flat rate, §5 step 2). Before: 2026-11-08 (#1340: `store.domain_connected_at`, §8). Before: 2026-11-06 (#1316: a lost or crashed upgrade pins its store, `upgrade_stuck` and `upgrade_crashed`, §10). Before: 2026-11-06 (#1312: the Admin API's `coreRolloutStores` and the paused-rollouts badge, §10). Before: 2026-11-05 (#1243: a vague request's questions, plan and page-by-page build, one prompt unit with a run per page, §9.2). Before: 2026-11-05 (#1241: the studio's container stops when unused and wakes on `studioActivity`; a change's save follows the frame's swap, §9.2). Before: 2026-11-05 (#1238: the AI designer answers with edits, and its prompt is cached and priced at the cache rates, §9.2, §9.3). Before: 2026-11-05 (#1242: the AI designer's store summary and lookups, §9.2). Before: 2026-11-05 (#1237: the studio's live progress socket, §9.2). Before: 2026-11-02 (#1008: a new store's Owner is no longer held at enrolment, §5). Before: 2026-11-01 (#1107: portal hosts reach the API's default fetch, so its placement applies, §8). Before: 2026-10-31 (a release starts its own rollout, §10). Before: 2026-10-30 (the studio's `askDesign` mode, `cancelDesign`, `importDesignImage`, stock photos and the AI's photo tools, §9.2). Before: 2026-10-29 (#872: dispatch measurements, §12). Before: 2026-10-24 (#895: the house partner is refused only the fallback origins under `edge.`, not the whole environment zone, §3.5). Before: 2026-10-23 (#890: the house partner may add its `dripfunnel.ai` names, §3.5). Before: 2026-10-22 (own_delivery, riders and own_apps plan settings, §6.1, proposed). Before: 2026-10-21 (#428: two edge targets, store-proxy in prod). Before: 2026-10-18 (#790: the one secret a store repo reads is the org's `GHCR_PULL_TOKEN`, for the build image's pull). Before: 2026-10-15 (with Gaurav: every store's free addresses on `my-store.one` by its platform-unique `slug`, the partner's shop wildcard and #519's per-store hostnames removed in #744 and #745, §3.5, §4.1, §5, §8). Before: 2026-10-15 (#720: Remove address in the partner console, §5). Before: 2026-10-14 (#730: Retry and Undo of a failed `create-storefront` job, §5). Before: 2026-10-13 (#637: the portal host lookup kept 60 s in the cache, §8). Before: 2026-10-12 (#485: the upgrade bot, §10). Before: 2026-10-12 (#471: the merchant's domains on the Store API and the primary address, §8). Before: 2026-10-11 (#317: `cache.purge` delivered; before it #518: the partner preview address retired in the code, previews found by
 `storefront.preview_key`). Before: 2026-10-09 (#520, with Gaurav: public store repos built by GitHub Actions, files in R2
 served by the edge Worker, previews on `webpreview.store` (since moved), drafts private until their publish is live; #493: no
 in-app purchase in the merchant mobile app).
@@ -133,7 +133,8 @@ sign-up, password reset and invitation emails (CONSOLE-DESIGN §3 facts 4, 17; p
   style, sign-in background;
 - the merchant mobile app's icon, Android icon foreground and splash, which each partner's app
   build takes (#495; mobile-app/merchant/BUILD-CHECKLIST §2);
-- **contrast checked to WCAG AA before saving**, with an explanation when a colour fails;
+- **contrast checked to WCAG AA before saving**, with an explanation when a colour fails; the
+  partner console picks the two colours from themes that pass (ui/platform/FIRST-RELEASE §8.1);
 - **versioned**: every change is recorded, can be rolled back, and can be scheduled (F8)
   (`partner_branding`, built on #211, DATA-MODEL §2.5; publishing is #162);
 - resolved **by hostname** at the edge of every request, cached with explicit invalidation on
@@ -222,14 +223,17 @@ it was started. **Built on #290** (`apis/store/signup.ts`): name, email and pass
 emailed when the email is sent (made for every sign-up, so the next step answers alike; an
 address that already has an account is emailed how to sign in instead, without it); starts
 capped per typed address, per client address and per partner (500 an hour); store name, web address and country (the partner's live plans'
-currencies decide which countries, the country decides the currency); a code to the number (three per sign-up in ten minutes, three per number a day, 200 per partner an hour, WhatsApp and SMS counted together); then
+currencies decide which countries, the country decides the currency; the step starts on Cloudflare's country for the request
+(`suggestedCountry`, when offered), else the browser's time zone's, else the United States, else the first offered); a code to the number (three per sign-up in ten minutes, three per number a day, 200 per partner an hour, WhatsApp and SMS counted together); then
 steps 1–3. **The number step only while the partner's WhatsApp is on** (decided 2026-11-16 with Gaurav, built on #1506): its
 code goes by WhatsApp first, by SMS on request after 20 seconds ([ACCESS.md](ACCESS.md) §4). `sign-up/store` answers
 `step: 'phone'` with `codeChannels` while the partner's WhatsApp is on; with it off it makes the store there and then, with no
 number, and answers as `verify-phone` does (`step: 'done'`, the `storeId`, the session cookie). `send-phone` and `verify-phone`
 are refused `STEP_SKIPPED` while it is off; a sign-up held at the number when it went off posts the store step again. The
-Owner adds a number later in My profile. The store starts in Trial on the partner's cheapest live plan in that currency, for
-the plan's trial days or 14 when it sets none (decided on #290). Signup, like every account endpoint, responds identically
+Owner adds a number later in My profile. The store starts in Trial on the partner's **default plan** (`partner.default_plan_id`,
+set on the Plans list, built on #1837) when it is live with a monthly price in that currency, otherwise on the cheapest live plan
+in that currency (decided on #290), for the plan's trial days or 14 when it sets none. A signed-in merchant's next store
+(#1136) is made the same way. Signup, like every account endpoint, responds identically
 whether or not the email has an account ([ACCESS.md](ACCESS.md)).
 
 **Create another store** (#1136, `apis/store/newStore.ts`): a person already signed in on the portal, in any role
@@ -485,7 +489,8 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
   signups only, or to everyone at renewal?". Plans are versioned so a store's subscription
   points at the version it bought (built on #157: an edit writes the next `plan_version`).
 - **Retiring a plan** (G7) hides it from signup; existing stores keep it or move on a stated
-  date.
+  date. The partner's default plan (§4.1) can't be retired (`DEFAULT_PLAN`) until another live plan is
+  made the default (#1837).
 - Promotions on plans (first months discounted, signup coupons) are open (G8).
 
 ---
@@ -508,6 +513,14 @@ partner's margin shown against DripFunnel's wholesale cost), and "the partner bi
 merchants" follows as a per-partner setting. For the house
 partner, DripFunnel bills its merchants directly, which is the second model with DripFunnel as
 the partner.
+
+**Decided 2026-11-26 (Kshitij, #1743): every partner bills its own merchants.** DripFunnel
+charges partners by hand, now and for the foreseeable future, and no longer bills merchants on
+a partner's behalf. Migration 0419 set every partner, the house partner included, to `own` and
+made it the default; the Platform API's `setBillingMode` is removed, and the partner console no
+longer offers the choice. The Stripe merchant-billing path below (§7.2's store subscriptions,
+`merchant_charge`, Connect payouts) stays in the code but is no longer reached; deleting it is a
+card of its own. How a partner charges its merchants through its own Razorpay account is #1744.
 
 **Built on #212**: `partner.billing_mode` (`dripfunnel` | `own`) and `store.billing_status`
 (DATA-MODEL §2.4). When the partner bills its merchants itself, the platform still needs the store's status.
@@ -591,6 +604,63 @@ its contact, and emails the Owner. A suspended store can't pay in the portal (§
 names no way to but that contact, which may restore it (ACCESS §5.3); Stripe reporting it paid
 afterwards (its own retry) restores it and makes it active, while a person's suspension stays. Payouts to partners, when
 DripFunnel bills on their behalf, show period, gross, fees, payout and status (H5).
+
+### 7.4 Plan billing through the partner's Razorpay (#1744)
+
+**Decided 2026-11-26 (Kshitij, #1744).** A partner that bills its own merchants (every partner, §7.1) connects its own
+Razorpay account in Partner console › Billing, and its merchants pay their plan into it by card or UPI AutoPay through
+**Razorpay Subscriptions**, which needs no request to Razorpay. DripFunnel never holds the money. Without Razorpay connected
+the partner sets each store's billing status by hand, as before. *An earlier version that held the mandate itself and
+charged it from the cron (Razorpay's on-demand Recurring Payments API) is kept in `git stash` on this card, for later.*
+
+- **Keys.** Key ID, key secret and webhook secret, per mode (`live`, `test`), Owner and Finance (`billing.write`), never a
+  staff session. Checked with Razorpay before they are sealed (THIRD-PARTY-ACCESS §3.1's way); shown back as
+  `rzp_live_••••AbCd`. **A store is billed with the partner's live keys where they are connected, else its test keys**
+  (no environment flag exists), and the merchant's screen says when it is test mode. Connecting another account's keys, or
+  disconnecting, leaves the stores' subscriptions on the old account: they subscribe again.
+- **Plans.** Each partner plan version, period and price becomes a Razorpay plan on the partner's account the first time a
+  store needs it (`razorpay_plan`), and is kept; a new price is a new Razorpay plan.
+- **The first payment.** The trial is never charged. The Owner picks a plan; the platform creates a Razorpay subscription on
+  it and Checkout opens on that subscription: one payment of the plan's own amount (₹1,999 for Growth) pays the first period
+  and sets up AutoPay. UPI AutoPay only for a charge under ₹15,000 (Razorpay's rule for Subscriptions); a card always.
+  Nothing the browser says is taken as paid: Checkout's signature (`payment|subscription`) is checked and the subscription
+  read back first; then the plan applies from the period Razorpay started, and the store's subscription and customer ids are
+  kept.
+- **Renewals and failures are Razorpay's.** Razorpay charges each period, sends the pre-debit notice and retries. The
+  platform follows: a new period it charged moves the store's period on (one `store_plan_charge` per period), a `pending` or
+  `halted` subscription makes the store past due (§7.3's 14 days then apply), and paid again it is active. **A reminder
+  email goes the day before** (`plan-renewal-reminder`: the amount, the plan, the date and the method), once per period.
+- **Plan changes are a new subscription** (decided 2026-11-27, Kshitij): Razorpay changes no plan on a card mandate (it
+  refuses both `now` and `cycle_end`), so the Owner approves a new subscription in Checkout, starting when the current
+  period ends (`start_at`), and confirming it ends the old one at once, so only one ever charges.
+  - **Upgrade now:** today's prorated part (§7.2's quote) is a one-time add-on paid at approval, and the store is on the
+    new plan at once for the same period; a longer period starts today and renews a period from now.
+  - **Downgrade or a shorter period:** nothing is due today (Razorpay may take its small authorisation charge); the change
+    is scheduled, and the new subscription's first charge at the period's end applies it.
+  - **Keeping the plan** after a scheduled downgrade is a new subscription on the current plan the same way, ending the
+    downgrade's.
+  - **A free plan** at the period's end cancels the subscription at the cycle's end; when it ends, the free plan applies and
+    the store has no subscription left, so a paid plan later is a first payment again.
+- **Close my store** cancels the subscription at the cycle's end; the storefront sells until then.
+- **Outcomes are read back.** The webhook (`hooks.<host>/razorpay/partner/<partner id>`, signed with the partner's webhook
+  secret, subscription events), the hourly backstop for stores whose period has ended, and the Owner's own confirmation each
+  read the subscription back from Razorpay and settle it the same way, once.
+- **Not offered yet:** changing the card or UPI of a running subscription (Razorpay documents no API for it); the partner
+  helps in Razorpay, or the store cancels and subscribes again. A card of its own when needed.
+- **Refunds** (decided 2026-11-26, Kshitij): the partner refunds a plan payment in its own Razorpay dashboard; the platform
+  isn't told, and the partner changes the store's plan or billing status in the partner console if it should follow.
+- **Invoices are Razorpay's own** (decided 2026-11-27, Kshitij; built on #1759; it replaces 2026-11-26's "the platform makes
+  an invoice"). Razorpay Subscriptions issues one for each charge, in the partner's business name with the GST the partner
+  set up in Razorpay. The platform does not number, render or tax its own. When the first payment, a renewal or an upgrade's
+  add-on is applied, its paid Razorpay invoice (read before the transaction) becomes one `invoice` row in that same
+  transaction (DATA-MODEL §7.9): kind `subscription`, or `proration` for the add-on, with one line labelled with the plan's
+  name and the store's billing details snapshotted as Stripe's are. It is recorded once, by `razorpay_invoice_id`, however
+  many of the webhook, the hourly run and the Owner's confirmation report it. An authorisation alone (a downgrade's or a
+  keep's) gets none. Billing › Invoices lists them with Stripe's, and the PDF opens Razorpay's page (`short_url`, only on
+  `rzp.io` or `razorpay.com`). There is no backfill, no email and no activity entry: the payment is already logged. A refund
+  leaves the invoice as it was.
+- **Fees:** Razorpay charges a Subscriptions add-on on top of its payment fee (THIRD-PARTY-ACCESS §3.1).
+- **Not in this card:** emails for receipts and failures, and deleting the Stripe merchant-billing path.
 
 ---
 
@@ -759,6 +829,9 @@ SaaS layer owns the state and the rules:
   running, and `store_usage.publish_now` counts it once live; the automatic publish runs from the five-minute cron
   (`autoPublish` in `index.ts`, `saas/storefronts/automatic.ts`) for stores whose changes have waited a day, the
   platform default until the Admin setting exists (R5); the history is pruned daily to the plan's `history_days`.
+- **After a publish goes live (#1487)**: what it carried is no longer waiting. Changes made after it froze them keep waiting,
+  dated from the freeze (`publish_run.started_at`), not from the older `changes_since`. The next automatic publish is
+  then worked out again, and the bar never shows it earlier than now. While a publish runs the bar names its step.
 - **Automatic publish** (`jobs/cron.ts`): every store with unpublished changes is published on
   the **schedule set in the Admin API**: a platform default interval with per-plan overrides
   (CONSOLE-DESIGN R5, which shows the fleet build-minute cost before saving). It never uses
@@ -1206,9 +1279,11 @@ The Platform API is GraphQL like the others (decided 2026-10-03 on #155;
 
 **Plans and billing**
 - Plan names and contents (house partner and defaults for new partners).
-- The merchant billing model: by the partner, by DripFunnel on its behalf, or both, and
-  **which comes first**. Wholesale pricing: per store, per plan, revenue share, minimums?
-- When the partner bills its merchants, how does the platform learn a store's status?
+- ~~The merchant billing model: by the partner, by DripFunnel on its behalf, or both, and
+  which comes first.~~ By the partner (decided 2026-11-26 on #1743, §7.1). Wholesale pricing: per
+  store, per plan, revenue share, minimums?
+- ~~When the partner bills its merchants, how does the platform learn a store's status?~~ From its Razorpay, read back
+  (decided 2026-11-26 on #1744, §7.4); without Razorpay connected, the partner sets it by hand.
 - ~~Dunning policy: when does past due become suspended, and what does a suspended or past-due
   storefront show?~~ After 14 days; past due keeps selling, suspended shows the unavailable page
   (decided 2026-10-05 on #284).

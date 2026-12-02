@@ -161,7 +161,7 @@ describe('a category’s sample, as staff upload it', () => {
   // The built-in data is seeded (0401); each case writes the file it checks in its place.
   const run = async (file: string, role: StaffRole = 'staff-super-admin', category = ids.footwear) => {
     await db.sql`insert into store_category_default_sample (category_id, file, currency) values (${category}, ${file}, 'INR')
-      on conflict (category_id) do update set file = excluded.file, currency = excluded.currency`
+      on conflict (category_id) do update set file = excluded.file, currency = excluded.currency, collection_photos = '{}'`
     return admin<Saved>(save, role, { c: category, r: 'Launch samples' })
   }
   const codes = async (file: string) => (await run(file)).data?.addDefaultStoreCategorySample.problems.map((p) => p.code)
@@ -190,6 +190,29 @@ describe('a category’s sample, as staff upload it', () => {
     expect(fetched).toHaveLength(6)
     const [entry] = await db.sql<{ reason: string }[]>`select reason from activity_log where action = 'store_category.sample_saved' and target_id = ${ids.footwear}`
     expect(entry?.reason).toBe('Launch samples')
+  })
+
+  it('copies the built-in collection photos as refs, and refuses one that won’t download (0423)', async () => {
+    const withPhotos = async (photos: Record<string, string>) => {
+      await db.sql`update store_category_default_sample set collection_photos = ${db.sql.json(photos)} where category_id = ${ids.watches}`
+      return admin<Saved>(save, 'staff-super-admin', { c: ids.watches, r: 'Launch samples' })
+    }
+    await run(sampleCsv(), 'staff-super-admin', ids.watches)
+    await db.sql`delete from store_category_sample where category_id = ${ids.watches}`
+    const missing = (await withPhotos({ Sneakers: 'https://cdn.example/missing.png' })).data?.addDefaultStoreCategorySample.problems
+    expect(missing).toEqual([expect.objectContaining({ column: 'collection', code: 'PHOTO_UNAVAILABLE' })])
+    expect(await db.sql`select 1 from store_category_sample where category_id = ${ids.watches}`).toHaveLength(0)
+    expect((await withPhotos({ Sneakers: 'https://cdn.example/ok-sneakers.png' })).data?.addDefaultStoreCategorySample.problems).toEqual([])
+    const photos = await db.sql<{ name: string; photo: string | null }[]>`select c ->> 'name' as name, c ->> 'photo' as photo
+      from store_category_sample, jsonb_array_elements(collections) c where category_id = ${ids.watches} order by 1`
+    expect(photos).toEqual([{ name: 'Sandals', photo: null }, { name: 'Sneakers', photo: expect.stringMatching(/^sample-photo:[0-9a-f]{64}$/) }])
+    await db.sql`delete from store_category_sample where category_id = ${ids.watches}`
+  })
+
+  it('keeps every built-in photo off StockSnap, which refuses the Worker (0437)', async () => {
+    const onStockSnap = await db.sql<{ key: string }[]>`select c.key from store_category_default_sample d join store_category c on c.id = d.category_id
+      where d.file like '%cdn.stocksnap.io%' or d.collection_photos::text like '%cdn.stocksnap.io%'`
+    expect(onStockSnap).toEqual([])
   })
 })
 

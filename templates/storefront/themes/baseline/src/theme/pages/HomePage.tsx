@@ -1,4 +1,5 @@
 import { Image, Link, MerchantImage, useCollections, useProducts, useStorefront } from '@dripfunnel/storefront-core/theme'
+import { HomeExtras } from '../components/HomeExtras'
 import { Layout } from '../components/Layout'
 import { GridPlaceholder, ProductGrid } from '../components/ProductCard'
 import { shop } from '../components/styles/shop'
@@ -6,7 +7,9 @@ import { home as styles } from '../components/styles/home'
 
 export const HomePage = () => {
   const { store, t } = useStorefront()
-  const { collections, status } = useCollections({ first: 4 })
+  // `first: 20` matches the header's request, so both share one answer; the tiles show the first four.
+  const { collections: all, status } = useCollections({ first: 20 })
+  const collections = all.slice(0, 4)
   const newest = useProducts({ sort: 'newest', first: 4 })
   return (
     <Layout>
@@ -71,17 +74,19 @@ export const HomePage = () => {
           )}
         </section>
       ) : null}
-      {newest.status === 'loading' || newest.products.length ? (
-        <section className={shop.band}>
-          <div className={shop.bandHead}>
-            <h2 className={shop.heading}>{t('home.newest.title')}</h2>
+      {/* It keeps its place without products, so the rows below never move (the publish gate's layout-shift check). */}
+      <section className={shop.band}>
+        <div className={shop.bandHead}>
+          <h2 className={shop.heading}>{t('home.newest.title')}</h2>
+          {newest.products.length ? (
             <Link href="/collections/all/?sort=newest" className={shop.textLink}>
               {t('home.newest.all')}
             </Link>
-          </div>
-          {newest.status === 'loading' ? <GridPlaceholder label={t('shop.listing.loading')} count={4} /> : <ProductGrid products={newest.products} />}
-        </section>
-      ) : null}
+          ) : null}
+        </div>
+        {newest.status === 'loading' ? <GridPlaceholder label={t('shop.listing.loading')} count={4} /> : newest.products.length ? <ProductGrid products={newest.products} /> : <p className={shop.muted}>{t('home.newest.empty')}</p>}
+      </section>
+      <HomeExtras collections={all} />
     </Layout>
   )
 }

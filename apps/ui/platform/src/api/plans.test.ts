@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { growthEditors } from '../features/plans/plansTestData'
-import { loadPlanEditor, loadPlans, makePlanLive, retirePlan, savePlan, type PlanInput } from './plans'
+import { loadPlanEditor, loadPlans, makeDefaultPlan, makePlanLive, retirePlan, savePlan, type PlanInput } from './plans'
 
 // The Platform API's rules for plans are its own tests' (apps/api tests/platform-plans.test.ts);
 // these check the client reads every answer the way the screens expect it.
@@ -12,7 +12,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 const usd = (amount: number) => ({ amount, currency: 'USD' })
-const row = { id: 'p1', name: 'Growth', description: 'Daily sellers', status: 'live', trialDays: 14, stores: 3, prices: [{ currency: 'USD', monthly: usd(4900), yearly: null, fee: usd(1800), converted: false, margin: { kind: 'keep', amount: usd(3100), of: usd(4900) } }] }
+const row = { id: 'p1', name: 'Growth', description: 'Daily sellers', status: 'live', trialDays: 14, stores: 3, isDefault: true, prices: [{ currency: 'USD', monthly: usd(4900), yearly: null, fee: usd(1800), converted: false, margin: { kind: 'keep', amount: usd(3100), of: usd(4900) } }] }
 const entitlements = { custom_domain: true, offers: true, suppliers_enabled: false, powered_by_removal: true, aplus: false, size_charts: true, products: 5000, staff: 5, suppliers: 0, languages: 2, currencies: 2, publish_now: 60, ai_prompts: 200 }
 // The API's list of entries.
 const entries = Object.entries(entitlements).map(([key, v]) => (typeof v === 'boolean' ? { key, enabled: v, amount: null } : { key, enabled: null, amount: v }))
@@ -21,14 +21,15 @@ const input: PlanInput = { name: 'Growth', description: '', trialDays: 14, price
 
 describe('loadPlans', () => {
   it('reads the catalogue and the create block as the screens use them', async () => {
-    answer.mockReturnValue({ data: { plans: { items: [row], chargedBy: 'DripFunnel for Northstar', create: { allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' }, pageInfo: { hasNextPage: false, endCursor: null } } } })
+    answer.mockReturnValue({ data: { plans: { items: [row], chargedBy: 'DripFunnel for Northstar', create: { allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' }, makeDefault: { allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' }, pageInfo: { hasNextPage: false, endCursor: null } } } })
     const page = await loadPlans()
-    expect(page.actions.create).toEqual({ allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' })
+    expect(page.actions).toEqual({ create: { allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' }, makeDefault: { allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' } })
+    expect(page.items[0]?.isDefault).toBe(true)
     expect(page.items[0]?.prices[0]?.margin).toEqual({ kind: 'keep', amount: usd(3100), of: usd(4900) })
   })
 
   it('follows the pages to the end, so no plan beyond the first 50 goes missing', async () => {
-    const pageOf = (id: string, next: string | null) => ({ data: { plans: { items: [{ ...row, id }], chargedBy: 'x', create: { allowed: true, reason: null }, pageInfo: { hasNextPage: next !== null, endCursor: next } } } })
+    const pageOf = (id: string, next: string | null) => ({ data: { plans: { items: [{ ...row, id }], chargedBy: 'x', create: { allowed: true, reason: null }, makeDefault: { allowed: true, reason: null }, pageInfo: { hasNextPage: next !== null, endCursor: next } } } })
     answer.mockReturnValueOnce(pageOf('p1', 'c1')).mockReturnValueOnce(pageOf('p2', null))
     expect((await loadPlans()).items.map((plan) => plan.id)).toEqual(['p1', 'p2'])
     expect(answer.mock.calls[1]?.[0]).toMatchObject({ variables: { after: 'c1' } })
@@ -88,6 +89,18 @@ describe('the plan mutations', () => {
     expect(await makePlanLive('p1')).toEqual({ ok: false, reason: 'UNPRICED_CURRENCY', currency: 'CAD' })
     answer.mockReturnValueOnce({ data: { retirePlan: { ok: false, id: null, reason: 'LAST_LIVE_PLAN', row: null, currency: null } } })
     expect(await retirePlan('p1', { keep: true })).toEqual({ ok: false, reason: 'LAST_LIVE_PLAN' })
+    answer.mockReturnValueOnce({ data: { retirePlan: { ok: false, id: null, reason: 'DEFAULT_PLAN', row: null, currency: null } } })
+    expect(await retirePlan('p1', { keep: true })).toEqual({ ok: false, reason: 'DEFAULT_PLAN' })
+  })
+
+  it('makes a plan the default, and reads its refusals', async () => {
+    answer.mockReturnValueOnce({ data: { makeDefaultPlan: { ok: true, id: 'p1', reason: null, row: null, currency: null } } })
+    expect(await makeDefaultPlan('p1')).toEqual({ ok: true })
+    expect(answer.mock.calls[0]?.[0]).toMatchObject({ variables: { id: 'p1' } })
+    answer.mockReturnValueOnce({ data: { makeDefaultPlan: { ok: false, id: null, reason: 'INVALID_STATE', row: null, currency: null } } })
+    expect(await makeDefaultPlan('p1')).toEqual({ ok: false, reason: 'INVALID_STATE' })
+    answer.mockReturnValueOnce({ data: { makeDefaultPlan: { ok: false, id: null, reason: 'DEFAULT_PLAN', row: null, currency: null } } })
+    await expect(makeDefaultPlan('p1')).rejects.toMatchObject({ code: 'DEFAULT_PLAN' })
   })
 
   it('reads a price DripFunnel has no fee for yet, a plan with no price at all, and a plan that moved on', async () => {

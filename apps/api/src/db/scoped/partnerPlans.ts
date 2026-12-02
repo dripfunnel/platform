@@ -14,13 +14,15 @@ export interface CatalogueRow {
   version: number
   stores: number
   fee: number | null
+  is_default: boolean
   created_at: Date
 }
 
 const catalogueColumns = (tx: ScopedSql) => tx`
   p.id, p.name, p.description, p.status, p.trial_days, p.version, p.created_at,
   (select count(*)::int from store s where s.plan_id = p.id and s.status <> 'closed') as stores,
-  (select amount from plan_fee f where f.plan_id = p.id) as fee
+  (select amount from plan_fee f where f.plan_id = p.id) as fee,
+  coalesce((select pa.default_plan_id = p.id from partner pa where pa.id = p.partner_id), false) as is_default
 `
 
 /**
@@ -102,6 +104,11 @@ export const selectCeilings = async (tx: ScopedSql): Promise<Partial<Record<Amou
 /** The partner's Live plans, locked for the transaction. */
 export const lockLivePlans = (tx: ScopedSql, partnerId: string): Promise<{ id: string }[]> =>
   tx<{ id: string }[]>`select id from plan where partner_id = ${partnerId} and status = 'live' order by id for update`
+
+/** The plan self-signup starts on (SAAS.md §4.1); the key refuses another partner's plan (0438). */
+export const updateDefaultPlan = async (tx: ScopedSql, partnerId: string, planId: string): Promise<void> => {
+  await tx`update partner set default_plan_id = ${planId} where id = ${partnerId}`
+}
 
 export const updatePlanText = async (tx: ScopedSql, planId: string, partnerId: string, name: string, description: string): Promise<void> => {
   await tx`update plan set name = ${name}, description = ${description} where id = ${planId} and partner_id = ${partnerId}`

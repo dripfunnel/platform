@@ -9,7 +9,7 @@ Rules behind this document: [ACCESS.md](ACCESS.md) (identities, roles, permissio
 [SAAS.md](SAAS.md) (partners and stores), [LOGGING.md](LOGGING.md) (activity log).
 Table and column names are *(proposed)* until each module's migration (§2.1 and §3 for what is built, §7 for the rest); the structure is decided.
 
-Last updated: 2026-11-25 (#1717: `product_supplier_guard` lets a supplier show and hide its own approved product, migration 0417). Before: 2026-11-24 (a category template's demo store: `store.is_demo`, its restrictive policy and `storefront_template.demo_store_id`'s trigger, migration 0416, §7.2, §7.8). Before: 2026-11-24 (#1691: a shopper reads their order's `booked` and `manual` shipments, migration 0415, §7.11). Before: 2026-11-23 (#1684: `courier_account.channel_id`, migration 0413, §7.2; `fulfilment.tracking_polled_at`, migration 0414, also for a delivered COD parcel's remittance, §7.6). Before: 2026-11-23 (#1681: the live storefront falls back to a store's test keys, `payment_provider_account`, §7.2). Before: 2026-11-20 (a sample product’s further photos are rows of their own, up to 20 a product and 60 a sample; a sample collection’s `photo` in `store_category_sample.collections` becomes the shop collection’s image, §7.2). Before: 2026-11-20 (#1646: a storefront template’s `tag` is also the gallery’s category filter, §7.8). Before: 2026-11-19 (#1612: Google Maps keys: `partner_credential` and `platform_credential` kind `maps` (provider `google`), `platform_messaging.maps_enabled`, `partner.df_maps_enabled` and `partner.maps_account`, migration 0412, §7.2). Before: 2026-11-18 (#1582: a shopper reads every product photo of the store, a hidden product's too, as #1465's 0398 built it, §7.11). Before: 2026-11-17 (#1353: a supplier with no location of its own counts in the store's default one (0411: `stock_change()`, `stock_owner_from_warehouse()`, the select policy `warehouse_store_home`), §7.4). Before: 2026-11-17 (#1543: DripFunnel's own SMS and WhatsApp accounts, `platform_credential` and `platform_messaging`; `partner.df_sms_enabled`, `df_whatsapp_enabled`, `whatsapp_account` and `dripfunnel` as a route's choice). Before: 2026-11-17 (#1489: `courier_account`, a store's own Shiprocket login, migration 0409, §7.2). Before: 2026-11-16 (#1529: store categories and their sample catalogs, `store_category`, `store.category_id`, `store_category_sample` (1–50 products, 1–10 collections, `sample-photo:` refs) and `store_category_default_sample`, §7.2). Before: 2026-11-16 (#1506: `verification_code.channel` and `signup_text.channel`, migration 0402). Before: 2026-11-16 (#1504: `partner_credential` `kind 'whatsapp'` (provider `meta`) and `partner.whatsapp_enabled`, built). Before: 2026-11-16 (#1017 part 2: provider `sns`, and `partner.sms_route_india` and `sms_route_rest`). Before: 2026-11-16 (#1017: `partner_credential` `kind 'sms'` with `settings`, and `partner.sms_enabled`, built). Before: 2026-11-16 (with Gaurav, not built yet: the phone 2-factor code goes by WhatsApp first; the partner's WhatsApp and SMS credentials and switches, proposed under `partner_credential`). Before: 2026-11-16 (`ai_run.repair_attempts` up to 5, migration 0399, §7.8). Before: 2026-11-13 (#1465: a hidden or deleted product's photo file stays readable by its id, for an unavailable cart line, §5.3). Before: 2026-11-13 (#1460: a version shows one of the product’s photos, and several versions can show the same one: `product_version.photo_asset_id`, §7.3). Before: 2026-11-12 (`design_message.text` up to 10,000 characters and `detail` up to 64 KB, migration 0395, §7.8). Before: 2026-11-11 (#1347: an order line's `version_name` is the version's choices when it has no name, §7.1). Before: 2026-11-10 (#1406: `store_default_checkout()`: a new store's Cash on delivery in India and a saved flat rate of 0, migration 0394, §5.3, §7.2). Before: 2026-11-09 (#1369: `shopper_upload` built, migration 0393, its delete trigger queuing `upload.delete` from the deleted row). Before: 2026-11-09 (#1368, part 2: answers on `cart_line` and `order_line` built, migration 0392). Before: 2026-11-09 (#1368: the question tables, their translations and `include_customisation` built, migration 0391; the approval snapshot's extras not built). Before: 2026-11-09 (#1367, proposed: product customisation, the question tables, answers on `cart_line` and `order_line`, `shopper_upload` and its retention, an extra's price in the approval snapshot, and `promotion.include_customisation`, §7.1, §7.3, §7.6, §7.7, §7.11). Before: 2026-11-06 (#1328: `issue_support_write_code()` among the definer functions, §5.3). Before: 2026-11-05 (#1215: wishlist reminders, migration 0385, §7.6). Before: 2026-11-05 (#1243: `design_message` questions and plan roles and `detail`, migration 0384, §7.8). Before: 2026-11-04 (#1242: `product_rank`, migration 0383, §7.3, §7.11). Before: 2026-11-04 (#1213: `wishlist_item`, migration 0382, §7.6). Before: 2026-11-04 (#1211: `design_draft.base_version_id` is set and read, §7). Before: 2026-11-03 (#1178: `catalog_import.inventory` and `warehouse_map`, migration 0379, §7). Before: 2026-11-03 (#1186: a sign-in links guest orders to the customer, `customer` notes). Before: 2026-11-02 (#1008: 2-factor optional for everyone, §4). Before: 2026-10-31 (#1056: archiving ends the subscription through `partner_end_subscription()`, migration 0378, §2.4, §5.3). Before: 2026-10-31 (#1061: the role and settings in one statement, §5.1, §5.3). Before: 2026-10-29 (#874: rider export and erasure, `erase_rider_labels()`, §3.6, §5.3). Before: 2026-10-28 (#852: `store_delivery_app`, migration 0371, §3.8). Before: 2026-10-28 (#868: `store_app_assets`, the store's apps' icon, splash and listing text, migration 0369, §3.7). Before: 2026-10-27 (#858: what `app_shop` reads of a delivery, its rider, position and the rider's photo, migration 0367, §7.12). Before: 2026-10-26 (#843: `fulfilment.kind` `local`, `stock_movement` by a `rider`, the delivery's area, fee, failed note
+Last updated: 2026-12-01 (#1837: `partner.default_plan_id`, the plan self-signup starts on, migration 0438). Before: 2026-12-01 (#1799: the built-in samples' StockSnap photos move to rawpixel, which the Worker can download, migration 0437, §7.2). Before: 2026-12-01 (#1799: `tools_hardware`, `business_industrial` and `religious_spiritual` name their starting templates, migration 0436, §7.2). Before: 2026-12-01 (#1799: `arts_crafts_diy`, `gifts_occasions` and `collectibles_hobbies` name their starting templates, migration 0435, §7.2). Before: 2026-12-01 (#1799: `sports_fitness`, `automotive` and `books_stationery` name their starting templates, migration 0434, §7.2). Before: 2026-12-01 (#1799: `toys_games`, `pet_supplies` and `cameras_photography` name their starting templates, migration 0433, §7.2). Before: 2026-12-01 (#1799: `garden_outdoor`, `beverages` and `baby_kids` name their starting templates, migration 0432, §7.2). Before: 2026-12-01 (#1799: `health_wellness`, `furniture` and `kitchen_dining` name their starting templates, migration 0431, §7.2). Before: 2026-12-01 (#1799: `general`, `fashion_accessories` and `perfumes_fragrances` name their starting templates, migration 0430, §7.2). Before: 2026-12-01 (#1799: `footwear`, `bags_luggage` and `watches` name their starting templates, migration 0429, §7.2). Before: 2026-12-01 (#1799: the other 24 categories' built-in samples get their missing product photos and a photo per collection, migration 0428, §7.2). Before: 2026-11-30 (#1801: `customer_address.label_kind` and `label_name`, a shopper's Home, Work or Other, migration 0427). Before: 2026-11-30 (#1789: provider 'notify' for SMS, AWS Notify, in partner_credential, platform_credential and the route columns, migration 0426). Before: 2026-11-30 (#1777: a demo store older than its category's sample is replaced on the next Super admin Preview, the old one closed, §7.2). Before: 2026-11-30 (#1761: the banner counts each changed product once, `storefront.changed_product_ids`, migration 0425, §7.8). Before: 2026-11-29 (#1769: `classic` and `market` deleted and `baseline` retired, migration 0424, §7.8). Before: 2026-11-29 (#1767: the theme categories' built-in samples get their missing and wrong product photos and a photo per collection, `store_category_default_sample.collection_photos`, migration 0423, §7.2). Before: 2026-11-27 (#1558: a collection is filter blocks joined by AND / OR, picks one kind of block; migration 0422, §7.3). Before: 2026-11-27 (#1759: `invoice.razorpay_invoice_id` and `invoice_url`, `stripe_invoice_id` nullable, migration 0421, §7.9). Before: 2026-11-26 (#1744: `razorpay_plan`, `store_plan_charge` and the store's Razorpay subscription, migration 0420, §7.9). Before: 2026-11-26 (#1743: `partner.billing_mode` is `own` for every partner and by default, migration 0419, §2.4). Before: 2026-11-25 (#1717: `product_supplier_guard` lets a supplier show and hide its own approved product, migration 0417). Before: 2026-11-24 (a category template's demo store: `store.is_demo`, its restrictive policy and `storefront_template.demo_store_id`'s trigger, migration 0416, §7.2, §7.8). Before: 2026-11-24 (#1691: a shopper reads their order's `booked` and `manual` shipments, migration 0415, §7.11). Before: 2026-11-23 (#1684: `courier_account.channel_id`, migration 0413, §7.2; `fulfilment.tracking_polled_at`, migration 0414, also for a delivered COD parcel's remittance, §7.6). Before: 2026-11-23 (#1681: the live storefront falls back to a store's test keys, `payment_provider_account`, §7.2). Before: 2026-11-20 (a sample product’s further photos are rows of their own, up to 20 a product and 60 a sample; a sample collection’s `photo` in `store_category_sample.collections` becomes the shop collection’s image, §7.2). Before: 2026-11-20 (#1646: a storefront template’s `tag` is also the gallery’s category filter, §7.8). Before: 2026-11-19 (#1612: Google Maps keys: `partner_credential` and `platform_credential` kind `maps` (provider `google`), `platform_messaging.maps_enabled`, `partner.df_maps_enabled` and `partner.maps_account`, migration 0412, §7.2). Before: 2026-11-18 (#1582: a shopper reads every product photo of the store, a hidden product's too, as #1465's 0398 built it, §7.11). Before: 2026-11-17 (#1353: a supplier with no location of its own counts in the store's default one (0411: `stock_change()`, `stock_owner_from_warehouse()`, the select policy `warehouse_store_home`), §7.4). Before: 2026-11-17 (#1543: DripFunnel's own SMS and WhatsApp accounts, `platform_credential` and `platform_messaging`; `partner.df_sms_enabled`, `df_whatsapp_enabled`, `whatsapp_account` and `dripfunnel` as a route's choice). Before: 2026-11-17 (#1489: `courier_account`, a store's own Shiprocket login, migration 0409, §7.2). Before: 2026-11-16 (#1529: store categories and their sample catalogs, `store_category`, `store.category_id`, `store_category_sample` (1–50 products, 1–10 collections, `sample-photo:` refs) and `store_category_default_sample`, §7.2). Before: 2026-11-16 (#1506: `verification_code.channel` and `signup_text.channel`, migration 0402). Before: 2026-11-16 (#1504: `partner_credential` `kind 'whatsapp'` (provider `meta`) and `partner.whatsapp_enabled`, built). Before: 2026-11-16 (#1017 part 2: provider `sns`, and `partner.sms_route_india` and `sms_route_rest`). Before: 2026-11-16 (#1017: `partner_credential` `kind 'sms'` with `settings`, and `partner.sms_enabled`, built). Before: 2026-11-16 (with Gaurav, not built yet: the phone 2-factor code goes by WhatsApp first; the partner's WhatsApp and SMS credentials and switches, proposed under `partner_credential`). Before: 2026-11-16 (`ai_run.repair_attempts` up to 5, migration 0399, §7.8). Before: 2026-11-13 (#1465: a hidden or deleted product's photo file stays readable by its id, for an unavailable cart line, §5.3). Before: 2026-11-13 (#1460: a version shows one of the product’s photos, and several versions can show the same one: `product_version.photo_asset_id`, §7.3). Before: 2026-11-12 (`design_message.text` up to 10,000 characters and `detail` up to 64 KB, migration 0395, §7.8). Before: 2026-11-11 (#1347: an order line's `version_name` is the version's choices when it has no name, §7.1). Before: 2026-11-10 (#1406: `store_default_checkout()`: a new store's Cash on delivery in India and a saved flat rate of 0, migration 0394, §5.3, §7.2). Before: 2026-11-09 (#1369: `shopper_upload` built, migration 0393, its delete trigger queuing `upload.delete` from the deleted row). Before: 2026-11-09 (#1368, part 2: answers on `cart_line` and `order_line` built, migration 0392). Before: 2026-11-09 (#1368: the question tables, their translations and `include_customisation` built, migration 0391; the approval snapshot's extras not built). Before: 2026-11-09 (#1367, proposed: product customisation, the question tables, answers on `cart_line` and `order_line`, `shopper_upload` and its retention, an extra's price in the approval snapshot, and `promotion.include_customisation`, §7.1, §7.3, §7.6, §7.7, §7.11). Before: 2026-11-06 (#1328: `issue_support_write_code()` among the definer functions, §5.3). Before: 2026-11-05 (#1215: wishlist reminders, migration 0385, §7.6). Before: 2026-11-05 (#1243: `design_message` questions and plan roles and `detail`, migration 0384, §7.8). Before: 2026-11-04 (#1242: `product_rank`, migration 0383, §7.3, §7.11). Before: 2026-11-04 (#1213: `wishlist_item`, migration 0382, §7.6). Before: 2026-11-04 (#1211: `design_draft.base_version_id` is set and read, §7). Before: 2026-11-03 (#1178: `catalog_import.inventory` and `warehouse_map`, migration 0379, §7). Before: 2026-11-03 (#1186: a sign-in links guest orders to the customer, `customer` notes). Before: 2026-11-02 (#1008: 2-factor optional for everyone, §4). Before: 2026-10-31 (#1056: archiving ends the subscription through `partner_end_subscription()`, migration 0378, §2.4, §5.3). Before: 2026-10-31 (#1061: the role and settings in one statement, §5.1, §5.3). Before: 2026-10-29 (#874: rider export and erasure, `erase_rider_labels()`, §3.6, §5.3). Before: 2026-10-28 (#852: `store_delivery_app`, migration 0371, §3.8). Before: 2026-10-28 (#868: `store_app_assets`, the store's apps' icon, splash and listing text, migration 0369, §3.7). Before: 2026-10-27 (#858: what `app_shop` reads of a delivery, its rider, position and the rider's photo, migration 0367, §7.12). Before: 2026-10-26 (#843: `fulfilment.kind` `local`, `stock_movement` by a `rider`, the delivery's area, fee, failed note
 and step key (0365), what `app_rider` reads of a delivery's warehouse, lines and customer, §7.6, §7.12). Before: 2026-10-26 (#842: dispatch, offer rounds and positions; the merchant role's column grants on delivery and offers, no request role reads the handover code). Before: 2026-10-26 (#841: own delivery's settings and checkout option built (0363): the `store_shipping` and `warehouse` columns, `"order".delivery_warehouse_id` and `shipping_option` `own_delivery`, `shop_delivering_warehouse()`, §5.3, §7.2, §7.6, §7.11, §7.12). Before: 2026-10-26 (#840: `push_device` built (0362), the rider's own phones as `app_rider` and the merchant deleting its riders' with suspension and removal, §3.6, §5.3). Before: 2026-10-24 (#897: `storefront_changed()` and `storefront_store_changed()` listed in the `app_definer` row, §5.3). Before: 2026-10-23 (#839: the `app_rider` role and the activity log's `rider` actor and `delivery` API (0360), §3.6, §5.3). Before: 2026-10-23 (#838: `rider`, `rider_session` and `rider_code` built (0359), §3.6). Before: 2026-10-22 (riders §3.6 and own delivery §7.12, proposed: api/DELIVERY.md). Before: 2026-10-22 (#815: `warehouse.latitude` and `longitude` (0358), §7.4). Before: 2026-10-21 (#814: `customer_address.latitude` and `longitude` (0357), cleared when the address is deleted, or when a merchant's edit changes the place). Before: 2026-10-15 (#744, #745: `store.slug` built (0354) with its backfill; `partner_domain`'s shops kind retired (0355); `storefront.preview_key` kept until #746, §2.1, §7.8). Before: 2026-10-14 (#730: `staff_start_row()` and `staff_begin_repo()`, §5.3). Before: 2026-10-12 (#485: `core_rollout` and `core_rollout_store` built; `storefront.theme_mode` and the upgrade columns; `publish_run.check_only` and `baseline`, §7.8). Before: 2026-10-12 (#471: `custom_domain.is_primary` and its removal, §7.2; `merchant_host_taken()`, §5.3; #471: `storefront_brand` and `storefront_seo` built, §7.8; `save_store_name()`, §5.3). Before: 2026-10-11 (#338: `storefront_content` and `storefront_redirect` built, §7.8; #317: `publish_run`, `design_version`, `storefront.live_build_id` and `preview_epoch` built,
 migration 0233; before it #518: `storefront.preview_key` built, `partner_domain`'s preview kind
 dropped, migration 0232). Before: 2026-10-09 (synced with the schema migrations 0000–0075 create: built shapes, "not built"
@@ -266,7 +266,8 @@ Migration `0014`, for what the partner console's Stores list and store detail re
 - **`store_usage`** (store, key, used, `period_start` for a meter): the stored counter behind
   "4,210 of 5,000 products", written where the work happens (by `app_system`), never a
   count across tenants. Paused items (§7.1) are not counted.
-- **`partner.billing_mode`** (`dripfunnel` | `own`, SAAS §7.1) and **`store.billing_status`**
+- **`partner.billing_mode`** (`dripfunnel` | `own`, SAAS §7.1; `own` for every partner and by
+  default since migration 0419, #1743, with `dripfunnel` still allowed for the previous release) and **`store.billing_status`**
   (`active` | `past_due` | `suspended`). A trigger refuses any change to the status unless
   the store's partner bills its own merchants, whoever the writer is.
 - Account level (§2): the store's merchant side reads its own rows in store scope; a supplier
@@ -1009,10 +1010,12 @@ store (+ columns)   description, logo_asset_id NULL, address jsonb, contact_emai
 
 store_category      (id, key UNIQUE, names jsonb, sections text[], position, template_key NULL → storefront_template,
                      archived_at NULL, created_at, updated_at)
-                    -- template_key (#1537, migration 0409): the category's starting template, listed first in the
+                    -- template_key (#1537, migrations 0409 and 0429 to 0436): the category's starting template, listed first in the
                     -- gallery and chosen for a first site without it (storefront ARCHITECTURE §2.3); set by migration.
                     -- Its template's demo store (storefront_template.demo_store_id, 0416) holds this category's
-                    -- sample: the first live category by position when several share a template.
+                    -- sample: the first live category by position when several share a template. A sample saved
+                    -- after the demo store's created_at makes the next Super admin Preview build a new demo and close
+                    -- the old one (#1777); each demo's owner is <store code>@demo.dripfunnel.invalid.
                     -- Platform data, no tenant's: DripFunnel's list of what a shop sells (admin FIRST-RELEASE §2),
                     -- seeded with 30 (General first), at most 100 so its lists are one page, never paged (the cap
                     -- is checked when one is added). Every scope reads it; app_platform alone writes it, Super
@@ -1038,7 +1041,11 @@ store_category_sample
                     -- first as rows holding only its handle and image (up to 20 a product, 60 a sample). A collection
                     -- may carry an uploaded ref as `photo` (in photos too); the sample import sets it as the shop
                     -- collection's image_asset_id (outbox `import.collection_photo`), and one that can't be read
-                    -- leaves the collection without. Only a sample check and a sample import read refs; a merchant's
+                    -- leaves the collection without. "Add default sample" stores each URL in
+                    -- store_category_default_sample.collection_photos ({name: URL}, 0423; 0428 for the categories without a
+                    -- theme in 0409) as such a ref first. A built-in photo is never on cdn.stocksnap.io, which refuses the
+                    -- Worker (0437).
+                    -- Only a sample check and a sample import read refs; a merchant's
                     -- own file can never reach them. The merchant side reads it (never a supplier).
                     -- store.sample_catalog_added_at is set by set_sample_catalog_added() as the sample import
                     -- finishes; with it, an order, or a sample import on its way, "Add sample catalog" is refused.
@@ -1210,7 +1217,8 @@ partner_credential  (id, partner_id, kind ('ai'|'sms'|'whatsapp'|'maps'), provid
                     -- SNS's access key id, region and india: { senderId, entityId, templates } or null);
                     -- partner.sms_enabled boolean default true is the SMS switch, and partner.sms_route_india
                     -- ('msg91'|'sns') and sms_route_rest ('twilio'|'sns'), null by default, the partner's provider
-                    -- per route (THIRD-PARTY-ACCESS §4)
+                    -- per route (THIRD-PARTY-ACCESS §4). 0426 adds provider 'notify' (AWS Notify, codes only: settings
+                    -- { accessKeyId, region, configurationId }), allowed on both routes
                     -- built on #1504 (0401): kind 'whatsapp', provider 'meta', in the same check, so one account
                     -- per partner; the system-user token sealed in key_enc, key_prefix its last four; settings holds
                     -- { businessAccountId, phoneNumberId, language, templates: { 'code.portal'?, 'cart.reminder'?,
@@ -1224,16 +1232,18 @@ partner_credential  (id, partner_id, kind ('ai'|'sms'|'whatsapp'|'maps'), provid
                     -- partner on its own row; turning one off keeps the partner's choice (THIRD-PARTY-ACCESS §4). #1612 (0412) adds
                     -- df_maps_enabled, Admin's third switch, and maps_account ('own'|'dripfunnel', null: its own key,
                     -- if it has one; the partner writes it): whose Google Maps key its stores' maps use (§2.12)
+                    -- #1837 (0438) adds default_plan_id, null or one of its own plans ((default_plan_id, id) → plan (id,
+                    -- partner_id)), written by the partner: the plan self-signup starts on (SAAS §4.1)
 platform_credential (id, kind ('sms'|'whatsapp'|'maps'), provider, key_enc, key_prefix, settings jsonb default '{}',
                      status ('untested'|'ok'|'rejected'), last_tested_at, created_by, created_at, updated_at)
-                    -- built on #1543 (0410): DripFunnel's own SMS accounts (msg91, twilio, sns) and its WhatsApp
+                    -- built on #1543 (0410): DripFunnel's own SMS accounts (msg91, twilio, sns; notify since 0426) and its WhatsApp
                     -- account (meta), and since #1612 (0412) its Google Maps key (google), one per (kind, provider), the same shapes as
                     -- partner_credential's; saved by a
                     -- Super admin in the admin console, sealed with CREDENTIALS_KEK; every column granted to
                     -- app_system alone, so staff reach it through the Admin API's system scope and no partner,
                     -- store or shopper caller reads it (THIRD-PARTY-ACCESS §1's exception, ACCESS §11.1)
-platform_messaging  (id boolean PK default true, sms_route_india ('msg91'|'sns') NULL, sms_route_rest
-                     ('twilio'|'sns') NULL, whatsapp_enabled boolean default false, maps_enabled boolean default false
+platform_messaging  (id boolean PK default true, sms_route_india ('msg91'|'sns'|'notify') NULL, sms_route_rest
+                     ('twilio'|'sns'|'notify') NULL, whatsapp_enabled boolean default false, maps_enabled boolean default false
                      (#1612: on only with an 'ok' key), updated_at)
                     -- built on #1543 (0410): one row; DripFunnel's provider per route (null: the route's first
                     -- provider it holds) and its WhatsApp switch, on only with a 'ok' account naming 'code.portal';
@@ -1439,14 +1449,15 @@ product_question_version
                     -- question the caller can't read, or of another store, refuses the write.
 
 collection          (id, store_id, name, slug, description, kind ('manual'|'automatic'),
-                     match ('all'|'any'), parent_id NULL, inherit_parent boolean,
+                     match ('all'|'any', unused since 0422), parent_id NULL, inherit_parent boolean,
                      visibility, image_asset_id, sort ('manual'|'newest'|'price_asc'|'price_desc'
                      |'best_selling'), seo_title, seo_description, computed_at NULL,
                      rule_matches NULL, created_at, updated_at, revision, deleted_at)
                     UNIQUE (store_id, slug) WHERE deleted_at IS NULL
                     -- H6 inherit_parent and H12 price rules are (release: decide)
-collection_rule     (id, collection_id, store_id, kind ('filter_value'|'name_contains'|'product'
-                     |'version'|'price_range'), args jsonb, position)
+collection_rule     (id, collection_id, store_id, kind ('picks'|'filter_value'|'name_contains'|'product'
+                     |'version'|'price_range'), args jsonb, position, joiner ('and'|'or'))
+                    -- a filter block of the collection (0422, #1558); joiner joins it to the block above
 collection_product  (collection_id, product_id, store_id, position, source ('manual'|'rule'),
                      computed_at)                                  PRIMARY KEY (collection_id, product_id)
                     -- hand-picked rows and the recomputed result of rules, one table, so the
@@ -1544,6 +1555,20 @@ still queued does the work. A store holds at most 500 collections and 200 filter
 goes takes the rules naming it. A menu nests one level, and a collection
 can't be its own ancestor, both enforced by triggers. The H6 "only products also in the parent" switch
 is `inherit_parent`.
+
+**Filter blocks** (migration 0422, #1558). What a collection holds is its `collection_rule` rows, read in
+`position` order as blocks, each joined to the one above by its `joiner` (the first one's is unused);
+AND binds tighter than OR, so `A or B and C` is A, or B and C together. A `picks` block is the hand-picked
+products (`args.productIds`, in the order picked, at most one per collection); a `filter_value` block is
+one filter's values (`args.valueIds`, `args.match` 'any' or 'all'); `name_contains`, `product`, `version` and
+`price_range` are as before. `collection_product` is now only the result, for every collection: picked
+products come first, in order, then the rest newest first. A collection of one `picks` block, or none, is
+`kind = 'manual'`, written in the request and changed by "Add to collection" through that block; any
+other (or one limited to its parent) is `'automatic'` and recomputed after commit. `match` is no longer read.
+The migration turned each hand-picked collection into one `picks` block; a "match all" collection's values of
+one filter into one "any of these" block, ANDed with the rest; and a "match any" collection's rules into blocks
+joined by OR, so every collection holds the same products. A filter value that goes leaves the blocks naming it,
+and a block left with none goes too.
 
 **Part 4** (migration 0044): `store_feature` and `badge` (§7.2, supplier read-only), `size_chart`, and a
 product's `product_spec`, `product_highlight`, `product_faq`, `product_related`, `product_badge`,
@@ -1673,6 +1698,9 @@ customer_address    -- built on #308 (0067) as below, the shopper's own through 
                     -- default address changes the place (line1, line2, city, region, postal_code,
                     -- country), never for a name or phone; cleared when the address is deleted. A cart's and an order's pin is in their
                     -- shipping_address and billing_address JSON (latitude, longitude)
+                    -- label_kind, label_name (#1801, 0427): the shopper's optional Home, Work or Other, a name of
+                    -- 1-24 characters only with other; the shopper's side only, the merchant side reads neither;
+                    -- the name is cleared when the address is deleted
 customer_group      (id, store_id, name, description, deleted_at)   UNIQUE (store_id, lower(name)) among live groups
 customer_group_member (group_id, customer_id, store_id, added_at)   PRIMARY KEY (group_id, customer_id)
                     -- both built on #312 (0074): the merchant side's only (app_request, store scope,
@@ -2214,7 +2242,7 @@ storefront          (store_id PK, repo, repo_id NULL, live_build_id NULL, previe
                     -- 'create-storefront', after the signup's 'provision-store' (#316)
                     -- Built on #306 (migration 0064) with store_id, public_store_key ('pk_' and 32 hex)
                     -- #318 (migration 0334): changes_since, changed_kinds (products, collections, menus, content,
-                    -- settings), changed_count (product rows touched) and change_seq, moved by statement
+                    -- settings), changed_count (the different products changed, #1761: their ids are `changed_product_ids`, migration 0425) and change_seq, moved by statement
                     -- triggers on the catalogue version's tables, the content pages and the store; a full
                     -- publish freezes change_seq at its claim (publish_run.change_seq) and, live, clears the marks
                     -- only if it still matches; next_auto_publish_at is set when an automatic publish starts
@@ -2440,10 +2468,13 @@ storefront_template (key PK, name, tag, description, demo_store_id NULL, core_mi
                     -- mirrors (built on #486, migration 0331; `tag` is the gallery's short
                     -- label and filter category, "Fashion & apparel"); staff read it, system scope writes it; a
                     -- partner offers a subset (G4)
+                    -- #1769 (0424): classic and market deleted, baseline retired (its theme stays the upgrade
+                    -- fallback); a category pointing at a deleted one loses its template
                     -- #318: the Store API reads the offered rows in system scope (`storefrontTemplates`,
                     -- `chooseTemplate`)
                     -- demo_store_id (2026-11-24, 0416): a category template's demo store (store.is_demo, unique,
-                    -- checked by a trigger), made by a Super admin's first Admin Preview and filled by the
+                    -- checked by a trigger), made by a Super admin's first Admin Preview, made again by a later
+                    -- one once its category's sample is newer (the old demo closed, #1777, §7.2), and filled by the
                     -- `template.demo` job: the logo, the category's sample and the template's preview files under
                     -- preview/demo/ with a design_draft whose head_commit is forty zeros (no repo is made). The
                     -- Admin API reads the catalogue in system scope (admin FIRST-RELEASE §11d). #1732: the demo
@@ -2553,7 +2584,10 @@ partner_payout      + stripe_payout_id unique, to_last4, failure_reason; status 
 or a storefront; staff read the invoices, never the details) with the four role pins. Built
 differently: `invoice` has no `pdf_asset_id`, `tax_label` or `reverse_charge` (the PDF and its tax
 are Stripe's), and carries `stripe_invoice_id` unique and `paid_at`; `invoice_line` carries
-`position`, its amount signed (a credit below zero). `store_subscription` gains `next_interval`
+`position`, its amount signed (a credit below zero). **#1759** (migration `0421`): `stripe_invoice_id`
+becomes nullable, and `invoice` gains `razorpay_invoice_id` unique (`inv_…`) and `invoice_url` (Razorpay's
+`short_url`, https). A check keeps exactly one of the two provider ids set. A Razorpay row is Razorpay's own invoice for
+one plan charge, with one line (SAAS §7.4). `store_subscription` gains `next_interval`
 (a scheduled change of period), `billing_claim`, `billing_claim_until` (one change at a time) and
 `billing_revision` (what Stripe's idempotency keys carry, SAAS §7.2). Part 2 (migration `0170`):
 `store_subscription.keep_products` (the Owner's picks of Choose what to keep, at most 10,000,
@@ -2564,6 +2598,19 @@ read back together) and `trial_end_failed_at` with a partial index on trials for
 **Reconciled on #157**: `plan.trial_days` is `0..90` (migration `0013`; it was `(0, 7, 14,
 30)`), so the house partner's 10-day trial fits (SAAS §6.1), and the seed's house plans carry
 it.
+
+**Built on #1744** (migration `0420`, SAAS §7.4): plan billing through Razorpay Subscriptions on the partner's account.
+- The partner's keys are `partner_credential` rows of kind `billing`, provider `razorpay`, one per mode (`settings.mode`),
+  sealed in `key_enc` and read back only in system scope.
+- `store_subscription` gains `razorpay_subscription_id` (unique), `razorpay_customer_id` and `razorpay_mode`;
+  the method Razorpay charges is kept as data: a card in `payment_method_brand` and `payment_method_last4`, UPI as brand
+  `upi` with its masked handle in `payment_method_label`.
+- **`razorpay_plan`**: each partner plan version, interval, currency and price as the Razorpay plan made for it, per mode.
+- **`store_plan_charge`**: each payment on a subscription, the first (`subscribe`, waiting until Checkout's answer is
+  confirmed) and each renewal Razorpay charged (`renewal`, one per subscription and period), with the plan, amount, period
+  and Razorpay payment. A plan change's `subscribe` row has `change_when` (`now` or `period_end`) and the period it
+  will cover, known before it is approved.
+- Both tables are system scope only, pinned to every role's scope as every table is.
 
 ### 7.10 Integrations, jobs and requests
 

@@ -52,6 +52,7 @@ const PlanRowType = builder.objectRef<PlanRowDto>('PlanRow').implement({
     trialDays: t.exposeInt('trialDays'),
     prices: t.field({ type: [PriceType], resolve: (p) => p.prices }),
     stores: t.exposeInt('stores'),
+    isDefault: t.exposeBoolean('isDefault'),
   }),
 })
 
@@ -77,6 +78,7 @@ const PlansPageType = builder.objectRef<PlansPage>('PlansPage').implement({
     pageInfo: t.field({ type: PageInfoType, resolve: (p) => p.pageInfo }),
     chargedBy: t.exposeString('chargedBy'),
     create: t.field({ type: PermissionType, resolve: (p) => p.actions.create }),
+    makeDefault: t.field({ type: PermissionType, resolve: (p) => p.actions.makeDefault }),
   }),
 })
 
@@ -202,6 +204,12 @@ builder.mutationFields((t) => ({
     args: { id: t.arg.id({ required: true }) },
     extensions: { access: write(planAudit.makePlanLive) },
     resolve: (_, { id }, ctx) => signedIn(ctx.plans).makePlanLive(String(id)),
+  }),
+  makeDefaultPlan: t.field({
+    type: ResultType,
+    args: { id: t.arg.id({ required: true }) },
+    extensions: { access: write(planAudit.makeDefaultPlan) },
+    resolve: (_, { id }, ctx) => signedIn(ctx.plans).makeDefaultPlan(String(id)),
   }),
   retirePlan: t.field({
     type: ResultType,

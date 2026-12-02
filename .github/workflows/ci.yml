@@ -250,10 +250,16 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
+      # themes-to-gate.sh diffs against the base; the default checkout is shallow.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/setup
-      - run: pnpm turbo run build typecheck lint test
+      # The script below decides which themes these gates skip, so its own test runs first.
+      - run: node --test 'scripts/ci/*.test.mjs'
+      - run: THEMES="$(bash scripts/ci/themes-to-gate.sh "$BASE" "$GITHUB_SHA")" pnpm turbo run build typecheck lint test
         env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           DATABASE_URL: postgres://dripfunnel_dev:dripfunnel_dev@localhost:5432/dripfunnel
 
   # A change to storefront-core carries a changeset naming it (docs/code/ARCHITECTURE.md §5).

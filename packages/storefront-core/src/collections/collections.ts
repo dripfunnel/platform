@@ -1,11 +1,14 @@
 'use client'
 
+import { useEffect } from 'react'
 import { z } from 'zod'
 import { useLocation } from '../platform/browser/router'
 import { imageSchema, type Photo } from '../platform/media/photo'
 import { useShopData } from '../platform/render/data'
 import { useHead } from '../platform/seo/head'
 import { useListing, type Listing } from '../products/listing'
+import { rememberListing } from '../products/origin'
+import type { ProductCard } from '../products/summary'
 
 // Collections (ARCHITECTURE §2.1 `collections`): one collection's page with its products, and the list a home page shows.
 
@@ -58,6 +61,11 @@ export const useCollection = (): CollectionPage => {
   const all = slug === allSlug && meta.status === 'ready' && !collection
   // Every product waits to learn whether `all` is the store's own collection; any other collection loads at once.
   const listing = useListing({ collection: all ? null : slug }, slug !== null && (slug !== allSlug || meta.status === 'ready'))
+  // A product opened from this page names it in its breadcrumb (ARCHITECTURE §8).
+  useEffect(() => {
+    if (all) rememberListing({ href: collectionPath(allSlug), name: null })
+    else if (collection) rememberListing({ href: collection.href, name: collection.name })
+  }, [all, collection?.href, collection?.name])
   const found = all ? 'found' : slug === null || (meta.status === 'ready' && !collection) ? 'missing' : meta.status === 'ready' ? 'found' : meta.status === 'error' ? 'error' : 'loading'
   useHead({ title: decoded?.seoTitle ?? collection?.name, description: decoded?.seoDescription ?? collection?.description, canonical: collection || all ? listing.canonical : null, hidden: found === 'missing' || undefined })
   return { ...listing, retry: () => (meta.status === 'error' ? meta.retry() : listing.retry()), found, collection, all }
@@ -73,4 +81,11 @@ export const useCollections = ({ first = 12 }: { first?: number } = {}) => {
     return (collections?.nodes ?? []).flatMap((c) => card(c) ?? [])
   })
   return { status: list.status, retry: list.retry, collections: list.data ?? [] }
+}
+
+/** A collection card's first products, as `useListing` gives them for its slug; nothing is asked without a collection. */
+export const useCollectionProducts = (collection: CollectionCard | undefined, first = 8): { status: Listing['status']; products: ProductCard[] } => {
+  const slug = collection?.href.split('/').filter(Boolean).pop() ?? null
+  const listing = useListing({ collection: slug }, slug !== null)
+  return { status: listing.status, products: listing.items.slice(0, first) }
 }

@@ -78,6 +78,9 @@
   display: grid;
   grid-row: span 4;
   grid-template-rows: subgrid;
+  /* One column no wider than the field: an auto one grows to its widest box (a long time zone, the order-number pair)
+     and spills into the next field. */
+  grid-template-columns: minmax(0, 1fr);
   row-gap: 0;
   margin-bottom: 12px;
 }
@@ -93,6 +96,7 @@
 
 .df-set-grid--aligned > .df-set-field > :is(input, select, .df-set-pair, .df-phone) {
   grid-row: 3;
+  min-width: 0;
   margin-top: 4px;
 }
 
@@ -1064,6 +1068,15 @@
   padding: 9px 11px;
   border: 2px solid var(--df-color-focus);
   background: var(--df-color-info-surface);
+}
+
+.df-ops-choice--locked,
+.df-ops-choice--locked .df-ops-pick {
+  cursor: not-allowed;
+}
+
+.df-ops-choice--locked .df-ops-text {
+  opacity: 0.6;
 }
 
 .df-ops-choice:focus-within {

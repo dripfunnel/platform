@@ -6,6 +6,7 @@ import {
   dltEntityIdSchema,
   dltSenderIdSchema,
   isE164,
+  notifyConfigurationIdSchema,
   routeProviders,
   smsMessages,
   smsProviders,
@@ -25,6 +26,7 @@ import { expireUnsent } from '#db/scoped/outbox'
 import { selectSealedSmsAccounts, selectSmsPrefs } from '#db/scoped/partnerCredentials'
 import { selectDfMessaging, selectOurAccounts, selectOurMessaging } from '#db/scoped/platformMessaging'
 import { checkMsg91Account } from '#integrations/msg91/index'
+import { checkNotifyAccount } from '#integrations/notify/index'
 import { checkSnsAccount } from '#integrations/sns/index'
 import { checkTwilioAccount } from '#integrations/twilio/index'
 import { queueSideEffect } from '#saas/outbox/index'
@@ -92,7 +94,8 @@ const en: Record<SmsMessage, Filled> = {
 /** The text, and for India the registered template with its variables; null template where DLT doesn't apply. */
 export const composeSms = (payload: SmsPayload, dltTemplateId: string | null): OutgoingSms => {
   const filled = en[payload.message](payload.brand, payload.vars)
-  return { to: payload.to, text: filled.text, dlt: dltTemplateId ? { templateId: dltTemplateId, vars: filled.vars } : null }
+  const code = payload.message.startsWith('code.') ? payload.vars['code'] : undefined
+  return { to: payload.to, text: filled.text, dlt: dltTemplateId ? { templateId: dltTemplateId, vars: filled.vars } : null, ...(code ? { oneTimeCode: { code } } : {}) }
 }
 
 type Templates = Partial<Record<SmsMessage, string>>
@@ -102,6 +105,7 @@ export type PartnerSmsAccount =
   | { provider: 'msg91'; authKey: string; templates: Templates }
   | { provider: 'twilio'; accountSid: string; authToken: string; messagingServiceSid: string }
   | { provider: 'sns'; accessKeyId: string; secretAccessKey: string; region: string; india: { senderId: string; entityId: string; templates: Templates } | null }
+  | { provider: 'notify'; accessKeyId: string; secretAccessKey: string; region: string; configurationId: string }
 
 /** The account a partner's text on a route goes through; `off` while the partner's SMS is turned off (THIRD-PARTY-ACCESS §4). */
 export interface PartnerSmsAccounts {
@@ -115,13 +119,18 @@ export const smsSettingsSchemas = {
   msg91: z.strictObject({ templates: smsTemplatesSchema }),
   twilio: z.strictObject({ accountSid: twilioAccountSidSchema, messagingServiceSid: twilioMessagingServiceSidSchema }),
   sns: z.strictObject({ accessKeyId: awsAccessKeyIdSchema, region: awsRegionSchema, india: snsIndiaSchema.nullable() }),
+  notify: z.strictObject({ accessKeyId: awsAccessKeyIdSchema, region: awsRegionSchema, configurationId: notifyConfigurationIdSchema }),
 } as const
 
-/** Whether an account can send every message on the route: India needs DLT's seven templates (and SNS its header and entity). */
+/**
+ * Whether an account serves the route: India needs DLT's seven templates (and SNS its header and entity). Notify serves
+ * both routes with codes only; its route's other texts aren't sent (THIRD-PARTY-ACCESS §4).
+ */
 export const servesRoute = (account: PartnerSmsAccount, route: SmsRoute): boolean => {
   const complete = (templates: Templates) => smsMessages.every((m) => Boolean(templates[m]))
   if (account.provider === 'msg91') return route === 'india' && complete(account.templates)
   if (account.provider === 'twilio') return route === 'rest'
+  if (account.provider === 'notify') return true
   return route === 'rest' || (account.india !== null && complete(account.india.templates))
 }
 
@@ -143,6 +152,10 @@ export const openSmsAccount = async (secrets: SecretBox | null, row: { provider:
     const settings = smsSettingsSchemas.twilio.safeParse(row.settings)
     return settings.success ? { provider: 'twilio', authToken: secret, ...settings.data } : null
   }
+  if (row.provider === 'notify') {
+    const settings = smsSettingsSchemas.notify.safeParse(row.settings)
+    return settings.success ? { provider: 'notify', secretAccessKey: secret, ...settings.data } : null
+  }
   const settings = smsSettingsSchemas.sns.safeParse(row.settings)
   return settings.success ? { provider: 'sns', secretAccessKey: secret, ...settings.data } : null
 }
@@ -151,6 +164,7 @@ export const openSmsAccount = async (secrets: SecretBox | null, row: { provider:
 export const savedServes = (row: { provider: SmsProvider; settings: unknown }, route: SmsRoute): boolean => {
   if (row.provider === 'twilio') return route === 'rest'
   if (row.provider === 'msg91') return route === 'india' && smsSettingsSchemas.msg91.safeParse(row.settings).success
+  if (row.provider === 'notify') return smsSettingsSchemas.notify.safeParse(row.settings).success
   const sns = smsSettingsSchemas.sns.safeParse(row.settings)
   return sns.success && (route === 'rest' || sns.data.india !== null)
 }
@@ -215,6 +229,7 @@ export const smsDeliveryFor = (secrets: SecretBox | null): PartnerSmsAccounts | 
 export const checkSmsAccount = (account: PartnerSmsAccount): Promise<SmsAccountCheck> => {
   if (account.provider === 'msg91') return checkMsg91Account({ authKey: account.authKey })
   if (account.provider === 'twilio') return checkTwilioAccount(account)
+  if (account.provider === 'notify') return checkNotifyAccount(account)
   return checkSnsAccount({ accessKeyId: account.accessKeyId, secretAccessKey: account.secretAccessKey, region: account.region })
 }
 

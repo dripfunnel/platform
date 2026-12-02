@@ -91,6 +91,17 @@ describe('single-use links', () => {
     expect(calls).toHaveLength(1)
   })
 
+  it('asks a join again once the person has signed in, since "sign in first" says nothing about the link (#1356)', async () => {
+    const { joinStoreOnce } = await import('./auth')
+    answering({ ok: false, code: 'INVALID_CREDENTIALS' })
+    expect(await joinStoreOnce('j2')).toEqual({ ok: false, code: 'INVALID_CREDENTIALS' })
+    const calls = answering({ ok: true, step: 'done' })
+    expect(await joinStoreOnce('j2')).toEqual({ ok: true, step: 'done' })
+    expect(calls).toHaveLength(1)
+    expect(await joinStoreOnce('j2')).toEqual({ ok: true, step: 'done' })
+    expect(calls).toHaveLength(1)
+  })
+
   it('leads a join to the store, the set-up, sign-in, a dead link, or trying again', async () => {
     const { joinOutcome } = await import('./auth')
     expect(joinOutcome({ ok: true, step: 'done' })).toBe('done')

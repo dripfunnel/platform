@@ -25,6 +25,8 @@ const statusSchema = z.object({
       provider: z.enum([...smsProviders, 'dripfunnel']).nullable(),
       // DripFunnel's account serves this route for the partner now.
       dripfunnel: z.boolean(),
+      // DripFunnel's account here sends codes only (AWS Notify).
+      dripfunnelCodesOnly: z.boolean(),
       sender: z.enum(['own', 'dripfunnel']).nullable(),
     }),
   ),
@@ -50,13 +52,13 @@ const resultOf = (r: z.infer<typeof resultSchema> | undefined, field: string): S
 }
 
 export const loadSms = async (): Promise<SmsStatus> =>
-  (await query(`{ smsAccounts { enabled dripfunnel routes { route provider dripfunnel sender } accounts { provider hint status lastTestedAt templatesComplete } } }`, z.object({ smsAccounts: statusSchema }))).smsAccounts
+  (await query(`{ smsAccounts { enabled dripfunnel routes { route provider dripfunnel dripfunnelCodesOnly sender } accounts { provider hint status lastTestedAt templatesComplete } } }`, z.object({ smsAccounts: statusSchema }))).smsAccounts
 
 export const saveSms = async (input: SmsAccountInput): Promise<SmsResult> =>
   resultOf(
     (
       await query(
-        `mutation Save($provider: String!, $authKey: String, $templates: [PartnerSmsTemplateInput!], $accountSid: String, $authToken: String, $messagingServiceSid: String, $accessKeyId: String, $secretAccessKey: String, $region: String, $senderId: String, $entityId: String) { saveSmsAccount(provider: $provider, authKey: $authKey, templates: $templates, accountSid: $accountSid, authToken: $authToken, messagingServiceSid: $messagingServiceSid, accessKeyId: $accessKeyId, secretAccessKey: $secretAccessKey, region: $region, senderId: $senderId, entityId: $entityId) { ${fields} } }`,
+        `mutation Save($provider: String!, $authKey: String, $templates: [PartnerSmsTemplateInput!], $accountSid: String, $authToken: String, $messagingServiceSid: String, $accessKeyId: String, $secretAccessKey: String, $region: String, $senderId: String, $entityId: String, $configurationId: String) { saveSmsAccount(provider: $provider, authKey: $authKey, templates: $templates, accountSid: $accountSid, authToken: $authToken, messagingServiceSid: $messagingServiceSid, accessKeyId: $accessKeyId, secretAccessKey: $secretAccessKey, region: $region, senderId: $senderId, entityId: $entityId, configurationId: $configurationId) { ${fields} } }`,
         z.object({ saveSmsAccount: resultSchema }),
         input,
       )

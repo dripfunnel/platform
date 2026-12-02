@@ -2,6 +2,7 @@
 import { ApiError } from '@dripfunnel/shared/graphql'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StoreHome } from '../../api/home'
 import type { Acting } from '../../api/shell'
@@ -13,7 +14,7 @@ import { numbersOf, tasksOf } from './homeView'
 
 const words = messages.home
 
-const api = vi.hoisted(() => ({ loadHome: vi.fn(), loadLocaleFacts: vi.fn() }))
+const api = vi.hoisted(() => ({ loadHome: vi.fn(), skipFavicon: vi.fn() }))
 vi.mock('../../api/home', () => api)
 const categories = vi.hoisted(() => ({ loadShopCategory: vi.fn(), chooseShopCategory: vi.fn(), addSampleCatalog: vi.fn() }))
 vi.mock('../../api/shopCategory', () => categories)
@@ -25,6 +26,10 @@ const studioApi = vi.hoisted(() => ({ publishDesign: vi.fn(), loadPublishRun: vi
 vi.mock('../../api/studio', async (actual) => ({ ...(await actual<typeof import('../../api/studio')>()), ...studioApi }))
 const editorApi = vi.hoisted(() => ({ uploadPhoto: vi.fn() }))
 vi.mock('../../api/productEditor', async (actual) => ({ ...(await actual<typeof import('../../api/productEditor')>()), ...editorApi }))
+const productsApi = vi.hoisted(() => ({ loadProducts: vi.fn() }))
+vi.mock('../../api/products', async (actual) => ({ ...(await actual<typeof import('../../api/products')>()), ...productsApi }))
+const collectionsApi = vi.hoisted(() => ({ loadCollections: vi.fn() }))
+vi.mock('../../api/collections', async (actual) => ({ ...(await actual<typeof import('../../api/collections')>()), ...collectionsApi }))
 
 const { Home } = await import('./Home')
 
@@ -66,7 +71,7 @@ const fresh: StoreHome = {
   sales: [],
   returningCustomers: 0,
   latestOrders: [],
-  setup: { category: null, products: true, collections: false, brand: null },
+  setup: { category: null, products: true, collections: false, brand: null, brandSkipped: null },
 }
 
 const ownerPermissions = ['orders.read', 'reports.read', 'settings', 'approve', 'shipping.configure', 'orders.mark_paid', 'catalog.read', 'catalog.import']
@@ -75,7 +80,7 @@ const manager: Acting = { ...owner, role: 'manager', permissions: ['orders.read'
 const staff: Acting = { ...owner, role: 'staff', permissions: ['orders.read', 'catalog.read'] }
 const supplier: Acting = { ...owner, role: 'supplier-member', tier: 'vendor-orders-fulfil', seller: { id: 'v1', name: 'Northwind' }, permissions: ['orders.read'] }
 
-const show = async (acting: Acting | (() => Acting), { readOnly = false } = {}) => {
+const show = async (acting: Acting | (() => Acting), { readOnly = false, strict = false } = {}) => {
   const root = createRootRoute({ component: Outlet })
   const seat = () => (typeof acting === 'function' ? acting() : acting)
   const app = createRoute({ getParentRoute: () => root, id: '_app', loader: () => ({ me: { id: 'p1', name: 'Farhan Ali', email: 'farhan@example.in', acting: seat() }, acting: seat(), state: { readOnly } }), component: Outlet })
@@ -84,7 +89,7 @@ const show = async (acting: Acting | (() => Acting), { readOnly = false } = {}) 
   const others = ['/orders', '/orders/$orderId', '/products', '/products/$productId', '/products/import', '/settings', '/collections', '/customers', '/reports', '/storefront'].map(blank)
   const router = createRouter({ routeTree: root.addChildren([app.addChildren([page, ...others])]), history: createMemoryHistory({ initialEntries: ['/home'] }) })
   await act(async () => {
-    render(<RouterProvider router={router} />)
+    render(strict ? <StrictMode><RouterProvider router={router} /></StrictMode> : <RouterProvider router={router} />)
   })
   await settle()
   return router
@@ -99,7 +104,8 @@ const href = (name: RegExp | string) => screen.getByRole('link', { name }).getAt
 const savedBrand = { brandReady: true, shopName: 'Kesari Threads', logoAssetId: 'logo1', faviconAssetId: 'fav1', primaryColour: '#112233', secondaryColour: null, tagline: 'Hand-woven', description: null, social: { instagram: null, facebook: null, x: null, youtube: null, tiktok: null, whatsapp: null }, contactEmail: null, contactPhone: null, contactAddress: null, voice: null }
 
 beforeEach(() => {
-  api.loadLocaleFacts.mockResolvedValue({ country: 'IN', currency: 'INR', language: 'en' })
+  productsApi.loadProducts.mockResolvedValue({ rows: [], next: null, previous: null })
+  collectionsApi.loadCollections.mockResolvedValue([])
   categories.loadShopCategory.mockResolvedValue({ options: [shoes, food], current: null })
   brandApi.loadBrand.mockResolvedValue(null)
 })
@@ -151,7 +157,7 @@ describe('the Home screen', () => {
     expect(latest[0]?.textContent).toContain('₹5,796.00')
     expect(latest[0]?.textContent).toContain('To ship')
     expect(href(words.latest.all)).toBe('/orders')
-    expect(api.loadLocaleFacts).toHaveBeenCalled()
+    expect(categories.loadShopCategory).toHaveBeenCalled()
   })
 
   it('shows a Manager no approval queue or couriers, as the API withholds them', async () => {
@@ -160,7 +166,7 @@ describe('the Home screen', () => {
     const tasks = within(screen.getByRole('region', { name: words.needsYou })).getAllByRole('link')
     expect(tasks.map((t) => t.getAttribute('href'))).toEqual(['/orders?filter=TO_SHIP', '/orders/o1040', '/products?filter=low_stock'])
     expect(screen.getByRole('link', { name: /Average order/ })).toBeTruthy()
-    expect(api.loadLocaleFacts).not.toHaveBeenCalled()
+    expect(categories.loadShopCategory).not.toHaveBeenCalled()
   })
 
   it('shows Staff today’s counts with no money: items for each order, and no link to Reports', async () => {
@@ -175,41 +181,44 @@ describe('the Home screen', () => {
     expect(latest[0]?.textContent).not.toContain('₹')
   })
 
-  it('gives a new store’s Owner the whole checklist, the country, currency and language among it', async () => {
+  const s = words.setup
+  const setupRegion = () => within(screen.getByRole('region', { name: s.title }))
+  const stepHeading = (label: string) => setupRegion().getByRole('heading', { name: new RegExp(label) })
+
+  it('gives a new store’s Owner the checklist with no country, currency and language step, naming what’s next', async () => {
     api.loadHome.mockResolvedValue(fresh)
     await show(owner)
-    const setup = screen.getByRole('region', { name: words.setup.title })
-    expect(within(setup).getByText('2 of 3')).toBeTruthy()
-    expect(within(setup).getByText('India · INR · English')).toBeTruthy()
-    const steps = within(setup).getAllByRole('link')
-    expect(steps.map((s) => s.getAttribute('href'))).toEqual(['/settings?tab=store', '/products/new', '/collections'])
-    expect(steps[1]?.textContent).toContain(words.setup.doneSuffix)
-    expect(steps[2]?.textContent).not.toContain(words.setup.doneSuffix)
-    expect(within(setup).queryByText(words.setup.ownerNote)).toBeNull()
+    const setup = setupRegion()
+    expect(setup.getByText('1 of 2')).toBeTruthy()
+    expect(setup.queryByText(/Confirm your country/)).toBeNull()
+    expect(stepHeading(s.products.label).textContent).toContain(s.doneSuffix)
+    expect(stepHeading(s.collections.label).textContent).not.toContain(s.doneSuffix)
+    expect(setup.getByText(fill(s.nextUp, { step: s.collections.label }))).toBeTruthy()
+    expect(setup.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/collections'])
+    expect(setup.queryByText(s.ownerNote)).toBeNull()
     expect(screen.queryByRole('region', { name: words.numbers.title })).toBeNull()
   })
 
   it('lists no payments or shipping step, as new stores start with Cash on delivery and a flat rate (#1406)', async () => {
     api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, brand: false } })
     await show(owner)
-    const setup = screen.getByRole('region', { name: words.setup.title })
-    expect(within(setup).queryByText('Choose how shoppers pay')).toBeNull()
-    expect(within(setup).queryByText('Choose how you ship')).toBeNull()
-    expect(within(setup).getByText('2 of 4')).toBeTruthy()
+    expect(setupRegion().queryByText('Choose how shoppers pay')).toBeNull()
+    expect(setupRegion().queryByText('Choose how you ship')).toBeNull()
+    expect(setupRegion().getByText('1 of 3')).toBeTruthy()
   })
+
   it('gives a Manager only the catalogue steps, saying the rest is the owner’s', async () => {
-    api.loadHome.mockResolvedValue({ ...fresh, setup: { category: null, products: true, collections: false, brand: null } })
+    api.loadHome.mockResolvedValue({ ...fresh, setup: { category: null, products: true, collections: false, brand: null, brandSkipped: null } })
     await show(manager)
-    const setup = screen.getByRole('region', { name: words.setup.title })
-    expect(within(setup).getAllByRole('link')).toHaveLength(2)
-    expect(within(setup).getByText(words.setup.ownerNote)).toBeTruthy()
+    expect(setupRegion().getAllByRole('heading', { level: 3 })).toHaveLength(2)
+    expect(setupRegion().getByText(s.ownerNote)).toBeTruthy()
   })
 
   it('tells Staff in a new store that the first order will show up here', async () => {
-    api.loadHome.mockResolvedValue({ ...fresh, sales: null, returningCustomers: null, paymentsToCollect: null, setup: { category: null, products: null, collections: null, brand: null } })
+    api.loadHome.mockResolvedValue({ ...fresh, sales: null, returningCustomers: null, paymentsToCollect: null, setup: { category: null, products: null, collections: null, brand: null, brandSkipped: null } })
     await show(staff)
     expect(screen.getByRole('region', { name: words.staffWait.title })).toBeTruthy()
-    expect(screen.queryByRole('region', { name: words.setup.title })).toBeNull()
+    expect(screen.queryByRole('region', { name: s.title })).toBeNull()
   })
 
   it('says nothing is waiting once every task is done', async () => {
@@ -219,28 +228,47 @@ describe('the Home screen', () => {
     expect(screen.queryByRole('region', { name: words.needsYou })).toBeNull()
   })
 
-  it('lets the Owner pick what the shop sells on the checklist, then offers Change', async () => {
+  it('shows the Owner the category dropdown straight away, then offers Change once saved', async () => {
     api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, category: false } })
     categories.chooseShopCategory.mockResolvedValue(shoes)
     await show(owner)
-    const setup = screen.getByRole('region', { name: words.setup.title })
-    expect(within(setup).getByText('2 of 4')).toBeTruthy()
-    await act(async () => {
-      fireEvent.click(within(setup).getByRole('button', { name: new RegExp(words.setup.category.label) }))
-    })
-    const pick = within(setup).getByRole('combobox', { name: words.setup.category.picker })
+    const setup = setupRegion()
+    expect(setup.getByText('1 of 3')).toBeTruthy()
+    const pick = setup.getByRole('combobox', { name: s.category.picker })
+    expect((setup.getByRole('button', { name: s.category.save }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.focus(pick)
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Footwear', 'Food & Grocery'])
     fireEvent.change(pick, { target: { value: 'foot' } })
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Footwear'])
     fireEvent.mouseDown(screen.getByRole('option', { name: 'Footwear' }))
     await act(async () => {
-      fireEvent.click(within(setup).getByRole('button', { name: words.setup.category.save }))
+      fireEvent.click(setup.getByRole('button', { name: s.category.save }))
     })
     expect(categories.chooseShopCategory).toHaveBeenCalledWith('c3')
-    expect(within(setup).getByText('3 of 4')).toBeTruthy()
-    expect(within(setup).getByText('Footwear')).toBeTruthy()
-    expect(href(new RegExp(words.setup.category.label))).toBe('/settings?tab=catalogue')
+    expect(setup.getByText('2 of 3')).toBeTruthy()
+    expect(setup.getByText('Footwear')).toBeTruthy()
+    expect(href(s.category.change)).toBe('/settings?tab=catalogue')
+  })
+
+  it('keeps the dropdown and says so when the choice doesn’t save', async () => {
+    api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, category: false } })
+    categories.chooseShopCategory.mockRejectedValue(new Error('down'))
+    await show(owner)
+    const setup = setupRegion()
+    fireEvent.focus(setup.getByRole('combobox', { name: s.category.picker }))
+    fireEvent.mouseDown(screen.getByRole('option', { name: 'Food & Grocery' }))
+    await act(async () => {
+      fireEvent.click(setup.getByRole('button', { name: s.category.save }))
+    })
+    expect(setup.getByRole('alert').textContent).toBe(s.category.error)
+    expect(setup.getByText('1 of 3')).toBeTruthy()
+  })
+
+  it('sends a read-only session to Settings rather than picking', async () => {
+    api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, category: false } })
+    await show(owner, { readOnly: true })
+    expect(screen.queryByRole('combobox', { name: s.category.picker })).toBeNull()
+    expect(href(s.open)).toBe('/settings?tab=catalogue')
   })
 
   describe('the products step once the category is chosen', () => {
@@ -248,21 +276,25 @@ describe('the Home screen', () => {
       api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, category: true, products: false } })
       categories.loadShopCategory.mockResolvedValue({ options: [shoes, food], current })
     }
-    const p = words.setup.products
+    const p = s.products
     const sampleWords = messages.sampleCatalog
+    const row = (id: string, name: string, photoUrl: string | null = null) => ({ id, name, visible: true, approval: null, productType: 'physical', supplier: null, supplierRemoved: false, versionCount: 1, minPrice: inr('129900'), maxPrice: inr('129900'), photoUrl, stock: 5, lowStock: false, readiness: [] })
+    const page = (rows: unknown[]) => ({ rows, next: null, previous: null })
+    const collection = (id: string, name: string, products: number) => ({ id, name, visible: true, parentId: null, inheritParent: false, imageAssetId: null, rules: [], products, computedAt: null })
+    const reveal = () => act(async () => new Promise((resolve) => setTimeout(resolve, 900)))
 
     it('offers the sample, an import and adding by hand, the last only as a note', async () => {
       chosen(shoes)
       await show(owner)
-      const setup = screen.getByRole('region', { name: words.setup.title })
-      expect(within(setup).getByRole('button', { name: sampleWords.add })).toBeTruthy()
+      const setup = setupRegion()
+      expect(setup.getByRole('button', { name: sampleWords.add })).toBeTruthy()
       expect(href(p.import)).toBe('/products/import')
-      expect(within(setup).queryByText(p.manualNote)).toBeNull()
+      expect(setup.queryByText(p.manualNote)).toBeNull()
       await act(async () => {
-        fireEvent.click(within(setup).getByRole('button', { name: p.manual }))
+        fireEvent.click(setup.getByRole('button', { name: p.manual }))
       })
-      expect(within(setup).getByText(p.manualNote, { exact: false })).toBeTruthy()
-      expect(within(setup).getByRole('link', { name: p.cta }).getAttribute('href')).toBe('/products/new')
+      expect(setup.getByText(p.manualNote, { exact: false })).toBeTruthy()
+      expect(setup.getByRole('link', { name: p.cta }).getAttribute('href')).toBe('/products/new')
     })
 
     it('leaves the sample out when the category has none', async () => {
@@ -272,24 +304,125 @@ describe('the Home screen', () => {
       expect(href(p.import)).toBe('/products/import')
     })
 
-    it('imports the sample straight away, then opens Products with it', async () => {
+    it('lists each sample product as the import adds it, then its collections, and stays on Home', async () => {
       chosen(shoes)
       categories.addSampleCatalog.mockResolvedValue('job-7')
-      importsApi.loadImport.mockResolvedValue({ id: 'job-7', state: 'done' })
+      productsApi.loadProducts.mockResolvedValueOnce(page([])).mockResolvedValue(page([row('p2', 'Canvas sneaker'), row('p1', 'Leather loafer', '/api/assets/a1')]))
+      collectionsApi.loadCollections.mockResolvedValueOnce([]).mockResolvedValue([collection('k1', 'Everyday shoes', 2)])
+      importsApi.loadImport.mockResolvedValue({ id: 'job-7', state: 'done', products: 2, done: 2 })
       const router = await show(owner)
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
       })
       await settle()
+      await reveal()
       expect(categories.addSampleCatalog).toHaveBeenCalledTimes(1)
       expect(importsApi.loadImport).toHaveBeenCalledWith('job-7')
+      const products = within(screen.getByRole('region', { name: s.sample.products }))
+      // Oldest first, so each one lands under the last.
+      expect(products.getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringContaining('Leather loafer'), expect.stringContaining('Canvas sneaker')])
+      expect(products.getAllByRole('link', { name: 'Leather loafer' })[0]?.getAttribute('href')).toBe('/products/p1')
+      // A store photo needs the acting store's headers, which a bare <img> can't send (AssetImage).
+      expect(document.querySelector('img[src="/api/assets/a1"]')).toBeNull()
+      expect(within(screen.getByRole('region', { name: s.sample.collections })).getByText('Everyday shoes')).toBeTruthy()
+      expect(router.state.location.pathname).toBe('/home')
+      // Products and collections both done now.
+      expect(setupRegion().getByText('3 of 3')).toBeTruthy()
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: s.sample.openProducts }))
+      })
       expect(router.state.location.pathname).toBe('/products')
+    })
+
+    it('lists the sample under StrictMode, which mounts Home twice in development', async () => {
+      chosen(shoes)
+      categories.addSampleCatalog.mockResolvedValue('job-8')
+      productsApi.loadProducts.mockResolvedValueOnce(page([])).mockResolvedValue(page([row('p1', 'Leather loafer')]))
+      collectionsApi.loadCollections.mockResolvedValue([])
+      importsApi.loadImport.mockResolvedValue({ id: 'job-8', state: 'done', products: 1, done: 1 })
+      await show(owner, { strict: true })
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      expect(importsApi.loadImport).toHaveBeenCalledWith('job-8')
+      expect(within(screen.getByRole('region', { name: s.sample.products })).getByText('Leather loafer')).toBeTruthy()
+    })
+
+    it('fills in a photo that arrives after the product is listed, even once the import is done', async () => {
+      chosen(shoes)
+      categories.addSampleCatalog.mockResolvedValue('job-11')
+      productsApi.loadProducts.mockResolvedValueOnce(page([])).mockResolvedValueOnce(page([row('p1', 'Leather loafer')])).mockResolvedValue(page([row('p1', 'Leather loafer', '/api/assets/a1')]))
+      collectionsApi.loadCollections.mockResolvedValue([])
+      importsApi.loadImport.mockResolvedValueOnce({ id: 'job-11', state: 'done', products: 1, done: 1, photosPending: 1 }).mockResolvedValue({ id: 'job-11', state: 'done', products: 1, done: 1, photosPending: 0 })
+      const photo = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(new Blob(['x'], { type: 'image/png' })))
+      await show(owner)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      expect(photo).not.toHaveBeenCalledWith('/api/assets/a1', expect.anything())
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 2500)))
+      expect(importsApi.loadImport).toHaveBeenCalledTimes(2)
+      expect(photo).toHaveBeenCalledWith('/api/assets/a1', expect.anything())
+      photo.mockRestore()
+    })
+
+    it('leaves out the products the shop had before the sample', async () => {
+      chosen(shoes)
+      categories.addSampleCatalog.mockResolvedValue('job-9')
+      productsApi.loadProducts.mockResolvedValueOnce(page([row('old', 'My own product')])).mockResolvedValue(page([row('p1', 'Leather loafer'), row('old', 'My own product')]))
+      importsApi.loadImport.mockResolvedValue({ id: 'job-9', state: 'done', products: 1, done: 1 })
+      await show(owner)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      const products = within(screen.getByRole('region', { name: s.sample.products }))
+      expect(products.getByText('Leather loafer')).toBeTruthy()
+      expect(products.queryByText('My own product')).toBeNull()
+    })
+
+    it('reads every page the shop had before, so none of it is listed as added', async () => {
+      chosen(shoes)
+      categories.addSampleCatalog.mockResolvedValue('job-10')
+      productsApi.loadProducts
+        .mockResolvedValueOnce({ ...page([row('old2', 'Second page product')]), next: 'c2' })
+        .mockResolvedValueOnce(page([row('old1', 'First page product')]))
+        .mockResolvedValue(page([row('p1', 'Leather loafer'), row('old2', 'Second page product'), row('old1', 'First page product')]))
+      importsApi.loadImport.mockResolvedValue({ id: 'job-10', state: 'done', products: 1, done: 1 })
+      await show(owner)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      expect(productsApi.loadProducts).toHaveBeenNthCalledWith(2, expect.anything(), { after: 'c2' })
+      const products = within(screen.getByRole('region', { name: s.sample.products }))
+      expect(products.getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringContaining('Leather loafer')])
+    })
+
+    it('lists no names, only the import’s count, when what the shop had can’t be read', async () => {
+      chosen(shoes)
+      categories.addSampleCatalog.mockResolvedValue('job-11')
+      productsApi.loadProducts.mockRejectedValueOnce(new Error('down')).mockResolvedValue(page([row('p1', 'Leather loafer'), row('old', 'My own product')]))
+      collectionsApi.loadCollections.mockRejectedValueOnce(new Error('down')).mockResolvedValue([collection('k1', 'Everyday shoes', 2)])
+      importsApi.loadImport.mockResolvedValue({ id: 'job-11', state: 'done', products: 1, done: 1, created: 1 })
+      await show(owner)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      const products = within(screen.getByRole('region', { name: s.sample.products }))
+      expect(products.queryByText('My own product')).toBeNull()
+      expect(products.queryByText('Leather loafer')).toBeNull()
+      expect(products.getByText(fill(s.sample.created, { count: '1' }))).toBeTruthy()
+      expect(screen.queryByText('Everyday shoes')).toBeNull()
     })
 
     it('says so when the sample import fails, and stays on Home', async () => {
       chosen(shoes)
       categories.addSampleCatalog.mockResolvedValue('job-8')
-      importsApi.loadImport.mockResolvedValue({ id: 'job-8', state: 'failed' })
+      importsApi.loadImport.mockResolvedValue({ id: 'job-8', state: 'failed', products: 0, done: 0 })
       const router = await show(owner)
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
@@ -299,6 +432,26 @@ describe('the Home screen', () => {
       expect(router.state.location.pathname).toBe('/home')
     })
 
+    it('starts clean when the Owner tries again after a failed run', async () => {
+      chosen(shoes)
+      categories.addSampleCatalog.mockResolvedValueOnce('job-12').mockResolvedValueOnce('job-13')
+      productsApi.loadProducts.mockResolvedValueOnce(page([])).mockResolvedValueOnce(page([row('p1', 'Leather loafer')])).mockResolvedValue(page([]))
+      importsApi.loadImport.mockResolvedValueOnce({ id: 'job-12', state: 'failed', products: 3, done: 1 }).mockResolvedValue({ id: 'job-13', state: 'running', products: 3, done: 0 })
+      await show(owner)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      expect(screen.getByRole('alert').textContent).toBe(sampleWords.refused.other)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
+      })
+      await settle()
+      const products = within(screen.getByRole('region', { name: s.sample.products }))
+      expect(products.queryByText('Leather loafer')).toBeNull()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
     it('says why the sample can’t be added', async () => {
       chosen(shoes)
       categories.addSampleCatalog.mockRejectedValue(new ApiError('ALREADY_ADDED', 'x'))
@@ -306,6 +459,7 @@ describe('the Home screen', () => {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: sampleWords.add }))
       })
+      await settle()
       expect(screen.getByRole('alert').textContent).toBe(sampleWords.refused.ALREADY_ADDED)
     })
 
@@ -318,144 +472,205 @@ describe('the Home screen', () => {
     })
   })
 
-  it('keeps the step open and says so when the choice doesn’t save', async () => {
-    api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, category: false } })
-    categories.chooseShopCategory.mockRejectedValue(new Error('down'))
-    await show(owner)
-    const setup = screen.getByRole('region', { name: words.setup.title })
-    await act(async () => {
-      fireEvent.click(within(setup).getByRole('button', { name: new RegExp(words.setup.category.label) }))
-    })
-    fireEvent.focus(within(setup).getByRole('combobox', { name: words.setup.category.picker }))
-    fireEvent.mouseDown(screen.getByRole('option', { name: 'Food & Grocery' }))
-    await act(async () => {
-      fireEvent.click(within(setup).getByRole('button', { name: words.setup.category.save }))
-    })
-    expect(within(setup).getByRole('alert').textContent).toBe(words.setup.category.error)
-    expect(within(setup).getByText('2 of 4')).toBeTruthy()
-  })
-
-  it('sends a read-only session to Settings rather than picking', async () => {
-    api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, category: false } })
-    await show(owner, { readOnly: true })
-    expect(screen.queryByRole('combobox', { name: words.setup.category.picker })).toBeNull()
-    expect(href(new RegExp(words.setup.category.label))).toBe('/settings?tab=catalogue')
-  })
-
-  it('uploads the logo then the favicon into the storefront brand from the checklist, keeping the rest of the brand', async () => {
-    const b = words.setup.brand
-    api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, brand: false } })
-    editorApi.uploadPhoto.mockResolvedValueOnce({ ok: true, assetId: 'logo1' }).mockResolvedValueOnce({ ok: true, assetId: 'fav1' })
-    brandApi.loadBrand.mockResolvedValue(null)
-    brandApi.saveBrand.mockResolvedValue({})
-    await show(owner)
-    const setup = screen.getByRole('region', { name: words.setup.title })
-    expect(within(setup).getByText(b.label)).toBeTruthy()
-    expect((within(setup).getByLabelText(b.favicon) as HTMLInputElement).disabled).toBe(true)
+  describe('the logo step', () => {
+    const b = s.brand
     const png = new File(['x'], 'logo.png', { type: 'image/png' })
-    await act(async () => {
-      fireEvent.change(within(setup).getByLabelText(b.logo), { target: { files: [png] } })
+
+    it('uploads the logo then the favicon into the storefront brand, keeping the rest, and turns each into Change', async () => {
+      api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, brand: false } })
+      editorApi.uploadPhoto.mockResolvedValueOnce({ ok: true, assetId: 'logo1' }).mockResolvedValueOnce({ ok: true, assetId: 'fav1' })
+      brandApi.saveBrand.mockResolvedValue({})
+      await show(owner)
+      const setup = setupRegion()
+      expect((setup.getByLabelText(b.favicon) as HTMLInputElement).disabled).toBe(true)
+      expect(setup.queryByRole('button', { name: b.skip })).toBeNull()
+      await act(async () => {
+        fireEvent.change(setup.getByLabelText(b.logo), { target: { files: [png] } })
+      })
+      await settle()
+      expect(brandApi.saveBrand).toHaveBeenLastCalledWith(expect.objectContaining({ logoAssetId: 'logo1', shopName: 'Kesari Threads' }))
+      expect(setup.getByText(new RegExp(b.logoAdded))).toBeTruthy()
+      expect(setup.getByLabelText(b.changeLogo)).toBeTruthy()
+      expect(setup.getByText('1 of 3')).toBeTruthy()
+      brandApi.loadBrand.mockResolvedValue({ ...savedBrand, faviconAssetId: null })
+      await act(async () => {
+        fireEvent.change(setup.getByLabelText(b.favicon), { target: { files: [png] } })
+      })
+      await settle()
+      expect(brandApi.saveBrand).toHaveBeenLastCalledWith(expect.objectContaining({ logoAssetId: 'logo1', faviconAssetId: 'fav1', tagline: 'Hand-woven', primaryColour: '#112233' }))
+      expect(setup.getByText('2 of 3')).toBeTruthy()
+      expect(setup.getByLabelText(b.changeFavicon)).toBeTruthy()
     })
-    await settle()
-    expect(brandApi.saveBrand).toHaveBeenLastCalledWith(expect.objectContaining({ logoAssetId: 'logo1', shopName: 'Kesari Threads' }))
-    expect(within(setup).getByRole('status').textContent).toContain(b.logoAdded)
-    expect(within(setup).getByText('2 of 4')).toBeTruthy()
-    brandApi.loadBrand.mockResolvedValue({ ...savedBrand, faviconAssetId: null })
-    await act(async () => {
-      fireEvent.change(within(setup).getByLabelText(b.favicon), { target: { files: [png] } })
+
+    it('lets the favicon be skipped once the logo is in, which completes the step', async () => {
+      api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, brand: false } })
+      brandApi.loadBrand.mockResolvedValue({ ...savedBrand, faviconAssetId: null })
+      api.skipFavicon.mockResolvedValue(undefined)
+      await show(owner)
+      const setup = setupRegion()
+      expect((setup.getByLabelText(b.favicon) as HTMLInputElement).disabled).toBe(false)
+      await act(async () => {
+        fireEvent.click(setup.getByRole('button', { name: b.skip }))
+      })
+      await settle()
+      expect(api.skipFavicon).toHaveBeenCalledWith(true)
+      expect(setup.getByText('2 of 3')).toBeTruthy()
+      expect(setup.getByText(new RegExp(b.faviconSkipped))).toBeTruthy()
+      expect(setup.queryByRole('button', { name: b.skip })).toBeNull()
     })
-    await settle()
-    expect(brandApi.saveBrand).toHaveBeenLastCalledWith(expect.objectContaining({ logoAssetId: 'logo1', faviconAssetId: 'fav1', tagline: 'Hand-woven', primaryColour: '#112233' }))
-    // Done once it has both: the step reads as done and opens Site settings.
-    expect(within(setup).getByText('3 of 4')).toBeTruthy()
-    expect(href(new RegExp(b.label))).toBe('/storefront?tab=settings')
+
+    it('says so when the skip doesn’t save', async () => {
+      api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, brand: false } })
+      brandApi.loadBrand.mockResolvedValue({ ...savedBrand, faviconAssetId: null })
+      api.skipFavicon.mockRejectedValue(new Error('down'))
+      await show(owner)
+      await act(async () => {
+        fireEvent.click(setupRegion().getByRole('button', { name: b.skip }))
+      })
+      await settle()
+      expect(setupRegion().getByRole('alert').textContent).toBe(b.skipError)
+      expect(setupRegion().getByText('1 of 3')).toBeTruthy()
+    })
+
+    it('opens Site settings for a read-only session', async () => {
+      api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, brand: false } })
+      await show(owner, { readOnly: true })
+      expect(setupRegion().queryByLabelText(b.logo)).toBeNull()
+      expect(href(s.open)).toBe('/storefront?tab=settings')
+    })
   })
 
-  it('offers no Skip on the logo step, and shows a store with both as done, opening Site settings', async () => {
-    api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, brand: false } })
-    await show(owner)
-    expect(screen.queryByRole('button', { name: /Skip/ })).toBeNull()
-    cleanup()
-    api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, brand: true } })
-    await show(owner)
-    expect(href(new RegExp(words.setup.brand.label))).toBe('/storefront?tab=settings')
-  })
-
-  it('lets the favicon follow at once when a logo was saved before', async () => {
-    api.loadHome.mockResolvedValue({ ...fresh, setup: { ...fresh.setup, brand: false } })
-    brandApi.loadBrand.mockResolvedValue({ ...savedBrand, faviconAssetId: null })
-    await show(owner)
-    const setup = screen.getByRole('region', { name: words.setup.title })
-    expect((within(setup).getByLabelText(words.setup.brand.favicon) as HTMLInputElement).disabled).toBe(false)
-    expect(within(setup).getByText('2 of 4')).toBeTruthy()
-  })
-
-  describe('the storefront step', () => {
-    const sf = words.setup.storefront
+  describe('the storefront steps', () => {
+    const sf = s.storefront
+    const lv = s.live
     const siteOwner: Acting = { ...owner, permissions: [...ownerPermissions, 'storefront.read', 'publish'] }
-    const ready = { ...fresh, setup: { category: true, products: true, collections: false, brand: true } }
+    const ready: StoreHome = { ...fresh, setup: { category: true, products: true, collections: false, brand: true, brandSkipped: false } }
     const fashion = { key: 'fashion', name: 'Thread', tag: 'Fashion & apparel', description: '', demoUrl: null, current: false, forCategory: true }
-    const classic = { ...fashion, key: 'classic', name: 'Classic', tag: 'Traditional & ethnic', forCategory: false }
+    const grocery = { ...fashion, key: 'grocery', name: 'Basket', tag: 'Food & grocery', forCategory: false }
     const overview = (status: string, live: unknown = null, publishing: string | null = null) => ({ status, template: null, live, draft: status === 'not_published' ? { template: 'fashion', changedAt: null, previewReady: true } : null, lastPublish: null, publishing })
     const firstLive = { number: 1, publishedAt: '2026-11-19T08:00:00.000Z', template: 'fashion', portalOrigin: null }
     const freeAddress = { customDomainAllowed: false, domains: [{ host: 'kesari.my-store.one', kind: 'free', primary: true, status: 'live' }] }
     const run = (step: string, checks: unknown[] = []) => ({ id: 'r1', step, version: step === 'live' ? 1 : null, repairAttempts: 0, checks, bisectMessageId: null })
-    const publishButton = () => step().getByRole('button', { name: sf.publish })
-    const step = () => within(screen.getByRole('region', { name: words.setup.title }))
+    const liveButton = () => setupRegion().getByRole('button', { name: lv.cta })
+    const previewName = `${sf.preview} ${sf.opensInNewTab}`
 
-    it('waits for the category and the logo and favicon before it creates', async () => {
+    it('waits for the category and the logo before it builds, and Make it live waits for the site', async () => {
       api.loadHome.mockResolvedValue({ ...ready, setup: { ...ready.setup, brand: false } })
       brandApi.loadOverview.mockResolvedValue(overview('not_started'))
-      brandApi.loadTemplates.mockResolvedValue([classic, fashion])
+      brandApi.loadTemplates.mockResolvedValue([grocery, fashion])
       await show(siteOwner)
-      expect(step().getByText(sf.locked)).toBeTruthy()
-      expect((step().getByRole('button', { name: sf.create }) as HTMLButtonElement).disabled).toBe(true)
-      expect(step().getByText('3 of 6')).toBeTruthy()
+      expect(setupRegion().getByText(sf.locked)).toBeTruthy()
+      expect(setupRegion().getByText(lv.locked)).toBeTruthy()
+      expect(setupRegion().queryByRole('button', { name: lv.cta })).toBeNull()
+      expect(brandApi.chooseTemplate).not.toHaveBeenCalled()
+      expect(setupRegion().getByText('2 of 6')).toBeTruthy()
     })
 
-    it('creates the site from the category’s template, then offers Preview and Publish on Home once it is made', async () => {
+    it('builds the site on its own from the category’s template, with no Create button', async () => {
       api.loadHome.mockResolvedValue(ready)
-      brandApi.loadOverview.mockResolvedValueOnce(overview('not_started')).mockResolvedValue(overview('not_published'))
-      brandApi.loadTemplates.mockResolvedValue([classic, fashion])
+      brandApi.loadOverview.mockResolvedValue(overview('not_started'))
+      brandApi.loadTemplates.mockResolvedValue([grocery, fashion])
       brandApi.chooseTemplate.mockResolvedValue('creating')
       await show(siteOwner)
-      expect(step().getByText(fill(sf.template, { name: 'Thread' }))).toBeTruthy()
+      await settle()
+      expect(brandApi.chooseTemplate).toHaveBeenCalledTimes(1)
+      expect(brandApi.chooseTemplate).toHaveBeenCalledWith('fashion', true)
+      expect(setupRegion().getByText(sf.building)).toBeTruthy()
+      expect(setupRegion().queryByRole('button', { name: /Create/ })).toBeNull()
+    })
+
+    it('builds from the category’s template once the Owner chooses the category on Home', async () => {
+      api.loadHome.mockResolvedValue({ ...ready, setup: { ...ready.setup, category: false } })
+      categories.loadShopCategory.mockResolvedValue({ options: [shoes, food], current: null })
+      categories.chooseShopCategory.mockResolvedValue(shoes)
+      brandApi.loadOverview.mockResolvedValue(overview('not_started'))
+      // No category yet, so no template is the category's; once it's chosen, the API names one.
+      brandApi.loadTemplates.mockResolvedValueOnce([grocery, { ...fashion, forCategory: false }]).mockResolvedValue([grocery, fashion])
+      brandApi.chooseTemplate.mockResolvedValue('creating')
+      await show(siteOwner)
+      const setup = setupRegion()
+      fireEvent.focus(setup.getByRole('combobox', { name: s.category.picker }))
+      fireEvent.mouseDown(screen.getByRole('option', { name: 'Footwear' }))
       await act(async () => {
-        fireEvent.click(step().getByRole('button', { name: sf.create }))
+        fireEvent.click(setup.getByRole('button', { name: s.category.save }))
       })
       await settle()
       expect(brandApi.chooseTemplate).toHaveBeenCalledWith('fashion', true)
-      expect(step().getByText(sf.ready)).toBeTruthy()
-      expect(step().getByRole('button', { name: `${sf.preview} ${sf.opensInNewTab}` })).toBeTruthy()
-      expect(publishButton()).toBeTruthy()
-      expect(step().queryAllByRole('link').some((l) => l.getAttribute('href')?.includes('view=studio'))).toBe(false)
+      expect(setupRegion().queryByRole('link', { name: sf.pickLook })).toBeNull()
     })
 
-    it('says the site is being made while it is', async () => {
+    it('says the site can’t be read, with Try again, when the read after choosing the category fails', async () => {
+      api.loadHome.mockResolvedValue({ ...ready, setup: { ...ready.setup, category: false } })
+      categories.loadShopCategory.mockResolvedValue({ options: [shoes, food], current: null })
+      categories.chooseShopCategory.mockResolvedValue(shoes)
+      brandApi.loadOverview.mockResolvedValueOnce(overview('not_started')).mockRejectedValueOnce(new Error('down')).mockResolvedValue(overview('not_started'))
+      brandApi.loadTemplates.mockResolvedValueOnce([grocery, { ...fashion, forCategory: false }]).mockResolvedValue([grocery, fashion])
+      brandApi.chooseTemplate.mockResolvedValue('creating')
+      await show(siteOwner)
+      const setup = setupRegion()
+      fireEvent.focus(setup.getByRole('combobox', { name: s.category.picker }))
+      fireEvent.mouseDown(screen.getByRole('option', { name: 'Footwear' }))
+      await act(async () => {
+        fireEvent.click(setup.getByRole('button', { name: s.category.save }))
+      })
+      await settle()
+      expect(setupRegion().getByText(sf.unavailable)).toBeTruthy()
+      expect(setupRegion().queryByRole('link', { name: sf.pickLook })).toBeNull()
+      expect(brandApi.chooseTemplate).not.toHaveBeenCalled()
+      await act(async () => {
+        fireEvent.click(setupRegion().getByRole('button', { name: sf.retry }))
+      })
+      await settle()
+      expect(brandApi.chooseTemplate).toHaveBeenCalledWith('fashion', true)
+    })
+
+    it('builds once the favicon was skipped too', async () => {
+      api.loadHome.mockResolvedValue({ ...ready, setup: { ...ready.setup, brand: false, brandSkipped: true } })
+      brandApi.loadOverview.mockResolvedValue(overview('not_started'))
+      brandApi.loadTemplates.mockResolvedValue([fashion])
+      brandApi.chooseTemplate.mockResolvedValue('creating')
+      await show(siteOwner)
+      await settle()
+      expect(brandApi.chooseTemplate).toHaveBeenCalledWith('fashion', true)
+    })
+
+    it('never builds for a read-only session', async () => {
+      api.loadHome.mockResolvedValue(ready)
+      brandApi.loadOverview.mockResolvedValue(overview('not_started'))
+      brandApi.loadTemplates.mockResolvedValue([fashion])
+      await show(siteOwner, { readOnly: true })
+      await settle()
+      expect(brandApi.chooseTemplate).not.toHaveBeenCalled()
+    })
+
+    it('says the site is being built while it is', async () => {
       api.loadHome.mockResolvedValue(ready)
       brandApi.loadOverview.mockResolvedValue(overview('creating'))
-      brandApi.loadTemplates.mockResolvedValue([classic, fashion])
+      brandApi.loadTemplates.mockResolvedValue([grocery, fashion])
       await show(siteOwner)
-      expect(step().getByRole('status').textContent).toBe(sf.creating)
-      expect((step().getByRole('button', { name: sf.creatingCta }) as HTMLButtonElement).disabled).toBe(true)
+      expect(setupRegion().getByText(sf.building)).toBeTruthy()
+      expect(brandApi.chooseTemplate).not.toHaveBeenCalled()
     })
 
-    describe('while the site is being made', () => {
+    describe('while the site is being built', () => {
       // Only the 5 s interval is faked, so the screen's own promises and settle() still run.
       beforeEach(() => void vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }))
       afterEach(() => void vi.useRealTimers())
       const tick = () => act(async () => void vi.advanceTimersByTime(5_000))
 
-      it('reads the site again every 5 s and offers Publish once it is made', async () => {
+      it('reads the site again every 5 s and shows the preview once it is made', async () => {
         api.loadHome.mockResolvedValue(ready)
         brandApi.loadTemplates.mockResolvedValue([fashion])
         brandApi.loadOverview.mockResolvedValueOnce(overview('creating')).mockResolvedValueOnce(overview('creating')).mockResolvedValue(overview('not_published'))
         await show(siteOwner)
-        expect(step().getByRole('status').textContent).toBe(sf.creating)
+        expect(setupRegion().getByText(sf.building)).toBeTruthy()
         await tick()
         await settle()
         expect(brandApi.loadOverview).toHaveBeenCalledTimes(3)
-        expect(publishButton()).toBeTruthy()
+        expect(setupRegion().getByText(sf.readyTitle)).toBeTruthy()
+        expect(setupRegion().getByRole('button', { name: previewName })).toBeTruthy()
+        expect(liveButton()).toBeTruthy()
+        expect(setupRegion().getByText('4 of 6')).toBeTruthy()
       })
 
       it('never lets an older answer replace a newer one', async () => {
@@ -469,11 +684,11 @@ describe('the Home screen', () => {
         await show(siteOwner)
         await tick()
         await settle()
-        expect(publishButton()).toBeTruthy()
+        expect(liveButton()).toBeTruthy()
         await act(async () => answerFirst(overview('creating')))
         await settle()
-        // The stale "creating" is dropped: the step stays open and no new round of reads starts.
-        expect(publishButton()).toBeTruthy()
+        // The stale "creating" is dropped: the step stays made and no new round of reads starts.
+        expect(liveButton()).toBeTruthy()
         expect(brandApi.loadOverview).toHaveBeenCalledTimes(3)
       })
 
@@ -482,27 +697,27 @@ describe('the Home screen', () => {
         brandApi.loadTemplates.mockResolvedValue([fashion])
         brandApi.loadOverview.mockResolvedValueOnce(overview('creating')).mockRejectedValueOnce(new Error('down')).mockResolvedValue(overview('not_published'))
         await show(siteOwner)
-        expect(step().getByRole('status').textContent).toBe(sf.creating)
-        expect(step().queryByRole('alert')).toBeNull()
+        expect(setupRegion().queryByRole('alert')).toBeNull()
         await tick()
         await settle()
-        expect(publishButton()).toBeTruthy()
+        expect(liveButton()).toBeTruthy()
       })
     })
 
-    it('keeps the step when the site can’t be read, and Try again reads it again', async () => {
+    it('keeps the steps when the site can’t be read, and Try again reads it and builds', async () => {
       api.loadHome.mockResolvedValue(ready)
       brandApi.loadTemplates.mockResolvedValue([fashion])
       brandApi.loadOverview.mockRejectedValueOnce(new Error('down')).mockResolvedValue(overview('not_started'))
+      brandApi.chooseTemplate.mockResolvedValue('creating')
       await show(siteOwner)
-      expect(step().getByText(sf.unavailable)).toBeTruthy()
-      expect(step().getByText('4 of 6')).toBeTruthy()
+      expect(setupRegion().getByText(sf.unavailable)).toBeTruthy()
+      expect(setupRegion().getByText('3 of 6')).toBeTruthy()
       await act(async () => {
-        fireEvent.click(step().getByRole('button', { name: sf.retry }))
+        fireEvent.click(setupRegion().getByRole('button', { name: sf.retry }))
       })
       await settle()
-      expect((step().getByRole('button', { name: sf.create }) as HTMLButtonElement).disabled).toBe(false)
-      expect(step().queryByText(sf.unavailable)).toBeNull()
+      expect(setupRegion().queryByText(sf.unavailable)).toBeNull()
+      expect(brandApi.chooseTemplate).toHaveBeenCalledWith('fashion', true)
     })
 
     it('says so again when Try again fails too', async () => {
@@ -511,11 +726,11 @@ describe('the Home screen', () => {
       brandApi.loadOverview.mockRejectedValue(new Error('down'))
       await show(siteOwner)
       await act(async () => {
-        fireEvent.click(step().getByRole('button', { name: sf.retry }))
+        fireEvent.click(setupRegion().getByRole('button', { name: sf.retry }))
       })
       await settle()
-      expect(step().getByRole('alert').textContent).toBe(sf.unavailable)
-      expect(step().getByRole('button', { name: sf.retry })).toBeTruthy()
+      expect(setupRegion().getByRole('alert').textContent).toBe(sf.unavailable)
+      expect(setupRegion().getByRole('button', { name: sf.retry })).toBeTruthy()
     })
 
     it('never reads the site once the store has an order, as the checklist is gone', async () => {
@@ -526,40 +741,57 @@ describe('the Home screen', () => {
       expect(brandApi.loadTemplates).not.toHaveBeenCalled()
     })
 
-    it('starts from Classic when the category has no template of its own', async () => {
+    it('offers the template gallery when the category has no template of its own', async () => {
       api.loadHome.mockResolvedValue(ready)
       brandApi.loadOverview.mockResolvedValue(overview('not_started'))
-      brandApi.loadTemplates.mockResolvedValue([classic, { ...fashion, forCategory: false }])
-      brandApi.chooseTemplate.mockResolvedValue('creating')
+      brandApi.loadTemplates.mockResolvedValue([grocery, { ...fashion, forCategory: false }])
       await show(siteOwner)
-      await act(async () => {
-        fireEvent.click(step().getByRole('button', { name: sf.create }))
-      })
-      expect(brandApi.chooseTemplate).toHaveBeenCalledWith('classic', true)
+      await settle()
+      expect(brandApi.chooseTemplate).not.toHaveBeenCalled()
+      expect(setupRegion().getByText(sf.noTemplate)).toBeTruthy()
+      expect(href(sf.pickLook)).toBe('/storefront?tab=design')
     })
 
-    it('says why the site can’t be made, and lets the Owner try again after a failure', async () => {
+    it('says why the automatic build didn’t start, with Try again', async () => {
+      api.loadHome.mockResolvedValue(ready)
+      brandApi.loadOverview.mockResolvedValue(overview('not_started'))
+      brandApi.loadTemplates.mockResolvedValue([fashion])
+      brandApi.chooseTemplate.mockRejectedValueOnce(new ApiError('STUDIO_UNAVAILABLE', 'x')).mockResolvedValue('creating')
+      await show(siteOwner)
+      await settle()
+      expect(setupRegion().getByRole('alert').textContent).toBe(messages.storefront.gallery.refused.STUDIO_UNAVAILABLE)
+      await act(async () => {
+        fireEvent.click(setupRegion().getByRole('button', { name: sf.tryAgain }))
+      })
+      await settle()
+      expect(brandApi.chooseTemplate).toHaveBeenCalledTimes(2)
+      expect(setupRegion().getByText(sf.building)).toBeTruthy()
+    })
+
+    it('says why the site can’t be made after a failure, and Try again says the API’s reason', async () => {
       api.loadHome.mockResolvedValue(ready)
       brandApi.loadOverview.mockResolvedValue(overview('create_failed'))
       brandApi.loadTemplates.mockResolvedValue([fashion])
       brandApi.chooseTemplate.mockRejectedValue(new ApiError('BRAND_NOT_READY', 'x'))
       await show(siteOwner)
-      expect(step().getByText(sf.failed)).toBeTruthy()
+      expect(setupRegion().getByRole('alert').textContent).toBe(sf.failed)
       await act(async () => {
-        fireEvent.click(step().getByRole('button', { name: sf.create }))
+        fireEvent.click(setupRegion().getByRole('button', { name: sf.tryAgain }))
       })
-      expect(step().getByRole('alert').textContent).toBe(messages.storefront.gallery.refused.BRAND_NOT_READY)
+      await settle()
+      expect(setupRegion().getByRole('alert').textContent).toBe(messages.storefront.gallery.refused.BRAND_NOT_READY)
     })
 
-    it('is done once the site is published, linking to the live site', async () => {
+    it('is done once the site is published, celebrating with a link to the live site', async () => {
       api.loadHome.mockResolvedValue(ready)
       brandApi.loadOverview.mockResolvedValue(overview('same_as_live', firstLive))
       brandApi.loadTemplates.mockResolvedValue([fashion])
       brandApi.loadDomains.mockResolvedValue(freeAddress)
       await show(siteOwner)
-      expect(step().getByText('5 of 6')).toBeTruthy()
-      expect(step().getByText(fill(sf.live, { host: 'kesari.my-store.one' }))).toBeTruthy()
-      const live = step().getByRole('link', { name: `${sf.viewLive} ${sf.opensInNewTab}` })
+      expect(setupRegion().getByText('5 of 6')).toBeTruthy()
+      expect(setupRegion().getByText(lv.liveTitle)).toBeTruthy()
+      expect(setupRegion().getByText(fill(lv.liveAt, { host: 'kesari.my-store.one' }))).toBeTruthy()
+      const live = setupRegion().getByRole('link', { name: `${lv.viewLive} ${lv.opensInNewTab}` })
       expect(live.getAttribute('href')).toBe('https://kesari.my-store.one')
       expect(live.getAttribute('target')).toBe('_blank')
     })
@@ -570,11 +802,11 @@ describe('the Home screen', () => {
       brandApi.loadTemplates.mockResolvedValue([fashion])
       brandApi.loadDomains.mockRejectedValue(new Error('down'))
       await show(siteOwner)
-      expect(step().getByText('5 of 6')).toBeTruthy()
-      expect(href(new RegExp(sf.label))).toBe('/storefront?tab=design')
+      expect(setupRegion().getByText('5 of 6')).toBeTruthy()
+      expect(href(sf.design)).toBe('/storefront')
     })
 
-    describe('preview and publish on Home', () => {
+    describe('preview and Make it live on Home', () => {
       const made = async () => {
         api.loadHome.mockResolvedValue(ready)
         brandApi.loadTemplates.mockResolvedValue([fashion])
@@ -589,11 +821,12 @@ describe('the Home screen', () => {
         brandApi.previewLink.mockResolvedValue('https://kesari-preview.my-store.one/__open?t=signed')
         await made()
         await act(async () => {
-          fireEvent.click(step().getByRole('button', { name: `${sf.preview} ${sf.opensInNewTab}` }))
+          fireEvent.click(setupRegion().getByRole('button', { name: previewName }))
         })
         expect(open).toHaveBeenCalledWith('', '_blank')
         expect(opened.opener).toBeNull()
         expect(opened.location.href).toBe('https://kesari-preview.my-store.one/__open?t=signed')
+        expect(href(sf.design)).toBe('/storefront?tab=design')
         open.mockRestore()
       })
 
@@ -603,57 +836,58 @@ describe('the Home screen', () => {
         brandApi.previewLink.mockRejectedValue(new ApiError('NOT_CONNECTED', 'x'))
         await made()
         await act(async () => {
-          fireEvent.click(step().getByRole('button', { name: `${sf.preview} ${sf.opensInNewTab}` }))
+          fireEvent.click(setupRegion().getByRole('button', { name: previewName }))
         })
         expect(opened.close).toHaveBeenCalled()
-        expect(step().getByRole('alert').textContent).toBe(messages.storefront.studio.preview.refused.NOT_CONNECTED)
+        expect(setupRegion().getByRole('alert').textContent).toBe(messages.storefront.studio.preview.refused.NOT_CONNECTED)
         open.mockRestore()
       })
 
-      it('hides Preview until the draft has one', async () => {
+      it('says the preview is getting ready until the draft has one', async () => {
         api.loadHome.mockResolvedValue(ready)
         brandApi.loadTemplates.mockResolvedValue([fashion])
         brandApi.loadOverview.mockResolvedValue({ ...overview('not_published'), draft: { template: 'fashion', changedAt: null, previewReady: false } })
         await show(siteOwner)
-        expect(step().queryByRole('button', { name: `${sf.preview} ${sf.opensInNewTab}` })).toBeNull()
-        expect(publishButton()).toBeTruthy()
+        expect(setupRegion().queryByRole('button', { name: previewName })).toBeNull()
+        expect(setupRegion().getByText(sf.previewGetting)).toBeTruthy()
+        expect(liveButton()).toBeTruthy()
       })
 
-      it('publishes from Home, follows the publish, then is done with the live site', async () => {
+      it('makes it live from Home, follows the publish, then is done with the live site', async () => {
         await made()
         studioApi.publishDesign.mockResolvedValue('r1')
         studioApi.loadPublishRun.mockResolvedValue(run('live'))
         brandApi.loadOverview.mockResolvedValue(overview('same_as_live', firstLive))
         brandApi.loadDomains.mockResolvedValue(freeAddress)
         await act(async () => {
-          fireEvent.click(publishButton())
+          fireEvent.click(liveButton())
         })
         await settle()
         expect(studioApi.publishDesign).toHaveBeenCalledTimes(1)
         expect(studioApi.loadPublishRun).toHaveBeenCalledWith('r1')
-        expect(step().getByText('5 of 6')).toBeTruthy()
-        expect(step().getByRole('link', { name: `${sf.viewLive} ${sf.opensInNewTab}` }).getAttribute('href')).toBe('https://kesari.my-store.one')
+        expect(setupRegion().getByText('5 of 6')).toBeTruthy()
+        expect(setupRegion().getByRole('link', { name: `${lv.viewLive} ${lv.opensInNewTab}` }).getAttribute('href')).toBe('https://kesari.my-store.one')
       })
 
-      it('says what failed when the publish isn’t taken live, and offers Publish again', async () => {
+      it('says what failed when the publish isn’t taken live, and offers Make it live again', async () => {
         await made()
         studioApi.publishDesign.mockResolvedValue('r1')
         studioApi.loadPublishRun.mockResolvedValue(run('failed', [{ name: 'links', passed: false, words: 'A link on your home page is broken.' }]))
         await act(async () => {
-          fireEvent.click(publishButton())
+          fireEvent.click(liveButton())
         })
         await settle()
-        expect(step().getByRole('alert').textContent).toContain('A link on your home page is broken.')
-        expect((publishButton() as HTMLButtonElement).disabled).toBe(false)
+        expect(setupRegion().getByRole('alert').textContent).toContain('A link on your home page is broken.')
+        expect((liveButton() as HTMLButtonElement).disabled).toBe(false)
       })
 
       it('says why a publish can’t start', async () => {
         await made()
         studioApi.publishDesign.mockRejectedValue(new ApiError('STUDIO_QUEUED', 'x'))
         await act(async () => {
-          fireEvent.click(publishButton())
+          fireEvent.click(liveButton())
         })
-        expect(step().getByRole('alert').textContent).toBe(messages.storefront.studio.publish.refused.STUDIO_QUEUED)
+        expect(setupRegion().getByRole('alert').textContent).toBe(messages.storefront.studio.publish.refused.STUDIO_QUEUED)
         expect(studioApi.loadPublishRun).not.toHaveBeenCalled()
       })
 
@@ -663,8 +897,8 @@ describe('the Home screen', () => {
         brandApi.loadOverview.mockResolvedValue(overview('not_published', null, 'r9'))
         studioApi.loadPublishRun.mockReturnValue(new Promise(() => undefined))
         await show(siteOwner)
-        expect(step().getByRole('status').textContent).toBe(sf.publishing)
-        expect((step().getByRole('button', { name: sf.publishingCta }) as HTMLButtonElement).disabled).toBe(true)
+        expect(setupRegion().getByText(lv.going)).toBeTruthy()
+        expect(setupRegion().queryByRole('button', { name: lv.cta })).toBeNull()
         expect(studioApi.loadPublishRun).toHaveBeenCalledWith('r9')
       })
 
@@ -673,22 +907,22 @@ describe('the Home screen', () => {
         studioApi.publishDesign.mockResolvedValue('r1')
         studioApi.loadPublishRun.mockRejectedValue(new ApiError('FORBIDDEN', 'x'))
         await act(async () => {
-          fireEvent.click(publishButton())
+          fireEvent.click(liveButton())
         })
         await settle()
-        expect(step().getByText(sf.lost)).toBeTruthy()
-        expect(step().queryByRole('status')).toBeNull()
-        expect(step().queryByRole('button', { name: sf.publish })).toBeNull()
+        expect(setupRegion().getByText(lv.lost)).toBeTruthy()
+        expect(setupRegion().queryByText(lv.going)).toBeNull()
+        expect(setupRegion().queryByRole('button', { name: lv.cta })).toBeNull()
 
         studioApi.loadPublishRun.mockResolvedValue(run('live'))
         brandApi.loadOverview.mockResolvedValue(overview('same_as_live', firstLive))
         brandApi.loadDomains.mockResolvedValue(freeAddress)
         await act(async () => {
-          fireEvent.click(step().getByRole('button', { name: sf.checkAgain }))
+          fireEvent.click(setupRegion().getByRole('button', { name: lv.checkAgain }))
         })
         await settle()
         expect(studioApi.loadPublishRun).toHaveBeenCalledTimes(2)
-        expect(step().getByRole('link', { name: `${sf.viewLive} ${sf.opensInNewTab}` }).getAttribute('href')).toBe('https://kesari.my-store.one')
+        expect(setupRegion().getByRole('link', { name: `${lv.viewLive} ${lv.opensInNewTab}` }).getAttribute('href')).toBe('https://kesari.my-store.one')
       })
     })
 
@@ -696,15 +930,9 @@ describe('the Home screen', () => {
       api.loadHome.mockResolvedValue(ready)
       await show(owner)
       expect(screen.queryByText(sf.label)).toBeNull()
+      expect(screen.queryByText(lv.label)).toBeNull()
       expect(brandApi.loadOverview).not.toHaveBeenCalled()
     })
-  })
-
-  it('keeps Home when the locale facts fail, leaving that step out', async () => {
-    api.loadHome.mockResolvedValue(fresh)
-    api.loadLocaleFacts.mockRejectedValue(new Error('down'))
-    await show(owner)
-    expect(within(screen.getByRole('region', { name: words.setup.title })).getByText('1 of 2')).toBeTruthy()
   })
 
   it('sends a supplier to its products without asking for Home', async () => {
@@ -728,6 +956,19 @@ describe('the Home screen', () => {
     fireEvent.click(screen.getByRole('button', { name: words.error.retry }))
     await settle()
     expect(screen.getByText('Delhivery stopped working')).toBeTruthy()
+  })
+
+  it('loads the new store’s Home when the switcher opens another store on Home', async () => {
+    api.loadHome.mockResolvedValueOnce(busy).mockResolvedValueOnce({ ...fresh, setup: { ...fresh.setup, category: false } })
+    let acting = owner
+    const router = await show(() => acting)
+    expect(screen.getByText('Delhivery stopped working')).toBeTruthy()
+    acting = { ...owner, store: { id: 's2', name: 'Aurelia Home' } }
+    await act(async () => router.invalidate())
+    await settle()
+    expect(api.loadHome).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText('Delhivery stopped working')).toBeNull()
+    expect(screen.getByRole('region', { name: words.setup.title })).toBeTruthy()
   })
 
   it('never lets a slow answer for the seat before replace the latest one', async () => {

@@ -1,4 +1,4 @@
-import { accountForRoute, routeProviders, smsProviders, smsRoutes, type SmsProvider, type SmsRoute, type WhatsAppRejection } from '@dripfunnel/shared/messaging'
+import { accountForRoute, codesOnly, routeProviders, smsProviders, smsRoutes, type SmsProvider, type SmsRoute, type WhatsAppRejection } from '@dripfunnel/shared/messaging'
 import { ConfirmDialog, Toast, useScreenState } from '@dripfunnel/shared/ui'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
@@ -22,7 +22,7 @@ import {
   type PlatformSms,
 } from '../../api/messaging'
 import { harnessEnabled } from '../../harness'
-import { fill, messages } from '../../messages'
+import { fill, locale, messages } from '../../messages'
 import { failureText } from '../common/failure'
 import { RouteError } from '../common/RouteError'
 import { MapsKeyDialog, SmsAccountDialog, WhatsAppAccountDialog } from './AccountDialogs'
@@ -45,11 +45,15 @@ export const refusalText = (r: Extract<MessagingResult, { ok: false }>, provider
   return fill(sms.refusals[r.reason], { provider: providerName(provider) })
 }
 
+const inOrder = new Intl.ListFormat(locale, { type: 'disjunction' })
+
 /** What a route's texts go through after a change, by the API's rule: the pick, else the first of its providers that serves it. */
 export const routeSentence = (accounts: PlatformSms['accounts'], target: SmsRoute, pick: SmsProvider | null, template: string, none: string): string => {
   const numbers = sms.routeNumbers[target]
   const serving = accountForRoute(accounts, target, pick)
-  return serving ? fill(template, { numbers, provider: providerName(serving.provider) }) : fill(none, { numbers })
+  if (!serving) return fill(none, { numbers })
+  const sentence = fill(template, { numbers, provider: providerName(serving.provider) })
+  return codesOnly(serving.provider) ? `${sentence} ${fill(sms.codesOnly, { numbers })}` : sentence
 }
 
 /** Removing an account: what each route it sends now goes through next. */
@@ -204,7 +208,6 @@ export const MessagingScreen = () => {
       }
       case 'smsRoute': {
         const target = pending.route
-        const [first, second] = routeProviders[target]
         const accounts = messaging.sms.accounts
         const automatic = accountForRoute(accounts, target, null)
         const pickOf = (value: string) => smsProviders.find((p) => p === value) ?? null
@@ -226,7 +229,7 @@ export const MessagingScreen = () => {
                 key: 'provider',
                 label: sms.routeDialog.label,
                 options: [
-                  { value: '', label: fill(sms.routeDialog.automatic, { first: providerName(first), second: providerName(second) }), hint: automatic ? fill(sms.routeDialog.now, { provider: providerName(automatic.provider) }) : sms.routeDialog.nowNone },
+                  { value: '', label: fill(sms.routeDialog.automatic, { order: inOrder.format(routeProviders[target].map(providerName)) }), hint: automatic ? fill(sms.routeDialog.now, { provider: providerName(automatic.provider) }) : sms.routeDialog.nowNone },
                   ...routeProviders[target].map((p) => ({ value: p, label: providerName(p), hint: hintOf(p) })),
                 ],
                 initial: messaging.sms.routes.find((r) => r.route === target)?.provider ?? '',

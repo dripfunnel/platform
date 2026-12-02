@@ -4,11 +4,11 @@ import { verifySignupPhone } from '#apis/store/signup'
 import { hashPassword } from '#auth/password'
 import { mintSignupEmailCode } from '#auth/signupCodes'
 import { withSystemScope } from '#db/scoped/index'
-import { deleteExpiredSignups } from '#db/scoped/signup'
+import { deleteExpiredSignups, selectSignupPlan } from '#db/scoped/signup'
 import type { ProvisioningStep } from '#db/schema/saas'
 import { activityLog } from '#saas/activity/index'
 import { prepareEmail } from '#saas/email/index'
-import { testCodeChannels } from './support/codeChannels'
+import { testCodeChannels, testNotifyChannels } from './support/codeChannels'
 import { createTestDatabase, type TestDatabase } from './support/database'
 import { seedTenants, type Tenants } from './support/fixtures'
 
@@ -185,6 +185,23 @@ describe('signing up', () => {
     expect(entry?.visibility).toBe('store')
   })
 
+  it('starts the trial on the partner’s default plan where it has a monthly price, else the cheapest (#1837)', async () => {
+    const pick = (currency: string) => withSystemScope(db.sql, (tx) => selectSignupPlan(tx, t.partnerA, currency))
+    expect((await pick('INR'))?.monthly).toBe(99900)
+    const [plan] = await db.sql<{ id: string }[]>`insert into plan (partner_id, name, status) values (${t.partnerA}, 'Rupee only', 'live') returning id`
+    const id = plan?.id ?? ''
+    await db.sql`update plan_version set trial_days = 30 where plan_id = ${id}`
+    await db.sql`insert into plan_price (plan_id, partner_id, version, currency, monthly_amount) values (${id}, ${t.partnerA}, 1, 'INR', 499900)`
+    await db.sql`update partner set default_plan_id = ${id} where id = ${t.partnerA}`
+    try {
+      expect(await pick('INR')).toMatchObject({ id, trial_days: 30, monthly: 499900 })
+      expect((await pick('USD'))?.monthly).toBe(1900)
+    } finally {
+      await db.sql`update partner set default_plan_id = null where id = ${t.partnerA}`
+      await db.sql`update plan set status = 'retired' where id = ${id}`
+    }
+  })
+
   it('still refuses an expired sign-up code and one out of tries when CODE_CHECK is 0', async () => {
     const emailSpoils = [
       (email: string) => db.sql`update signup set email_code_expires_at = '2000-01-01' where email = ${email}`,
@@ -313,6 +330,16 @@ describe('the number step by WhatsApp first, only while the partner’s WhatsApp
     expect(byText).toMatchObject({ kind: 'sms', message: 'code.verify_phone' })
     if (byWhatsApp.code !== byText.code) expect((await post('/api/auth/sign-up/verify-phone', { code: byWhatsApp.code }, signup)).body).toMatchObject({ ok: false, code: 'WRONG_CODE' })
     expect((await post('/api/auth/sign-up/verify-phone', { code: byText.code }, signup)).body['step']).toBe('done')
+  })
+
+  it('waits 30 s, then 60 s, between SMS codes where they go through AWS Notify', async () => {
+    const signup = await throughStore('notify.signup@a.example', 'notify-signup')
+    const phone = '+919845000203'
+    const send = async (seconds: number) => {
+      const answer = (await post('/api/auth/sign-up/send-phone', { phone, channel: 'sms' }, signup, deps({ now: () => new Date(now.getTime() + seconds * 1000), codeChannels: testNotifyChannels }))).body
+      return answer['code'] === 'TOO_SOON' ? `TOO_SOON:${String(answer['seconds'])}` : (answer['channel'] ?? answer['code'])
+    }
+    expect([await send(0), await send(10), await send(30), await send(60), await send(90)]).toEqual(['sms', 'TOO_SOON:20', 'sms', 'TOO_SOON:30', 'sms'])
   })
 
   it('signs up with a code sent by WhatsApp', async () => {

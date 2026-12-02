@@ -95,6 +95,10 @@ export const setSignupPhoneCode = async (tx: ScopedSql, s: { id: string; partner
 export const selectLastSignupText = async (tx: ScopedSql, signupId: string): Promise<{ channel: 'whatsapp' | 'sms'; sentAt: Date } | null> =>
   (await tx<{ channel: 'whatsapp' | 'sms'; sentAt: Date }[]>`select channel, sent_at as "sentAt" from signup_text where signup_id = ${signupId} order by sent_at desc limit 1`)[0] ?? null
 
+/** When each of a sign-up's SMS codes went since a moment: the Notify resend wait reads them (ACCESS.md §4). */
+export const selectSignupSmsTimesSince = async (tx: ScopedSql, signupId: string, since: Date): Promise<Date[]> =>
+  (await tx<{ at: Date }[]>`select sent_at as at from signup_text where signup_id = ${signupId} and channel = 'sms' and sent_at > ${since}`).map((r) => r.at)
+
 /** Whether any store, or any other sign-up in progress, across every partner, holds this web address (store.slug). Never says whose. */
 export const subdomainTaken = async (tx: ScopedSql, subdomain: string, signupId: string | null): Promise<boolean> =>
   (await tx<{ taken: boolean }[]>`select store_slug_taken(${subdomain}, ${signupId}) as taken`)[0]?.taken ?? true
@@ -106,15 +110,16 @@ export const storeCodeTaken = async (tx: ScopedSql, partnerId: string, code: str
 export const storeSlugTaken = async (tx: ScopedSql, slug: string): Promise<boolean> =>
   (await tx<{ taken: boolean }[]>`select store_slug_in_use(${slug}) as taken`)[0]?.taken ?? true
 
-/** The partner's live plans with a monthly price in this currency, cheapest first. */
+/** The partner's live plans with a monthly price in this currency: its default plan first, then the cheapest (#1837). */
 export const selectSignupPlan = async (tx: ScopedSql, partnerId: string, currency: string): Promise<{ id: string; version: number; trial_days: number; monthly: number } | null> =>
   (
     await tx<{ id: string; version: number; trial_days: number; monthly: number }[]>`
       select p.id, p.version, v.trial_days, pp.monthly_amount as monthly
       from plan p join plan_version v on v.plan_id = p.id and v.version = p.version
       join plan_price pp on pp.plan_id = p.id and pp.version = p.version and pp.currency = ${currency}
+      join partner pa on pa.id = p.partner_id
       where p.partner_id = ${partnerId} and p.status = 'live' and pp.monthly_amount is not null
-      order by pp.monthly_amount, p.id limit 1
+      order by p.id is not distinct from pa.default_plan_id desc, pp.monthly_amount, p.id limit 1
     `
   )[0] ?? null
 

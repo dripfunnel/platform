@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { query } from './client'
 
-// The Branding operations on the Platform API (FIRST-RELEASE.md §8, §16): the look and words with their
-// contrast report and the contract's rule on "Powered by", a contrast check for a draft, and publish.
+// The Branding operations on the Platform API (FIRST-RELEASE.md §8, §16): the look and words with the
+// contract's rule on "Powered by", and publish.
 export const brandFonts = ['Nunito', 'Source Sans 3', 'Manrope', 'Lora', 'DM Sans'] as const
 export const brandCorners = ['rounded', 'soft', 'square'] as const
 export const brandBackgrounds = ['sand', 'plain', 'photo'] as const
@@ -11,7 +11,7 @@ export const brandFiles = ['logoLight', 'logoDark', 'mark', 'favicon'] as const
 export const appFiles = ['appIcon', 'appIconForeground', 'splash'] as const
 export type BrandFile = (typeof brandFiles)[number] | (typeof appFiles)[number]
 
-export const hexColour = /^#[0-9a-fA-F]{6}$/
+const hexColour = /^#[0-9a-fA-F]{6}$/
 const hex = z.string().regex(hexColour)
 const url = z.string().trim().url().max(200).or(z.literal(''))
 
@@ -39,19 +39,11 @@ export const brandingInput = z.object({
 })
 export type BrandingInput = z.infer<typeof brandingInput>
 
-// WCAG AA checked on the server (SAAS.md §3.3): each pair's ratio as the API words it, and the fix when one fails.
-export interface ContrastReport {
-  pairs: readonly { key: 'primaryOnWhite' | 'accentOnDark'; ratio: string; passes: boolean }[]
-  passes: boolean
-  fix: string | null
-}
-
 export type PoweredByRule = { kind: 'choice' } | { kind: 'fixedOn' }
 
 export interface Branding extends BrandingInput {
   // Stores that see the portal and emails: what a publish changes (§8).
   affects: number
-  contrast: ContrastReport
   poweredBy: PoweredByRule
   impressumRequired: boolean
   dpaRequired: boolean
@@ -64,13 +56,6 @@ export type PublishResult =
   | { ok: true }
   | { ok: false; reason: (typeof publishRefusals)[number] }
   | { ok: false; reason: 'CONTRAST_FAILS'; fix: string }
-
-const contrastSchema = z.object({
-  pairs: z.array(z.object({ key: z.enum(['primaryOnWhite', 'accentOnDark']), ratio: z.string(), passes: z.boolean() })),
-  passes: z.boolean(),
-  fix: z.string().nullable(),
-})
-const contrastFields = 'pairs { key ratio passes } passes fix'
 
 const brandingSchema = z.object({
   branding: z.object({
@@ -85,7 +70,6 @@ const brandingSchema = z.object({
     }),
     words: z.object({ supportEmail: z.string(), supportUrl: z.string(), helpUrl: z.string(), termsUrl: z.string(), privacyUrl: z.string(), dpaUrl: z.string(), impressum: z.string(), poweredBy: z.boolean() }),
     affects: z.number().int().nonnegative(),
-    contrast: contrastSchema,
     poweredByRule: z.enum(['choice', 'fixedOn']),
     impressumRequired: z.boolean(),
     dpaRequired: z.boolean(),
@@ -99,7 +83,7 @@ export const loadBranding = async (): Promise<Branding> => {
     `{ branding {
       look { productName primary accent font corner background files { logoLight logoDark mark favicon appIcon appIconForeground splash } }
       words { supportEmail supportUrl helpUrl termsUrl privacyUrl dpaUrl impressum poweredBy }
-      affects contrast { ${contrastFields} } poweredByRule impressumRequired dpaRequired permission { allowed reason }
+      affects poweredByRule impressumRequired dpaRequired permission { allowed reason }
     } }`,
     brandingSchema,
   )
@@ -107,16 +91,12 @@ export const loadBranding = async (): Promise<Branding> => {
     look: b.look,
     words: b.words,
     affects: b.affects,
-    contrast: b.contrast,
     poweredBy: { kind: b.poweredByRule },
     impressumRequired: b.impressumRequired,
     dpaRequired: b.dpaRequired,
     permission: b.permission.allowed ? { allowed: true } : { allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' },
   }
 }
-
-export const checkContrast = async (primary: string, accent: string): Promise<ContrastReport> =>
-  (await query(`query Contrast($primary: String!, $accent: String!) { checkContrast(primary: $primary, accent: $accent) { ${contrastFields} } }`, z.object({ checkContrast: contrastSchema }), { primary, accent })).checkContrast
 
 export const publishBranding = async (input: BrandingInput): Promise<PublishResult> => {
   const { publishBranding: result } = await query(

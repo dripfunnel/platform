@@ -163,11 +163,17 @@ export const confirmLive = async (tx: ScopedSql, run: RunRow, at: Date): Promise
   if (run.kind === 'design') await tx`delete from design_draft where store_id = ${run.store_id} and head_commit = ${run.commit}`
   await tx`update store set build_state = 'live', last_publish_at = ${at}, core_version = ${run.core_version} where id = ${run.store_id}`
   if (run.kind === 'page') return
-  // SAAS §9.1: the changes the publish carried are no longer waiting, unless more came after it froze them (#318).
+  // SAAS §9.1: the changes the publish carried are no longer waiting; if more came after it froze them (#318), they wait
+  // from the freeze (#1487), and the next automatic publish is worked out again from that.
   await tx`
-    update storefront set changes_since = null, changed_kinds = '{}', changed_count = 0, next_auto_publish_at = null
-    where store_id = ${run.store_id}
-      and change_seq = (select r.change_seq from publish_run r where r.id = (select coalesce(attempt_of, id) from publish_run where id = ${run.id}))`
+    update storefront f set
+      changes_since = case when f.change_seq = r.change_seq then null else coalesce(r.started_at, f.changes_since) end,
+      changed_kinds = case when f.change_seq = r.change_seq then '{}' else f.changed_kinds end,
+      changed_count = case when f.change_seq = r.change_seq then 0 else f.changed_count end,
+      changed_product_ids = case when f.change_seq = r.change_seq then '{}' else f.changed_product_ids end,
+      next_auto_publish_at = null
+    from publish_run r
+    where f.store_id = ${run.store_id} and r.id = (select coalesce(attempt_of, id) from publish_run where id = ${run.id})`
   // A "Publish now" press counts once it is live, never when refused, failed or rolled back (SAAS §6.2); an attempt
   // that went live in its place counts as its press.
   const [press] = await tx<{ uses_allowance: boolean }[]>`select uses_allowance from publish_run where id = (select coalesce(attempt_of, id) from publish_run where id = ${run.id})`

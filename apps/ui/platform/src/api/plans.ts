@@ -5,7 +5,7 @@ import { query } from './client'
 import { planKeyDefs } from './planKeys'
 
 // The Plans operations on the Platform API (FIRST-RELEASE.md §7, §16): the catalogue, one plan with
-// DripFunnel's ceilings, prices quoted with the fee and margin, and the save, make-live and retire mutations.
+// DripFunnel's ceilings, prices quoted with the fee and margin, and the save, make-live, make-default and retire mutations.
 export const planStatuses = ['draft', 'live', 'retired'] as const
 export type PlanStatus = (typeof planStatuses)[number]
 
@@ -33,6 +33,8 @@ export interface PlanRow {
   trialDays: number
   prices: readonly PlanPrice[]
   stores: number
+  // The plan self-signup starts on (SAAS.md §4.1).
+  isDefault: boolean
 }
 
 export interface Plan extends PlanRow {
@@ -46,7 +48,7 @@ export interface PlanCeilings {
   powered: { allowed: boolean; note: 'contract' | 'firstYear' | null }
 }
 
-export const planRefusals = ['OWNERS_AND_ADMINS_ONLY', 'PRICES_ONLY', 'ABOVE_CEILING', 'LAST_LIVE_PLAN', 'UNPRICED_CURRENCY', 'NEEDS_APPLY_TO'] as const
+export const planRefusals = ['OWNERS_AND_ADMINS_ONLY', 'PRICES_ONLY', 'ABOVE_CEILING', 'LAST_LIVE_PLAN', 'DEFAULT_PLAN', 'UNPRICED_CURRENCY', 'NEEDS_APPLY_TO'] as const
 
 // What saving, making live or retiring can also answer: the plan moved on, or the input was refused.
 const settledRefusals = ['NOT_FOUND', 'INVALID_STATE', 'INVALID_TARGET', 'INVALID_CURRENCY', 'INVALID_INPUT'] as const
@@ -58,7 +60,7 @@ export type PlanPermission = { allowed: true } | { allowed: false; reason: PlanR
 export interface PlansPage {
   items: readonly PlanRow[]
   chargedBy: string
-  actions: { create: PlanPermission }
+  actions: { create: PlanPermission; makeDefault: PlanPermission }
 }
 
 export interface PlanEditor {
@@ -91,7 +93,7 @@ export type ApplyTo = 'new' | 'renewal'
 
 export type SaveResult =
   | { ok: true; id: string }
-  | { ok: false; reason: Exclude<PlanRefusal, 'ABOVE_CEILING' | 'LAST_LIVE_PLAN' | 'UNPRICED_CURRENCY'> | SettledRefusal }
+  | { ok: false; reason: Exclude<PlanRefusal, 'ABOVE_CEILING' | 'LAST_LIVE_PLAN' | 'DEFAULT_PLAN' | 'UNPRICED_CURRENCY'> | SettledRefusal }
   | { ok: false; reason: 'ABOVE_CEILING'; row: EntitlementKey }
 
 // UNPRICED_CURRENCY names the currency missing a price, or none when the plan has no price at all.
@@ -99,7 +101,9 @@ export type MakeLiveResult = { ok: true } | { ok: false; reason: 'OWNERS_AND_ADM
 
 export type RetireInput = { keep: true } | { keep: false; moveTo: string; on: string }
 
-export type RetireResult = { ok: true } | { ok: false; reason: 'OWNERS_AND_ADMINS_ONLY' | 'LAST_LIVE_PLAN' | SettledRefusal }
+export type RetireResult = { ok: true } | { ok: false; reason: 'OWNERS_AND_ADMINS_ONLY' | 'LAST_LIVE_PLAN' | 'DEFAULT_PLAN' | SettledRefusal }
+
+export type MakeDefaultResult = { ok: true } | { ok: false; reason: 'OWNERS_AND_ADMINS_ONLY' | SettledRefusal }
 
 const moneyOut = z.object({ amount: z.number().int(), currency: z.string() })
 const permission = z
@@ -138,8 +142,9 @@ const rowSchema = z.object({
   trialDays: z.number().int().nonnegative(),
   prices: z.array(priceSchema),
   stores: z.number().int().nonnegative(),
+  isDefault: z.boolean(),
 })
-const rowFields = `id name description status trialDays prices { ${priceFields} } stores`
+const rowFields = `id name description status trialDays prices { ${priceFields} } stores isDefault`
 
 // The API sends a list of entries; the console works with the record.
 const entitlementsSchema = z
@@ -152,18 +157,18 @@ const plansPageSize = 50
 
 export const loadPlans = async (): Promise<PlansPage> => {
   const pageSchema = z.object({
-    plans: z.object({ items: z.array(rowSchema), chargedBy: z.string(), create: permission, pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }) }),
+    plans: z.object({ items: z.array(rowSchema), chargedBy: z.string(), create: permission, makeDefault: permission, pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }) }),
   })
   const items: z.infer<typeof rowSchema>[] = []
   let after: string | null = null
   for (;;) {
     const { plans }: z.infer<typeof pageSchema> = await query(
-      `query Plans($after: String) { plans(first: ${plansPageSize}, after: $after) { items { ${rowFields} } chargedBy create { allowed reason } pageInfo { hasNextPage endCursor } } }`,
+      `query Plans($after: String) { plans(first: ${plansPageSize}, after: $after) { items { ${rowFields} } chargedBy create { allowed reason } makeDefault { allowed reason } pageInfo { hasNextPage endCursor } } }`,
       pageSchema,
       { after },
     )
     items.push(...plans.items)
-    if (!plans.pageInfo.hasNextPage || !plans.pageInfo.endCursor) return { items, chargedBy: plans.chargedBy, actions: { create: plans.create } }
+    if (!plans.pageInfo.hasNextPage || !plans.pageInfo.endCursor) return { items, chargedBy: plans.chargedBy, actions: { create: plans.create, makeDefault: plans.makeDefault } }
     after = plans.pageInfo.endCursor
   }
 }
@@ -255,5 +260,10 @@ export const makePlanLive = async (id: string): Promise<MakeLiveResult> => {
 
 export const retirePlan = async (id: string, input: RetireInput): Promise<RetireResult> => {
   const outcome = await mutatePlan('retirePlan', `mutation Retire($id: ID!, $input: RetirePlanInput!) { retirePlan(id: $id, input: $input) { ok id reason row currency } }`, { id, input })
-  return outcome.ok ? { ok: true } : { ok: false, reason: refusal(outcome, ['OWNERS_AND_ADMINS_ONLY', 'LAST_LIVE_PLAN', ...settledRefusals] as const) }
+  return outcome.ok ? { ok: true } : { ok: false, reason: refusal(outcome, ['OWNERS_AND_ADMINS_ONLY', 'LAST_LIVE_PLAN', 'DEFAULT_PLAN', ...settledRefusals] as const) }
+}
+
+export const makeDefaultPlan = async (id: string): Promise<MakeDefaultResult> => {
+  const outcome = await mutatePlan('makeDefaultPlan', `mutation Default($id: ID!) { makeDefaultPlan(id: $id) { ok id reason row currency } }`, { id })
+  return outcome.ok ? { ok: true } : { ok: false, reason: refusal(outcome, ['OWNERS_AND_ADMINS_ONLY', ...settledRefusals] as const) }
 }

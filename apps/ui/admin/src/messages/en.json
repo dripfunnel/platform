@@ -1777,6 +1777,7 @@
       "branding.file_uploaded": "{actor} uploaded a brand file for {partner}",
       "plan.updated": "{actor} changed the {target} plan",
       "plan.made_live": "{actor} made the {target} plan live",
+      "plan.made_default": "{actor} made {target} the plan new stores start on",
       "plan.retired": "{actor} retired the {target} plan",
       "store.created": "{actor} created {target}",
       "store.plan_changed": "{actor} changed the plan of {target}",
@@ -1888,6 +1889,7 @@
       "branding.file_uploaded": "Brand file uploaded",
       "plan.updated": "Plan changed",
       "plan.made_live": "Plan made live",
+      "plan.made_default": "Default plan changed",
       "plan.retired": "Plan retired",
       "store.created": "Store created",
       "store.plan_changed": "Store plan changed",
@@ -2580,7 +2582,7 @@
       "creating": "Preview being set up"
     },
     "settingUp": "Setting up {name}’s preview with its category’s sample. It takes a minute or two; reload, then open it.",
-    "previewNote": "Opens in a new tab: a demo store named Shopstore with its category’s sample products, never published, with test-mode checkout.",
+    "previewNote": "Opens in a new tab: a demo store named after the template, with its own logo and its category’s sample products, never published, with test-mode checkout.",
     "refusals": {
       "NOT_FOUND": "That template has no preview.",
       "NO_DEMO": "This template’s preview isn’t set up yet. A Super admin sets it up by opening it once.",
@@ -2888,18 +2890,21 @@
       "routes": { "india": "India (+91)", "rest": "Other countries" },
       "routeNumbers": { "india": "Indian numbers", "rest": "numbers outside India" },
       "sentBy": "Sent by DripFunnel’s {provider} account",
+      "sentByCodes": "Sent by DripFunnel’s {provider} account: sign-in and phone codes only",
+      "codesOnly": "AWS Notify sends sign-in and phone codes only: no order updates or rider invites go to {numbers}.",
       "unsent": "No account sends these: partners relying on DripFunnel’s send no texts here.",
       "pickAuto": "Picked: whichever is set up",
       "pick": "Picked: {provider}",
       "change": "Change who sends to {route}",
-      "providers": { "msg91": "MSG91", "twilio": "Twilio", "sns": "AWS SNS" },
+      "providers": { "msg91": "MSG91", "twilio": "Twilio", "sns": "AWS SNS", "notify": "AWS Notify" },
       "serves": {
         "msg91": "Sends to Indian numbers, with DripFunnel’s DLT-approved templates.",
         "twilio": "Sends to numbers outside India.",
-        "sns": "Sends to numbers outside India, and to Indian numbers once its DLT details are in."
+        "sns": "Sends to numbers outside India, and to Indian numbers once its DLT details are in.",
+        "notify": "Sends sign-in and phone codes only, to Indian numbers and the other countries the Notify configuration allows, in AWS’s own wording, under the Notify configuration’s display name, never the partner’s or the store’s. No DLT registration needed; order updates and rider invites aren’t sent on its routes."
       },
       "notSetUp": "Not set up",
-      "secretLabels": { "msg91": "Auth key", "twilio": "Auth token", "sns": "Secret access key" },
+      "secretLabels": { "msg91": "Auth key", "twilio": "Auth token", "sns": "Secret access key", "notify": "Secret access key" },
       "india": {
         "complete": "India: the DLT details and all seven template ids are in.",
         "incomplete": "India: no DLT details, so it doesn’t send to Indian numbers."
@@ -2928,7 +2933,8 @@
         "secretAccessKey": "Secret access key",
         "region": "Region",
         "senderId": "DLT sender id (header)",
-        "entityId": "DLT entity id"
+        "entityId": "DLT entity id",
+        "configurationId": "Notify configuration id"
       },
       "dialog": {
         "title": "DripFunnel’s {provider} account",
@@ -2943,20 +2949,27 @@
           "secretAccessKey": "Shown once by AWS when the key is made: 40 characters.",
           "region": "Where SNS sends from, such as ap-south-1.",
           "senderId": "DripFunnel’s DLT-registered header: 3 to 11 letters or digits.",
-          "entityId": "DripFunnel’s DLT principal entity id: digits only."
+          "entityId": "DripFunnel’s DLT principal entity id: digits only.",
+          "configurationId": "In AWS End User Messaging › Notify configurations: notify- and its id."
         },
+        "notifyHints": {
+          "accessKeyId": "An IAM user’s key allowed only sms-voice:SendNotifyTextMessage and sms-voice:DescribeNotifyConfigurations: AKIA or ASIA and 16 more.",
+          "region": "Where the Notify configuration is, such as ap-south-1."
+        },
+        "notifyNote": "AWS Notify sends sign-in and phone codes only, in AWS’s template under this configuration’s display name, never the partner’s or the store’s, for every partner using DripFunnel’s SMS. Order updates and rider invites aren’t sent on a route it serves.",
         "templatesMsg91": "Each message’s MSG91 Flow id, all seven, each on DripFunnel’s DLT-approved template.",
         "indiaSns": "India, optional: the DLT sender id, entity id and all seven DLT template ids. Leave them all blank to send to numbers outside India only.",
         "incomplete": {
           "msg91": "Enter the auth key and all seven template ids (letters, digits, - and _).",
           "twilio": "Enter the account SID (AC and 32 characters), the auth token (32) and the messaging service SID (MG and 32).",
-          "sns": "Enter the access key ID, the 40-character secret and a region such as ap-south-1. For India, fill the sender id, the entity id and all seven template ids, or leave them all blank."
+          "sns": "Enter the access key ID, the 40-character secret and a region such as ap-south-1. For India, fill the sender id, the entity id and all seven template ids, or leave them all blank.",
+          "notify": "Enter the access key ID, the 40-character secret, a region such as ap-south-1 and the configuration id (notify- and its id)."
         }
       },
       "routeDialog": {
         "title": "Who sends DripFunnel’s texts to {numbers}?",
         "label": "Account",
-        "automatic": "Whichever is set up: {first}, else {second}",
+        "automatic": "Whichever is set up first: {order}",
         "hints": { "complete": "Set up for this route.", "incomplete": "Saved, without India’s DLT details.", "missing": "Not set up." },
         "now": "Now: DripFunnel’s {provider} account",
         "nowNone": "Now: no account",

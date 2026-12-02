@@ -148,6 +148,7 @@ builder.mutationFields((t) => ({
       region: t.arg.string(),
       senderId: t.arg.string(),
       entityId: t.arg.string(),
+      configurationId: t.arg.string(),
       reason: t.arg.string({ required: true }),
     },
     extensions: manage(platformMessagingAudit.smsSave),

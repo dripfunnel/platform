@@ -17,6 +17,10 @@ export const selectCustomerAuth = async (tx: ScopedSql, storeId: string): Promis
 export const countRecentCodes = async (tx: ScopedSql, storeId: string, by: { channel: string; target: string }, since: Date): Promise<number> =>
   (await tx<{ n: number }[]>`select count(*)::int as n from customer_code where store_id = ${storeId} and created_at > ${since} and channel = ${by.channel} and target = ${by.target}`)[0]?.n ?? 0
 
+/** When each code was texted to a number since a moment: the Notify resend wait reads them (ACCESS.md §4). */
+export const selectRecentTextTimes = async (tx: ScopedSql, storeId: string, target: string, since: Date): Promise<Date[]> =>
+  (await tx<{ at: Date }[]>`select created_at as at from customer_code where store_id = ${storeId} and channel = 'phone' and target = ${target} and created_at > ${since}`).map((r) => r.at)
+
 /** Codes a store has texted since a moment: what the per-store cap on paid messages counts. */
 export const countStoreTexts = async (tx: ScopedSql, storeId: string, since: Date): Promise<number> =>
   (await tx<{ n: number }[]>`select count(*)::int as n from customer_code where store_id = ${storeId} and channel = 'phone' and created_at > ${since}`)[0]?.n ?? 0
@@ -131,14 +135,26 @@ export const linkGuestOrders = async (tx: ScopedSql, storeId: string, customerId
   return linked.map((o) => o.id)
 }
 
-/** Of these orders, the delivery addresses of those with both the account's verified email and number, newest first. */
+/** The oldest of the account's own orders with this number and its verified email, as many as an account keeps addresses. */
+export const selectAccountOrderIdsWithPhone = async (tx: ScopedSql, storeId: string, customerId: string, phone: string): Promise<string[]> =>
+  (
+    await tx<{ id: string }[]>`
+      select o.id from "order" o join customer c on c.id = o.customer_id and c.store_id = ${storeId}
+      where o.store_id = ${storeId} and o.customer_id = ${customerId} and o.state <> 'cart' and o.shipping_address is not null and o.phone = ${phone}
+        and c.email_verified_at is not null and o.email = c.email
+      order by o.placed_at, o.id
+      limit ${maxAddresses}
+    `
+  ).map((o) => o.id)
+
+/** Of these orders, the delivery addresses of those with both the account's verified email and number, oldest first (the default, #1800). */
 export const selectProvenOrderAddresses = async (tx: ScopedSql, storeId: string, customerId: string, orderIds: readonly string[]): Promise<CartAddress[]> =>
   (
     await tx<{ address: CartAddress }[]>`
       select o.shipping_address as address from "order" o join customer c on c.id = ${customerId} and c.store_id = ${storeId}
       where o.store_id = ${storeId} and o.id = any(${pgArray(orderIds)}::uuid[]) and o.shipping_address is not null
         and c.email_verified_at is not null and o.email = c.email and c.phone_verified_at is not null and o.phone = c.phone
-      order by o.placed_at desc
+      order by o.placed_at, o.id
     `
   ).map((o) => o.address)
 
@@ -220,13 +236,21 @@ export interface AddressRow {
   is_default_shipping: boolean
   latitude: number | null
   longitude: number | null
+  label_kind: AddressLabel['kind'] | null
+  label_name: string | null
+}
+
+/** A shopper's name for a saved address (migration 0427): a name only with `other`. */
+export interface AddressLabel {
+  kind: 'home' | 'work' | 'other'
+  name: string | null
 }
 
 export const maxAddresses = 20
 
 export const selectAddresses = (tx: ScopedSql, customerId: string): Promise<AddressRow[]> =>
   tx<AddressRow[]>`
-    select id, name, line1, line2, city, region, postal_code, country, phone, is_default_shipping, latitude, longitude from customer_address
+    select id, name, line1, line2, city, region, postal_code, country, phone, is_default_shipping, latitude, longitude, label_kind, label_name from customer_address
     where customer_id = ${customerId} and deleted_at is null order by is_default_shipping desc, created_at, id limit ${maxAddresses}
   `
 
@@ -243,6 +267,8 @@ export interface AddressWrite {
   longitude: number | null
   /** Null on an edit leaves the address's default as it was. */
   isDefault: boolean | null
+  /** Left out, an edit keeps the label it had; null clears it. */
+  label?: AddressLabel | null
 }
 
 export const saveAddress = async (tx: ScopedSql, storeId: string, customerId: string, id: string | null, a: AddressWrite): Promise<string | null> => {
@@ -251,23 +277,26 @@ export const saveAddress = async (tx: ScopedSql, storeId: string, customerId: st
   if (a.isDefault) await tx`update customer_address set is_default_shipping = false where customer_id = ${customerId} and is_default_shipping and deleted_at is null`
   if (id === null) {
     const [row] = await tx<{ id: string }[]>`
-      insert into customer_address (customer_id, store_id, name, line1, line2, city, region, postal_code, country, phone, latitude, longitude, is_default_shipping)
-      values (${customerId}, ${storeId}, ${a.name}, ${a.line1}, ${a.line2}, ${a.city}, ${a.region}, ${a.postalCode}, ${a.country}, ${a.phone}, ${a.latitude}, ${a.longitude}, ${a.isDefault === true})
+      insert into customer_address (customer_id, store_id, name, line1, line2, city, region, postal_code, country, phone, latitude, longitude, is_default_shipping, label_kind, label_name)
+      values (${customerId}, ${storeId}, ${a.name}, ${a.line1}, ${a.line2}, ${a.city}, ${a.region}, ${a.postalCode}, ${a.country}, ${a.phone}, ${a.latitude}, ${a.longitude}, ${a.isDefault === true},
+        ${a.label?.kind ?? null}, ${a.label?.name ?? null})
       returning id
     `
     return row?.id ?? null
   }
+  const keep = a.label === undefined
   const done = await tx`
     update customer_address set name = ${a.name}, line1 = ${a.line1}, line2 = ${a.line2}, city = ${a.city}, region = ${a.region},
-      postal_code = ${a.postalCode}, country = ${a.country}, phone = ${a.phone}, latitude = ${a.latitude}, longitude = ${a.longitude}, is_default_shipping = ${a.isDefault === null ? tx`is_default_shipping` : a.isDefault}
+      postal_code = ${a.postalCode}, country = ${a.country}, phone = ${a.phone}, latitude = ${a.latitude}, longitude = ${a.longitude}, is_default_shipping = ${a.isDefault === null ? tx`is_default_shipping` : a.isDefault},
+      label_kind = ${keep ? tx`label_kind` : (a.label?.kind ?? null)}, label_name = ${keep ? tx`label_name` : (a.label?.name ?? null)}
     where id = ${id} and customer_id = ${customerId} and deleted_at is null
   `
   return done.count > 0 ? id : null
 }
 
-/** Soft-deleted, its map pin erased with it (DATA-MODEL §5). */
+/** Soft-deleted, its map pin and label's name erased with it (DATA-MODEL §5). */
 export const removeAddress = async (tx: ScopedSql, customerId: string, id: string, now: Date): Promise<boolean> =>
-  (await tx`update customer_address set deleted_at = ${now}, is_default_shipping = false, latitude = null, longitude = null where id = ${id} and customer_id = ${customerId} and deleted_at is null`).count > 0
+  (await tx`update customer_address set deleted_at = ${now}, is_default_shipping = false, latitude = null, longitude = null, label_name = null where id = ${id} and customer_id = ${customerId} and deleted_at is null`).count > 0
 
 export const selectAccount = async (tx: ScopedSql, customerId: string): Promise<{ id: string; name: string | null; email: string | null; phone: string | null; email_verified_at: Date | null; phone_verified_at: Date | null } | null> =>
   (await tx<{ id: string; name: string | null; email: string | null; phone: string | null; email_verified_at: Date | null; phone_verified_at: Date | null }[]>`

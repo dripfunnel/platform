@@ -1,0 +1,81 @@
+{
+  "hero": {
+    "eyebrow": "Gifts for every occasion",
+    "title": "Wrapped with",
+    "accent": "love",
+    "lead": "Hampers, keepsakes and party pieces for birthdays, festivals and every celebration.",
+    "shop": "Shop all gifts",
+    "newest": "New arrivals",
+    "alt": "A pink gift box tied with a ribbon beside other wrapped presents"
+  },
+  "occasions": {
+    "eyebrow": "For every occasion",
+    "title": "Give, celebrate, light up",
+    "action": "Shop now",
+    "hampers": {
+      "title": "Hampers",
+      "body": "Ready-made boxes of treats to send to someone special.",
+      "alt": "A wrapped present tied with a big red bow"
+    },
+    "parties": {
+      "title": "Parties",
+      "body": "Balloons, cards and pieces for every celebration.",
+      "alt": "Bright balloons tied together against a white brick wall"
+    },
+    "festivals": {
+      "title": "Festivals",
+      "body": "Diyas and décor to light up the festive season.",
+      "alt": "A tray of lit clay diyas glowing in the dark"
+    }
+  },
+  "collections": {
+    "eyebrow": "Browse",
+    "title": "Shop by collection",
+    "all": "Shop all"
+  },
+  "newest": {
+    "eyebrow": "Just in",
+    "title": "New arrivals",
+    "all": "See all new",
+    "empty": "New products will show here soon."
+  },
+  "banner": {
+    "eyebrow": "Our story",
+    "title": "Every gift tells a story",
+    "body": "Tell shoppers who you are, how you put your gifts together and the moments you love to celebrate.",
+    "action": "Read our story",
+    "alt": "Wrapped presents and festive decorations around a wooden table"
+  },
+  "picks": {
+    "eyebrow": "Keep browsing",
+    "title": "More to explore",
+    "all": "Shop all"
+  },
+  "promises": {
+    "label": "Shopping with us",
+    "secure": {
+      "title": "Secure checkout",
+      "body": "Checkout over an encrypted connection."
+    },
+    "track": {
+      "title": "Track your order",
+      "body": "Follow each order from your account."
+    },
+    "save": {
+      "title": "Save for later",
+      "body": "Keep a wishlist for the next birthday."
+    }
+  },
+  "signup": {
+    "title": "Never miss an occasion",
+    "body": "Create an account to save favourites, follow your orders and check out faster.",
+    "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
+  }
+}

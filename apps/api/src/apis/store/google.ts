@@ -173,7 +173,7 @@ export const handleStoreGoogle = async (request: Request, deps: StoreGoogleDeps)
   // Per address, per host, as every sign-in route (auth.ts).
   if (facts.ip === null || !(await deps.allowAttempt(`store:${deps.host}:ip:${facts.ip}`))) return url.pathname === paths.token || url.pathname === paths.resume ? refuse({ code: 'RATE_LIMITED' }) : redirect('/sign-in?outcome=busy')
   if (url.pathname === paths.token) return exchangeToken(request, deps, facts)
-  if (url.pathname === paths.resume) return request.method === 'POST' && originAllowed(request, deps.host) ? resumeSignup(deps, readCookie(request.headers.get('cookie'), signupCookieName)) : new Response('Method not allowed', { status: 405 })
+  if (url.pathname === paths.resume) return request.method === 'POST' && originAllowed(request, deps.host) ? resumeSignup(request, deps, readCookie(request.headers.get('cookie'), signupCookieName)) : new Response('Method not allowed', { status: 405 })
   if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 })
   if (url.pathname === paths.start) return start(url, deps)
   return callback(request, url, deps, facts)

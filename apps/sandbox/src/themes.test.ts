@@ -21,8 +21,11 @@ vi.setConfig({ testTimeout: 600_000, hookTimeout: 120_000 })
 
 const themesDir = fileURLToPath(new URL('../../../templates/storefront/themes/', import.meta.url))
 // The category templates are built from baseline (#1537), so they run its baseline-only checks too.
-const fromBaseline = ['baseline', 'beauty', 'electronics', 'fashion', 'grocery', 'home', 'jewelry']
+const fromBaseline = ['accessories', 'auto', 'bags', 'baseline', 'beauty', 'beverages', 'books', 'cameras', 'crafts', 'electronics', 'fashion', 'footwear', 'furniture', 'garden', 'general', 'gifts', 'grocery', 'hobbies', 'home', 'jewelry', 'kids', 'kitchen', 'office', 'perfumes', 'pets', 'spiritual', 'sports', 'tools', 'toys', 'watches', 'wellness']
 const keys = readdirSync(themesDir).filter((k) => statSync(join(themesDir, k)).isDirectory()).sort()
+// CI names the themes a change touched (WORKFLOW.md §2.2); unset runs every theme.
+const only = process.env['THEMES']?.split(',').filter(Boolean)
+const gated = (list: readonly string[]) => (only === undefined ? [...list] : list.filter((k) => only.includes(k)))
 const chrome = [process.env['CHROME_PATH'], '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((p): p is string => p !== undefined && existsSync(p))
 
 if (!chrome && process.env['CI']) throw new Error('The starting themes’ tests need Chromium in CI; set CHROME_PATH.')
@@ -129,11 +132,11 @@ afterAll(async () => {
 })
 
 it('has the starting themes the gallery offers, each in its own folder', () => {
-  expect(keys).toEqual(['baseline', 'beauty', 'classic', 'electronics', 'fashion', 'grocery', 'home', 'jewelry', 'market'])
+  expect(keys).toEqual(['accessories', 'auto', 'bags', 'baseline', 'beauty', 'beverages', 'books', 'cameras', 'crafts', 'electronics', 'fashion', 'footwear', 'furniture', 'garden', 'general', 'gifts', 'grocery', 'hobbies', 'home', 'jewelry', 'kids', 'kitchen', 'office', 'perfumes', 'pets', 'spiritual', 'sports', 'tools', 'toys', 'watches', 'wellness'])
   for (const key of keys) expect(templateSchema.parse(JSON.parse(readFileSync(join(themesDir, key, 'template.json'), 'utf8'))).key).toBe(key)
 })
 
-describe.each(keys)('the %s theme', (key) => {
+describe.each(gated(keys))('the %s theme', (key) => {
   const dir = join(themesDir, key)
 
   it('passes the validator for an Indian and an American store, neither of whose details it repeats', async () => {
@@ -218,11 +221,13 @@ describe.each(keys)('the %s theme', (key) => {
     try {
       const page = await context.newPage()
       await page.goto(`${origin}/`)
-      const toggle = page.getByRole('button', { name: /Women/ })
-      const child = page.getByRole('link', { name: 'Dresses' })
+      // The header's own links: the home page's "Shop by category" names the same items.
+      const header = page.locator('header')
+      const toggle = header.getByRole('button', { name: /Women/ })
+      const child = header.getByRole('link', { name: 'Dresses' })
       await toggle.waitFor()
       await expect(child.isVisible()).resolves.toBe(false)
-      await page.getByRole('link', { name: 'Women' }).focus()
+      await header.getByRole('link', { name: 'Women' }).focus()
       await expect(child.isVisible()).resolves.toBe(true)
       await toggle.focus()
       await expect(child.isVisible()).resolves.toBe(true)
@@ -231,12 +236,12 @@ describe.each(keys)('the %s theme', (key) => {
       await expect(child.isVisible()).resolves.toBe(false)
       await expect(toggle.getAttribute('aria-expanded')).resolves.toBe('false')
       await expect(toggle.evaluate((el) => el === document.activeElement)).resolves.toBe(true)
-      await page.getByRole('link', { name: 'Women' }).focus()
-      await page.getByRole('link', { name: 'Search' }).focus()
+      await header.getByRole('link', { name: 'Women' }).focus()
+      await header.getByRole('link', { name: 'Account' }).focus()
       await page.waitForTimeout(50)
       await expect(child.isVisible()).resolves.toBe(false)
       await page.mouse.move(0, 0)
-      await page.getByRole('link', { name: 'Women' }).hover()
+      await header.getByRole('link', { name: 'Women' }).hover()
       await expect(child.isVisible()).resolves.toBe(true)
       await page.mouse.move(0, 0)
       await expect(child.isVisible()).resolves.toBe(false)
@@ -330,7 +335,7 @@ describe.each(keys)('the %s theme', (key) => {
   })
 
   it('disables a choice that is out of stock with the other choices made, and says so (#1360)', async ({ skip }) => {
-    if (!browser || key !== 'classic') return skip()
+    if (!browser) return skip()
     const out = join(root, `${key}-choices`)
     const built = await bundle(dir, out)
     if (!built.ok) throw new Error(JSON.stringify(built.problems))
@@ -415,7 +420,7 @@ describe.each(keys)('the %s theme', (key) => {
     }
   })
 
-  it.runIf(key === 'classic')('shows a product’s published A+ modules in a “More about this product” section in their order, between its details and “You may also like”, and no section without any (#1351)', async ({ skip }) => {
+  it('shows a product’s published A+ modules in a “More about this product” section in their order, between its details and “You may also like”, and no section without any (#1351)', async ({ skip }) => {
     if (!browser) return skip()
     const out = join(root, `${key}-aplus`)
     const built = await bundle(dir, out)
@@ -629,7 +634,7 @@ const openAccount = async (b: Browser, out: string, state: AccountState, width =
 }
 
 // Card #1404: Account › Your details lets a shopper add or change their mobile number, proved by a text code.
-describe.each(['classic', ...fromBaseline])('the %s theme’s account, mobile number', (key) => {
+describe.each(gated(fromBaseline))('the %s theme’s account, mobile number', (key) => {
   let out = ''
   const fresh = (over: Partial<AccountState> = {}): AccountState => ({ phone: null, verified: false, takesMobile: true, refuseCode: false, offline: false, sentTo: [], ...over })
   const mobileRow = (page: Page) => page.locator('dl > div').filter({ has: page.locator('dt', { hasText: 'Mobile number' }) })
@@ -834,7 +839,7 @@ const openScrollList = async (b: Browser, out: string, route: 'accountOrders' | 
 }
 
 // Card #1570: Account › Orders and the Blog load their next page by themselves, as the product grids do, with no Load more.
-describe.each(['classic', ...fromBaseline])('the %s theme’s lists on the live site', (key) => {
+describe.each(gated(fromBaseline))('the %s theme’s lists on the live site', (key) => {
   let out = ''
   const lists = [
     { name: 'Account › Orders', route: 'accountOrders' as const, path: '/account/orders/', item: 'a[href^="/account/orders/o-"]', first: 20, all: 45, noun: 'orders', failed: "We couldn't load more orders. Try again." },
@@ -959,8 +964,7 @@ const openSignIn = async (b: Browser, out: string, route: 'register' | 'signIn' 
 }
 
 // Card #1566: the link under the code box follows the store's sign-in setting, on Create an account, Sign in and Forgot password.
-// Only Classic offers a code to a number on Create an account; the other starting themes offer it on Sign in alone.
-describe.each(['classic', ...fromBaseline])('the %s theme’s "use another" link on the live site', (key) => {
+describe.each(gated(fromBaseline))('the %s theme’s "use another" link on the live site', (key) => {
   let out = ''
   beforeAll(async () => {
     if (!browser) return
@@ -971,7 +975,7 @@ describe.each(['classic', ...fromBaseline])('the %s theme’s "use another" link
 
   const cases = [
     { name: 'Create an account, email only', route: 'register', path: '/register/', ways: { email: true, phone: false }, link: 'Use another email' },
-    { name: 'Create an account, mobile only', route: 'register', path: '/register/', ways: { email: false, phone: true }, link: 'Use another number', classicOnly: true },
+    { name: 'Create an account, mobile only', route: 'register', path: '/register/', ways: { email: false, phone: true }, link: 'Use another number' },
     { name: 'Create an account, both, by email', route: 'register', path: '/register/', ways: { email: true, phone: true }, link: 'Use another email or number' },
     { name: 'Sign in, mobile only', route: 'signIn', path: '/sign-in/', ways: { email: false, phone: true }, link: 'Use another number' },
     { name: 'Sign in, both, by number', route: 'signIn', path: '/sign-in/', ways: { email: true, phone: true }, link: 'Use another email or number', byNumber: true },
@@ -979,7 +983,6 @@ describe.each(['classic', ...fromBaseline])('the %s theme’s "use another" link
   ] as const
 
   it.each(cases)('reads "$link" on $name, and the link goes back to the form', async (c) => {
-    if ('classicOnly' in c && key !== 'classic') return
     if (!browser) return
     const page = await openSignIn(browser, out, c.route, c.path, c.ways)
     try {
