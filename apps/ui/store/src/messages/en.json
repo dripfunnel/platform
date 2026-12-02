@@ -2619,6 +2619,8 @@
     },
     "shopifyTabs": {
       "label": "How to bring products from Shopify",
+      "plan": "Your plan doesn’t include this. Ask your merchant or {upgrade}.",
+      "planUpgrade": "upgrade your plan",
       "connect": "Connect Shopify",
       "csv": "Import CSV from Shopify"
     },

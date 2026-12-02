@@ -1,5 +1,6 @@
 import { isApiError } from '@dripfunnel/shared/graphql'
 import { LoadingState } from '@dripfunnel/shared/ui'
+import { Link } from '@tanstack/react-router'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ShopifyConnection } from '../../api/imports'
 import { fill, formatMegabytes, messages } from '../../messages'
@@ -11,11 +12,13 @@ import type { Mode } from './ImportPage'
 
 const words = messages.imports
 
-export type FileError = { kind: 'type' | 'empty' | 'cols'; name: string } | { kind: 'big'; name: string; size: number } | { kind: 'other'; name: string; message: string }
+export type FileError = { kind: 'type' | 'empty' | 'cols' | 'plan'; name: string } | { kind: 'big'; name: string; size: number } | { kind: 'other'; name: string; message: string }
 
-const errorWords = (error: FileError): { title: string; body: string } => {
+const errorWords = (error: FileError): { title: string | null; body: string } => {
   const e = words.fileErrors
   switch (error.kind) {
+    case 'plan':
+      return { title: null, body: fill(e.plan, { upgrade: e.planUpgrade }) }
     case 'big':
       return { title: e.big.title, body: fill(e.big.body, { name: error.name, size: formatMegabytes(error.size) }) }
     case 'other':
@@ -63,10 +66,18 @@ export const ImportStart = ({ mode, readOnly, checking, fileError, shopNote, loc
   const inPanel = mode === 'file'
   const problem = said && !checking && (
     <div className="df-import-problem" role="alert">
-      <strong>{said.title}</strong>
-      <span>{said.body}</span>
+      {said.title && <strong>{said.title}</strong>}
+      {fileError?.kind === 'plan' ? (
+        <span>
+          {words.fileErrors.plan.split('{upgrade}')[0]}
+          <Link to="/billing">{words.fileErrors.planUpgrade}</Link>
+          {words.fileErrors.plan.split('{upgrade}')[1]}
+        </span>
+      ) : (
+        <span>{said.body}</span>
+      )}
       <span className="df-import-problem-actions">
-        {mode !== 'shopify' && (
+        {mode !== 'shopify' && fileError?.kind !== 'plan' && (
           <button type="button" onClick={choose} disabled={readOnly}>
             {words.fileErrors.chooseAnother}
           </button>
@@ -93,7 +104,7 @@ export const ImportStart = ({ mode, readOnly, checking, fileError, shopNote, loc
           <h2>{s.file.title}</h2>
           {problem}
           <CurrencyChoice currencies={currencies} chosen={currency} copy={s.file.currency} disabled={readOnly || checking} onChange={setCurrency} />
-          <button type="button" className="df-button df-button--primary" disabled={readOnly || checking} onClick={choose}>
+          <button type="button" className="df-button df-button--primary" disabled={readOnly || checking || fileError?.kind === 'plan'} onClick={choose}>
             {checking ? <><span className="df-import-spinner" aria-hidden="true" />{words.checking.file}</> : s.file.choose}
           </button>
         </div>

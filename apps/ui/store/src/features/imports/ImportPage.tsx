@@ -152,6 +152,7 @@ const ImportFlow = ({ readOnly, side, canUpgrade, sample }: { readOnly: boolean;
         const plan = unlockSchema.safeParse(error.details['unlockedBy'])
         return setLocked({ plan: plan.success ? plan.data.name : null })
       }
+      if (isApiError(error, 'PLAN_LIMIT')) return setFileError({ kind: 'plan', name: file.name })
       setFileError({ kind: 'other', name: file.name, message: isApiError(error) ? error.message : '' })
     } finally {
       if (!followed) setChecking(false)
