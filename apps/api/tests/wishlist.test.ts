@@ -159,6 +159,19 @@ describe('the wishlist on the Shop API (wishlist, addToWishlist, removeFromWishl
     expect(await audits('customer.wishlist_removed', me)).toBe(1)
   })
 
+  it('shows a product’s badges only while the plan includes them (#1847)', async () => {
+    const [badge] = await db.sql<{ id: string }[]>`insert into badge (store_id, label, tone, rule, position) values (${store}, 'Handmade', 'neutral', 'manual', 0) returning id`
+    await db.sql`insert into product_badge (product_id, badge_id, store_id) values (${products['Kurta']?.product ?? ''}, ${badge?.id ?? ''}, ${store})`
+    const shown = async () => ((await gql('{ wishlist { name badges { label } } }', { session })).data?.['wishlist'] as { name: string; badges: { label: string }[] }[]).find((p) => p.name === 'Kurta')?.badges
+    try {
+      expect(await shown()).toEqual([])
+      await db.sql`insert into plan_entitlement (plan_id, partner_id, version, key, enabled) select plan_id, partner_id, 1, 'badges', true from store_subscription where store_id = ${store}`
+      expect(await shown()).toEqual([{ label: 'Handmade' }])
+    } finally {
+      await db.sql`delete from plan_entitlement where key = 'badges' and plan_id = (select plan_id from store_subscription where store_id = ${store})`
+    }
+  })
+
   it('gives NOT_FOUND for another store’s product, a hidden one, one that isn’t there and a bad id', async () => {
     await db.sql`update product set visibility = 'hidden' where id = ${products['Hidden']?.product ?? ''}`
     for (const id of [products['Saree']?.product ?? '', products['Hidden']?.product ?? '', crypto.randomUUID(), 'nope']) {
