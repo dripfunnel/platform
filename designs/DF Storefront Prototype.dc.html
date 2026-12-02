@@ -93,6 +93,7 @@ button,input,select,textarea{font:inherit;color:inherit;}
 .ftr{margin-top:56px;background:var(--soft);border-top:1px solid var(--line);padding:40px 0 24px;font-size:14px;}
 .ftr .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px 20px;}
 .ftr .cols .brand{grid-column:1/-1;}
+.ftr .flogo{display:block;height:40px;width:auto;max-width:100%;object-fit:contain;object-position:left center;}
 .ftr h4{margin:0 0 10px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);font-weight:500;}
 .ftr .links{display:flex;flex-direction:column;gap:2px;}
 .ftr .links button{text-align:left;min-height:36px;border:0;background:transparent;padding:0;cursor:pointer;color:var(--ink2);font-size:14px;}
@@ -809,7 +810,7 @@ button,input,select,textarea{font:inherit;color:inherit;}
 <footer class="ftr">
   <div class="wrap">
     <div class="cols">
-      <div class="brand stack" style="gap:10px;"><span class="logo">{{ R.store }}</span><p class="muted small" style="max-width:34ch;">{{ R.tagline }}</p><span class="small"><a href="#">{{ R.email }}</a><br>{{ R.phone }}</span></div>
+      <div class="brand stack" style="gap:10px;"><sc-if value="{{ R.logo }}" hint-placeholder-val="{{ false }}"><img class="flogo" src="{{ R.logo }}" alt="{{ R.store }}"></sc-if><sc-if value="{{ noLogo }}" hint-placeholder-val="{{ true }}"><span class="logo">{{ R.store }}</span></sc-if><p class="muted small" style="max-width:34ch;">{{ R.tagline }}</p><span class="small"><a href="#">{{ R.email }}</a><br>{{ R.phone }}</span></div>
       <div><h4>Shop</h4><div class="links"><sc-for list="{{ footShop }}" as="l" hint-placeholder-count="4"><button onClick="{{ l.go }}">{{ l.label }}</button></sc-for></div></div>
       <div><h4>{{ t.Help }}</h4><div class="links"><sc-for list="{{ footHelp }}" as="l" hint-placeholder-count="5"><button onClick="{{ l.go }}">{{ l.label }}</button></sc-for></div></div>
       <div><h4>Legal</h4><div class="links"><sc-for list="{{ footLegal }}" as="l" hint-placeholder-count="5"><button onClick="{{ l.go }}">{{ l.label }}</button></sc-for></div></div>
@@ -1173,7 +1174,7 @@ class Component extends DCLogic {
     return {
       R, t, ctl, frame, theme: s.theme, marks: s.marks, marksOn: s.marks === 'on', url, preview, suspended, open: !suspended, offline, showAnn: !suspended && s.page !== 'checkout' && s.page !== 'confirm', chrome: s.page !== 'checkout', loading, loadErr, skels: Array.from({ length: 8 }, (_, i) => i), pg, poweredBy: s.powered === 'on', signedIn, guest: !signedIn,
       multiLang: R.languages.length > 1, locLabel: R.languages.map((l) => l[1]).join(' / ') + ' · ' + R.cur, locLong: 'Language: ' + R.languages.map((l) => l[1]).join(', ') + ' · Currency: ' + R.cur, cartCount, hasCount: cartCount > 0, dc: { empty: !s.cart.length, has: s.cart.length > 0 }, cartAria: t.Cart + ', ' + cartCount + ' items', acctLabel: signedIn ? 'Your account' : 'Sign in', firstName: R.people.name.split(' ')[0],
-      nav, navFlat, footShop, footHelp, footLegal, legalName: R.store, payLine, home, posts, col, sort: s.sort, pd, qty: s.qty, pin: s.pin, pinMsg: s.pinMsg, news: s.news, newsMsg: s.newsMsg,
+      nav, navFlat, footShop, footHelp, footLegal, legalName: R.store, noLogo: !R.logo, payLine, home, posts, col, sort: s.sort, pd, qty: s.qty, pin: s.pin, pinMsg: s.pinMsg, news: s.news, newsMsg: s.newsMsg,
       cart, tot, codeIn: s.codeIn, codeMsg: s.codeMsg, codeColor: s.codeOk ? 'var(--ok)' : 'var(--bad)', drawer: s.drawer, menuOpen: s.menuOpen, filtersOpen: s.filtersOpen, searchOpen: s.searchOpen, qIn: s.qIn, q: s.q, sugg, sr,
       chart: s.chart, chartRows, chartCm: s.chartUnit === 'cm' ? 'on' : '', chartIn: s.chartUnit === 'in' ? 'on' : '', gift: s.gift,
       co, err: s.err, st1: st[1], st2: st[2], st3: st[3], st4: st[4], st5: st[5], needsShip, chooseShip: !soleShip, noShip: !needsShip, noShipWhy: 'your cart has only downloads, services or gift cards.', addrLine, savedAddr: R.people.addr.slice(1).join(', '), addrForm: !signedIn || s.newAddr, countryName: R.key === 'IN' ? 'India' : 'United States', countryHelp: R.key === 'IN' ? 'We deliver within India.' : 'We ship within the United States.', a1Ph: R.key === 'IN' ? 'House number, street, area' : 'Street address', states: R.key === 'IN' ? ['Karnataka', 'Maharashtra', 'Delhi', 'Rajasthan', 'Tamil Nadu', 'West Bengal'] : ['Ohio', 'California', 'New York', 'Texas', 'Washington'], phoneHelp: R.sms ? 'The courier calls this number, and we text you order updates.' : 'The courier may call this number.',

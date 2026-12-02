@@ -78,7 +78,9 @@ export const Layout = ({ children }: { children: ReactNode }) => {
       <footer className={styles.footer}>
         <div className={styles.columns}>
           <div className={styles.about}>
-            <p className={styles.footerBrand}>{store.name}</p>
+            <p className={styles.footerBrand}>
+              <StoreLogo className={styles.footerLogo} />
+            </p>
             {store.tagline ? <p className={styles.note}>{store.tagline}</p> : null}
             <p className={styles.note}>{store.description || t('common.footer.note')}</p>
             {store.contactEmail ? <p className={styles.contact}>{store.contactEmail}</p> : null}
