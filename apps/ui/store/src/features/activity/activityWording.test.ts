@@ -8,38 +8,15 @@ import { messages } from '../../messages'
 const apiSource = fileURLToPath(new URL('../../../../../api/src/', import.meta.url))
 const roots = ['engine/modules', 'apis/store', 'saas', 'auth']
 
-// Codes recorded for the partner and admin consoles' logs only (LOGGING §6); a code not listed here needs wording.
+// Codes recorded with staff visibility, or for the partner and admin consoles only (LOGGING §6): the store's log never shows them (#1821).
 const consolePrefixes = ['partner.', 'partner_user.', 'plan.', 'staff.', 'staff_session.', 'setup_session.', 'core_rollout.', 'job.', 'branding.', 'report.', 'store_category.', 'storefront_template.', 'platform.']
 const consoleCodes = new Set([
-  'support_session.link_reissued',
-  'support_session.entered',
-  'impersonation.started',
-  'impersonation.extended',
   'store.crossing_refused',
-  'storefront.core_pinned',
-  'storefront.baseline_served',
   'storefront.build_refused',
   'storefront.build_started',
   'storefront.build_credentials_issued',
-  'storefront.created',
-  'storefront.create_failed',
-  'storefront.publish_failed',
-  'storefront.published',
-  'storefront.rolled_back',
-  'storefront.publish_refused',
-  'storefront.repo_publish',
-  'store.trial_extended',
-  'store.limit_override_added',
-  'store.limit_override_removed',
-  'store.archived',
-  'store.invitation_resent',
-  'store.setup_step_retried',
-  'store.billing_status_set',
   'store.suspension_flagged_for_review',
   'store.note_added',
-  'store.domain_recheck_requested',
-  'store.delivery_app_uploaded',
-  'store.delivery_app_minimum_build_set',
   'app.registered',
   'app.status_changed',
   'customer.viewed',
