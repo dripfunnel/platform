@@ -133,6 +133,8 @@ export const en = {
   'checkout.noPayment': 'This shop can’t take payment right now. Try again later.',
   'checkout.method.card': 'Card',
   'checkout.method.upi': 'UPI, cards and netbanking',
+  'checkout.method.razorpay': 'Razorpay - UPI, cards and netbanking',
+  'checkout.method.cashfree': 'Cashfree - UPI, cards and netbanking',
   'checkout.method.phonepe': 'PhonePe',
   'checkout.method.paypal': 'PayPal',
   'checkout.method.cod': 'Cash on delivery',
