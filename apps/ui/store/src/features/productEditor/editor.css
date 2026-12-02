@@ -177,6 +177,7 @@
 }
 
 .df-editor-field :is(input, textarea, select),
+.df-question-card :is(input:not([type='radio'], [type='checkbox'], [type='file']), select),
 .df-editor-cell,
 .df-editor-versions-search,
 .df-editor-option-head input {
@@ -1396,6 +1397,16 @@
   border-radius: var(--df-radius);
   background: var(--df-color-surface);
 }
+.df-question-card > .df-editor-switch {
+  margin-block-start: var(--df-space-2);
+}
+.df-question-card .df-editor-switch {
+  align-items: center;
+}
+.df-question-card .df-editor-switch input {
+  flex: none;
+  margin: 0;
+}
 .df-question-card > header {
   display: flex;
   flex-wrap: wrap;
@@ -1406,18 +1417,81 @@
 .df-question-card > header strong {
   color: var(--df-color-text);
 }
-.df-question-card label,
-.df-question-price label {
-  display: grid;
-  gap: var(--df-space-1);
+.df-question-card > header > span:not(.df-question-actions)::before {
+  content: '·' / '';
+  margin-inline-end: var(--df-space-2);
 }
-.df-question-choice {
+.df-question-card label:not(.df-editor-switch, .df-editor-link, .df-question-inline) {
+  display: grid;
+  gap: 6px;
+  color: var(--df-color-text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+.df-question-card fieldset:not(.df-question-price) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--df-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.df-question-card legend {
+  padding: 0;
+  margin-block-end: var(--df-space-2);
+  color: var(--df-color-text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+.df-question-line,
+.df-question-inline {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--df-space-2);
-  padding-block-end: var(--df-space-2);
+}
+.df-question-then::before {
+  content: '·' / '';
+  margin-inline-end: var(--df-space-1);
+}
+.df-question-card input.df-question-number {
+  width: 4.5rem;
+  text-align: center;
+}
+.df-question-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--df-space-1);
+  min-width: 0;
+}
+.df-question-name {
+  flex: 1 1 14rem;
+}
+.df-question-card .df-editor-problem {
+  margin: 0;
+}
+.df-question-choice {
+  display: grid;
+  gap: var(--df-space-2);
+  padding-block-end: var(--df-space-3);
   border-bottom: 1px solid var(--df-color-border);
+}
+.df-question-choice-head,
+.df-question-choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--df-space-2) var(--df-space-3);
+}
+.df-question-choice-head > .df-question-actions {
+  min-height: var(--df-control-height);
+}
+.df-question-choice-options > .df-editor-switch,
+.df-question-choice-options > .df-question-photo,
+.df-question-choice-options p.df-question-price {
+  min-height: var(--df-control-height);
+  align-items: center;
 }
 .df-question-price {
   display: flex;
@@ -1427,6 +1501,16 @@
   margin: 0;
   padding: 0;
   border: 0;
+}
+.df-question-card .df-question-price :is(input, select) {
+  width: auto;
+  min-width: 7rem;
+}
+.df-question-card fieldset.df-question-price > .df-editor-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--df-control-height);
+  padding: 0;
 }
 .df-question-actions,
 .df-question-add,
