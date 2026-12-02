@@ -182,6 +182,32 @@ describe('useProduct', () => {
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${location.origin}/products/organic-cotton-tee/`)
   })
 
+  it('puts a photo several versions share first for each of them: on its address and as the colour changes (#1820)', async () => {
+    const both = (colour: string) => ['s', 'm'].map((size) => `v-${colour}-${size}`)
+    const shared = {
+      ...tee,
+      photos: [
+        { alt: 'Sand', versionId: null, versionIds: both('sand'), image: { url: 'https://shop.example/shop-api/assets/sand' } },
+        { alt: 'Sage', versionId: null, versionIds: both('sage'), image: { url: 'https://shop.example/shop-api/assets/sage' } },
+      ],
+      versions: ['sand', 'sage'].flatMap((colour) =>
+        ['s', 'm'].map((size) => ({ id: `v-${colour}-${size}`, name: null, choices: [{ optionId: 'colour', valueId: colour }, { optionId: 'size', valueId: size }], price: usd(colour === 'sage' ? 3200 : 2800), compareAt: null, inStock: true, available: null })),
+      ),
+    }
+    history.replaceState(null, '', '/products/organic-cotton-tee/v-sage-s/')
+    shopAnswering(() => answer(shared))
+    render(<Provided mode="live"><Page /></Provided>)
+    await screen.findByText('Organic Cotton Tee')
+    expect(screen.getByTestId('photos').textContent).toBe('Sage*,Sand')
+    expect([state('Sage'), state('S')]).toEqual(['on-ok', 'on-ok'])
+    expect(screen.getByTestId('price').textContent).toBe('$32.00 ')
+    act(() => screen.getByText('M').click())
+    expect(screen.getByTestId('photos').textContent).toBe('Sage*,Sand')
+    act(() => screen.getByText('Sand').click())
+    expect(location.pathname).toBe('/products/organic-cotton-tee/v-sand-m/')
+    expect(screen.getByTestId('photos').textContent).toBe('Sand*,Sage')
+  })
+
   it("gives the legal details of the shopper's market, over the ones for everywhere", async () => {
     history.replaceState(null, '', '/products/organic-cotton-tee/')
     shopAnswering(() => answer(tee))

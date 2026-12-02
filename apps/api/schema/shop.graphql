@@ -632,6 +632,7 @@ type ShopPhoto {
   alt: String
   image: Image
   versionId: ID
+  versionIds: [ID!]
 }
 
 type ShopPlacedOrder {

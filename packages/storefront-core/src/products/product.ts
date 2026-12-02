@@ -26,7 +26,7 @@ const list = <T extends z.ZodType>(item: T) => z.array(item).nullable().optional
 const money = moneySchema.nullable().optional().catch(null)
 const count = z.number().int().nonnegative().nullable().optional()
 
-const productFields = `id name slug productType giftCard { expiryMonths } download { days limit } service { duration location } description highlights inStock price { ${moneyFields} } compareAt { ${moneyFields} } maxPrice { ${moneyFields} } badges { label tone } photos { alt versionId image { url } } video { file { url } } options { id name values { id name } } versions { id name choices { optionId valueId } price { ${moneyFields} } compareAt { ${moneyFields} } inStock available } specs { name value versionId } faqs { question answer } sizeChart { name unit measurements rows { size values } } compliance { region field value } returns warranty seoTitle seoDescription related { ${summaryFields} } ${questionFields} ${storyFields}`
+const productFields = `id name slug productType giftCard { expiryMonths } download { days limit } service { duration location } description highlights inStock price { ${moneyFields} } compareAt { ${moneyFields} } maxPrice { ${moneyFields} } badges { label tone } photos { alt versionId versionIds image { url } } video { file { url } } options { id name values { id name } } versions { id name choices { optionId valueId } price { ${moneyFields} } compareAt { ${moneyFields} } inStock available } specs { name value versionId } faqs { question answer } sizeChart { name unit measurements rows { size values } } compliance { region field value } returns warranty seoTitle seoDescription related { ${summaryFields} } ${questionFields} ${storyFields}`
 export const productQuery = `query Product($slug: String!) { product(slug: $slug) { ${productFields} } store { marketId markets { id countries } } }`
 
 const answerSchema = z.object({
@@ -46,7 +46,7 @@ const answerSchema = z.object({
       compareAt: money,
       maxPrice: money,
       badges: badgesSchema,
-      photos: list(z.object({ versionId: text, alt: text, image: z.object({ url: text }).nullable().optional() })),
+      photos: list(z.object({ versionId: text, versionIds: list(z.string()), alt: text, image: z.object({ url: text }).nullable().optional() })),
       video: videoSchema,
       options: list(z.object({ id: text, name: text, values: list(z.object({ id: text, name: text })) })),
       versions: list(z.object({ id: text, name: text, choices: list(z.object({ optionId: text, valueId: text })), price: money, compareAt: money, inStock: z.boolean().nullable().optional(), available: z.number().int().nonnegative().nullable().optional() })),
@@ -150,11 +150,14 @@ const kindOf = (p: Decoded): ProductKind =>
         ? { kind: 'service', duration: p.service?.duration ?? null, location: p.service?.location ?? null }
         : { kind: 'physical' }
 
-const decode = (answer: Answer, t: (key: MessageKey) => string): Product | null => {
+// Every version that shows the photo (#1820): several versions can share one, so `versionId` alone misses them.
+type Shown = Omit<Product, 'photos'> & { photos: (Product['photos'][number] & { versionIds: readonly string[] })[] }
+
+const decode = (answer: Answer, t: (key: MessageKey) => string): Shown | null => {
   const p = answer.product
   if (!p?.id || !p.name || !p.slug) return null
   const options = (p.options ?? []).flatMap((o) => (o.id && o.name ? [{ id: o.id, name: o.name, values: (o.values ?? []).flatMap((v) => (v.id && v.name ? [{ id: v.id, name: v.name }] : [])) }] : []))
-  const photos = (p.photos ?? []).flatMap((ph) => (ph.image?.url ? [{ ...photoOf(ph.image.url, ph.alt ?? null), versionId: ph.versionId ?? null }] : []))
+  const photos = (p.photos ?? []).flatMap((ph) => (ph.image?.url ? [{ ...photoOf(ph.image.url, ph.alt ?? null), versionId: ph.versionId ?? null, versionIds: ph.versionIds ?? (ph.versionId ? [ph.versionId] : []) }] : []))
   const [first, ...rest] = photos
   return {
     id: p.id,
@@ -163,7 +166,7 @@ const decode = (answer: Answer, t: (key: MessageKey) => string): Product | null 
     description: p.description && textOfRichText(p.description) !== '' ? p.description : null,
     highlights: p.highlights ?? [],
     badges: p.badges,
-    photos: first ? [{ ...asMain(first), versionId: first.versionId }, ...rest] : [],
+    photos: first ? [{ ...asMain(first), versionId: first.versionId, versionIds: first.versionIds }, ...rest] : [],
     video: p.video,
     options,
     versions: (p.versions ?? []).flatMap((v) =>
@@ -279,7 +282,7 @@ export const useProduct = (): ProductPage => {
     if (nextId !== versionId) navigate(nextId ? `${product.href}${encodeURIComponent(nextId)}/` : product.href, { replace: true, inPlace: true })
   }
 
-  const own = version ? (product?.photos.filter((p) => p.versionId === version.id) ?? []) : []
+  const own = version ? (product?.photos.filter((p) => p.versionIds.includes(version.id)) ?? []) : []
   return {
     status,
     code: loaded.code,
