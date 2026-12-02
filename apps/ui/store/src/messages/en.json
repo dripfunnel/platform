@@ -1857,7 +1857,10 @@
       "size_charts": "Size charts aren’t included in your plan.",
       "faqs_related": "FAQs and related products aren’t included in your plan.",
       "badges": "Badges aren’t included in your plan.",
-      "product_video": "Product video isn’t included in your plan."
+      "aplus": "A+ content isn’t included in your plan.",
+      "product_video": "Product video isn’t included in your plan.",
+      "import_spreadsheet": "Importing from a spreadsheet isn’t included in your plan.",
+      "import_shopify": "Importing from Shopify isn’t included in your plan."
     },
     "refused": {
       "NAME_REQUIRED": "Give the product a name.",

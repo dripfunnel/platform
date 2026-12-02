@@ -259,6 +259,28 @@ describe('a product page', () => {
     expect((await gql(page)).data?.['product']).toEqual({ faqs: [{ question: 'Washable?' }], related: [{ slug: 'dress' }] })
   })
 
+  it('leaves out badges the plan doesn’t include, on the listing and the page, for that store only and also when the plan sets no row', async () => {
+    const theirs = 'store-b1.shop.example'
+    const badges = '{ product(slug: "kurta") { badges { label } } products { nodes { slug badges { label } } } }'
+    const seen = async (on = host) => {
+      const data = (await gql(badges, {}, {}, on)).data as { product: { badges: { label: string }[] }; products: { nodes: { slug: string; badges: { label: string }[] }[] } }
+      return [data.product.badges.length, data.products.nodes.find((n) => n.slug === 'kurta')?.badges.length]
+    }
+    const [theirBadge] = await db.sql<{ id: string }[]>`insert into badge (store_id, label, tone, rule, position) values (${t.storeB1}, 'Theirs', 'neutral', 'manual', 0) returning id`
+    await db.sql`insert into product_badge (product_id, badge_id, store_id) values (${ids.other}, ${theirBadge?.id ?? ''}, ${t.storeB1})`
+    const planOf = (store: string) => db.sql`(select plan_id from store_subscription where store_id = ${store})`
+    expect(await seen()).toEqual([3, 3])
+    expect(await seen(theirs)).toEqual([1, 1])
+    await db.sql`update plan_entitlement set enabled = false where key = 'badges' and plan_id = ${planOf(t.storeA1)}`
+    expect(await seen()).toEqual([0, 0])
+    expect(await seen(theirs)).toEqual([1, 1])
+    await db.sql`delete from plan_entitlement where key = 'badges' and plan_id = ${planOf(t.storeA1)}`
+    expect(await seen()).toEqual([0, 0])
+    await db.sql`insert into plan_entitlement (plan_id, partner_id, version, key, enabled) select plan_id, partner_id, 1, 'badges', true from store_subscription where store_id = ${t.storeA1}`
+    expect(await seen()).toEqual([3, 3])
+    expect(await seen(theirs)).toEqual([1, 1])
+  })
+
   it('shows at most 10 related products, 5 a comparison and 20 compared in all', async () => {
     const many: string[] = []
     for (let i = 0; i < 30; i += 1) {
