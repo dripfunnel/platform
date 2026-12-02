@@ -1232,10 +1232,13 @@ with validation before any write, partial-failure reports, and translation and c
 - P3. **Included and on**: the section appears on the product form in its place (part C's
   order), collapsed and optional.
 - P4. **Included but turned off**: the section is absent from the product form. Settings is the
-  only place it is mentioned.
-- P5. **Not in the plan**: one quiet, dismissible teaser per feature on the product form
-  ("Add a size chart · Available on [plan name]"), with a preview of what it looks like on the
-  storefront. Never block the save, and never a modal.
+  only place it is mentioned. It is absent from the live site too, and what was written is kept.
+- P5. **Not in the plan**: the section is absent from the product form (the teaser
+  "Add a size chart · Available on [plan name]" is not built; Settings › Catalogue says "See plans"),
+  from the live site and from an existing video's place in the photo meter, and what was written is
+  kept. Never a modal. A save that
+  still carries content for it is refused naming the section ("Size charts aren't included in your plan."),
+  never as the product limit.
 - P6. **Limits** (products, versions per product, photos per product, collections, languages,
   currencies, size charts, A+ products, video): a usage meter in Settings › Catalogue and at
   the point of use ("8 of 10 photos"). Warn at about 80%. At the limit, the add button explains

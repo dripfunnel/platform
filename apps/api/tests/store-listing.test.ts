@@ -143,6 +143,9 @@ describe('Settings › Catalogue', () => {
       const refused = await gql('mutation S($features: [CatalogueFeatureInput!]!) { saveCatalogueSettings(features: $features) { key } }', 'owner', { features: [{ key: 'sizeCharts', enabled: true }] })
       expect(refused.errors?.[0]?.extensions).toMatchObject({ code: 'PLAN_LIMIT', key: 'size_charts', unlockedBy: { id: plans.full } })
       expect((await saveChart('owner')).code).toBe('PLAN_LIMIT')
+      // A product saved with a chart the plan lacks names the chart, not the product limit (#1847).
+      const withChart = await gql(save, 'owner', { input: { name: 'Charted', options: [], versions: [{ choices: [], prices: [{ currency: 'INR', amount: '100' }] }], sizeChartId: crypto.randomUUID() } })
+      expect(withChart.errors?.[0]?.extensions).toMatchObject({ code: 'PLAN_LIMIT', key: 'size_charts' })
       expect((await saveChart('supplier')).errors?.[0]?.extensions).toEqual({ code: 'FEATURE_UNAVAILABLE' })
       expect((await settings('supplier')).features.find((f) => f.key === 'sizeCharts')?.enabled).toBe(false)
     } finally {
