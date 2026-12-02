@@ -2613,6 +2613,9 @@
       "other": {
         "title": "That file can’t be imported"
       },
+      "plan": "Your plan doesn’t include this. Ask your merchant or {upgrade}.",
+      "planUpgrade": "upgrade your plan",
+      "planAsk": "Your plan doesn’t include this. Ask your merchant.",
       "excelUnreadable": "{name} is an Excel file we can’t read. Save it as CSV and choose it again.",
       "chooseAnother": "Choose another file",
       "template": "Download the template"

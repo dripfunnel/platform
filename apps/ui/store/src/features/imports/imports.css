@@ -162,6 +162,11 @@
   font-family: var(--df-font-heading);
 }
 
+.df-import-problem a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .df-import-problem-actions {
   display: flex;
   flex-wrap: wrap;

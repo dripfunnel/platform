@@ -832,6 +832,27 @@ describe('while a file is being checked (#1195)', () => {
     expect(screen.getByRole('alert').textContent).toContain('Choose a CSV file to import.')
   })
 
+  it('locks the spreadsheet card when the plan doesn’t include it: no “Choose another file”, and “Choose a file” disabled (#1848)', async () => {
+    api.startFileImport.mockRejectedValue(new ApiError('PLAN_LIMIT', 'Your plan doesn’t include this.', {}))
+    await show({ ...owner, permissions: [...owner.permissions, 'billing'] })
+    await upload(csv())
+    expect(screen.getByRole('alert').textContent).toContain(fill(words.fileErrors.plan, { upgrade: words.fileErrors.planUpgrade }))
+    expect(screen.getByRole('link', { name: words.fileErrors.planUpgrade }).getAttribute('href')).toBe('/billing')
+    expect(screen.queryByRole('button', { name: words.fileErrors.chooseAnother })).toBeNull()
+    expect((screen.getByRole('button', { name: words.sources.file.choose }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByRole('button', { name: words.fileErrors.template })).toBeTruthy()
+  })
+
+  it('says only to ask the merchant, with no Billing link, to someone without the billing permission (#1848)', async () => {
+    api.startFileImport.mockRejectedValue(new ApiError('PLAN_LIMIT', 'Your plan doesn’t include this.', {}))
+    await show()
+    await upload(csv())
+    expect(screen.getByRole('alert').textContent).toContain(words.fileErrors.planAsk)
+    expect(screen.queryByRole('link', { name: words.fileErrors.planUpgrade })).toBeNull()
+    expect(screen.queryByRole('button', { name: words.fileErrors.chooseAnother })).toBeNull()
+    expect((screen.getByRole('button', { name: words.sources.file.choose }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('brings the cards back when the check finds the file unreadable, and when the file is the wrong type', async () => {
     api.loadImport.mockResolvedValueOnce(job({ state: 'unreadable', problems: [{ line: 0, column: null, code: 'EMPTY', message: 'x', file: null }] }))
     await show()
