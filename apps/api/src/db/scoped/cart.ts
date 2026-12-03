@@ -221,7 +221,7 @@ export const selectCartVersions = (tx: ScopedSql, storeId: string, ids: readonly
   ids.length === 0
     ? Promise.resolve([])
     : tx<CartVersionRow[]>`
-        select v.id, v.product_id, v.tax_class_id, exists (select 1 from product_question q where q.product_id = v.product_id) as has_questions,
+        select v.id, v.product_id, v.tax_class_id, exists (select 1 from product_question q join product p on p.id = q.product_id where q.product_id = v.product_id and p.customise_display <> 'hidden') as has_questions,
           coalesce((select f.age_restricted from product_flag f where f.product_id = v.product_id), false) as age_restricted,
           ${choicesOf(tx, language)} as choices
         from product_version v where v.store_id = ${storeId} and v.id = any (${pgArray(ids)}::uuid[])

@@ -445,3 +445,40 @@ describe('offers’ customisation switch (OFFERS-DESIGN §3.1)', () => {
     expect(await include(offer.id)).toBe(false)
   })
 })
+
+describe('where the shop shows a product’s options (#1827)', () => {
+  const options = [{ kind: 'CHOICE', label: 'Customisation', maxPicks: 50, choices: [{ label: 'Gift wrap', price: { mode: 'FIXED', per: 'ITEM', amounts: inr('4900') } }, { label: 'Flowers' }] }]
+  const display = async (id: string, who: Who = 'owner') => ((await gql(`query P($id: ID!) { product(id: $id) { revision customiseDisplay } }`, who, { id })).data?.['product'] as { revision: number; customiseDisplay: string })
+
+  it('is the modal until the merchant chooses, keeps its choice when a save leaves it out, and refuses anything else', async () => {
+    const made = (await gql(save, 'owner', { input: sized('Frock', options) })).data?.['saveProduct'] as Saved
+    expect((await display(made.id)).customiseDisplay).toBe('MODAL')
+    const plain = sized('Frock', options)
+    const ids = ((await read(made.id)).data?.['product'] as { versions: { id: string }[] }).versions.map((v) => v.id)
+    const input = { ...plain, versions: plain.versions.map((v, i) => ({ ...v, id: ids[i] })) }
+    expect((await gql(save, 'owner', { id: made.id, revision: made.revision, input: { ...input, customiseDisplay: 'PRODUCT_PAGE' } })).errors).toBeUndefined()
+    const after = await display(made.id)
+    expect(after.customiseDisplay).toBe('PRODUCT_PAGE')
+    expect((await gql(save, 'owner', { id: made.id, revision: after.revision, input })).errors).toBeUndefined()
+    expect((await display(made.id)).customiseDisplay).toBe('PRODUCT_PAGE')
+    expect((await gql(save, 'owner', { id: made.id, revision: after.revision + 1, input: { ...input, customiseDisplay: 'SIDEWAYS' } })).code).toBe('INVALID_INPUT')
+  })
+
+  it('comes with the options when they are copied or the product is duplicated', async () => {
+    const source = (await gql(save, 'owner', { input: { ...sized('Hamper', options), customiseDisplay: 'HIDDEN' } })).data?.['saveProduct'] as Saved
+    const target = (await gql(save, 'owner', { input: sized('Basket', []) })).data?.['saveProduct'] as Saved
+    const copied = await gql(`mutation C($from: ID!, $to: ID!, $r: Int!) { copyProductQuestions(fromProductId: $from, toProductId: $to, revision: $r) { droppedAmounts } }`, 'owner', { from: source.id, to: target.id, r: target.revision })
+    expect(copied.errors).toBeUndefined()
+    expect((await display(target.id)).customiseDisplay).toBe('HIDDEN')
+    const twin = ((await gql('mutation D($id: ID!) { duplicateProduct(id: $id) { id } }', 'owner', { id: source.id })).data?.['duplicateProduct'] as { id: string }).id
+    expect((await display(twin)).customiseDisplay).toBe('HIDDEN')
+  })
+
+  it('is set by a supplier on its own product only', async () => {
+    const mine = (await gql(save, 'supplier', { input: { ...sized('Supplier frock', options), customiseDisplay: 'PRODUCT_PAGE' } })).data?.['saveProduct'] as Saved
+    expect((await display(mine.id, 'supplier')).customiseDisplay).toBe('PRODUCT_PAGE')
+    expect((await gql(`query P($id: ID!) { product(id: $id) { customiseDisplay } }`, 'otherSupplier', { id: mine.id })).data?.['product']).toBeNull()
+    expect((await gql(save, 'otherSupplier', { id: mine.id, revision: mine.revision, input: { ...sized('Taken', options), customiseDisplay: 'HIDDEN' } })).code).toBe('NOT_FOUND')
+    expect((await display(mine.id, 'supplier')).customiseDisplay).toBe('PRODUCT_PAGE')
+  })
+})

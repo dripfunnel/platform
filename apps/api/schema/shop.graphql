@@ -672,6 +672,7 @@ type ShopProduct {
   badges: [ShopBadge!]
   compareAt: ShopMoney
   compliance: [ShopCompliance!]
+  customiseDisplay: String
   description: String
   download: ShopDownloadDetails
   faqs: [ShopFaq!]

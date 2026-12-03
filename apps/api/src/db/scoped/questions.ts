@@ -1,4 +1,5 @@
 import type postgres from 'postgres'
+import type { CustomiseDisplay } from './catalog'
 import { pgArray, type ScopedSql } from './index'
 
 // A product's questions (migration 0391; DATA-MODEL §7.3), read and written by the caller's own policies: the merchant side
@@ -56,8 +57,11 @@ export interface QuestionRow extends PriceRow {
   choices: ChoiceRow[]
 }
 
-/** Each product's questions in order, its choices in order; a product without any is missing from the map. */
-export const selectProductQuestions = async (tx: ScopedSql, productIds: readonly string[]): Promise<Map<string, QuestionRow[]>> => {
+/**
+ * Each product's questions in order, its choices in order; a product without any is missing from the map. `shown` leaves out
+ * a product whose options the shop doesn't show (#1827), as the shop and the cart read them.
+ */
+export const selectProductQuestions = async (tx: ScopedSql, productIds: readonly string[], shown = false): Promise<Map<string, QuestionRow[]>> => {
   if (productIds.length === 0) return new Map()
   const rows = await tx<QuestionRow[]>`
     select q.id, q.product_id, q.kind, q.label, q.help, q.required, q.position, q.min_picks, q.max_picks, q.free_picks, q.max_length,
@@ -73,6 +77,7 @@ export const selectProductQuestions = async (tx: ScopedSql, productIds: readonly
         from product_question_choice c where c.question_id = q.id), '[]'::json) as choices
     from product_question q
     where q.product_id = any (${pgArray(productIds)}::uuid[])
+      and (not ${shown} or exists (select 1 from product p where p.id = q.product_id and p.customise_display <> 'hidden'))
     order by q.product_id, q.position
   `
   const byProduct = new Map<string, QuestionRow[]>()
@@ -212,6 +217,18 @@ export const questionRefused = (error: unknown): boolean =>
 /** The currencies the merchant side types its own amounts in (store_currency, manual and active). */
 export const manualCurrencies = async (tx: ScopedSql, storeId: string): Promise<string[]> =>
   (await tx<{ currency: string }[]>`select currency from store_currency where store_id = ${storeId} and mode = 'manual' and status = 'active'`).map((r) => r.currency)
+
+/** Where the shop shows the product's options (#1827). */
+export const setCustomiseDisplay = async (tx: ScopedSql, storeId: string, productId: string, display: CustomiseDisplay): Promise<void> => {
+  await tx`update product set customise_display = ${display} where id = ${productId} and store_id = ${storeId} and customise_display <> ${display}`
+}
+
+/** Where the shop shows these products' options, by product; a product the caller can't read is missing. */
+export const selectCustomiseDisplays = async (tx: ScopedSql, productIds: readonly string[]): Promise<Map<string, CustomiseDisplay>> => {
+  if (productIds.length === 0) return new Map()
+  const rows = await tx<{ id: string; customise_display: CustomiseDisplay }[]>`select id, customise_display from product where id = any (${pgArray(productIds)}::uuid[])`
+  return new Map(rows.map((r) => [r.id, r.customise_display]))
+}
 
 /** A save that changed only the questions moves the product's revision as any save does (CATALOG E4); null when stale. */
 export const touchProduct = async (tx: ScopedSql, storeId: string, id: string, revision: number, now: Date): Promise<{ slug: string } | null> =>

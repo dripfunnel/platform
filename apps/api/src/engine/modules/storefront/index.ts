@@ -36,7 +36,7 @@ import {
 import { missingFor, type StorePricing } from '#engine/modules/markets/index'
 import { selectCartLineDisplays, selectCartVersions } from '#db/scoped/cart'
 import { textLimits } from '#engine/modules/catalog/index'
-import { selectProductQuestions, selectQuestionWords } from '#db/scoped/questions'
+import { selectCustomiseDisplays, selectProductQuestions, selectQuestionWords } from '#db/scoped/questions'
 import { shopQuestionsOf, type ShopQuestion } from './questions'
 import { selectShopOffers } from '#db/scoped/promotions'
 import { productView, type ShopProductView, type ShopVersionView } from './view'
@@ -98,8 +98,10 @@ export interface ShopProductPage {
   related: ShopProductView[]
   /** The A+ comparisons' products by id, loaded once for the whole story. */
   compared: ReadonlyMap<string, ShopProductView>
-  /** What the shopper is asked before buying (#1368); empty for most products. */
+  /** What the shopper is asked before buying (#1368); empty for most products, and when the shop doesn't show them (#1827). */
   questions: ShopQuestion[]
+  /** Whether they are asked in the modal or above the buy buttons (#1827). */
+  customiseDisplay: 'modal' | 'product_page'
 }
 
 const maxRelated = 10
@@ -310,8 +312,9 @@ export const createStorefrontCatalog = ({ sql, context, language, currency, mark
       const listed = await selectShopListed(tx, storeId, listing, wanted)
       const views = new Map((await viewsOf(tx, wanted.filter((x) => listed.has(x)), facts)).map((v) => [v.id, v]))
       const related = shown.related.slice(0, maxRelated).flatMap((x) => views.get(x) ?? [])
-      const asked = (await questionsIn(tx, [id])).get(id) ?? []
-      return { product: view, soldHere: sellable && ready, extras: shown, related, compared: views, questions: asked }
+      const [asked, displays] = await Promise.all([questionsIn(tx, [id]), selectCustomiseDisplays(tx, [id])])
+      const customiseDisplay = displays.get(id) === 'product_page' ? 'product_page' : 'modal'
+      return { product: view, soldHere: sellable && ready, extras: shown, related, compared: views, questions: asked.get(id) ?? [], customiseDisplay }
     })
 
   /**
@@ -344,7 +347,7 @@ export const createStorefrontCatalog = ({ sql, context, language, currency, mark
   /** These products' questions as the shopper sees them: translated, priced in the cart's currency and market (#1368). */
   const questionsIn = async (tx: ScopedSql, productIds: readonly string[]): Promise<Map<string, ShopQuestion[]>> => {
     if (productIds.length === 0) return new Map()
-    const rows = await selectProductQuestions(tx, productIds)
+    const rows = await selectProductQuestions(tx, productIds, true)
     const facts = rows.size === 0 ? null : await pricingIn(tx)
     if (!facts) return new Map()
     const ids = [...rows.values()].flat().flatMap((q) => [q.id, ...q.choices.map((c) => c.id)])
