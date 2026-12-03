@@ -109,6 +109,8 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
   // Built once a zone: every keystroke elsewhere re-renders, and ~400 formatters each time is slow.
   const zoneOptions = useMemo(() => zones(form.timeZone), [form.timeZone])
   const labels = labelsFor(info.country)
+  // A GSTIN is 15 characters; spaces from a paste are dropped first, so the browser's limit doesn't cut it (#1865).
+  const gstin = info.country === 'IN'
   const main = loc.mainLanguage ?? languages[0] ?? ''
 
   const counted = savedLanguages.filter((c) => c !== main)
@@ -203,7 +205,7 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
           maxLength={max}
           aria-invalid={infoProblem?.field === key}
           aria-describedby={infoProblem?.field === key ? `${id}-${key}-problem` : undefined}
-          onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+          onChange={(e) => setForm({ ...form, [key]: key === 'taxId' && gstin ? e.target.value.replace(/\s/g, '').slice(0, 15) : e.target.value })}
         />
       )}
       {infoProblem?.field === key && (
@@ -254,7 +256,7 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
             <span className="df-set-help">{words.countryHelp}</span>
             <input id={`${id}-country`} value={info.country ? (new Intl.DisplayNames([locale], { type: 'region' }).of(info.country) ?? info.country) : ''} readOnly className="df-set-locked" />
           </div>
-          {field('taxId', labels.taxId, labels.taxHelp, true, info.country === 'IN' ? 15 : 30)}
+          {field('taxId', labels.taxId, labels.taxHelp, true, 30)}
         </div>
         <div className="df-set-grid df-set-grid--three df-set-grid--aligned">
           <div className="df-set-field">

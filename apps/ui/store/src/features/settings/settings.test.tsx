@@ -194,7 +194,11 @@ describe('store info', () => {
     Element.prototype.scrollIntoView = scrolled
     await show()
     const gstin = screen.getByLabelText('GSTIN') as HTMLInputElement
-    expect(gstin.maxLength).toBe(15)
+    // 15 characters at most, a paste's spaces dropped before counting.
+    fireEvent.change(gstin, { target: { value: ' 08ABCDE 1234F1Z0 ' } })
+    expect(gstin.value).toBe('08ABCDE1234F1Z0')
+    fireEvent.change(gstin, { target: { value: '08ABCDE1234F1Z0XYZ' } })
+    expect(gstin.value).toBe('08ABCDE1234F1Z0')
     const refusals: [ApiError, string][] = [
       [new ApiError('INVALID_GSTIN_STATE', 'state', { stateCode: '99' }), 'There’s no state with code 99. Check the first two digits.'],
       [new ApiError('INVALID_GSTIN_CHECK', 'check'), w.refused.INVALID_GSTIN_CHECK],
@@ -217,7 +221,7 @@ describe('store info', () => {
   it('shows the GSTIN as saved, in capitals', async () => {
     await show()
     const gstin = screen.getByLabelText('GSTIN') as HTMLInputElement
-    fireEvent.change(gstin, { target: { value: ' 08abcde1234f1z0' } })
+    fireEvent.change(gstin, { target: { value: '08abcde1234f1z0' } })
     fireEvent.click(screen.getByRole('button', { name: w.saveInfo }))
     await settle()
     expect(api.saveStoreInfo).toHaveBeenCalledWith(expect.objectContaining({ taxId: '08ABCDE1234F1Z0' }))

@@ -140,6 +140,10 @@ describe('Settings › Store info', () => {
     expect((await save({ ...base, taxId: '21abcde1234f1zc', address: { ...base.address, region: 'orissa' } })).code).toBeUndefined()
     expect((await info())?.taxId).toBe('21ABCDE1234F1ZC')
     expect((await save({ ...base, taxId: '27ABCDE1234F1Z0', address: { ...base.address, region: 'Somewhere' } })).code).toBeUndefined()
+    // A state with two codes takes either; Daman and Diu, merged into 26, still takes its old 25.
+    const twoCodes: [string, string][] = [['Andhra Pradesh', '28ABCDE1234F1ZY'], ['Andhra Pradesh', '37ABCDE1234F1ZZ'], ['Daman and Diu', '25ABCDE1234F1Z4'], ['Daman and Diu', '26ABCDE1234F1Z2'], ['Dadra & Nagar Haveli and Daman & Diu', '26ABCDE1234F1Z2']]
+    for (const [region, taxId] of twoCodes) expect({ region, taxId, code: (await save({ ...base, taxId, address: { ...base.address, region } })).code }).toEqual({ region, taxId, code: undefined })
+    expect((await save({ ...base, taxId: '37ABCDE1234F1ZZ', address: { ...base.address, region: 'Telangana' } })).code).toBe('GSTIN_OTHER_STATE')
   })
 
   it('takes only the store’s own image as its logo', async () => {
