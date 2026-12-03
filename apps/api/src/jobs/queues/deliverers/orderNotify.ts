@@ -2,12 +2,15 @@ import type postgres from 'postgres'
 import { z } from 'zod'
 import { withSystemScope } from '#db/scoped/index'
 import { selectOrderToTell, selectShipmentToTell } from '#db/scoped/orderUpdates'
+import type { AssetStore } from '#engine/modules/catalog/index'
+import { issueInvoice } from '#engine/modules/invoices/index'
 import { queueSideEffect } from '#saas/outbox/index'
 import { orderTextMs, queueSms } from '#saas/sms/index'
 import { GiveUp, type Deliverer } from '../outbox-relay'
 
 // `order.notify` (#312): a shopper's order update, read when it runs and queued on as the email and the text, each
-// once under the update's own key. The email reads the order again when it is sent (saas/email compose.ts).
+// once under the update's own key. The email reads the order again when it is sent (saas/email compose.ts). With R2
+// bound, a confirmation first issues the order's GST/VAT invoice (engine/modules/invoices).
 
 const update = z.discriminatedUnion('event', [
   z.object({ event: z.literal('confirmed'), orderId: z.uuid() }).strict(),
@@ -17,7 +20,7 @@ const update = z.discriminatedUnion('event', [
 /** The sender's name in a text (THIRD-PARTY-ACCESS §2.8 {1}): the store's, cut to what a template takes. */
 const senderName = (store: string) => store.trim().slice(0, 30)
 
-export const orderNotifyDeliverer = (sql: postgres.Sql, now: () => Date = () => new Date()): Deliverer => ({
+export const orderNotifyDeliverer = (sql: postgres.Sql, now: () => Date = () => new Date(), files: AssetStore | null = null): Deliverer => ({
   deliver: async (effect) => {
     const parsed = update.safeParse(effect.payload)
     if (!parsed.success || !effect.partnerId) throw new GiveUp('bad_payload')
@@ -30,6 +33,8 @@ export const orderNotifyDeliverer = (sql: postgres.Sql, now: () => Date = () => 
       const shipment = u.event === 'confirmed' ? null : await selectShipmentToTell(tx, u.fulfilmentId)
       if (u.event !== 'confirmed' && shipment?.order_id !== order.id) return
       const key = u.event === 'confirmed' ? `confirmed:${order.id}` : u.event === 'delivered' ? `delivered:${u.fulfilmentId}` : `${shipment?.tracking_number ? 'tracked' : 'shipped'}:${u.fulfilmentId}`
+      // Issued before the email is queued, as its button links to it; committed on its own, so a retry finds it issued.
+      if (u.event === 'confirmed' && files) await issueInvoice({ sql, files, now }, order.id, order.store_id)
       if (order.email) {
         const payload = u.event === 'confirmed' ? { template: 'order-confirmed', orderId: order.id } : { template: u.event === 'delivered' ? 'order-delivered' : 'order-shipped', orderId: order.id, fulfilmentId: u.fulfilmentId }
         await queueSideEffect(tx, { kind: 'email', idempotencyKey: key, payload, partnerId, storeId: order.store_id })

@@ -71,15 +71,19 @@ const payments = [
   { provider: 'bank_transfer', kind: 'bank_transfer', instructions: 'A/C 123, IFSC ABCD0001' },
 ]
 
-type Setup = { account?: object; options?: object[]; payments?: object[]; place?: () => unknown; checkoutRefusal?: ApiError }
+type Setup = { account?: object; options?: object[]; payments?: object[]; place?: () => unknown; checkoutRefusal?: ApiError; country?: string; cart?: object; businessRefusal?: ApiError }
 
-const shopFor = ({ account = signedInAs, options = [own, pickup], payments: ways = payments, place, checkoutRefusal }: Setup = {}) => {
+const shopFor = ({ account = signedInAs, options = [own, pickup], payments: ways = payments, place, checkoutRefusal, country = 'US', cart = cartRead(), businessRefusal }: Setup = {}) => {
   const chosen = options.find((o) => (o as { id: string }).id === 'own_delivery') ?? options[0]
   return fakeShop(({ query, variables }) => {
-    if (query.startsWith('{ cart')) return { cart: cartRead() }
+    if (query.startsWith('{ cart')) return { cart }
     if (query.startsWith('{ account')) return account
     if (query.startsWith('{ paymentOptions')) return { paymentOptions: ways }
     if (query.includes('setCartContact')) return { setCartContact: { cart: afterContact, cartToken: null } }
+    if (query.includes('setCartBusiness')) {
+      if (businessRefusal) throw businessRefusal
+      return { setCartBusiness: { cart: afterContact, cartToken: null } }
+    }
     if (query.includes('setShippingAddress')) return { setShippingAddress: { cart: afterAddress(options), cartToken: null } }
     if (query.includes('setShippingOption')) return { setShippingOption: { cart: afterOption(options, String(variables?.['option']), String((chosen as { amount: { amount: string } }).amount.amount)), cartToken: null } }
     if (query.startsWith('mutation { checkout')) {
@@ -87,7 +91,7 @@ const shopFor = ({ account = signedInAs, options = [own, pickup], payments: ways
       return { checkout: afterOption(options, 'own_delivery', '4900') }
     }
     if (query.includes('confirmPayment')) return { confirmPayment: { state: 'placed', paymentState: 'paid' } }
-    if (query.includes('address { country }')) return { store: { address: { country: 'US' } } }
+    if (query.includes('address { country }')) return { store: { address: { country } } }
     if (query.includes('placeOrder')) return place ? place() : { placeOrder: { orderId: 'o1', number: 'ORD-1001', total: inr('155000'), provider: variables?.['provider'], instructions: null } }
     throw new Error(`Unexpected request: ${query}`)
   })
@@ -254,6 +258,63 @@ describe('the contact', () => {
     await throughContact(screen)
     expect(hasText(screen, t('form.required'))).toBe(true)
     expect(sent(shop.requests, 'setCartContact')).toHaveLength(0)
+  })
+})
+
+describe('a business GSTIN at the contact step', () => {
+  const gstin = '27AAPFU0939F1ZV'
+
+  it('is not offered by a store outside India', async () => {
+    const screen = await render(<CheckoutScreen />, shopFor())
+    expect(hasText(screen, t('checkout.contact.business.open'))).toBe(false)
+  })
+
+  it('is offered by a store in India, checked on the phone, and sent uppercase without spaces', async () => {
+    const shop = shopFor({ country: 'IN' })
+    const screen = await render(<CheckoutScreen />, shop)
+    await press(screen, t('checkout.contact.business.open'))
+    await fill(screen, t('checkout.contact.business.name'), 'Ana Traders')
+    await fill(screen, t('checkout.contact.business.taxId'), '27AAPFU0939')
+    await throughContact(screen)
+    expect(hasText(screen, t('checkout.contact.business.invalidTaxId'))).toBe(true)
+    expect(sent(shop.requests, 'setCartContact')).toHaveLength(0)
+
+    await fill(screen, t('checkout.contact.business.taxId'), ' 27aapfu0939f1zv ')
+    await throughContact(screen)
+    expect(sent(shop.requests, 'setCartBusiness')[0]?.variables).toEqual({ name: 'Ana Traders', taxId: gstin })
+    expect(hasText(screen, t('checkout.address.pinSet'))).toBe(true)
+  })
+
+  it('stays on the step with the GSTIN error when the API refuses it', async () => {
+    const shop = shopFor({ country: 'IN', businessRefusal: new ApiError('INVALID_INPUT', 'x') })
+    const screen = await render(<CheckoutScreen />, shop)
+    await press(screen, t('checkout.contact.business.open'))
+    await fill(screen, t('checkout.contact.business.name'), 'Ana Traders')
+    await fill(screen, t('checkout.contact.business.taxId'), gstin)
+    await throughContact(screen)
+    expect(sent(shop.requests, 'setCartBusiness')).toHaveLength(1)
+    expect(hasText(screen, t('checkout.contact.business.invalidTaxId'))).toBe(true)
+    expect(hasText(screen, t('errors.INVALID_INPUT'))).toBe(false)
+    expect(hasText(screen, t('checkout.contact.title'))).toBe(true)
+    expect(hasText(screen, t('checkout.address.pinSet'))).toBe(false)
+  })
+
+  it('starts from the cart’s business, and takes it off when both fields are emptied', async () => {
+    const shop = shopFor({ country: 'IN', cart: cartRead({ business: { name: 'Ana Traders', taxId: gstin } }) })
+    const screen = await render(<CheckoutScreen />, shop)
+    const values = screen.root.findAll((node) => typeof node.props.onChangeText === 'function').map((node) => node.props.value as unknown)
+    expect(values).toEqual(expect.arrayContaining(['Ana Traders', gstin]))
+    await fill(screen, t('checkout.contact.business.name'), '')
+    await fill(screen, t('checkout.contact.business.taxId'), '')
+    await throughContact(screen)
+    expect(sent(shop.requests, 'setCartBusiness')[0]?.variables).toEqual({ name: null, taxId: null })
+  })
+
+  it('sends nothing about a business the shopper never opened', async () => {
+    const shop = shopFor({ country: 'IN' })
+    const screen = await render(<CheckoutScreen />, shop)
+    await throughContact(screen)
+    expect(sent(shop.requests, 'setCartBusiness')).toHaveLength(0)
   })
 })
 

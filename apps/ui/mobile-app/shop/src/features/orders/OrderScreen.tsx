@@ -111,6 +111,13 @@ function Body({ order, zone, onTrack }: { order: Order; zone: string; onTrack: (
         {order.tax && order.pricesIncludeTax ? <Text style={{ color: colors.muted, fontSize: 13 }}>{t('orders.summary.taxIncluded', { tax: money(order.tax) })}</Text> : null}
       </View>
 
+      {order.invoice ? (
+        <View style={card}>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>{t('orders.invoice.number', { number: order.invoice.number })}</Text>
+          <Button kind="secondary" label={t('orders.invoice.download')} onPress={() => void Linking.openURL(order.invoice?.url ?? '').catch(() => undefined)} />
+        </View>
+      ) : null}
+
       <View style={card}>
         {order.shippingAddress && !cancelled ? <Row label={t('orders.details.deliverTo')} value={addressLine(order.shippingAddress)} /> : null}
         {order.paymentMethod ? <Row label={t('orders.details.payment')} value={paymentName(order.paymentMethod)} /> : null}

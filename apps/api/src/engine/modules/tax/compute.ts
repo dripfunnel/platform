@@ -86,14 +86,19 @@ const splitGst = (tax: bigint, rateBps: number, inState: boolean): TaxComponent[
   ]
 }
 
+/** A line's tax as it is named: CGST and SGST, IGST, or one "Tax" outside India. Also an issued invoice's split. */
+export const taxComponents = (amount: bigint, rateBps: number, store: { country: string | null; region: string | null }, shipTo: ShipTo): TaxComponent[] => {
+  if (amount === 0n) return []
+  const gst = store.country === 'IN' && shipTo.country === 'IN'
+  return gst ? splitGst(amount, rateBps, same(store.region, shipTo.region)) : [{ name: 'Tax', rateBps, amount }]
+}
+
 export const computeTax = (lines: readonly TaxableLine[], shipTo: ShipTo, setting: TaxSetting): { lines: LineTax[]; total: bigint } => {
-  const gst = setting.storeCountry === 'IN' && shipTo.country === 'IN'
-  const inState = gst && same(setting.storeRegion, shipTo.region)
+  const store = { country: setting.storeCountry, region: setting.storeRegion }
   const taxed = lines.map((line): LineTax => {
     const rateBps = rateFor(line.taxClassId ?? setting.defaultClassId, shipTo, setting.rates)
     const amount = taxIn(line.amount, rateBps, setting.inclusive)
-    const components = amount === 0n ? [] : gst ? splitGst(amount, rateBps, inState) : [{ name: 'Tax' as const, rateBps, amount }]
-    return { id: line.id, rateBps, amount, components }
+    return { id: line.id, rateBps, amount, components: taxComponents(amount, rateBps, store, shipTo) }
   })
   return { lines: taxed, total: taxed.reduce((sum, l) => sum + l.amount, 0n) }
 }

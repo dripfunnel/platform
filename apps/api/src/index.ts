@@ -20,6 +20,7 @@ import { deliverySchema, type DeliveryContext } from '#apis/delivery/schema'
 import { handleRiderAsset, riderAssetsPath } from '#apis/delivery/assets'
 import { handleShopAsset, isShopAssetPath } from '#apis/shop/assets'
 import { handleDownload, isDownloadPath } from '#apis/shop/downloads'
+import { handleInvoice, isInvoicePath } from '#apis/shop/invoices'
 import { handleUpload, isUploadPath } from '#apis/shop/uploads'
 import { handleShopperUpload, isShopperUploadPath } from '#apis/store/shopperUploads'
 import { handleVitals, vitalsPath } from '#apis/shop/vitals'
@@ -380,7 +381,7 @@ const deliverersFor = (sql: postgres.Sql, config: Config, assets: R2Bucket | nul
   return {
     [collectionsRecomputeKind]: collectionsRecomputeDeliverer(sql),
     ...(assets ? { [uploadDeleteKind]: uploadDeleteDeliverer(sql, assets) } : {}),
-    ...(ses ? { email: emailDeliverer(sql, ses.api, { hosts: { adminHost: config.ADMIN_HOST, platformHost: config.PLATFORM_HOST, shopDomain: config.SHOP_DOMAIN ?? null, downloadLinks }, senderDomain: ses.senderDomain, suppressionKey: ses.suppressionKey }) } : {}),
+    ...(ses ? { email: emailDeliverer(sql, ses.api, { hosts: { adminHost: config.ADMIN_HOST, platformHost: config.PLATFORM_HOST, shopDomain: config.SHOP_DOMAIN ?? null, downloadLinks, invoiceLinks: assets ? downloadLinks : null }, senderDomain: ses.senderDomain, suppressionKey: ses.suppressionKey }) } : {}),
     // A cart reminder is decided as email is sent, so it waits with it until SES is configured.
     ...(ses ? { [cartRemindKind]: cartRemindDeliverer(sql, ses.suppressionKey, whatsapp?.accounts ?? null) } : {}),
     ...(ses ? { [wishlistRemindKind]: wishlistRemindDeliverer(sql, ses.suppressionKey) } : {}),
@@ -398,7 +399,7 @@ const deliverersFor = (sql: postgres.Sql, config: Config, assets: R2Bucket | nul
     [offerKind]: deliveryOfferDeliverer(sql, activityLog),
     [etaKind]: deliveryEtaDeliverer(sql, routesFor(config)),
     [courierTrackKind]: courierTrackDeliverer(sql, couriersOf(sql, config, secrets), activityLog),
-    [orderUpdateKind]: orderNotifyDeliverer(sql),
+    [orderUpdateKind]: orderNotifyDeliverer(sql, undefined, assets),
     'import.catalog': catalogImportDeliverer(sql, shopConnectOf(shopifyFor(config)), secrets),
     'import.photos': importPhotosDeliverer(sql, assets, lookup, { localPhotos: config.DNS_LOCAL === '1' }),
     [sampleCollectionPhotoKind]: sampleCollectionPhotoDeliverer(sql, assets),
@@ -916,6 +917,7 @@ const handleShop = async (request: Request, url: URL, config: Config, env: Env, 
     const context: ShopContext = { sql, shopper: found.shopper, origin: url.origin, activity: activityLog, facts, couriers: couriersOf(sql, config, shopSecrets), payments: paymentsFor(config), secrets: shopSecrets, mapFrame: mapFrameFor(config, sql, shopSecrets), estimates: config.GOOGLE_MAPS_SERVER_KEY !== undefined, allowAttempt: async (key) => (env.SIGN_IN_RATE_LIMITER ? (await env.SIGN_IN_RATE_LIMITER.limit({ key })).success : false), allowNewCart: async (key) => (await carts.limit({ key })).success, allowCodeAttempt: async (key) => (env.OFFER_CODE_RATE_LIMITER ? (await env.OFFER_CODE_RATE_LIMITER.limit({ key })).success : false), codeCheck: config.CODE_CHECK, codeChannels: codeChannelsOf(config, shopSecrets), sessionToken: found.shopper.preview ? null : request.headers.get(shopSessionHeader), downloadLinks: await (downloadLinksFor(config) ?? null), allowDownload: async (key) => (env.DOWNLOAD_RATE_LIMITER ? (await env.DOWNLOAD_RATE_LIMITER.limit({ key })).success : false), allowUploadToCart: async (key) => (env.UPLOAD_RATE_LIMITER ? (await env.UPLOAD_RATE_LIMITER.limit({ key })).success : false), allowUploadFromAddress: async (key) => (env.UPLOAD_ADDRESS_RATE_LIMITER ? (await env.UPLOAD_ADDRESS_RATE_LIMITER.limit({ key })).success : false), now: () => new Date() }
     if (isShopAssetPath(url.pathname)) return handleShopAsset(request, context, env.ASSETS ?? null)
     if (isDownloadPath(url.pathname)) return handleDownload(request, context, env.ASSETS ?? null)
+    if (isInvoicePath(url.pathname)) return handleInvoice(request, context, env.ASSETS ?? null)
     if (isUploadPath(url.pathname)) return handleUpload(request, context, env.ASSETS ?? null)
     if (url.pathname === vitalsPath) return handleVitals(request, context)
     const key = found.shopper.available ? await shopCacheKey(request, found.shopper, url.hostname) : null

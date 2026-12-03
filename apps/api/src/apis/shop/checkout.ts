@@ -4,6 +4,7 @@ import type { Page } from '#core/paging'
 import type { PaymentStart } from '#core/payments'
 import { appPaymentInput, checkoutAudit, createCheckout, type AppPaymentInput, type CheckoutResult, type PaymentOption, type PlacedOrder, type ShopOrderRow, type ShopOrderSummaryRow } from '#engine/modules/checkout/index'
 import { downloadUrl } from '#engine/modules/deliveries/index'
+import { invoiceLinkSeconds, invoiceUrl } from '#engine/modules/invoices/index'
 import { paymentModeOf, shopOf, stripeTaxOf, type ShopContext } from './access'
 import type { ShopBuilder } from './builder'
 import type { registerCart } from './cart'
@@ -185,6 +186,13 @@ export const registerCheckout = (shop: ShopBuilder, Address: ReturnType<typeof r
   const CardPayment = builder.objectRef<NonNullable<ShopOrderRow['card_payment']>>('ShopCardPayment').implement({
     fields: (t) => ({ provider: t.exposeString('provider'), transactionId: t.exposeString('transaction_id') }),
   })
+  const Invoice = builder.objectRef<{ number: string; url: string }>('ShopOrderInvoice').implement({
+    fields: (t) => ({
+      number: t.exposeString('number'),
+      // Signed for this shop and good for an hour: ask the order again for a fresh one.
+      url: t.exposeString('url'),
+    }),
+  })
   const Order = builder.objectRef<ShopOrderRow>('ShopOrder').implement({
     fields: (t) => ({
       id: t.exposeID('id'),
@@ -228,6 +236,17 @@ export const registerCheckout = (shop: ShopBuilder, Address: ReturnType<typeof r
       shippingAddress: t.field({ type: Address, nullable: true, resolve: (o) => o.shipping_address }),
       // A courier order's parcels on their way to the shopper (DATA-MODEL §7.6); empty for any other order.
       shipments: t.field({ type: [Shipment], resolve: (o) => o.shipments }),
+      // The GST/VAT invoice, issued when the order is confirmed; null until then, or where links can't be signed here.
+      invoice: t.field({
+        type: Invoice,
+        nullable: true,
+        resolve: async (o, _, ctx) => {
+          const signer = ctx.downloadLinks ?? null
+          if (!o.invoice_number || !signer || !ctx.shopper) return null
+          const expires = new Date(ctx.now().getTime() + invoiceLinkSeconds.page * 1000)
+          return { number: o.invoice_number, url: await invoiceUrl(signer, new URL(ctx.origin).host, ctx.shopper.context.storeId, o.id, expires) }
+        },
+      }),
     }),
   })
   // A row of the account's order history: only what the list shows, never an order's lines, downloads or keys.

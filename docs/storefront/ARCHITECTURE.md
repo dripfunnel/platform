@@ -259,6 +259,12 @@ order). The prototype draws both (`designs/DF Storefront Prototype`: 14 days in 
   `OrderSummary` shows a gift card's part, and for a cart "After the gift card" from the engine's `amountDue` (a placed
   order shows the gift card's part only: the Shop API gives no amount due for it, and none is worked out in the browser). `useOrder` gives an order's
   `giftCard`, `downloads` (its link, uses left and until when) and `licenceKeys`, and each line's gift recipient.
+- **GST/VAT invoices** (core minor, `.changeset/shopper-gst-invoice.md`): `useOrder`'s `invoice` (`{ number, url }`, null until
+  issued moments after the order is confirmed; the url is the Shop API's signed link, good for an hour), which the starting
+  themes show as "Download GST/VAT invoice". For an India store `useCheckout`'s `businessAllowed` is true and `saveContact`
+  takes `business` (`{ name, taxId }`, null to remove it), checked by `gstinOf`; the cart carries `business`, and the
+  baseline checkout and starting themes show "Buying for a business? Add GSTIN" on the contact step (DATA-MODEL `order`
+  `buyer_*`, `order_document`).
 
 *The checkout as built on #313 (part 3)* *(decided there)*:
 - **`useCheckout()`** in `./theme`: the steps contact → delivery address → delivery → payment → review, each `done`, `open`

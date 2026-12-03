@@ -1,3 +1,4 @@
+import type { CartAddress } from './cart'
 import type { ScopedSql } from './index'
 import { insertOutbox } from './outbox'
 import type { SnapshotAnswer } from './orders'
@@ -61,7 +62,20 @@ export interface OrderEmailRow {
   payment_method: string | null
   currency: string
   total_amount: string
-  ship_to: { name: string; city: string } | null
+  subtotal_amount: string
+  discount_amount: string
+  shipping_amount: string
+  tax_amount: string
+  gift_card_amount: string
+  tax_inclusive: boolean
+  placed_at: Date
+  time_zone: string
+  shipping_address: CartAddress | null
+  /** Its GST/VAT invoice's number once issued (migration 0440). */
+  invoice_number: string | null
+  /** The shop's own colour and logo from Storefront › Brand (the logo else Store info's); null where unset. */
+  store_colour: string | null
+  logo_asset_id: string | null
   /** `answers`: a customised line's snapshot as placed (#1368, DATA-MODEL §7.6), null on any other. */
   lines: { name: string; version_name: string | null; quantity: number; amount: string; answers: SnapshotAnswer[] | null }[]
 }
@@ -71,12 +85,15 @@ export const selectOrderEmail = async (tx: ScopedSql, orderId: string, fulfilmen
   (
     await tx<OrderEmailRow[]>`
       select o.store_id, s.partner_id, s.name as store_name, s.contact_email, s.main_language as locale, o.number, o.email, o.state, o.payment_method, o.currency,
-        o.total_amount::text as total_amount,
-        case when o.shipping_address is null then null else json_build_object('name', o.shipping_address ->> 'name', 'city', o.shipping_address ->> 'city') end as ship_to,
+        o.total_amount::text as total_amount, coalesce(o.subtotal_amount, o.total_amount)::text as subtotal_amount, o.discount_amount::text as discount_amount,
+        coalesce(o.shipping_amount, 0)::text as shipping_amount, coalesce(o.tax_amount, 0)::text as tax_amount, o.gift_card_amount::text as gift_card_amount, coalesce(o.tax_inclusive, false) as tax_inclusive,
+        o.placed_at, s.time_zone, o.shipping_address,
+        (select d.number from order_document d where d.order_id = o.id and d.kind = 'invoice') as invoice_number,
+        b.primary_colour as store_colour, coalesce(b.logo_asset_id, s.logo_asset_id) as logo_asset_id,
         coalesce((select json_agg(json_build_object('name', l.name, 'version_name', l.version_name, 'quantity', coalesce(fl.quantity, l.quantity), 'amount', l.line_total_amount::text, 'answers', l.answers) order by l.position)
           from order_line l left join fulfilment_line fl on fl.order_line_id = l.id and fl.fulfilment_id = ${fulfilmentId}::uuid
           where l.order_id = o.id and (${fulfilmentId}::uuid is null or fl.fulfilment_id is not null)), '[]'::json) as lines
-      from "order" o join store s on s.id = o.store_id
+      from "order" o join store s on s.id = o.store_id left join storefront_brand b on b.store_id = s.id
       where o.id = ${orderId} and o.state <> 'cart'
     `
   )[0] ?? null

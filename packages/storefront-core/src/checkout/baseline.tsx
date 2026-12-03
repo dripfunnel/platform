@@ -10,7 +10,7 @@ import { PaymentElement } from '../sealed/payment'
 import { OrderSummary } from '../sealed/summary'
 import { Checkbox } from '../ui/headless/fields'
 import { AddressFields, Choices, Form, PhoneField, SubmitButton, TextField } from '../ui/headless/form'
-import { addressDraft, useCheckout, type CheckoutStepId } from './checkout'
+import { addressDraft, useCheckout, type CheckoutStepId, type ContactField } from './checkout'
 import type { AddressField, FieldProblem } from './address'
 import { PlaceOrder } from './place'
 
@@ -75,8 +75,8 @@ export const BaselineCheckout = () => {
   style()
   const { store, locale, t, mode } = useStorefront()
   const c = useCheckout()
-  const [contact, setContact] = useState<{ email: string; phone: string } | null>(null)
-  const [contactErrors, setContactErrors] = useState<Partial<Record<'email' | 'phone', FieldProblem>>>({})
+  const [contact, setContact] = useState<{ email: string; phone: string; business: { name: string; taxId: string } | null } | null>(null)
+  const [contactErrors, setContactErrors] = useState<Partial<Record<ContactField, FieldProblem>>>({})
   const [address, setAddress] = useState<ReturnType<typeof addressDraft> | null>(null)
   const [addressErrors, setAddressErrors] = useState<Partial<Record<AddressField, FieldProblem>>>({})
   const [keepAddress, setKeepAddress] = useState(true)
@@ -126,11 +126,26 @@ export const BaselineCheckout = () => {
 
   const body = (id: CheckoutStepId) => {
     if (id === 'contact') {
-      const value = contact ?? { email: cart.email ?? '', phone: cart.phone ?? '' }
+      const value = contact ?? { email: cart.email ?? '', phone: cart.phone ?? '', business: cart.business }
+      // Closing the GSTIN box takes a saved one off; left closed, nothing is sent for it.
+      const business = !c.businessAllowed ? undefined : value.business ?? (cart.business ? null : undefined)
       return (
-        <Form onSubmit={() => void c.saveContact(value).then(setContactErrors)}>
+        <Form onSubmit={() => void c.saveContact({ email: value.email, phone: value.phone, business }).then(setContactErrors)}>
           <TextField label={t('checkout.email')} type="email" autoComplete="email" value={value.email} onChange={(email) => setContact({ ...value, email })} error={problem(contactErrors.email)} />
           <PhoneField label={t('checkout.phone')} codeLabel={t('address.countryCode')} country={store.address?.country ?? c.countries[0] ?? ''} locale={locale} note={t('address.optional')} value={value.phone} onChange={(phone) => setContact({ ...value, phone })} error={contactErrors.phone === 'invalid' ? t('address.phoneInvalid') : problem(contactErrors.phone)} groupClassName="df-bc-phone" />
+          {c.businessAllowed ? (
+            <>
+              <Checkbox checked={value.business !== null} onChange={(on) => setContact({ ...value, business: on ? (value.business ?? { name: '', taxId: '' }) : null })} className="df-bc-check">
+                {t('checkout.business')}
+              </Checkbox>
+              {value.business ? (
+                <>
+                  <TextField label={t('checkout.businessName')} autoComplete="organization" value={value.business.name} onChange={(name) => setContact({ ...value, business: { taxId: value.business?.taxId ?? '', name } })} error={problem(contactErrors.businessName)} />
+                  <TextField label={t('checkout.taxId')} value={value.business.taxId} onChange={(taxId) => setContact({ ...value, business: { name: value.business?.name ?? '', taxId: taxId.toUpperCase() } })} error={contactErrors.taxId === 'invalid' ? t('checkout.taxIdInvalid') : problem(contactErrors.taxId)} />
+                </>
+              ) : null}
+            </>
+          ) : null}
           <SubmitButton disabled={c.busy}>{t('checkout.continue')}</SubmitButton>
         </Form>
       )

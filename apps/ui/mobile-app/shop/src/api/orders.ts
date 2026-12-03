@@ -16,6 +16,8 @@ export type Rider = { firstName: string; phone: string | null; photoUrl: string 
 export type RiderPosition = { latitude: number; longitude: number; reportedAt: string | null }
 export type Delivery = { state: string; steps: DeliveryStep[]; rider: Rider | null; position: RiderPosition | null; etaAt: string | null; handoverCode: string | null }
 export type Shipment = { courierName: string | null; trackingNumber: string | null; trackingUrl: string | null }
+/** The shopper's GST/VAT invoice; its url is signed for an hour, so it is read with the order and never kept. */
+export type OrderInvoice = { number: string; url: string }
 
 export type Order = {
   id: string
@@ -37,6 +39,7 @@ export type Order = {
   delivery: Delivery | null
   shippingAddress: AddressLines | null
   shipments: Shipment[]
+  invoice: OrderInvoice | null
 }
 export type OrderRead = { order: Order | null; timeZone: string | null }
 
@@ -112,6 +115,7 @@ const orderSchema = z.object({
   delivery: deliverySchema,
   shippingAddress: z.object({ name: text, line1: text, line2: text, city: text, region: text, postalCode: text, country: text }).nullable().optional(),
   shipments: z.array(z.object({ courierName: text, trackingNumber: text, trackingUrl: text })).nullable().optional(),
+  invoice: z.object({ number: text, url: text }).nullable().optional(),
 })
 
 const orderAnswer = z.object({ order: orderSchema.nullable(), store: z.object({ timeZone: text }).nullable().optional() })
@@ -133,7 +137,7 @@ const deliveryOf = (raw: z.infer<typeof deliverySchema>): Delivery | null => {
 export const orderOperation = (id: string): Operation<OrderRead> =>
   operation(
     null,
-    `query($id: ID!) { order(id: $id) { id number state paymentState paymentMethod paymentDueBy placedAt pricesIncludeTax shippingMethod subtotal ${m} discounts { name amount ${m} } giftCard ${m} shipping ${m} tax ${m} total ${m} lines { name versionName quantity unitPrice ${m} lineTotal ${m} } delivery { state etaAt handoverCode steps { state at } rider { firstName phone photoUrl vehicleType vehicleNumber } position { latitude longitude reportedAt } } shippingAddress { name line1 line2 city region postalCode country } shipments { courierName trackingNumber trackingUrl } } store { timeZone } }`,
+    `query($id: ID!) { order(id: $id) { id number state paymentState paymentMethod paymentDueBy placedAt pricesIncludeTax shippingMethod subtotal ${m} discounts { name amount ${m} } giftCard ${m} shipping ${m} tax ${m} total ${m} lines { name versionName quantity unitPrice ${m} lineTotal ${m} } delivery { state etaAt handoverCode steps { state at } rider { firstName phone photoUrl vehicleType vehicleNumber } position { latitude longitude reportedAt } } shippingAddress { name line1 line2 city region postalCode country } shipments { courierName trackingNumber trackingUrl } invoice { number url } } store { timeZone } }`,
     { id },
     (data) => {
       const { order, store } = decode(orderAnswer, data)
@@ -160,6 +164,7 @@ export const orderOperation = (id: string): Operation<OrderRead> =>
           delivery: deliveryOf(order.delivery),
           shippingAddress: order.shippingAddress?.line1 ? { name: order.shippingAddress.name ?? '', line1: order.shippingAddress.line1, line2: order.shippingAddress.line2 ?? '', city: order.shippingAddress.city ?? '', region: order.shippingAddress.region ?? '', postalCode: order.shippingAddress.postalCode ?? '' } : null,
           shipments: (order.shipments ?? []).map((s) => ({ courierName: s.courierName ?? null, trackingNumber: s.trackingNumber ?? null, trackingUrl: s.trackingUrl ?? null })),
+          invoice: order.invoice?.number && order.invoice.url ? { number: order.invoice.number, url: order.invoice.url } : null,
         },
       }
     },

@@ -425,7 +425,13 @@
       "email": "Email",
       "emailHelp": "For your receipt and order updates.",
       "phone": "Mobile number",
-      "phoneHelp": "So the person delivering can call you."
+      "phoneHelp": "So the person delivering can call you.",
+      "business": {
+        "open": "Buying for a business? Add GSTIN",
+        "name": "Business name",
+        "taxId": "GSTIN",
+        "invalidTaxId": "Enter a valid 15-character GSTIN"
+      }
     },
     "address": {
       "title": "Delivery address",
@@ -574,6 +580,10 @@
       "lineNoCourier": "Tracking {number}",
       "track": "Track with {courier}",
       "trackNoCourier": "Track parcel"
+    },
+    "invoice": {
+      "number": "Invoice {number}",
+      "download": "Download GST/VAT invoice"
     },
     "status": {
       "cancelled": "Cancelled",
