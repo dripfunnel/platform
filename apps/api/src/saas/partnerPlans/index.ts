@@ -10,12 +10,14 @@ import { withScope, type ScopedSql } from '#db/scoped/index'
 import { insertOutboxMany } from '#db/scoped/outbox'
 import { insertPlan, lockPartnerForPlanSave } from '#db/scoped/partners'
 import {
+  cancelRetirementMoves,
   lockLivePlans,
   scheduleSubscriptionMoves,
   selectCatalogue,
   selectCataloguePlan,
   selectLivePlanChoices,
   selectLowestFee,
+  selectPendingMove,
   selectPlanCurrencies,
   selectCeilings,
   selectContractTerms,
@@ -107,6 +109,8 @@ export interface PlanEditorDto {
   permission: { edit: Permission; price: Permission }
   retireTargets: { id: string; name: string }[]
   retireDates: Date[]
+  /** The stores a retired plan was to move on a date still to come; Make live cancels it (FIRST-RELEASE §7.3). */
+  pendingMove: { stores: number; to: { id: string; name: string }; on: Date } | null
 }
 
 export const planAudit = { createPlan: 'plan.created', updatePlan: 'plan.updated', makePlanLive: 'plan.made_live', makeDefaultPlan: 'plan.made_default', retirePlan: 'plan.retired' } as const
@@ -212,6 +216,11 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
   const currenciesOf = async (tx: ScopedSql, terms: ContractTerms): Promise<string[]> =>
     terms.fee_currency ? [terms.fee_currency, ...Object.keys(terms.rates)] : selectPlanCurrencies(tx, partnerId)
 
+  const pendingMoveOf = async (tx: ScopedSql, row: CatalogueRow | null): Promise<PlanEditorDto['pendingMove']> => {
+    const move = row?.status === 'retired' ? await selectPendingMove(tx, partnerId, row.id, now()) : null
+    return move ? { stores: move.stores, to: { id: move.toId, name: move.toName }, on: move.on } : null
+  }
+
   const planEditor = (id: string | null): Promise<PlanEditorDto | null> =>
     withScope(sql, context, async (tx) => {
       const row = id === null ? null : await selectCataloguePlan(tx, partnerId, id)
@@ -229,6 +238,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
         permission: { edit: may('plans.write'), price: row ? may('plans.price') : may('plans.write') },
         retireTargets: (await selectLivePlanChoices(tx, partnerId, id)).map(({ id: target, name }) => ({ id: target, name })),
         retireDates: firstOfMonths(now(), 3),
+        pendingMove: await pendingMoveOf(tx, row),
       }
     })
 
@@ -291,8 +301,6 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
       if (!row) return { ok: false, reason: 'NOT_FOUND' }
       await lockPartnerForPlanSave(tx, partnerId)
       const terms = await selectContractTerms(tx, partnerId)
-      // A retired plan is kept as its stores bought it; its move is retirePlan's.
-      if (row.status === 'retired') return { ok: false, reason: 'INVALID_STATE' }
       if (!may('plans.write').allowed) {
         // Finance changes prices only (ACCESS.md §5.3): everything else must match the saved plan.
         const current = (await selectCurrentVersions(tx, [id])).get(id)
@@ -332,7 +340,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
     withScope(sql, context, async (tx): Promise<Result> => {
       const row = await selectCataloguePlan(tx, partnerId, id)
       if (!row) return { ok: false, reason: 'NOT_FOUND' }
-      if (row.status !== 'draft') return { ok: false, reason: 'INVALID_STATE' }
+      if (row.status !== 'draft' && row.status !== 'retired') return { ok: false, reason: 'INVALID_STATE' }
       const prices = (await selectCurrentVersions(tx, [id])).get(id)?.prices ?? []
       const terms = await selectContractTerms(tx, partnerId)
       // The contract's currencies; with no contract yet, the draft's own (other plans never block it).
@@ -341,8 +349,10 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
       if (unpriced) return { ok: false, reason: 'UNPRICED_CURRENCY', currency: unpriced }
       // Nothing to charge at all is never Live, contract or not.
       if (!prices.some((p) => p.monthly !== null)) return { ok: false, reason: 'UNPRICED_CURRENCY' }
+      // Before the status changes: the moves are found by the retirement it clears.
+      const cancelled = row.status === 'retired' ? await cancelRetirementMoves(tx, partnerId, id, now()) : []
       await updatePlanStatus(tx, id, partnerId, 'live', null)
-      await activity.record(tx, entry(planAudit.makePlanLive, row, null))
+      await activity.record(tx, entry(planAudit.makePlanLive, row, cancelled.length > 0 ? 'cancelled the move of its stores' : null))
       return { ok: true, id }
     })
 
