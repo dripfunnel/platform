@@ -555,18 +555,6 @@
   font-size: 11px;
 }
 
-.df-offer-locked {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-start;
-  padding: 16px;
-  border: 1px dashed var(--df-color-field-border);
-  border-radius: 10px;
-  background: var(--df-color-page);
-  font-size: 13px;
-}
-
 .df-offer-big-code {
   font-family: var(--df-font-mono);
   font-size: 22px;

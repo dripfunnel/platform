@@ -87,6 +87,7 @@ the missing backend.
   OfferEditor:538).
 - ~~On an edit conflict, "Load their version" is toast only (:543).~~
 - An offline draft is saved but never reloaded.
+- A plan without Offer results shows a locked "Results are on Growth Pro" panel on the offer page (Offers:121, `resLocked`). The built portal leaves the Results section out, for everyone (OFFERS-DESIGN U4, #1861). The prototype is not redrawn.
 - In the storefront cart mock, "Apply" and "Checkout" are static text.
 
 ### Abandoned carts (Carts)
