@@ -48,7 +48,7 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
       'No theme has to change, and there are no codemods. Everything below is new and a theme shows it only if it chooses to.',
       "Core's customisation modal is redesigned (#1827) and stays sealed: it needs nothing from the theme. A customisable product's options carry a price and a photo, and a product set up with the store portal's Customisation takes a message. When the merchant chooses \"On the product page\", `AddToCart` draws the options above itself and `useProduct` gives `customiseDisplay` (`MODAL` or `PRODUCT_PAGE`).",
       "The validator no longer reads what isn't wording as a price, stock or rating claim (#1884): class strings, a `<ThemeImage src>` naming one of the theme's images, and a `.replace()` replacement's `$1`. A theme that passed before still passes.",
-      'Themes from core 0.13.0 and 0.14.0 now upgrade through the 3.0.0 codemods (#1883), and a `theme.css` whose last token was changed gets the 2.0.0 shimmer token (#1890).',
+      'Themes from core 0.13.0 and 0.14.0 now upgrade through the 3.0.0 codemods (#1883), a product page from core 0.2.0 gets its `SizeChart` import (#1897), and a `theme.css` whose last token was changed gets the 2.0.0 shimmer token (#1890).',
     ].join('\n'),
     codemods: [],
   },
@@ -520,6 +520,14 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
         paths: ['src/theme/pages/ProductPage.tsx'],
         find: 'RichText, useProduct, useStorefront }',
         replace: 'RichText, SizeChart, useProduct, useStorefront }',
+      },
+      // #1897: a page from core 0.2.0 imports no RichText, so the edit above misses it.
+      {
+        kind: 'replace',
+        paths: ['src/theme/pages/ProductPage.tsx'],
+        find: 'Link, Price, useProduct, useStorefront }',
+        unless: 'SizeChart',
+        replace: 'Link, Price, SizeChart, useProduct, useStorefront }',
       },
       {
         kind: 'replace',
