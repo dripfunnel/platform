@@ -1,8 +1,8 @@
 // States (?state=): loading, empty, error, readonly, denied. Without one the screen shows the API's catalogue.
-import { ClickableRow, EmptyState, ErrorState, ListHeader, LoadingState, PermissionDenied, ReadOnlyNotice, RowMenu, StatusPill } from '@dripfunnel/shared/ui'
+import { ClickableRow, EmptyState, ErrorState, ListHeader, LoadingState, PermissionDenied, ReadOnlyNotice, RowMenu, StatusPill, tabKeyHandler } from '@dripfunnel/shared/ui'
 import '@dripfunnel/shared/ui/list.css'
 import { Link } from '@tanstack/react-router'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { Me } from '../../api/me'
 import type { PlanPermission, PlanRow, PlansPage, PlanStatus } from '../../api/plans'
 import { fill, formatAmount, formatCount, messages } from '../../messages'
@@ -110,15 +110,30 @@ const Row = ({ plan, canMakeDefault, busy, onMakeDefault }: { plan: PlanRow; can
 const tabs: readonly PlanStatus[] = ['live', 'draft', 'retired']
 
 // Local state, not ?tab=: /plans always opens on Live (#1880), so DetailTabs' links don't fit.
-const StatusTabs = ({ id, items, current, onSelect }: { id: string; items: readonly PlanRow[]; current: PlanStatus; onSelect: (tab: PlanStatus) => void }) => (
-  <div className="df-plans-tabs" role="tablist" aria-label={words.tabs.label}>
-    {tabs.map((tab) => (
-      <button key={tab} type="button" role="tab" id={`${id}-${tab}`} aria-selected={tab === current} aria-controls={`${id}-panel`} onClick={() => onSelect(tab)}>
-        {fill(words.tabs.tab, { status: words.statuses[tab], count: formatCount(items.filter((plan) => plan.status === tab).length) })}
-      </button>
-    ))}
-  </div>
-)
+const StatusTabs = ({ id, items, current, onSelect }: { id: string; items: readonly PlanRow[]; current: PlanStatus; onSelect: (tab: PlanStatus) => void }) => {
+  const refs = useRef<Partial<Record<PlanStatus, HTMLButtonElement | null>>>({})
+  return (
+    <div className="df-plans-tabs" role="tablist" aria-label={words.tabs.label} onKeyDown={tabKeyHandler(tabs, current, onSelect, (next) => refs.current[next]?.focus())}>
+      {tabs.map((tab) => (
+        <button
+          key={tab}
+          ref={(button) => {
+            refs.current[tab] = button
+          }}
+          type="button"
+          role="tab"
+          id={`${id}-${tab}`}
+          aria-selected={tab === current}
+          aria-controls={`${id}-panel`}
+          tabIndex={tab === current ? 0 : -1}
+          onClick={() => onSelect(tab)}
+        >
+          {fill(words.tabs.tab, { status: words.statuses[tab], count: formatCount(items.filter((plan) => plan.status === tab).length) })}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 export const Plans = ({ me, page, forced, busy, onMakeDefault, onReload }: PlansProps) => {
   const tabsId = useId()

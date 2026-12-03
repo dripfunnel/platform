@@ -55,6 +55,25 @@ describe('the Plans list’s tabs (#1880)', () => {
     expect(listed()).toEqual(['Scale'])
   })
 
+  it('moves between tabs with the arrows, Home and End, keeping only the selected tab in the Tab order', async () => {
+    await renderPlans(withDraft)
+    const tab = (name: string) => screen.getByRole('tab', { name })
+    expect(screen.getAllByRole('tab').map((each) => each.tabIndex)).toEqual([0, -1, -1])
+    fireEvent.keyDown(tab('Live 3'), { key: 'ArrowRight' })
+    expect(tab('Draft 1').getAttribute('aria-selected')).toBe('true')
+    expect(document.activeElement).toBe(tab('Draft 1'))
+    expect(listed()).toEqual(['Scale'])
+    fireEvent.keyDown(tab('Draft 1'), { key: 'End' })
+    expect(document.activeElement).toBe(tab('Retired 1'))
+    fireEvent.keyDown(tab('Retired 1'), { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(tab('Live 3'))
+    fireEvent.keyDown(tab('Live 3'), { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(tab('Retired 1'))
+    fireEvent.keyDown(tab('Retired 1'), { key: 'Home' })
+    expect(tab('Live 3').getAttribute('aria-selected')).toBe('true')
+    expect(screen.getAllByRole('tab').map((each) => each.tabIndex)).toEqual([0, -1, -1])
+  })
+
   it('says so on an empty tab', async () => {
     await renderPlans(page)
     fireEvent.click(screen.getByRole('tab', { name: 'Draft 0' }))
