@@ -1,0 +1,8 @@
+{
+  "key": "beverages",
+  "name": "Brew",
+  "tag": "Beverages",
+  "description": "Espresso and crema with a bold display serif. A slanted cream label logo, a latte-art hero and a menu board of drinks.",
+  "demoStore": null,
+  "coreMinVersion": "0.14.0"
+}

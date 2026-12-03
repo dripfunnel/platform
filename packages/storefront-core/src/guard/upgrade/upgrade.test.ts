@@ -87,6 +87,17 @@ describe('the codemods', () => {
     expect(changesBetween(custom, applyCodemods(custom, codemods))).toEqual([])
   })
 
+  it('gives a 0.14.0 theme both "use another" words once, and leaves a theme that has them as it is (#1883)', () => {
+    const codemods = notesBetween('0.14.0', '3.0.0', coreUpgradeNotes).flatMap((n) => n.codemods)
+    const words = (keys: string) => new Map([['content/en/shop.json', `{\n  "account": {\n    "codeRule": "Enter the 6 digits we sent.",\n${keys}  }\n}\n`]])
+    const old = words('    "another": "Use another email or number",\n    "create": "Create account"\n')
+    const once = applyCodemods(old, codemods)
+    expect(JSON.parse(once.get('content/en/shop.json') ?? '')).toEqual({ account: { codeRule: 'Enter the 6 digits we sent.', another: 'Use another email or number', anotherEmail: 'Use another email', anotherNumber: 'Use another number', create: 'Create account' } })
+    expect(applyCodemods(once, codemods)).toEqual(once)
+    const current = words('    "another": "Use another email or number",\n    "anotherEmail": "Use another email",\n    "addPhone": "Add",\n    "anotherNumber": "Use another number",\n    "create": "Create account"\n')
+    expect(changesBetween(current, applyCodemods(current, codemods))).toEqual([])
+  })
+
   it('pins core exactly and keeps the rest of package.json', () => {
     const pinned = JSON.parse(pinCore('{"name":"sf-x","dependencies":{"@dripfunnel/storefront-core":"1.0.0","react":"19"},"private":true}', '1.1.0')) as Record<string, unknown>
     expect(pinned).toEqual({ name: 'sf-x', dependencies: { '@dripfunnel/storefront-core': '1.1.0', react: '19' }, private: true })

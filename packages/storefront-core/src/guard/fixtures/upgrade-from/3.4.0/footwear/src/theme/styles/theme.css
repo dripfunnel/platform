@@ -1,0 +1,53 @@
+@theme {
+  --color-bg: #f5f5f3;
+  --color-surface: #fff;
+  --color-soft: #ebebe8;
+  --color-tint: #e4e4df;
+  --color-ink: #111;
+  --color-ink-soft: #333;
+  --color-muted: #5f5f5c;
+  --color-line: #dcdcd7;
+  --color-accent: #c23c0f;
+  --color-accent-ink: #fff;
+  --color-studio: #efefed;
+  --color-pop: #ff6a2b;
+  --color-pop-ink: #111;
+  --color-court: #111;
+  --color-court-raised: #1d1d1d;
+  --color-court-ink: #f5f5f3;
+  --color-court-muted: #b4b4ae;
+  --color-danger: #9a3412;
+  --color-focus: #00519f;
+  --radius-card: 6px;
+  --radius-button: 4px;
+  --font-heading: 'Barlow Condensed', 'Oswald', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', sans-serif;
+  --heading-weight: 800;
+  --brand-weight: 800;
+  --heading-case: uppercase;
+  --heading-spacing: 0.005em;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', roboto, sans-serif;
+  --color-header-bg: #fff;
+  --color-header-ink: #111;
+  --color-header-hover: #f0f0ee;
+  --color-footer-bg: #111;
+  --color-footer-ink: #f5f5f3;
+  --color-footer-muted: #b4b4ae;
+  --color-footer-line: #2e2e2e;
+  --picture: linear-gradient(150deg, #2b2b2b, #4a4a48);
+  --picture-alt: linear-gradient(150deg, #efefec, #dededa);
+  --color-on-photo: #fff;
+  --color-shade-0: rgb(17 17 17 / 0);
+  --color-shade-40: rgb(17 17 17 / 0.4);
+  --color-shade-80: rgb(17 17 17 / 0.8);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);
+  }
+  40%,
+  100% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "hero": {
+    "eyebrow": "Freshly brewed",
+    "title": "Pour something",
+    "accent": "good",
+    "lead": "Coffee, tea and drinks for slow mornings and long afternoons.",
+    "shop": "Shop the menu",
+    "newest": "New arrivals",
+    "alt": "A latte with a leaf drawn in the milk foam, seen from above"
+  },
+  "menu": {
+    "eyebrow": "On the menu",
+    "title": "What are you drinking?",
+    "action": "Shop now",
+    "coffee": {
+      "title": "Coffee",
+      "body": "Beans and grounds for every brew, from espresso to cold brew.",
+      "alt": "Roasted coffee beans in close-up"
+    },
+    "tea": {
+      "title": "Tea",
+      "body": "Leaves and blends to steep, from bright greens to deep blacks.",
+      "alt": "A glass cup of tea with loose leaves beside it"
+    },
+    "juice": {
+      "title": "Cold drinks",
+      "body": "Juices and soft drinks for a cool pick-me-up.",
+      "alt": "Glasses of fresh fruit juice"
+    }
+  },
+  "collections": {
+    "eyebrow": "Browse",
+    "title": "Shop by collection",
+    "all": "Shop all"
+  },
+  "newest": {
+    "eyebrow": "Just in",
+    "title": "New arrivals",
+    "all": "See all new",
+    "empty": "New products will show here soon."
+  },
+  "banner": {
+    "eyebrow": "Our story",
+    "title": "Brewed with care, cup after cup",
+    "body": "Tell shoppers where your coffee and tea come from, how you roast or blend it, and how you like to drink it.",
+    "action": "Read our story",
+    "alt": "A warm café counter with cups and an espresso machine"
+  },
+  "picks": {
+    "eyebrow": "Keep browsing",
+    "title": "More to explore",
+    "all": "Shop all"
+  },
+  "promises": {
+    "label": "Shopping with us",
+    "secure": {
+      "title": "Secure checkout",
+      "body": "Checkout over an encrypted connection."
+    },
+    "track": {
+      "title": "Track your order",
+      "body": "Follow each order from your account."
+    },
+    "save": {
+      "title": "Save for later",
+      "body": "Keep a wishlist for your next refill."
+    }
+  },
+  "signup": {
+    "title": "Pull up a chair",
+    "body": "Create an account to save favourites, follow your orders and check out faster.",
+    "action": "Create an account"
+  },
+  "featured": {
+    "title": "Featured"
+  },
+  "range": {
+    "title": "Shop by category",
+    "shopAll": "Shop all {name}"
+  }
+}

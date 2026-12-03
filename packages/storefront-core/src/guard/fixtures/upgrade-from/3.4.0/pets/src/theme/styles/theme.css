@@ -1,0 +1,49 @@
+@theme {
+  --color-bg: #fbf7f1;
+  --color-surface: #fff;
+  --color-soft: #f4ebdf;
+  --color-tint: #fde8d7;
+  --color-ink: #1f2a44;
+  --color-ink-soft: #364261;
+  --color-muted: #4f5a74;
+  --color-line: #e6dccd;
+  --color-accent: #b54708;
+  --color-accent-ink: #fff;
+  --color-navy: #1f2a44;
+  --color-navy-ink: #fff;
+  --color-bone: #f4ebdf;
+  --color-danger: #b42318;
+  --color-focus: #00519f;
+  --radius-card: 22px;
+  --radius-button: 999px;
+  --font-heading: 'Poppins', 'Montserrat', 'Segoe UI', 'Helvetica Neue', arial, sans-serif;
+  --heading-weight: 800;
+  --brand-weight: 800;
+  --heading-case: none;
+  --heading-spacing: -0.02em;
+  --font-body: 'Inter', 'Segoe UI', roboto, 'Helvetica Neue', arial, sans-serif;
+  --color-header-bg: #fff;
+  --color-header-ink: #1f2a44;
+  --color-header-hover: #f4ebdf;
+  --color-footer-bg: #1f2a44;
+  --color-footer-ink: #fbf7f1;
+  --color-footer-muted: #cfd5e3;
+  --color-footer-line: #364261;
+  --picture: linear-gradient(160deg, #f6c79e, #e48a4e);
+  --picture-alt: linear-gradient(160deg, #f4ebdf, #ead9c3);
+  --color-on-photo: #fff;
+  --color-shade-0: rgb(31 42 68 / 0);
+  --color-shade-50: rgb(31 42 68 / 0.5);
+  --color-shade-85: rgb(31 42 68 / 0.85);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);
+  }
+  40%,
+  100% {
+    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);
+  }
+}
