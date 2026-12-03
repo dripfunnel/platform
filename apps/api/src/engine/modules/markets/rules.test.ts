@@ -11,7 +11,7 @@ describe('the languages a store may add (CATALOG N18)', () => {
     for (const bad of ['ar-SA', 'ur-PK', 'he-IL', 'fa-IR', 'xx-XX', 'ta']) expect(cleanLanguages(['en-IN', bad], 'en-IN')).toBe('INVALID_LANGUAGE')
   })
 
-  it('offers only tags the database accepts, once each', () => {
+  it('offers each tag once, in the language-region shape the database check expects', () => {
     expect(new Set(offeredLanguages).size).toBe(offeredLanguages.length)
     for (const tag of offeredLanguages) expect(tag).toMatch(/^[a-z]{2,3}-[A-Z]{2}$/)
   })

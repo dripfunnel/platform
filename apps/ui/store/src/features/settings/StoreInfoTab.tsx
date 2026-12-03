@@ -6,6 +6,7 @@ import { uploadPhoto } from '../../api/productEditor'
 import { loadTranslationProgress, saveCurrencies, saveLanguages, saveStoreInfo, type StoreInfo, type StoreInfoInput, type StoreLocale } from '../../api/settings'
 import { fill, formatCount, formatDay, locale, messages } from '../../messages'
 import { AssetImage } from '../common/AssetImage'
+import { languageName } from '../common/languageName'
 import { PhoneInput } from '../common/PhoneInput'
 import { SearchSelect } from '../common/SearchSelect'
 import '../common/switch.css'
@@ -62,8 +63,6 @@ const zones = (current: string): { value: string; label: string }[] => {
     return { value: z, label: time ? `${z.replaceAll('_', ' ')} · ${time}` : z }
   })
 }
-
-const languageName = (code: string) => new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code
 
 /** "₹100.00 → $1.99": the API's worked example for that currency and rounding (CATALOG O5); the UI only formats it. */
 export const example = (to: string, rounding: Currency['rounding'], examples: StoreLocale['examples']): string | null => {
