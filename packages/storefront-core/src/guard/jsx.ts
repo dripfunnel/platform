@@ -2,6 +2,7 @@ import ts from 'typescript'
 import { importedFrom, inTheme, isOpen, literalStrings, parts } from './program.js'
 import type { RuleId } from './rules.js'
 import { claimMessage, claimsIn, literalTexts } from './claims.js'
+import { inClassPosition } from './tailwind.js'
 
 export type Found = { node: ts.Node; rule: RuleId; message: string }
 
@@ -110,7 +111,7 @@ export const animated = (checker: ts.TypeChecker, at: ts.Node, type: ts.Type, ne
 
 const boundsOnly = (type: ts.Type) => parts(type).every((t) => t.getCallSignatures().length === 0 && (t.flags & ts.TypeFlags.Object) !== 0 && t.getProperties().every((p) => constraintKeys.has(p.name)))
 
-const attributeProblems = (checker: ts.TypeChecker, kind: Kind, tag: string, attr: ts.JsxAttributeLike): Found[] => {
+const attributeProblems = (checker: ts.TypeChecker, kind: Kind, tag: string, attr: ts.JsxAttributeLike, images: ReadonlySet<string>, classes: ReadonlySet<string> | null): Found[] => {
   if (ts.isJsxSpreadAttribute(attr)) return kind === 'element' || kind === 'motion' ? [{ node: attr, rule: 'jsx/attribute-not-allowed', message: 'Write out each attribute of an element; a {...spread} could carry anything.' }] : []
   if (ts.isJsxNamespacedName(attr.name)) return [{ node: attr, rule: 'jsx/attribute-not-allowed', message: `"${attr.name.getText()}" isn't an allowed attribute.` }]
   const name = attr.name.text
@@ -124,7 +125,10 @@ const attributeProblems = (checker: ts.TypeChecker, kind: Kind, tag: string, att
     found.push({ node: attr, rule: 'jsx/core-marker', message: "df- class names and ids belong to core; use this theme's CSS Module classes." })
   }
   // Words may be written in the code (decided 2026-11-12, ARCHITECTURE §3.4 "Words"); an invented claim may not.
-  for (const words of [...(strings ?? []), ...(value ? literalTexts(value) : [])]) {
+  // A class the class rules judge and an image's file name aren't words (#1884); a className's other strings are judged where written.
+  const typed = classes && name === 'className' ? [] : (strings ?? []).filter((s) => !images.has(s))
+  const written = value ? literalTexts(value, (piece) => (classes !== null && inClassPosition(piece, classes)) || images.has(piece.text)) : []
+  for (const words of [...typed, ...written]) {
     for (const { rule, what } of claimsIn(words)) found.push({ node: attr, rule, message: claimMessage(words, what) })
   }
   if (kind === 'theme' || kind === 'component') return found
@@ -158,10 +162,10 @@ const themeImageProblems = (checker: ts.TypeChecker, node: ts.JsxOpeningElement 
   return named.filter((n) => !images.has(n)).map((n) => ({ node: src, rule: 'jsx/theme-image-not-found', message: `src="${n}" names no image in src/theme/media/; add it there, or name one that is.` }))
 }
 
-const openingProblems = (checker: ts.TypeChecker, node: ts.JsxOpeningElement | ts.JsxSelfClosingElement, images: ReadonlySet<string>): Found[] => {
+const openingProblems = (checker: ts.TypeChecker, node: ts.JsxOpeningElement | ts.JsxSelfClosingElement, images: ReadonlySet<string>, classes: ReadonlySet<string> | null): Found[] => {
   const kind = kindOf(checker, node.tagName)
   const tag = tagName(checker, node.tagName, kind)
-  const found = [...node.attributes.properties.flatMap((attr) => attributeProblems(checker, kind, tag, attr)), ...(kind === 'component' ? themeImageProblems(checker, node, images) : [])]
+  const found = [...node.attributes.properties.flatMap((attr) => attributeProblems(checker, kind, tag, attr, images, classes)), ...(kind === 'component' ? themeImageProblems(checker, node, images) : [])]
   const typed = node.attributes.properties.some((a) => ts.isJsxAttribute(a) && ts.isIdentifier(a.name) && a.name.text === 'type')
   // A button with no type submits the form around it, and core's forms are the only forms (§3.4).
   if ((kind === 'element' || kind === 'motion') && tag === 'button' && !typed) found.push({ node, rule: 'jsx/attribute-not-allowed', message: 'Write type="button" on every theme button; without it a button submits the form it sits in, and forms come from core.' })
@@ -170,12 +174,19 @@ const openingProblems = (checker: ts.TypeChecker, node: ts.JsxOpeningElement | t
   return [{ node, rule: 'jsx/element-not-allowed', message: use ? `<${tag}> isn't allowed in a theme; use ${use}.` : `<${tag}> isn't allowed in a theme.` }, ...found]
 }
 
-const childProblems = (children: ts.NodeArray<ts.JsxChild>): Found[] =>
+const inAttribute = (piece: ts.Node, within: ts.Node) => {
+  for (let at = piece.parent; at !== within; at = at.parent) if (ts.isJsxAttribute(at)) return true
+  return false
+}
+
+// A nested element's attributes are judged as its own (attributeProblems), so a child's expression leaves them out.
+const childProblems = (children: ts.NodeArray<ts.JsxChild>, classes: ReadonlySet<string> | null): Found[] =>
   children.flatMap((child): Found[] => {
-    const texts = ts.isJsxText(child) ? [child.text] : ts.isJsxExpression(child) && child.expression !== undefined ? literalTexts(child.expression) : []
+    const skip = (piece: ts.Node) => inAttribute(piece, child) || (classes !== null && inClassPosition(piece, classes))
+    const texts = ts.isJsxText(child) ? [child.text] : ts.isJsxExpression(child) && child.expression !== undefined ? literalTexts(child.expression, skip) : []
     return texts.flatMap((words) => claimsIn(words).map(({ rule, what }) => ({ node: child, rule, message: claimMessage(words, what) })))
   })
 
 /** The JSX rules of ARCHITECTURE §3.4 for one node: an element's tag and attributes, or the text among its children. */
-export const jsxProblems = (checker: ts.TypeChecker, node: ts.JsxOpeningElement | ts.JsxSelfClosingElement | ts.JsxElement | ts.JsxFragment, images: ReadonlySet<string>): Found[] =>
-  ts.isJsxElement(node) || ts.isJsxFragment(node) ? childProblems(node.children) : openingProblems(checker, node, images)
+export const jsxProblems = (checker: ts.TypeChecker, node: ts.JsxOpeningElement | ts.JsxSelfClosingElement | ts.JsxElement | ts.JsxFragment, images: ReadonlySet<string>, classes: ReadonlySet<string> | null): Found[] =>
+  ts.isJsxElement(node) || ts.isJsxFragment(node) ? childProblems(node.children, classes) : openingProblems(checker, node, images, classes)

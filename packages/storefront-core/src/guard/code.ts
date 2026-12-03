@@ -6,7 +6,7 @@ import { coreThemeModule, inTheme, isOpen, lineOf, literalStrings, parts, themeP
 import { problem, type GuardContext, type Problem, type RuleId } from './rules.js'
 import { clsxNames, inClassPosition } from './tailwind.js'
 import { productImageProblems, urlClassesOf } from './productImage.js'
-import { claimMessage, claimsIn, literalTexts } from './claims.js'
+import { claimMessage, claimsIn, literalTexts, wordsOf } from './claims.js'
 import { isAddress } from './text.js'
 
 /** A `t('file.key')` call, matched against the content files. */
@@ -425,8 +425,9 @@ const checkText = (w: Walk, node: ts.StringLiteralLike | ts.TemplateLiteralToken
   if (isAddress(node.text)) w.report(node, 'code/url-in-code', "A theme writes no address in its code: links go through core's <Link>, images and video through <Image> and <Video>.")
   // Words may be written in the code (ARCHITECTURE §3.4 "Words"); JSX's own are checked in jsx.ts, an invented claim never stands.
   if (ts.isJsxAttribute(node.parent) || ts.isJsxExpression(node.parent) || isName(node)) return
-  if (w.classes && inClassPosition(node, w.classes)) return
-  for (const { rule, what } of claimsIn(node.text)) w.report(node, rule, claimMessage(node.text, what))
+  if ((w.classes && inClassPosition(node, w.classes)) || w.images.has(node.text)) return
+  const words = wordsOf(node)
+  for (const { rule, what } of claimsIn(words)) w.report(node, rule, claimMessage(words, what))
 }
 
 const checkDirectives = (w: Walk, sf: ts.SourceFile) => {
@@ -523,7 +524,7 @@ const visit = (w: Walk, node: ts.Node, files: ReadonlySet<string>): void => {
   else if (ts.isCallExpression(node)) checkCall(w, node)
   else if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node) || ts.isJsxText(node)) checkText(w, node)
   if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxElement(node) || ts.isJsxFragment(node)) {
-    for (const found of jsxProblems(w.checker, node, w.images)) w.report(found.node, found.rule, found.message)
+    for (const found of jsxProblems(w.checker, node, w.images, w.classes)) w.report(found.node, found.rule, found.message)
   }
   ts.forEachChild(node, (child) => visit(w, child, files))
 }
