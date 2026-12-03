@@ -88,6 +88,18 @@ export const extendSubscriptionTrial = async (tx: ScopedSql, storeId: string, en
   `
 }
 
+/** A lapsed trial's subscription goes back on trial, never one a payment provider holds; false when it isn't lapsed. */
+export const reopenSubscriptionTrial = async (tx: ScopedSql, storeId: string, endsAt: Date): Promise<boolean> =>
+  (
+    await tx`
+      update store_subscription set status = 'trial', trial_ends_at = ${endsAt}, trial_end_failed_at = null,
+        change_at = case when change_at = trial_ends_at then ${endsAt} else change_at end
+      where store_id = ${storeId} and status = 'past_due' and trial_ends_at is not null
+        and stripe_subscription_id is null and razorpay_subscription_id is null
+      returning store_id
+    `
+  ).length === 1
+
 export const insertTrialExtension = async (tx: ScopedSql, e: { storeId: string; days: number; endsAt: Date; reason: string; by: NewOverride['by']; at: Date }): Promise<void> => {
   await tx`
     insert into store_trial_extension (store_id, days, ends_at, reason, created_by_kind, created_by_label, created_at)

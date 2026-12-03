@@ -336,6 +336,37 @@ describe('extend trial, resend the Owner invitation, notes, re-check (§5.3)', (
     expect((await run<Out>(extend, as('staff-super-admin'), { id: harbor, at: new Date(now.getTime() - 1000).toISOString() })).data?.['extendTrial']).toMatchObject({ ok: false, code: 'INVALID_INPUT' })
     expect((await run<Out>(extend, as('staff-super-admin'), { id: harbor, at: later })).data?.['extendTrial']).toMatchObject({ ok: true, trialEndsAt: later })
     expect((await entriesFor(harbor, storeAudit.extendTrial))[0]?.visibility).toBe('partner')
+    // The trial-end cron reads the subscription's end, so it moves with the store's.
+    const [sub] = await db.sql<{ trial_ends_at: Date }[]>`select trial_ends_at from store_subscription where store_id = ${harbor}`
+    expect(sub?.trial_ends_at.toISOString()).toBe(later)
+  })
+
+  it('extend trial reopens a trial that ran out with no plan, never a past-due store a payment provider holds', async () => {
+    const harbor = await storeIdOf('Harbor Coffee Co.')
+    const ended = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+    const later = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000).toISOString()
+    // What the trial-end cron leaves where the partner has no free plan (storeBilling/keep.ts).
+    await db.sql`update store set status = 'past_due', past_due_since = ${now}, trial_ends_at = ${ended} where id = ${harbor}`
+    await db.sql`update store_subscription set status = 'past_due', trial_ends_at = ${ended}, stripe_subscription_id = null, razorpay_subscription_id = null where store_id = ${harbor}`
+    const offered = `query($id: ID!) { store(id: $id) { actions { extendTrial { allowed reason } } } }`
+    expect((await run<{ store: { actions: Record<string, unknown> } }>(offered, as('staff-super-admin'), { id: harbor })).data?.store.actions['extendTrial']).toEqual({ allowed: true, reason: null })
+
+    await db.sql`update store_subscription set stripe_subscription_id = 'sub_test_held' where store_id = ${harbor}`
+    expect((await run<Out>(extend, as('staff-super-admin'), { id: harbor, at: later })).data?.['extendTrial']).toMatchObject({ ok: false, code: 'NOT_ON_TRIAL' })
+    expect((await db.sql<{ status: string }[]>`select status from store where id = ${harbor}`)[0]?.status).toBe('past_due')
+    await db.sql`update store_subscription set stripe_subscription_id = null where store_id = ${harbor}`
+
+    const before = (await entriesFor(harbor, storeAudit.extendTrial)).length
+    expect((await run<Out>(extend, as('staff-super-admin'), { id: harbor, at: later })).data?.['extendTrial']).toMatchObject({ ok: true, trialEndsAt: later })
+    const [store] = await db.sql<{ status: string; past_due_since: Date | null; trial_ends_at: Date }[]>`select status, past_due_since, trial_ends_at from store where id = ${harbor}`
+    expect(store).toMatchObject({ status: 'trial', past_due_since: null })
+    expect(store?.trial_ends_at.toISOString()).toBe(later)
+    const [sub] = await db.sql<{ status: string; trial_ends_at: Date }[]>`select status, trial_ends_at from store_subscription where store_id = ${harbor}`
+    expect(sub?.status).toBe('trial')
+    expect(sub?.trial_ends_at.toISOString()).toBe(later)
+    const entries = await entriesFor(harbor, storeAudit.extendTrial)
+    expect(entries).toHaveLength(before + 1)
+    expect(entries.at(-1)?.changes).toContainEqual(expect.objectContaining({ field: 'status', before: 'past_due', after: 'trial' }))
   })
 
   it('resend: a fresh invitation replaces the open one, through the outbox; refused once accepted', async () => {

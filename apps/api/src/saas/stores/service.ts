@@ -13,6 +13,7 @@ import type { StaffContext } from '#core/tenancy'
 import type { BuildState, CustomDomainRow, HostStatus, StoreRow, StoreStatus } from '#db/schema/saas'
 import { selectActivity } from '#db/scoped/activity'
 import { withScope, type ScopedSql } from '#db/scoped/index'
+import { extendSubscriptionTrial, reopenSubscriptionTrial } from '#db/scoped/storeAccount'
 import { endSubscriptionNow } from '#db/scoped/storeBilling'
 import {
   insertStoreNote,
@@ -34,7 +35,7 @@ import { queueSideEffect } from '#saas/outbox/index'
 import { setupStateOf, stuckAfterMinutes, type SetupState } from '#saas/provisioning/index'
 import { decodePage, pageOf, reasonText, roleGuard, staffEntry, type PageRequest } from '#saas/staff/index'
 import { reissueOwnerInvitation } from './invitations'
-import { daysPastDue, extendTrial as extendTrialTo, transitionStore, trialDaysLeft } from './states'
+import { daysPastDue, extendTrial as extendTrialTo, reopenTrial, transitionStore, trialDaysLeft, trialLapsed } from './states'
 
 // Stores on the Admin API (card #34; ui/admin/FIRST-RELEASE.md §5, §12). Every decision a
 // screen is told comes from here; every write records its entry in its transaction.
@@ -306,7 +307,7 @@ export const createStoresService = (deps: StoresServiceDeps) => {
     // Offered on every store not yet archived, off with the reason until it is Cancelled or Suspended (#1056).
     const archive = may('stores.archive')
     actions.archive = archive.allowed && !archivable(row.status) ? { allowed: false, reason: 'NOT_ARCHIVABLE' } : archive
-    if (row.status === 'trial') actions.extendTrial = may('stores.trial.extend')
+    if (row.status === 'trial' || trialLapsed(row)) actions.extendTrial = may('stores.trial.extend')
     // Offered while the Owner's invitation is open, the same fact the mutation checks.
     if (row.owner_invitation_open) actions.resendInvite = may('stores.invite.resend')
     actions.addNote = may('stores.notes.write')
@@ -489,11 +490,22 @@ export const createStoresService = (deps: StoresServiceDeps) => {
     if (!parsed.success) return { ok: false, code: 'INVALID_INPUT' }
     const end = new Date(parsed.data)
     return locked(id, async (tx, store): Promise<Result<{ trialEndsAt: Date }>> => {
-      if (store.status !== 'trial') return { ok: false, code: 'NOT_ON_TRIAL' }
+      const lapsed = trialLapsed(store)
+      if (store.status !== 'trial' && !lapsed) return { ok: false, code: 'NOT_ON_TRIAL' }
       if (end <= now()) return { ok: false, code: 'INVALID_INPUT' }
-      const result = await extendTrialTo(tx, store, end)
-      if (!result.ok) return { ok: false, code: 'INVALID_INPUT' }
-      await activity.record(tx, entry(store, storeAudit.extendTrial, null, { changes: [{ field: 'trial_ends_at', before: store.trial_ends_at?.toISOString() ?? null, after: end.toISOString() }] }))
+      if (lapsed) {
+        // The subscription first: one a payment provider holds stays past due, and nothing is written.
+        if (!(await reopenSubscriptionTrial(tx, store.id, end)) || !(await reopenTrial(tx, store, end)).ok) return { ok: false, code: 'NOT_ON_TRIAL' }
+      } else {
+        if (!(await extendTrialTo(tx, store, end)).ok) return { ok: false, code: 'INVALID_INPUT' }
+        // The trial-end cron reads the subscription's end (storeBilling/keep.ts), so it moves too.
+        await extendSubscriptionTrial(tx, store.id, end)
+      }
+      const changes = [
+        { field: 'trial_ends_at', before: store.trial_ends_at?.toISOString() ?? null, after: end.toISOString() },
+        ...(lapsed ? [{ field: 'status', before: 'past_due', after: 'trial' }] : []),
+      ]
+      await activity.record(tx, entry(store, storeAudit.extendTrial, null, { changes }))
       return { ok: true, trialEndsAt: end }
     })
   }
