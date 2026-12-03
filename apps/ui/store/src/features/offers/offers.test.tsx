@@ -429,15 +429,16 @@ describe('one offer’s page', () => {
     expect(screen.getByText('38 of 100')).toBeTruthy()
   })
 
-  it('shows results on a plan without them as locked: plans for the Owner, “ask” for a Manager', async () => {
+  it('leaves the Results section out when the plan doesn’t include Offer results, for the Owner and a Manager alike (#1861)', async () => {
     api.loadOfferResults.mockRejectedValue(new ApiError('PLAN_LIMIT', 'no', { key: 'offer_results', limit: null, unlockedBy: { id: 'p', name: 'Growth Pro' } }))
-    await show(owner, { entry: '/offers/o1' })
-    expect(screen.getByText('Results are on Growth Pro')).toBeTruthy()
-    expect(screen.getByRole('link', { name: words.results.seePlans }).getAttribute('href')).toBe('/billing')
-    cleanup()
-    await show(manager, { entry: '/offers/o1' })
-    expect(screen.queryByRole('link', { name: words.results.seePlans })).toBeNull()
-    expect(screen.getByText(words.results.askOwner)).toBeTruthy()
+    for (const who of [owner, manager]) {
+      await show(who, { entry: '/offers/o1' })
+      expect(api.loadOfferResults).toHaveBeenCalled()
+      expect(screen.queryByRole('heading', { name: words.results.title })).toBeNull()
+      expect(screen.queryByText(/Results are on/)).toBeNull()
+      expect(screen.queryByRole('link', { name: 'See plans' })).toBeNull()
+      cleanup()
+    }
   })
 
   it('goes back to the list once the offer is deleted', async () => {

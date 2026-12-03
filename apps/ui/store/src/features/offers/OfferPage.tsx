@@ -199,7 +199,7 @@ export const OfferPage = () => {
 
       <div className="df-offer-grid">
         <div className="df-offer-column">
-          <OfferResults offerId={offer.id} usesLimit={offer.totalUsesLimit} sample={forced === 'locked' ? 'locked' : sample ? sampleResults : null} timeZone={place.timeZone} canUpgrade={access.canUpgrade} />
+          <OfferResults offerId={offer.id} usesLimit={offer.totalUsesLimit} sample={forced === 'locked' ? 'locked' : sample ? sampleResults : null} timeZone={place.timeZone} />
           {singleUse && <CodeBatches offerId={offer.id} sample={sample ? sampleBatches : null} canEdit={access.canEdit} canExport={access.canExport} canUpgrade={access.canUpgrade} />}
         </div>
         <div className="df-offer-column">

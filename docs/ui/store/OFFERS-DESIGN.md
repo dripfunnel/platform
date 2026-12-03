@@ -10,7 +10,7 @@ The vocabulary, principles, parts, scenarios, states, "never do" rules and open 
 carry over. Where this document disagrees with [docs/ARCHITECTURE.md](../../ARCHITECTURE.md)
 or [docs/USERS-AND-DOMAINS.md](../../USERS-AND-DOMAINS.md), those two win.
 
-Last updated: 2026-11-26 (#1751: the steps' × is disabled at two steps, with a hint, E4). Before: 2026-11-25 (#1694: taking out the cart's last line takes its codes off, §3.1). Before: 2026-11-24 (#1644: a code whose conditions the cart does not meet when it is applied is not added). Before: 2026-11-20 (#1661: the save buttons stay disabled until something changes, C4). Before: 2026-11-09 (#1370: an edit without the switch keeps its stored value, §3.1). Before: 2026-11-09 (#1367: "Include customisation extras", §3.1, D7, E6, F7). Before: 2026-11-03 (#1186: "first order only" counts the guest orders a sign-in linked, §3 fact 8). Before: 2026-10-05.
+Last updated: 2026-12-02 (#1861: a plan without Offer results leaves the Results section out, U4). Before: 2026-11-26 (#1751: the steps' × is disabled at two steps, with a hint, E4). Before: 2026-11-25 (#1694: taking out the cart's last line takes its codes off, §3.1). Before: 2026-11-24 (#1644: a code whose conditions the cart does not meet when it is applied is not added). Before: 2026-11-20 (#1661: the save buttons stay disabled until something changes, C4). Before: 2026-11-09 (#1370: an edit without the switch keeps its stored value, §3.1). Before: 2026-11-09 (#1367: "Include customisation extras", §3.1, D7, E6, F7). Before: 2026-11-03 (#1186: "first order only" counts the guest orders a sign-in linked, §3 fact 8). Before: 2026-10-05.
 
 It is written for stores anywhere in the world, with region-driven tax, currency and pricing
 law (PLATFORM-PROMPT §2 item 9). It expands [DESIGN-BRIEF.md](DESIGN-BRIEF.md) §1 fact 11 and
@@ -720,6 +720,9 @@ Items marked `(release: decide)` are engine requirements whose release is open (
 - U2. Only the Owner sees upgrade prompts. Vendors never see offers at all.
 - U3. Downgrade: live offers keep running until they end (decided 2026-10-05 on #337); creating more is blocked with
   the limit named.
+- U4. A plan without Offer results leaves the Results section (P1) out of the offer page, for
+  everyone, with no locked panel and no upgrade prompt: U2's prompt applies to the other gates,
+  not to results (decided 2026-12-02 on #1861). The offer still counts its uses in the list.
 
 ### V. Recipes
 
