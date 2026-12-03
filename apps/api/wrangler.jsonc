@@ -10,6 +10,8 @@
   // apps/api/.env.local, never here (#272): this file holds bindings only, and a deploy keeps
   // the dashboard's values instead of deleting them. The Worker refuses to start without them.
   "keep_vars": true,
+  // The invoice PDF's fonts (src/engine/modules/invoices), imported as ArrayBuffers.
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
   "ratelimits": [
     { "name": "HEALTH_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
     { "name": "SIGN_IN_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },

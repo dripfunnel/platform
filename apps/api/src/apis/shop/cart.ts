@@ -192,6 +192,9 @@ export const registerCart = ({ builder, money: Money_ }: ShopBuilder) => {
       saves: t.field({ type: Money_, resolve: (o, _, ctx) => ({ amount: o.saves, currency: shopOf(ctx).shopper.currency }) }),
     }),
   })
+  const Business = builder.objectRef<NonNullable<CartView['business']>>('ShopCartBusiness').implement({
+    fields: (t) => ({ name: t.exposeString('name'), taxId: t.exposeString('taxId') }),
+  })
   const Cart = builder.objectRef<CartView>('ShopCart').implement({
     fields: (t) => ({
       id: t.exposeID('id'),
@@ -199,6 +202,8 @@ export const registerCart = ({ builder, money: Money_ }: ShopBuilder) => {
       email: t.exposeString('email', { nullable: true }),
       phone: t.exposeString('phone', { nullable: true }),
       note: t.exposeString('note', { nullable: true }),
+      // A business buying (an Indian GSTIN), printed on its GST/VAT invoice; null for most shoppers.
+      business: t.field({ type: Business, nullable: true, resolve: (c) => c.business }),
       shippingAddress: t.field({ type: Address, nullable: true, resolve: (c) => c.shippingAddress }),
       billingAddress: t.field({ type: Address, nullable: true, resolve: (c) => c.billingAddress }),
       shippingOption: t.exposeString('shippingOption', { nullable: true }),
@@ -342,6 +347,17 @@ export const registerCart = ({ builder, money: Money_ }: ShopBuilder) => {
         if ((args.note?.length ?? 0) > 1000) throw new GraphQLError(words.INVALID_INPUT, { extensions: { code: 'INVALID_INPUT' } })
         bounded(args.email, args.phone)
         return answered(await (await cartOf(ctx)).setContact(args))
+      },
+    }),
+    // "Buying for a business?": its name and GSTIN for the invoice; both null take them off. INVALID_INPUT for a bad GSTIN.
+    setCartBusiness: t.field({
+      type: Change,
+      args: { name: t.arg.string(), taxId: t.arg.string() },
+      extensions: { access: write },
+      resolve: async (_, args, ctx) => {
+        bounded(args.name, args.taxId)
+        const input = args.name || args.taxId ? { name: args.name ?? '', taxId: args.taxId ?? '' } : null
+        return answered(await (await cartOf(ctx)).setBusiness(input))
       },
     }),
     setShippingAddress: t.field({

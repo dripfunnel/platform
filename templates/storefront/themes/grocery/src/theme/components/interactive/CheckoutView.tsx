@@ -17,7 +17,9 @@ export const CheckoutView = () => {
   const account = useAccount()
   const [email, setEmail] = useState<string | null>(null)
   const [phone, setPhone] = useState<string | null>(null)
-  const [contactErrors, setContactErrors] = useState<{ email?: string; phone?: string }>({})
+  // Undefined until the shopper touches the GSTIN box; null once they close it, which takes a saved one off.
+  const [business, setBusiness] = useState<{ name: string; taxId: string } | null | undefined>(undefined)
+  const [contactErrors, setContactErrors] = useState<{ email?: string; phone?: string; businessName?: string; taxId?: string }>({})
   const [address, setAddress] = useState<ReturnType<typeof addressDraft> | null>(null)
   const [addressErrors, setAddressErrors] = useState<Partial<Record<AddressField, FieldProblem>>>({})
   const [keepAddress, setKeepAddress] = useState(true)
@@ -96,7 +98,9 @@ export const CheckoutView = () => {
         <Form
           className={styles.form}
           onSubmit={() =>
-            void c.saveContact({ email: email ?? cart.email ?? account.account?.email ?? '', phone: phone ?? cart.phone ?? account.account?.phone ?? '' }).then((errors) => setContactErrors({ email: problem(errors.email) ?? undefined, phone: (errors.phone === 'invalid' ? t('shop.checkout.phoneInvalid') : problem(errors.phone)) ?? undefined }))
+            void c.saveContact({ email: email ?? cart.email ?? account.account?.email ?? '', phone: phone ?? cart.phone ?? account.account?.phone ?? '', business: c.businessAllowed ? business : undefined }).then((errors) =>
+              setContactErrors({ email: problem(errors.email) ?? undefined, phone: (errors.phone === 'invalid' ? t('shop.checkout.phoneInvalid') : problem(errors.phone)) ?? undefined, businessName: problem(errors.businessName) ?? undefined, taxId: (errors.taxId === 'invalid' ? t('shop.checkout.taxIdInvalid') : problem(errors.taxId)) ?? undefined }),
+            )
           }
         >
           {c.mode === 'live' && account.status === 'signedOut' ? (
@@ -109,6 +113,19 @@ export const CheckoutView = () => {
           ) : null}
           <TextField label={t('shop.checkout.email')} type="email" autoComplete="email" value={email ?? cart.email ?? account.account?.email ?? ''} onChange={setEmail} hint={t('shop.checkout.emailHint')} error={contactErrors.email} className={styles.field} />
           <PhoneField label={t('shop.checkout.phone')} codeLabel={t('shop.checkout.countryCode')} country={store.address?.country ?? c.countries[0] ?? ''} locale={locale} value={phone ?? cart.phone ?? account.account?.phone ?? ''} onChange={setPhone} note={t('shop.checkout.optional')} hint={t('shop.checkout.phoneHint')} error={contactErrors.phone} className={styles.field} groupClassName={styles.phone} />
+          {c.businessAllowed ? (
+            <>
+              <Checkbox checked={(business === undefined ? cart.business : business) !== null} onChange={(on) => setBusiness(on ? (business ?? cart.business ?? { name: '', taxId: '' }) : null)} className={accountStyles.check}>
+                {t('shop.checkout.business')}
+              </Checkbox>
+              {(business === undefined ? cart.business : business) ? (
+                <>
+                  <TextField label={t('shop.checkout.businessName')} autoComplete="organization" value={(business ?? cart.business)?.name ?? ''} onChange={(name) => setBusiness({ taxId: (business ?? cart.business)?.taxId ?? '', name })} error={contactErrors.businessName} className={styles.field} />
+                  <TextField label={t('shop.checkout.taxId')} value={(business ?? cart.business)?.taxId ?? ''} onChange={(taxId) => setBusiness({ name: (business ?? cart.business)?.name ?? '', taxId: taxId.toUpperCase() })} hint={t('shop.checkout.taxIdHint')} error={contactErrors.taxId} maxLength={15} className={styles.field} />
+                </>
+              ) : null}
+            </>
+          ) : null}
           <SubmitButton className={shop.primary} disabled={c.busy}>
             {t('shop.checkout.continue')}
           </SubmitButton>

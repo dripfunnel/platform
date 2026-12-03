@@ -43,6 +43,7 @@ const placeSchema = z.object({ placeOrder: z.object({ orderId: z.string(), total
 const payMutation = `mutation Pay($orderId: ID!) { payOrder(orderId: $orderId) { ${startFields} } }`
 const confirmMutation = `mutation Confirm($orderId: ID!) { confirmPayment(orderId: $orderId) { id } }`
 const contactMutation = `mutation Contact($email: String, $phone: String) { setCartContact(email: $email, phone: $phone) { cart { ${cartFields} } } }`
+const businessMutation = `mutation Business($name: String, $taxId: String) { setCartBusiness(name: $name, taxId: $taxId) { cart { ${cartFields} } } }`
 const addressMutation = `mutation Address($address: ShopAddressInput!) { setShippingAddress(address: $address) { cart { ${cartFields} } } }`
 const deliveryMutation = `mutation Delivery($option: String!) { setShippingOption(option: $option) { cart { ${cartFields} } } }`
 const checkoutMutation = `mutation Checkout { checkout { ${cartFields} } }`
@@ -103,6 +104,14 @@ const stepsOf = (cart: Cart | null, s: State): { id: CheckoutStepId; state: 'don
   return ids.map((id) => ({ id, state: id === open ? 'open' : done(id) ? 'done' : 'later' }))
 }
 
+export type ContactField = 'email' | 'phone' | 'businessName' | 'taxId'
+
+/** An Indian GSTIN as the engine checks it: two digits of state, the PAN, an entity digit, Z and a check character. */
+export const gstinOf = (raw: string): string | null => {
+  const value = raw.trim().toUpperCase().replaceAll(' ', '')
+  return /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(value) ? value : null
+}
+
 export type CheckoutPage = {
   status: 'loading' | 'ready' | 'empty' | 'error'
   code: string | null
@@ -117,7 +126,13 @@ export type CheckoutPage = {
   /** The last refusal's code (OUT_OF_STOCK, PHONE_REQUIRED, …), with the engine's `problems` when it isn't ready. */
   error: string | null
   problems: string[]
-  saveContact: (c: { email: string; phone: string }) => Promise<Partial<Record<'email' | 'phone', FieldProblem>>>
+  /**
+   * Contact's Continue. `business`, where `businessAllowed`: a business's name and GSTIN for its GST/VAT invoice, null to take
+   * them off, left out to keep what the cart holds.
+   */
+  saveContact: (c: { email: string; phone: string; business?: { name: string; taxId: string } | null | undefined }) => Promise<Partial<Record<ContactField, FieldProblem>>>
+  /** "Buying for a business? Add GSTIN": the store is in India. */
+  businessAllowed: boolean
   countries: string[]
   /** With `keep`, a signed-in shopper's account saves it too, unless it holds that place already. */
   saveAddress: (a: AddressDraft, keep?: boolean) => Promise<Partial<Record<AddressField, FieldProblem>>>
@@ -183,7 +198,7 @@ const takePayment = async (p: Payer, orderId: string, amount: Money, start: Paym
 }
 
 export const useCheckout = (): CheckoutPage => {
-  const { client, mode, locale } = useStorefront()
+  const { client, mode, locale, store: shopStore } = useStorefront()
   const { store: carts, snapshot, cart } = useCartState()
   const { store, state } = useCheckoutState()
   const account = useAccount()
@@ -241,14 +256,23 @@ export const useCheckout = (): CheckoutPage => {
     busy: state.busy,
     error: state.error,
     problems: state.problems,
-    saveContact: async ({ email, phone }) => {
-      const errors: Partial<Record<'email' | 'phone', FieldProblem>> = {}
+    saveContact: async ({ email, phone, business }) => {
+      const errors: Partial<Record<ContactField, FieldProblem>> = {}
       if (!email.trim()) errors.email = 'required'
       else if (!emailPattern.test(email.trim())) errors.email = 'invalid'
       if (phone.trim() && !isPhone(phone)) errors.phone = 'invalid'
-      if (Object.keys(errors).length === 0) await send(contactMutation, { email: email.trim(), phone: compact(phone) || null })
+      const taxId = business ? gstinOf(business.taxId) : null
+      if (business) {
+        if (!business.name.trim()) errors.businessName = 'required'
+        if (!business.taxId.trim()) errors.taxId = 'required'
+        else if (!taxId) errors.taxId = 'invalid'
+      }
+      if (Object.keys(errors).length > 0) return errors
+      const sent = await send(contactMutation, { email: email.trim(), phone: compact(phone) || null })
+      if (sent && business !== undefined) await send(businessMutation, business && taxId ? { name: business.name.trim(), taxId } : { name: null, taxId: null })
       return errors
     },
+    businessAllowed: shopStore.address?.country === 'IN',
     countries,
     saveAddress: async (a, keep = false) => {
       const errors = addressProblems(a)

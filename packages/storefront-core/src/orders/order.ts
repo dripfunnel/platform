@@ -18,7 +18,7 @@ import { deliveryFields, deliverySchema, trackingOf, type OrderTracking } from '
 // coming back from a provider. Reading it asks the provider about a card payment still pending (Shop API `confirmPayment`).
 
 const m = `{ ${moneyFields} }`
-const orderFields = `id number state paymentState paymentMethod cardPayment { provider transactionId } paymentDueBy shippingMethod placedAt pricesIncludeTax lines { name versionName quantity unitPrice ${m} lineTotal ${m} gift { recipientName sendOn } } subtotal ${m} discounts { name amount ${m} } shipping ${m} giftCard ${m} tax ${m} total ${m} downloads { name url usesLeft expiresAt } licenceKeys { name key } shippingAddress { name line1 line2 city region postalCode country } shipments { courierName trackingNumber trackingUrl } ${deliveryFields}`
+const orderFields = `id number state paymentState paymentMethod cardPayment { provider transactionId } paymentDueBy shippingMethod placedAt pricesIncludeTax lines { name versionName quantity unitPrice ${m} lineTotal ${m} gift { recipientName sendOn } } subtotal ${m} discounts { name amount ${m} } shipping ${m} giftCard ${m} tax ${m} total ${m} downloads { name url usesLeft expiresAt } licenceKeys { name key } shippingAddress { name line1 line2 city region postalCode country } shipments { courierName trackingNumber trackingUrl } invoice { number url } ${deliveryFields}`
 const confirmMutation = `mutation Order($orderId: ID!) { confirmPayment(orderId: $orderId) { ${orderFields} } }`
 const instructionsQuery = `query Instructions { paymentOptions { provider instructions } }`
 
@@ -47,6 +47,7 @@ const orderSchema = z.object({
   delivery: deliverySchema,
   shippingAddress: z.object({ name: text, line1: text, line2: text, city: text, region: text, postalCode: text, country: text }).nullable().optional(),
   shipments: z.array(z.object({ courierName: text, trackingNumber: text, trackingUrl: text })).nullable().optional(),
+  invoice: z.object({ number: z.string(), url: z.string() }).nullable().optional(),
 })
 const optionsSchema = z.object({ paymentOptions: z.array(z.object({ provider: z.string(), instructions: text })).nullable() })
 
@@ -91,6 +92,8 @@ export type Order = {
   shippingAddress?: { name: string; line1: string; line2: string | null; city: string; region: string | null; postalCode: string | null; country: string } | null
   /** A courier order's parcels with a tracking number, oldest first. */
   shipments?: OrderShipment[]
+  /** Its GST/VAT invoice once issued, moments after the order is confirmed: a PDF at a signed link that works for an hour. */
+  invoice?: { number: string; url: string } | null
 }
 
 export type OrderPage = {
@@ -133,6 +136,7 @@ const decode = (o: z.infer<typeof orderSchema>, instructions: string | null, whe
   tracking: trackingOf(o.delivery, t, step),
   shippingAddress: o.shippingAddress?.line1 ? { name: o.shippingAddress.name ?? '', line1: o.shippingAddress.line1, line2: o.shippingAddress.line2 ?? null, city: o.shippingAddress.city ?? '', region: o.shippingAddress.region ?? null, postalCode: o.shippingAddress.postalCode ?? null, country: o.shippingAddress.country ?? '' } : null,
   shipments: (o.shipments ?? []).flatMap((s) => (s.trackingNumber ? [{ courier: s.courierName ?? null, number: s.trackingNumber, url: s.trackingUrl ?? null }] : [])),
+  invoice: o.invoice?.url.startsWith('https://') ? { number: o.invoice.number, url: o.invoice.url } : null,
 })
 
 export const ordersPageSize = 20

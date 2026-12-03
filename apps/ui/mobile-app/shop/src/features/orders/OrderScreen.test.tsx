@@ -114,6 +114,19 @@ describe('an order', () => {
     expect(hasText(cancelled, t('orders.shipment.line', { courier: 'Delhivery', number: 'AWB1' }))).toBe(false)
   })
 
+  it('offers its GST/VAT invoice once issued, opening the signed link the order was read with', async () => {
+    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(true)
+    const screen = await open(orderRead({ invoice: { number: '2026-27/0001', url: 'https://shop.example/invoices/1?sig=abc' } }))
+    expect(hasText(screen, t('orders.invoice.number', { number: '2026-27/0001' }))).toBe(true)
+    await press(screen, t('orders.invoice.download'))
+    expect(openUrl).toHaveBeenCalledWith('https://shop.example/invoices/1?sig=abc')
+  })
+
+  it('offers no invoice before one is issued', async () => {
+    const screen = await open(orderRead({ invoice: null }))
+    expect(hasText(screen, t('orders.invoice.download'))).toBe(false)
+  })
+
   it('has its error and offline states, each with a way to try again', async () => {
     const failing = await render(<OrderScreen orderId="o-1" />, fakeShop(() => { throw new ApiError('SERVER', 'x') }, { signedIn: true }))
     expect(hasText(failing, t('states.error.title'))).toBe(true)

@@ -1786,8 +1786,11 @@ view of the two.
                      reminders_stopped_at NULL, reminders_stopped_by_user_id NULL, reminders_stopped_note NULL,
                      recovered_by_order_id NULL, recovered_by_reminder_id NULL,
                      placed_at, paid_at, cancelled_at, cancel_reason, cart_expires_at,
-                     shopper_note NULL, notes NULL, access_token_hash NULL, search tsvector)
+                     shopper_note NULL, notes NULL, access_token_hash NULL, search tsvector,
+                     buyer_business_name NULL, buyer_tax_id NULL)
                     UNIQUE (store_id, number) WHERE number IS NOT NULL
+                    -- buyer_*: a business buying, its name and Indian GSTIN as checkout's
+                    -- setCartBusiness wrote them on the cart; printed on its invoice (0440)
                     -- shipping_address and billing_address carry {name, line1, …}: the
                     -- shopper's name lives there, not in a column of its own. shopper_note is
                     -- the shopper's own message at checkout (read and written by app_shop on
@@ -2070,6 +2073,17 @@ order_document      (id, order_id, store_id, seller_id NULL, kind ('invoice'|'pa
                     -- Built on #311 (0130) for kind 'label' only, without number and return_id, which
                     -- come with their kinds; its asset is kind 'document' with the same owner; written
                     -- by the engine in system scope, read at GET /api/documents/{id} (orders.read)
+                    -- Kind 'invoice' built on 0440: the shopper's GST/VAT invoice, a PDF issued once
+                    -- when order.notify confirms the order (engine/modules/invoices), one per order,
+                    -- `number` unique in the store; the shopper reads its number (app_shop, through
+                    -- the order's own policy) and the file only at a signed, expiring link
+                    -- (GET /shop-api/invoices/{order}.{expires}.{signature}: an hour from the order
+                    -- page, 30 days from the confirmation email)
+
+invoice_series      (store_id, period, last_number) PK (store_id, period)
+                    -- The last invoice number a store issued in a financial year: '2026-27' (April to
+                    -- March, India) or '2026' (elsewhere), in the store's time zone; numbers read
+                    -- '{period}/{0001}', consecutive with no gaps. System scope only (0440)
 
 cart_reminder       (id, store_id, order_id, step_id NULL, channel ('email'|'whatsapp'), sent_at,
                      sent_by_user_id NULL, promotion_code_id NULL, opened_at NULL, clicked_at NULL)

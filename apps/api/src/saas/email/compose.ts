@@ -14,6 +14,7 @@ import { formatGiftCardCode, hashGiftCardCode, newGiftCardCode } from '#auth/gif
 import type { LinkSigner } from '#auth/signedLink'
 import { markGiftCardSent, selectDownloadsEmail, selectGiftCardStore } from '#db/scoped/deliveries'
 import { downloadUrl } from '#engine/modules/deliveries/index'
+import { invoiceLinkSeconds, invoiceUrl } from '#engine/modules/invoices/index'
 import { hashSessionId, newSessionId } from '#auth/session'
 import { selectBranding } from '#db/scoped/branding'
 import { selectKeyCreatorName } from '#db/scoped/apiKeys'
@@ -44,6 +45,8 @@ export interface EmailHosts {
   platformHost: string
   /** Signs a paid order's download links (auth/signedLink.ts); null where CREDENTIALS_KEK isn't set. */
   downloadLinks?: LinkSigner | null
+  /** Signs a shopper's invoice link; null where invoices aren't issued (no R2 bucket), so no email waits for one. */
+  invoiceLinks?: LinkSigner | null
 }
 
 /** Who the email speaks for: DripFunnel to its partners and staff, a partner to its merchants (SAAS §3.6). */
@@ -526,18 +529,45 @@ export const prepareEmail = async (tx: ScopedSql, row: { payload: unknown; partn
             const value = a.kind === 'choice' ? (a.choices ?? []).map((c) => w.choice(c.label, c.quantity, c.free > 0)).join(', ') : a.kind === 'text' ? (a.text ?? '') : w.files(a.uploads?.length ?? 0)
             return w.answer(a.label, value, BigInt(a.amount) > 0n ? money(a.amount) : null)
           })
-        const paragraphs = [
-          w.greeting(o.ship_to?.name.trim().split(/\s+/)[0] || null),
-          w.intro(o.number),
-          w.summary,
-          ...o.lines.flatMap((l) => [w.line(l.quantity, w.item(l.name, l.version_name), money(l.amount)), ...answers(l)]),
-          w.total(money(o.total_amount)),
-          ...(o.payment_method === 'cod' ? [w.cod] : o.payment_method === 'bank_transfer' ? [w.transferPayment, w.transfer] : []),
-          ...(o.ship_to ? [w.shipTo(o.ship_to.name, o.ship_to.city)] : []),
-          w.dispatch,
-          w.thanks,
+        // The invoice is issued just before this email is queued (orderNotify.ts); it waits for it rather than going out without its button.
+        const signer = hosts.invoiceLinks ?? null
+        if (signer && !o.invoice_number) throw new NotYet('invoice_pending', 60 * 1000)
+        const host = await selectShopHost(tx, o.store_id, hosts.shopDomain)
+        const invoice = signer && host && o.invoice_number ? { number: o.invoice_number, url: await invoiceUrl(signer, host, o.store_id, p.orderId, new Date(now.getTime() + invoiceLinkSeconds.email * 1000)) } : null
+        const ship = o.shipping_address
+        const totals = [
+          { label: w.subtotal, value: money(o.subtotal_amount) },
+          ...(BigInt(o.discount_amount) > 0n ? [{ label: w.discount, value: w.minus(money(o.discount_amount)) }] : []),
+          ...(ship ? [{ label: w.shipping, value: BigInt(o.shipping_amount) > 0n ? money(o.shipping_amount) : w.freeShipping }] : []),
+          ...(BigInt(o.tax_amount) > 0n ? [{ label: w.tax(o.tax_inclusive), value: money(o.tax_amount) }] : []),
+          ...(BigInt(o.gift_card_amount) > 0n ? [{ label: w.giftCard, value: w.minus(money(o.gift_card_amount)) }] : []),
+          { label: w.total, value: money(o.total_amount), strong: true },
         ]
-        return { send: true, accountSecurity: false, to: [o.email], voice: look.voice, brand, content: { subject: w.subject(o.store_name, o.number), heading: w.heading, paragraphs } }
+        const payment = o.payment_method === 'cod' ? w.cod : o.payment_method === 'bank_transfer' ? w.transferPayment : w.prepaid
+        const content: EmailContent = {
+          subject: w.subject(o.store_name, o.number),
+          heading: w.heading,
+          paragraphs: [w.greeting(ship?.name.trim().split(/\s+/)[0] || null), w.intro(o.number)],
+          order: {
+            heading: w.summary,
+            facts: [
+              { label: w.orderNumber, value: `#${o.number}` },
+              { label: w.placedOn, value: new Intl.DateTimeFormat(o.locale, { dateStyle: 'medium', timeZone: o.time_zone }).format(new Date(o.placed_at)) },
+              ...(invoice ? [{ label: w.invoiceNumber, value: invoice.number }] : []),
+            ],
+            items: o.lines.map((l) => ({ name: w.item(l.name, l.version_name), details: answers(l), quantity: w.quantity(l.quantity), amount: money(l.amount) })),
+            totals,
+            panels: [
+              ...(ship ? [{ heading: w.shipTo, lines: [ship.name, ship.line1, ship.line2, [ship.city, ship.region, ship.postalCode].filter(Boolean).join(', '), ship.phone].filter((x): x is string => typeof x === 'string' && x.trim() !== '') }] : []),
+              { heading: w.payment, lines: [payment, ...(o.payment_method === 'bank_transfer' ? [w.transfer] : [])] },
+            ],
+          },
+          ...(invoice ? { action: { label: w.invoice, url: invoice.url }, note: w.invoiceNote(invoice.number) } : {}),
+          closing: [w.dispatch, w.thanks],
+        }
+        // The shop's own colour and logo (Storefront › Brand) on its confirmation, where it set them.
+        const shopBrand: Brand = { ...brand, primary: o.store_colour ?? brand.primary, logoUrl: host && o.logo_asset_id ? `https://${host}/shop-api/assets/${o.logo_asset_id}` : null }
+        return { send: true, accountSecurity: false, to: [o.email], voice: look.voice, brand: shopBrand, content }
       }
       const shipment = fulfilmentId ? await selectShipmentToTell(tx, fulfilmentId) : null
       if (!shipment || shipment.order_id !== p.orderId) return { send: false, reason: 'tenant_mismatch' }

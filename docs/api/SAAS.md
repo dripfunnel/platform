@@ -206,6 +206,10 @@ receives uses the partner of the store (or portal host) it concerns, never anoth
 - **Shoppers** (#312) hear from the store: its name as the sender's, its partner's colours and "Powered by", and the
   store's contact email as the support line; the order confirmation and the shipping news (FIRST-RELEASE §19, SAPI 13).
 - **Language:** English only until partners or stores have one.
+  The confirmation sets out the lines, subtotal, delivery, discount, GST/VAT, gift card and total, the delivery address
+  and the way of payment, and where R2 is bound a **Download invoice** button: the GST/VAT invoice issued just before it
+  (DATA-MODEL `order_document`), at a signed link good for 30 days, never attached. It and the invoice wear the shop's own
+  colour and logo where Storefront › Brand sets them.
 
 ---
 
