@@ -73,6 +73,16 @@ export const extendTrial = async (tx: ScopedSql, store: StoreRow, trialEndsAt: D
   return { ok: true, status: 'trial' }
 }
 
+/** A trial that ran out with no plan (the store still holds its trial end) is past due; a Super admin may reopen it. */
+export const trialLapsed = (store: Pick<StoreRow, 'status' | 'trial_ends_at'>): boolean => store.status === 'past_due' && store.trial_ends_at !== null
+
+/** Puts a lapsed trial back on trial until a later end (ui/admin/FIRST-RELEASE.md §5.3); the subscription is the caller's. */
+export const reopenTrial = async (tx: ScopedSql, store: StoreRow, trialEndsAt: Date): Promise<StoreTransitionResult> => {
+  if (!trialLapsed(store)) return { ok: false, code: 'INVALID_TRANSITION' }
+  await updateStoreStatus(tx, store.id, { status: 'trial', trialEndsAt, pastDueSince: null })
+  return { ok: true, status: 'trial' }
+}
+
 const dayMs = 24 * 60 * 60 * 1000
 
 // The day counts both consoles show, as the prototypes count them: a trial's days left round up,

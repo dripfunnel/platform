@@ -16,15 +16,18 @@ const dayMs = 86_400_000
 const isoDay = (iso: string) => iso.slice(0, 10)
 const dayOf = (value: string) => formatDate(`${value}T00:00:00Z`)
 
-// The new end defaults to the current end plus 14 days, and must fall after it (decided on #20).
-const trialInput = (trialEndsAt: string): NonNullable<StoreDialog['input']> => {
-  const currentEnd = isoDay(trialEndsAt)
+// The new end defaults to the current end plus 14 days, and must fall after it (decided on #20);
+// a trial that ran out counts from today.
+const trialInput = (trialEndsAt: string | null): NonNullable<StoreDialog['input']> => {
+  const from = trialEndsAt ?? new Date().toISOString()
+  const currentEnd = isoDay(from)
   const spec = words.dialogs.extendTrial
+  const tooEarly = trialEndsAt ? fill(spec.tooEarly, { date: formatDate(trialEndsAt) }) : spec.afterToday
   return {
     label: spec.input,
     type: 'date',
-    initial: isoDay(new Date(Date.parse(trialEndsAt) + 14 * dayMs).toISOString()),
-    error: (value) => (value === '' ? spec.pick : value > currentEnd ? null : fill(spec.tooEarly, { date: formatDate(trialEndsAt) })),
+    initial: isoDay(new Date(Date.parse(from) + 14 * dayMs).toISOString()),
+    error: (value) => (value === '' ? spec.pick : value > currentEnd ? null : tooEarly),
   }
 }
 
@@ -90,13 +93,14 @@ export const storeDialog = (action: DialogAction, store: Store): StoreDialog => 
     }
     case 'extendTrial': {
       const spec = words.dialogs.extendTrial
-      const trialEndsAt = store.state.kind === 'trial' ? store.state.trialEndsAt : store.createdAt
+      const onTrial = store.state.kind === 'trial'
       return {
         ...base,
         title: fill(spec.title, values),
         consequence: (value) => fill(spec.consequence, { date: value ? dayOf(value) : spec.pending }),
         confirmLabel: spec.confirm,
-        input: trialInput(trialEndsAt),
+        ...(onTrial ? {} : { notes: [fill(spec.lapsed, values)] }),
+        input: trialInput(store.state.kind === 'trial' ? store.state.trialEndsAt : null),
       }
     }
     case 'resendInvite': {

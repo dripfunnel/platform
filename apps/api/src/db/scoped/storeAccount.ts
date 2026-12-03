@@ -88,6 +88,25 @@ export const extendSubscriptionTrial = async (tx: ScopedSql, storeId: string, en
   `
 }
 
+// A trial that ran out with no plan: past due, still holding its trial end, never one a payment provider holds.
+const lapsedSubscription = (tx: ScopedSql) =>
+  tx`sub.status = 'past_due' and sub.trial_ends_at is not null and sub.stripe_subscription_id is null and sub.razorpay_subscription_id is null`
+
+/** Whether Extend trial may reopen the store's trial: the same facts reopenSubscriptionTrial checks. Platform scope only. */
+export const selectTrialLapsed = async (tx: ScopedSql, storeId: string): Promise<boolean> =>
+  (await tx`select 1 from store_subscription sub where sub.store_id = ${storeId} and ${lapsedSubscription(tx)}`).length === 1
+
+/** A lapsed trial's subscription goes back on trial; false when it isn't lapsed. */
+export const reopenSubscriptionTrial = async (tx: ScopedSql, storeId: string, endsAt: Date): Promise<boolean> =>
+  (
+    await tx`
+      update store_subscription sub set status = 'trial', trial_ends_at = ${endsAt}, trial_end_failed_at = null,
+        change_at = case when sub.change_at = sub.trial_ends_at then ${endsAt} else sub.change_at end
+      where sub.store_id = ${storeId} and ${lapsedSubscription(tx)}
+      returning sub.store_id
+    `
+  ).length === 1
+
 export const insertTrialExtension = async (tx: ScopedSql, e: { storeId: string; days: number; endsAt: Date; reason: string; by: NewOverride['by']; at: Date }): Promise<void> => {
   await tx`
     insert into store_trial_extension (store_id, days, ends_at, reason, created_by_kind, created_by_label, created_at)
