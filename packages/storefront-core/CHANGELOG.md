@@ -1,5 +1,17 @@
 # @dripfunnel/storefront-core
 
+## 3.5.0
+
+### Minor Changes
+
+- 8013aab: The customisation modal is redesigned (#1827): a header with the product's photo, "Customise before adding" over its name and ✕ to close; each choice a card with the checkbox or radio, the option's photo, its name and its price on the right ("+₹49", bold once picked), outlined in `--df-sealed-accent` when picked; "Optional" or "Required" at the right of each heading; and a footer strip with the total beside Cancel and a filled confirm button. The total shows a skeleton until each change's quote arrives. A product set up with the store portal's Customisation (one optional list of options and a message) is headed "Customisation" and "Message", from the new `customise.heading` and `customise.note` words, without "Pick up to"; any other product's questions keep their own labels. When the merchant chooses "On the product page", `AddToCart` draws the same options in a faint box above itself and both `AddToCart` and `BuyNow` add with them, with no modal; `useProduct` gives `customiseDisplay` (`MODAL` or `PRODUCT_PAGE`). Option photos load in the studio preview and are resized on the live site. Every word 3.4 had keeps its key and meaning: `customise.title` and `customise.editTitle` name the dialog, and the new counter reads from the new `customise.count` and `customise.countWithExtra`. Themes need no change.
+- 3952fd9: A `replace` codemod takes an optional `unless`: a file that already holds that text is left alone (#1890). The 2.0.0 codemods use it to add `--animate-shimmer` and its keyframes to a `theme.css` whose last token the merchant changed, so the skeleton classes they add pass the validator.
+
+### Patch Changes
+
+- 83e781f: The validator's claim rules (`content/price`, `content/scarcity`, `content/rating`) no longer read what isn't wording (#1884): a string the class rules judge (a `className`, a `clsx()` argument, anything `inClassPosition` recognises), `<ThemeImage src>` naming one of the theme's own images, and the group references `$1` to `$9`, `$&` and the like in the replacement of `.replace()` / `.replaceAll()`. So `top-0 left-0`, `basis-1/2 sm:basis-1/5`, `src="poster-bestseller.webp"` and `'+91 $1 $2'` pass, while "Only 2 left", "4.8 stars", "₹999", a literal `'$499'` replacement and an image's name written anywhere but its `src` are still refused. A nested element's attribute is judged once, as its own. Themes need no change.
+- d912bc9: The 3.0.0 codemods upgrade a theme from core 0.13.0 or 0.14.0 so that it passes the validator (#1883). The sign-in link's `shop.account.anotherEmail` and `anotherNumber` are added to that theme's `content/*/shop.json`. A product grid keeps working when its imports list other names, or when it keeps its own Load more button that reads `shop.listing.more`.
+
 ## 3.4.0
 
 ### Minor Changes
