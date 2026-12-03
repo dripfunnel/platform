@@ -347,7 +347,7 @@ every currency has a price), **Retire plan** (Live only), **Save changes**.
 - **Name merchants see**, **description merchants see**, **trial** (No trial · 7 · 14 · 30).
   A name another Live plan has (any case) is refused on save and on **Make live** (`NAME_TAKEN`:
   "Another Live plan already has this name. Choose another name, or retire that plan first.");
-  a draft or retired plan never blocks one (SAAS §6.1, #1879).
+  a draft or retired plan never blocks a name (SAAS §6.1, #1879).
 - **Prices** per currency, monthly and yearly ("Not priced" placeholder). Beside each:
   "DripFunnel's fee $18.00 / month" ("converted at the contract rate" for a second currency)
   and the margin — "You keep $31.00 of $49.00", or in red "Below DripFunnel's fee: you'd lose

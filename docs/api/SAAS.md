@@ -402,8 +402,8 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
 - **Plans are per partner.** Each has a name, description, monthly and yearly price per
   currency, trial length, and entitlements (CONSOLE-DESIGN G1). **A name is unique, ignoring
   case, among the partner's Live plans only** (decided 2026-12-03 on #1879): a draft or retired
-  plan may share one, and creating, renaming or making live a plan whose name another Live plan
-  holds is refused with `NAME_TAKEN`. The house partner's plans are
+  plan never blocks a name, so drafts and retired plans may share one with each other; a plan
+  may not be created, renamed or made live with a name another Live plan holds (`NAME_TAKEN`). The house partner's plans are
   DripFunnel's retail plans. Plan names and contents are open (§14). **Decided 2026-10-02**: the
   house partner's plans carry a **10-day trial** (`designs/DF Store Pricing.dc.html`), trial
   length staying a per-plan value; and DripFunnel's own prices to a merchant are quoted and
