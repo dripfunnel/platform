@@ -1053,8 +1053,8 @@ store_category_sample
 
 store_language      (store_id, language, status, position)   UNIQUE (store_id, language)
                     -- offered on the storefront; main_language is one of them; status active |
-                    -- removed (kept, hidden; CATALOG N13); BCP 47 tags, en-IN, en-US and hi-IN at
-                    -- launch (#337); built on #296
+                    -- removed (kept, hidden; CATALOG N13); language-region BCP 47 tags, any
+                    -- left-to-right language (CATALOG N18, #1874); built on #296
 store_currency      (store_id, currency, mode ('manual'|'convert'), rounding ('none'|'nearest'|'ends-99'),
                      rate_source, rate_updated_at)            UNIQUE (store_id, currency)
                     -- CATALOG facts 25–26; converted prices (release: decide); built on #296 with

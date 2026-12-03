@@ -1160,8 +1160,10 @@ with validation before any write, partial-failure reports, and translation and c
   stores; **not at launch** (decided 2026-10-05 on #337).
 - N18. Regional variants of one language: en-US vs en-GB ("color" / "colour"), pt-BR vs pt-PT,
   es-ES vs es-MX, fr-FR vs fr-CA. The engine's language codes must be able to express these
-  (BCP 47 tags); **en-IN, en-US and hi-IN** are offered at launch (decided 2026-10-05 on #337). Show them as separate languages only when the
-  store offers both.
+  (BCP 47 tags). Every left-to-right ISO 639-1 language is offered, each as one language-region tag
+  where it is most spoken (`ta-IN`, `fr-FR`, `de-DE`), because `store_language` accepts only that shape; before, only
+  en-IN, en-US and hi-IN (2026-10-05, #337). Right-to-left languages stay out (N17). Decided 2026-12-03 on #1874.
+  Show regional variants as separate languages only when the store offers both.
 - N19. Compliance text in a market's language (§3 fact 47): required translations for safety
   information show as a checklist item, even when the store doesn't offer that language on the
   storefront.
@@ -1692,7 +1694,7 @@ Design once, apply everywhere:
 ~~- Are option and choice translations shared across products, or per product? (N6)~~ Shared (decided 2026-10-05 on #337).
 - Web addresses in non-Latin scripts: transliterate, or use the script? (§3 fact 22)
 ~~- Right-to-left languages in scope? (N17)~~ Not at launch (decided 2026-10-05 on #337).
-~~- Which regional language variants are offered? (N18)~~ en-IN, en-US, hi-IN (decided 2026-10-05 on #337).
+~~- Which regional language variants are offered? (N18)~~ en-IN, en-US, hi-IN (decided 2026-10-05 on #337); any left-to-right language since 2026-12-03 (#1874).
 - AI translation: in scope, and metered? (§3 fact 24, N9)
 - Automatic currency conversion: prices written ahead of time, or computed at checkout? Which
   rate provider? (§3 fact 26)

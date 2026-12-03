@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { cleanMarket } from './rules'
+import { cleanLanguages, cleanMarket, offeredLanguages } from './rules'
+
+describe('the languages a store may add (CATALOG N18)', () => {
+  it('accepts any left-to-right language as language-region, and keeps the launch three', () => {
+    expect(cleanLanguages(['en-IN', 'ta-IN', 'fr-FR'], 'en-IN')).toEqual({ languages: ['en-IN', 'ta-IN', 'fr-FR'], main: 'en-IN' })
+    for (const tag of ['en-IN', 'en-US', 'hi-IN']) expect(offeredLanguages).toContain(tag)
+  })
+
+  it('refuses a right-to-left, an unknown or a malformed tag', () => {
+    for (const bad of ['ar-SA', 'ur-PK', 'he-IL', 'fa-IR', 'xx-XX', 'ta']) expect(cleanLanguages(['en-IN', bad], 'en-IN')).toBe('INVALID_LANGUAGE')
+  })
+
+  it('offers only tags the database accepts, once each', () => {
+    expect(new Set(offeredLanguages).size).toBe(offeredLanguages.length)
+    for (const tag of offeredLanguages) expect(tag).toMatch(/^[a-z]{2,3}-[A-Z]{2}$/)
+  })
+})
 
 const market = { name: 'USA', countries: ['US'], currency: 'USD', language: 'en-US' }
 

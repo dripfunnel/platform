@@ -7,6 +7,7 @@ import { loadTranslationProgress, saveCurrencies, saveLanguages, saveStoreInfo, 
 import { fill, formatCount, formatDay, locale, messages } from '../../messages'
 import { AssetImage } from '../common/AssetImage'
 import { PhoneInput } from '../common/PhoneInput'
+import { SearchSelect } from '../common/SearchSelect'
 import '../common/switch.css'
 
 const words = messages.settings.store
@@ -126,7 +127,10 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
 
   const dirtyInfo = JSON.stringify(form) !== JSON.stringify(saved)
   const dirtyCurrencies = JSON.stringify(currencies.map(({ code, mode, rounding }) => ({ code, mode, rounding }))) !== JSON.stringify(savedCurrencies.map(({ code, mode, rounding }) => ({ code, mode, rounding })))
-  const languagesLeft = loc.offeredLanguages.filter((c) => !languages.includes(c))
+  const languagesLeft = useMemo(
+    () => loc.offeredLanguages.filter((c) => !languages.includes(c)).map((c) => ({ id: c, label: languageName(c) })).sort((a, b) => a.label.localeCompare(b.label, locale)),
+    [loc.offeredLanguages, languages],
+  )
   const dirtyLanguages = JSON.stringify(languages) !== JSON.stringify(savedLanguages)
 
   const write = async (card: 'info' | 'currencies' | 'languages', work: () => Promise<void>, toast: string, done: () => void) => {
@@ -408,22 +412,18 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
         </ul>
         {canEdit && (
           <div className="df-set-foot">
-            <select
-              aria-label={words.addLanguage}
-              value=""
+            <span id={`${id}-add-language`} className="df-visually-hidden">
+              {words.addLanguage}
+            </span>
+            <SearchSelect
+              options={languagesLeft}
+              value={null}
+              onChange={(code) => setLanguages((l) => [...l, code])}
+              labelledBy={`${id}-add-language`}
+              placeholder={languagesLeft.length === 0 ? words.noLanguagesLeft : words.addLanguage}
+              noMatches={words.noMatchingLanguage}
               disabled={languagesLeft.length === 0}
-              onChange={(e) => {
-                const code = e.target.value
-                if (code) setLanguages((l) => [...l, code])
-              }}
-            >
-              <option value="">{languagesLeft.length === 0 ? words.noLanguagesLeft : words.addLanguage}</option>
-              {languagesLeft.map((c) => (
-                <option key={c} value={c}>
-                  {languageName(c)}
-                </option>
-              ))}
-            </select>
+            />
             <button type="button" className="df-button df-button--primary" disabled={busy !== null || !dirtyLanguages} onClick={() => void write('languages', () => saveLanguages(languages, main), words.savedLanguages, () => setSavedLanguages(languages))}>
               {busy === 'languages' ? words.saving : words.saveLanguages}
             </button>

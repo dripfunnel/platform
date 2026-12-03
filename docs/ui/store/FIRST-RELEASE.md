@@ -84,7 +84,7 @@ document it belongs to, and in the card's "Decided" section):
 | Suppliers while the store is past due | Keep working, and aren't told about the store's billing |
 | Catalogue limits | 3 options and 100 versions; product video, A+ reusable blocks, custom fields ship |
 | Offers | Per-unit fixed discounts, case-insensitive codes, no draft state, combines with nothing by default (OFFERS-DESIGN §9) |
-| Catalogue details | CATALOG-DESIGN §9: English-only portal, en-IN/en-US/hi-IN, no right-to-left at launch, the refused categories |
+| Catalogue details | CATALOG-DESIGN §9: English-only portal, any left-to-right store language (#1874), no right-to-left at launch, the refused categories |
 
 **Decided 2026-10-08 with Gaurav (#470), the Storefront redesign** (`designs/PortalStorefront`,
 `SitePreview`, `storefront-lib.js`; storefront ARCHITECTURE §1, §6, SAAS §9.2):
