@@ -1,10 +1,21 @@
 import type { ConfirmDialogProps } from '@dripfunnel/shared/ui'
-import type { PlanEditor, RetireInput } from '../../api/plans'
+import type { PlanEditor, PlanRow, RetireInput } from '../../api/plans'
 import { fill, formatCount, formatDate, messages, plural } from '../../messages'
 
 export type PlanDialog = Pick<ConfirmDialogProps, 'title' | 'target' | 'consequence' | 'confirmLabel' | 'choices' | 'danger'>
 
 const words = messages.plans.dialogs
+
+// The plan self-signup starts on (SAAS.md §4.1), naming the one it replaces.
+export const makeDefaultDialog = (plan: PlanRow, current: PlanRow | undefined): PlanDialog => {
+  const spec = words.makeDefault
+  return {
+    title: fill(spec.title, { plan: plan.name }),
+    target: plan.name,
+    consequence: current ? fill(spec.consequenceReplaces, { plan: plan.name, current: current.name }) : fill(spec.consequence, { plan: plan.name }),
+    confirmLabel: spec.confirm,
+  }
+}
 
 // Saving a plan stores are on asks who gets the change (SAAS.md §6.3, FIRST-RELEASE.md §7.3).
 export const saveDialog = (name: string, stores: number): PlanDialog => {

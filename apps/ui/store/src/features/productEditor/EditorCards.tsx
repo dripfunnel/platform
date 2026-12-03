@@ -85,7 +85,7 @@ export const PhotosCard = ({
   const taken = photosTaken(count, pending)
   const full = count >= maxPhotos
   const noRoom = taken >= maxPhotos
-  const videoShown = videoOn || draft.video !== null
+  const videoShown = videoOn
   const canAdd = !noRoom || (videoOn && draft.video === null)
   const move = (assetId: string) => update((d) => ({ ...d, photos: [...d.photos.filter((p) => p.assetId === assetId), ...d.photos.filter((p) => p.assetId !== assetId)] }))
   const drop = (assetId: string) => update((d) => ({ ...d, photos: d.photos.filter((p) => p.assetId !== assetId), versions: d.versions.map((v) => (v.photoAssetId === assetId ? { ...v, photoAssetId: null } : v)) }))
@@ -115,7 +115,7 @@ export const PhotosCard = ({
             )}
           </li>
         ))}
-        {draft.video && (
+        {videoShown && draft.video && (
           <li className="df-editor-photo df-editor-photo--video">
             {draft.video.uploaded ? (
               <AssetVideo className="df-editor-photo-img" url={draft.video.url} label={words.photos.video} placeholder="" />

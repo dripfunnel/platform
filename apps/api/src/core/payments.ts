@@ -66,7 +66,8 @@ export interface PaymentStart {
   mode?: PaymentMode
 }
 
-export type PaymentOutcome = { state: 'captured'; amount: Money } | { state: 'pending' } | { state: 'failed' }
+/** `paymentId`: the provider's own id for the captured payment, where its adapter reads one (#1858). */
+export type PaymentOutcome = { state: 'captured'; amount: Money; paymentId?: string } | { state: 'pending' } | { state: 'failed' }
 
 /** Money going back to the shopper on a payment: our refund's id is the provider's idempotency key and reference. */
 export interface RefundRequest {

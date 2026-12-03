@@ -4,7 +4,7 @@ export { addressLabelMax, useAccount, useSignIn, type Account, type AccountPage,
 export { AddToCart, BuyNow } from '../cart/buttons'
 export { EditAnswers, LineAnswers } from '../cart/answers'
 export { useAvailableOffers, useCart, type AvailableOffer, type AvailableOffersPage, type Cart, type CartLine, type CartPage, type DeliveryOption, type GiftRecipient, type LineAnswer, type LineProblem } from '../cart/cart'
-export { addressDraft, orderPath, useCheckout, type CheckoutPage, type CheckoutStepId, type PayPhase, type PaymentChoice } from '../checkout/checkout'
+export { addressDraft, orderPath, useCheckout, type CheckoutPage, type CheckoutStepId, type ContactField, type PayPhase, type PaymentChoice } from '../checkout/checkout'
 export { type AddressDraft, type AddressField, type FieldProblem } from '../checkout/address'
 export { PlaceOrder } from '../checkout/place'
 export { useOrder, useOrders, type Order, type OrderLine, type OrderPage, type OrderPayment, type OrderRow, type OrderShipment, type OrdersPage } from '../orders/order'

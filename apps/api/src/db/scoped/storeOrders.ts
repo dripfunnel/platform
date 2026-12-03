@@ -231,7 +231,7 @@ export interface OrderDetailRow {
     cancelled_at: Date | null
     cancel_reason: string | null
     adjustments: { kind: string; label: string | null; amount: string }[]
-    payments: { id: string; provider: string; kind: string; state: string; amount: string; mode: string; captured_at: Date | null }[]
+    payments: { id: string; provider: string; kind: string; state: string; amount: string; mode: string; captured_at: Date | null; provider_payment_id: string | null }[]
   } | null
 }
 
@@ -261,7 +261,7 @@ export const selectMerchantOrder = async (tx: ScopedSql, storeId: string, orderI
           'adjustments', coalesce((select json_agg(json_build_object('kind', a.kind, 'label', a.label, 'amount', a.amount::text) order by a.kind, a.id)
             from order_adjustment a where a.order_id = o.id), '[]'::json),
           'payments', coalesce((select json_agg(json_build_object('id', m.id, 'provider', m.provider, 'kind', m.kind, 'state', m.state,
-            'amount', m.amount::text, 'mode', m.mode, 'captured_at', m.captured_at) order by m.created_at)
+            'amount', m.amount::text, 'mode', m.mode, 'captured_at', m.captured_at, 'provider_payment_id', m.provider_payment_id) order by m.created_at)
             from payment m where m.order_id = o.id), '[]'::json)) as merchant
       from "order" o left join market mk on mk.id = o.market_id
       where o.id = ${orderId} and o.store_id = ${storeId} and o.state <> 'cart'

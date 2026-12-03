@@ -1996,6 +1996,7 @@
     "default": "Default",
     "makeDefault": "Make default",
     "makeDefaultLabel": "Make {plan} the plan new stores start on",
+    "moreActionsFor": "More actions for {plan}",
     "refused": {
       "OWNERS_AND_ADMINS_ONLY": "Your role can’t edit plans. Owners and Admins can.",
       "PRICES_ONLY": "Your role can change prices only.",
@@ -2178,6 +2179,12 @@
       "noFee": "DripFunnel hasn’t set its fee for this currency yet, so there’s no margin to show."
     },
     "dialogs": {
+      "makeDefault": {
+        "title": "Make {plan} the default plan?",
+        "consequence": "New stores will start their trial on {plan}. Stores already signed up keep the plan they’re on.",
+        "consequenceReplaces": "New stores will start their trial on {plan} instead of {current}. Stores already signed up keep the plan they’re on.",
+        "confirm": "Make default"
+      },
       "save": {
         "titleStores": {
           "one": "{count} store is on {plan}. Who gets the change?",

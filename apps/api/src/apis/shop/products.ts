@@ -4,7 +4,7 @@ import type { Page } from '#core/paging'
 import type { ProductRequest, ShopChoice, ShopExtraPrice, ShopFacetRow, ShopKindView, ShopProductExtrasRow, ShopProductPage, ShopProductView, ShopQuestion, ShopSort, ShopVersionView } from '#engine/modules/storefront/index'
 import { shopOf, type ShopContext } from './access'
 import type { ShopBuilder } from './builder'
-import { assetUrl, catalogOf, imageOf } from './catalog'
+import { assetUrl, catalogOf, imageOf, plannedCatalogOf } from './catalog'
 
 // Products, a product page and search (FIRST-RELEASE §19 Shop API): prices, stock and badges are the engine's; a storefront
 // shows them and asserts none (PLATFORM-PROMPT §5.5).
@@ -24,11 +24,12 @@ const refused = (reason: string) => {
 }
 
 export const registerProducts = ({ builder, pageInfo, image, money: MoneyType }: ShopBuilder) => {
-  const Photo = builder.objectRef<{ assetId: string; alt: string | null; versionId: string | null }>('ShopPhoto').implement({
+  const Photo = builder.objectRef<{ assetId: string; alt: string | null; versionId: string | null; versionIds: string[] }>('ShopPhoto').implement({
     fields: (t) => ({
       image: t.field({ type: image, resolve: (p, _, ctx) => ({ id: p.assetId, url: assetUrl(ctx, p.assetId) }) }),
       alt: t.exposeString('alt', { nullable: true }),
       versionId: t.exposeID('versionId', { nullable: true }),
+      versionIds: t.idList({ resolve: (p) => p.versionIds }),
     }),
   })
   const Badge = builder.objectRef<{ label: string; tone: string }>('ShopBadge').implement({ fields: (t) => ({ label: t.exposeString('label'), tone: t.exposeString('tone') }) })
@@ -264,7 +265,7 @@ export const registerProducts = ({ builder, pageInfo, image, money: MoneyType }:
 
   const access = { api: 'shop', scope: 'shop', permission: null } as const
   const listed = async (ctx: ShopContext, request: ProductRequest) => {
-    const page = await catalogOf(ctx).products(request)
+    const page = await (await plannedCatalogOf(ctx)).products(request)
     if (!page.ok) throw refused(page.reason)
     return { ...page.value, request }
   }
@@ -288,7 +289,7 @@ export const registerProducts = ({ builder, pageInfo, image, money: MoneyType }:
         return listed(ctx, { first: args.first, after: args.after, before: args.before, search: args.query })
       },
     }),
-    product: t.field({ type: Product, nullable: true, args: { slug: t.arg.string({ required: true }) }, extensions: { access }, resolve: (_, args, ctx) => catalogOf(ctx).product(args.slug) }),
+    product: t.field({ type: Product, nullable: true, args: { slug: t.arg.string({ required: true }) }, extensions: { access }, resolve: async (_, args, ctx) => (await plannedCatalogOf(ctx)).product(args.slug) }),
   }))
 
   return { Summary }

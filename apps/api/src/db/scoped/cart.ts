@@ -42,6 +42,9 @@ export interface CartRow {
   billing_address: CartAddress | null
   shipping_option: 'courier' | 'flat' | 'pickup' | 'own_delivery' | null
   shopper_note: string | null
+  /** A business buying: its name and GSTIN for the invoice (migration 0440). */
+  buyer_business_name: string | null
+  buyer_tax_id: string | null
   checkout_step: 'contact' | 'ship' | 'pay' | null
   revision: number
   /** The codes the shopper typed, as typed after normalising; the engine decides what each does (OFFERS fact 6). */
@@ -64,7 +67,7 @@ export const selectCart = async (tx: ScopedSql, storeId: string, now: Date): Pro
   (
     await tx<CartRow[]>`
       select o.id, o.customer_id, o.email, o.phone, o.currency, o.market_id, o.shipping_address, o.billing_address, o.shipping_option,
-        o.shopper_note, o.checkout_step, o.revision, to_json(o.promotion_codes) as promotion_codes, o.gift_card_id,
+        o.shopper_note, o.buyer_business_name, o.buyer_tax_id, o.checkout_step, o.revision, to_json(o.promotion_codes) as promotion_codes, o.gift_card_id,
         coalesce((select json_agg(json_build_object('id', l.id, 'version_id', l.version_id, 'quantity', l.quantity, 'answers', l.answers, 'gift', case when l.gift_recipient_email is null then null else json_build_object(
           'recipientName', l.gift_recipient_name, 'recipientEmail', l.gift_recipient_email, 'message', l.gift_message, 'sendOn', l.gift_send_on) end) order by l.added_at, l.version_id, l.id) from cart_line l where l.order_id = o.id), '[]'::json) as lines
       ${openCart(tx, storeId, now)}
@@ -157,6 +160,7 @@ export interface CartPatch {
   email?: string | null
   phone?: string | null
   shopperNote?: string | null
+  business?: { name: string; taxId: string } | null
   shippingAddress?: CartAddress | null
   billingAddress?: CartAddress | null
   shippingOption?: 'courier' | 'flat' | 'pickup' | 'own_delivery' | null
@@ -174,6 +178,8 @@ export const updateCart = async (tx: ScopedSql, id: string, patch: CartPatch, c:
         email = ${has('email') ? (patch.email ?? null) : tx`email`},
         phone = ${has('phone') ? (patch.phone ?? null) : tx`phone`},
         shopper_note = ${has('shopperNote') ? (patch.shopperNote ?? null) : tx`shopper_note`},
+        buyer_business_name = ${has('business') ? (patch.business?.name ?? null) : tx`buyer_business_name`},
+        buyer_tax_id = ${has('business') ? (patch.business?.taxId ?? null) : tx`buyer_tax_id`},
         shipping_address = ${has('shippingAddress') ? (patch.shippingAddress ? tx.json(patch.shippingAddress as unknown as postgres.JSONValue) : null) : tx`shipping_address`},
         billing_address = ${has('billingAddress') ? (patch.billingAddress ? tx.json(patch.billingAddress as unknown as postgres.JSONValue) : null) : tx`billing_address`},
         shipping_option = ${has('shippingOption') ? (patch.shippingOption ?? null) : tx`shipping_option`},

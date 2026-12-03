@@ -11,8 +11,11 @@
   gap: var(--df-space-2);
 }
 
-.df-plans-table td .df-stack {
-  justify-items: start;
+.df-plans-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--df-space-2);
 }
 
 .df-editor {

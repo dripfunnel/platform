@@ -266,6 +266,15 @@ describe('the verdict (#806)', () => {
     const [entry] = await db.sql<{ action: string; reason: string }[]>`select action, reason from activity_log where target_id = ${id} and action like 'storefront.build_%ed'`
     expect(entry).toEqual({ action: 'storefront.build_passed', reason: 'sealed (PUBLISH_CHECKS off)' })
   })
+  it('refuses a build that produced no site even when PUBLISH_CHECKS is off, keeping why (#1869)', async () => {
+    const id = await newBuild(t.storeA1)
+    const auth = await token(claimsFor(repos.a1, '5904'))
+    const empty = { ...sent(id, false, [{ name: 'validator', passed: false, detail: 'Bad.tsx:6: <Tag> is not allowed.' }]), digest: await digestOf([]) }
+    expect(await reportBuild({ ...deps, checksOff: true }, auth, empty)).toEqual({ passed: false, upload: false })
+    expect(await run(id)).toMatchObject({ state: 'checking', gate: { passed: false, checks: [{ name: 'validator', passed: false, detail: 'Bad.tsx:6: <Tag> is not allowed.' }] } })
+    const [entry] = await db.sql<{ action: string; reason: string }[]>`select action, reason from activity_log where target_id = ${id} and action like 'storefront.build_%ed'`
+    expect(entry).toEqual({ action: 'storefront.build_failed', reason: 'validator' })
+  })
   it('keeps a refusal when the report is retried after PUBLISH_CHECKS turns off', async () => {
     const id = await newBuild(t.storeA1)
     const auth = await token(claimsFor(repos.a1, '5903'))

@@ -3,7 +3,7 @@ import type { StoreCaller } from '#auth/storeCaller'
 import { pageOf } from '#core/paging'
 import { isUuid } from '#core/ids'
 import { createSettingsService, maxSizeCharts, settingsAudit, type SettingsRefusal, type SettingsResult } from '#engine/modules/catalog/index'
-import { planLimitFor } from '#saas/entitlements/index'
+import { featurePlanKey, planLimitFor } from '#saas/entitlements/index'
 import { forbidden } from '../graphql/scope'
 import { actingCaller, type StoreContext } from './access'
 import { pageInfoType, type StoreBuilder } from './builder'
@@ -28,7 +28,6 @@ const answered = <T>(result: SettingsResult<T>): T => {
 
 /** The plan switch behind a section, where one gates it (SAAS §6.1). */
 export type GatedKey = 'size_charts' | 'aplus' | 'badges' | 'faqs_related' | 'product_video' | 'import_spreadsheet' | 'import_shopify'
-export const featurePlanKey: Partial<Record<string, GatedKey>> = { sizeCharts: 'size_charts', aplus: 'aplus', badges: 'badges', faqs: 'faqs_related', related: 'faqs_related', video: 'product_video' }
 
 /**
  * Refuses when the store's plan doesn't include `key`. The merchant side hears which plan unlocks it; a

@@ -1801,8 +1801,7 @@
       "aplusOpen": "Edit A+ content",
       "aplusStart": "Add A+ content",
       "aplusSummary": "Big photos and feature blocks below your product",
-      "aplusSaveFirst": "Save the product first, then add its A+ content.",
-      "aplusPlan": "A+ content isn’t on your plan."
+      "aplusSaveFirst": "Save the product first, then add its A+ content."
     },
     "side": {
       "onStore": "On your store",
@@ -1854,6 +1853,15 @@
     },
     "cancel": "Cancel",
     "apply": "Apply",
+    "notInPlan": {
+      "size_charts": "Size charts aren’t included in your plan.",
+      "faqs_related": "FAQs and related products aren’t included in your plan.",
+      "badges": "Badges aren’t included in your plan.",
+      "aplus": "A+ content isn’t included in your plan.",
+      "product_video": "Product video isn’t included in your plan.",
+      "import_spreadsheet": "Importing from a spreadsheet isn’t included in your plan.",
+      "import_shopify": "Importing from Shopify isn’t included in your plan."
+    },
     "refused": {
       "NAME_REQUIRED": "Give the product a name.",
       "INVALID_INPUT": "Something in this product isn’t valid. Check its text, sizes and codes, then save again.",
@@ -2613,6 +2621,9 @@
       "other": {
         "title": "That file can’t be imported"
       },
+      "plan": "Your plan doesn’t include this. Ask your merchant or {upgrade}.",
+      "planUpgrade": "upgrade your plan",
+      "planAsk": "Your plan doesn’t include this. Ask your merchant.",
       "excelUnreadable": "{name} is an Excel file we can’t read. Save it as CSV and choose it again.",
       "chooseAnother": "Choose another file",
       "template": "Download the template"
@@ -5180,6 +5191,10 @@
         "totalInclusiveTax": "Total (Inclusive of {amount} tax)",
         "refunded": "Refunded",
         "paidWith": "Paid with",
+        "transactionId": "Transaction id",
+        "copy": "Copy",
+        "copied": "Copied",
+        "copyFailed": "Couldn’t copy",
         "less": "−{amount}"
       },
       "customer": {
@@ -5299,6 +5314,7 @@
     "history": {
       "withDetail": "{action} · {detail}",
       "by": "{what} · {name}",
+      "withTransaction": "{line} · {id}",
       "actions": {
         "order.placed": "Order placed",
         "order.paid": "Paid",
@@ -7609,6 +7625,29 @@
       "store.restored": "restored the store",
       "store.trial_ended": "ended the store’s trial",
       "impersonation.ended": "stopped acting as {target}",
+      "impersonation.started": "started acting as {target}",
+      "impersonation.extended": "kept acting as {target} for longer",
+      "support_session.entered": "opened the store’s portal in a support session",
+      "support_session.link_reissued": "went back to a support session",
+      "storefront.created": "set up the shop",
+      "storefront.create_failed": "couldn’t set up the shop",
+      "storefront.published": "published the shop",
+      "storefront.publish_failed": "couldn’t publish the shop",
+      "storefront.publish_refused": "didn’t publish the shop: a check failed",
+      "storefront.rolled_back": "put the shop back to the version before",
+      "storefront.repo_publish": "pushed a change to the shop’s code on GitHub",
+      "storefront.core_pinned": "kept the shop on its current version: an upgrade didn’t work",
+      "storefront.baseline_served": "switched the shop to the standard look: an upgrade didn’t work",
+      "store.trial_extended": "extended the store’s trial",
+      "store.limit_override_added": "raised a limit for the store",
+      "store.limit_override_removed": "removed a raised limit for the store",
+      "store.archived": "archived the store",
+      "store.invitation_resent": "sent the owner’s invitation again",
+      "store.setup_step_retried": "tried a step of the store’s setup again",
+      "store.billing_status_set": "changed the store’s billing status",
+      "store.domain_recheck_requested": "asked for the store’s domain to be checked again",
+      "store.delivery_app_uploaded": "uploaded a new build of the delivery app",
+      "store.delivery_app_minimum_build_set": "set the lowest delivery app build that may be used",
       "cart.reminder_sent": "sent an abandoned-cart reminder",
       "cart.reminders_stopped": "stopped reminders for an abandoned cart",
       "cart.reminders_resumed": "resumed reminders for an abandoned cart",

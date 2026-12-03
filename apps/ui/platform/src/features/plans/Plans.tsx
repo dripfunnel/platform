@@ -1,5 +1,5 @@
 // States (?state=): loading, empty, error, readonly, denied. Without one the screen shows the API's catalogue.
-import { ClickableRow, EmptyState, ErrorState, ListHeader, LoadingState, PermissionDenied, ReadOnlyNotice, StatusPill } from '@dripfunnel/shared/ui'
+import { ClickableRow, EmptyState, ErrorState, ListHeader, LoadingState, PermissionDenied, ReadOnlyNotice, RowMenu, StatusPill } from '@dripfunnel/shared/ui'
 import '@dripfunnel/shared/ui/list.css'
 import { Link } from '@tanstack/react-router'
 import type { Me } from '../../api/me'
@@ -81,12 +81,25 @@ const Row = ({ plan, canMakeDefault, busy, onMakeDefault }: { plan: PlanRow; can
       </Link>
     </td>
     <td>
-      <div className="df-stack">
+      <div className="df-plans-status">
         <PlanStatusPill status={plan.status} />
         {canMakeDefault && plan.status === 'live' && !plan.isDefault && (
-          <button type="button" className="df-button" disabled={busy} aria-label={fill(words.makeDefaultLabel, { plan: plan.name })} onClick={() => onMakeDefault(plan)}>
-            {words.makeDefault}
-          </button>
+          <RowMenu label={fill(words.moreActionsFor, { plan: plan.name })}>
+            {(close) => (
+              <button
+                type="button"
+                role="menuitem"
+                disabled={busy}
+                aria-label={fill(words.makeDefaultLabel, { plan: plan.name })}
+                onClick={() => {
+                  close()
+                  onMakeDefault(plan)
+                }}
+              >
+                {words.makeDefault}
+              </button>
+            )}
+          </RowMenu>
         )}
       </div>
     </td>

@@ -1,5 +1,20 @@
 # @dripfunnel/storefront-core
 
+## 3.4.0
+
+### Minor Changes
+
+- 629b289: A saved address can carry a label: `SavedAddress.label` is `{ kind: 'home' | 'work' | 'other', name }` or null, and `useAccount().saveAddress` takes an optional `label` (a name only with `other`, up to `addressLabelMax`, 24 characters; otherwise `label: 'invalid'` among the problems, before anything is asked). Left out, an edit keeps the label the address has, so `makeDefault` and checkout's "Save this address to my account" leave labels alone. Needs the Shop API's `ShopSavedAddress.label` (#1801). Themes need no change until they show it.
+- b70bc50: The baseline checkout names the provider on Razorpay and Cashfree, "Razorpay - UPI, cards and netbanking", so a store with both shows two options that can be told apart (#1850). Two new messages, `checkout.method.razorpay` and `checkout.method.cashfree`; nothing is removed and no signature changes. Minor, not major: only the fallback checkout core draws changes, and a store's own theme checkout keeps its label until its content gains `shop.checkout.methods.razorpay` and `.cashfree`.
+- c9a0b50: `useOrder().order.cardPayment` carries the provider and its transaction id for a captured Razorpay or Cashfree payment (#1858). The baseline order page shows them under "Payment" with a new `shop.order.transactionId` label; a theme's own order page needs the same change to show it. Nothing existing changes, and orders paid before it show nothing.
+- e8e9482: Shoppers' GST/VAT invoices. `useOrder()`'s order gains `invoice` (`{ number, url }`, null until it is issued moments after the order is confirmed): a signed link to the PDF that works for an hour, which a theme shows as a download. Checkout gains an optional business GSTIN for India stores: `useCheckout()` adds `businessAllowed`, `saveContact` takes `business` (`{ name, taxId }`, null to remove it, left out to keep it) and answers `businessName` and `taxId` problems, the cart carries `business`, and `gstinOf` checks a GSTIN's format. `BaselineCheckout` shows the GSTIN fields. Existing themes keep working unchanged; the starting themes add the invoice button and the GSTIN fields.
+
+### Patch Changes
+
+- 1f89c60: Test only, no change to any export or behaviour: the listing-origin test waits for `useCollection` to save the listing before reading it, so a busy test runner no longer fails it (#1816).
+- 9f03a8f: `useProduct`'s `photos` puts the chosen version's photo first when several versions share it (pink in two sizes showing one pink photo), as documented; before, a shared photo was nobody's and the main photo stayed (#1820). It reads the Shop API's `ShopPhoto.versionIds`, and falls back to `versionId` for an answer without it. No export or type changes; themes need no change.
+- df22a35: A theme can use what the validator already allows without the build refusing it (#1869). A `lucide-react` icon held in a variable, as `const steps = [{ icon: Truck }]` and then `<Icon />`, is a component, not a tag: the validator now reads lucide's types, so it no longer refuses it as `(a tag held in a variable)`. Fonts listed in `theme.css`'s `--google-fonts` build: the build image's bundler leaves core's Google Fonts `@import` for the browser instead of refusing it. Themes need no change.
+
 ## 3.3.0
 
 ### Minor Changes

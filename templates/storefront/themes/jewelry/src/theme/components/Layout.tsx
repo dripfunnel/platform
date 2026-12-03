@@ -78,7 +78,9 @@ export const Layout = ({ children }: { children: ReactNode }) => {
       <main className={styles.main}>{children}</main>
       <footer className={styles.footer}>
         <div className={styles.crest}>
-          <p className={styles.footerBrand}>{store.name}</p>
+          <p className={styles.footerBrand}>
+            <StoreLogo className={styles.footerLogo} />
+          </p>
           <Ornament className={styles.ornament} />
         </div>
         <div className={styles.columns}>

@@ -27,8 +27,8 @@ import {
 import { computeTax, zonesClash, type LineTax, type ShipTo, type TaxSetting } from './compute'
 
 export type { InvoiceSettingsRow, TaxSetupRow } from '#db/scoped/tax'
-export type { LineTax, ShipTo, TaxSetting } from './compute'
-export { computeTax } from './compute'
+export type { LineTax, ShipTo, TaxComponent, TaxSetting } from './compute'
+export { computeTax, taxComponents } from './compute'
 
 // Settings › Tax setup (SetOps; CATALOG facts 37–38, T3–T4) and tax on a cart: the store's own rates, or Stripe
 // Tax on the merchant's connected Stripe account for a US address (decided on #284, #337).

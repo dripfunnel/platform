@@ -370,6 +370,7 @@ export const registerOrders = (builder: StoreBuilder) => {
       mode: t.exposeString('mode'),
       amount: t.field({ type: Money, resolve: (p) => ({ amount: p.amount, currency: p.currency }) }),
       capturedAt: t.string({ nullable: true, resolve: (p) => (p.captured_at ? new Date(p.captured_at).toISOString() : null) }),
+      transactionId: t.exposeString('provider_payment_id', { nullable: true }),
     }),
   })
   const Order = builder.objectRef<OrderDetail>('Order').implement({

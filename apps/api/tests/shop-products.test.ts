@@ -36,6 +36,15 @@ beforeAll(async () => {
   t = await seedTenants(db.sql)
   await db.sql`update store set pricing_currency = 'INR', country = 'IN', status = 'active' where id in (${t.storeA1}, ${t.storeB1})`
   await db.sql`update partner set state = 'live' where id in (${t.partnerA}, ${t.partnerB})`
+  // A product page shows a section only when the store's plan includes it as well as the store's switch (CATALOG P4, P5).
+  for (const [storeId, partnerId] of [[t.storeA1, t.partnerA], [t.storeB1, t.partnerB]] as const) {
+    const [plan] = await db.sql<{ id: string }[]>`insert into plan (partner_id, name, status) values (${partnerId}, 'Full', 'live') returning id`
+    for (const key of ['size_charts', 'badges', 'faqs_related', 'product_video', 'aplus'])
+      await db.sql`insert into plan_entitlement (plan_id, partner_id, version, key, enabled) values (${plan?.id ?? ''}, ${partnerId}, 1, ${key}, true)`
+    await db.sql`update store set plan_id = ${plan?.id ?? ''} where id = ${storeId}`
+    await db.sql`insert into store_subscription (store_id, partner_id, plan_id, plan_version, status, interval, currency, amount, period_start, period_end)
+      values (${storeId}, ${partnerId}, ${plan?.id ?? ''}, 1, 'active', 'month', 'INR', 0, now(), now() + interval '30 days')`
+  }
   await db.sql`update market set countries = '["IN"]' where store_id = ${t.storeA1}`
   await db.sql`insert into store_currency (store_id, currency, mode, rounding, status, position) values (${t.storeA1}, 'USD', 'convert', 'ends-99', 'active', 0)`
   await db.sql`insert into store_language (store_id, language, status, position) values (${t.storeA1}, 'hi-IN', 'active', 1)`
@@ -237,6 +246,41 @@ describe('a product page', () => {
     expect(usa.data?.['product']).toEqual({ related: [{ slug: 'shirt' }, { slug: 'dress' }] })
   })
 
+  it('leaves out a section the store’s plan doesn’t include, though the store has it switched on, and brings it back with the plan', async () => {
+    const page = '{ product(slug: "kurta") { faqs { question } related { slug } } }'
+    const plan = db.sql`(select plan_id from store_subscription where store_id = ${t.storeA1})`
+    expect((await gql(page)).data?.['product']).toEqual({ faqs: [{ question: 'Washable?' }], related: [{ slug: 'dress' }] })
+    await db.sql`update plan_entitlement set enabled = false where key = 'faqs_related' and plan_id = ${plan}`
+    try {
+      expect((await gql(page)).data?.['product']).toEqual({ faqs: [], related: [] })
+    } finally {
+      await db.sql`update plan_entitlement set enabled = true where key = 'faqs_related' and plan_id = ${plan}`
+    }
+    expect((await gql(page)).data?.['product']).toEqual({ faqs: [{ question: 'Washable?' }], related: [{ slug: 'dress' }] })
+  })
+
+  it('leaves out badges the plan doesn’t include, on the listing and the page, for that store only and also when the plan sets no row', async () => {
+    const theirs = 'store-b1.shop.example'
+    const badges = '{ product(slug: "kurta") { badges { label } } products { nodes { slug badges { label } } } }'
+    const seen = async (on = host) => {
+      const data = (await gql(badges, {}, {}, on)).data as { product: { badges: { label: string }[] }; products: { nodes: { slug: string; badges: { label: string }[] }[] } }
+      return [data.product.badges.length, data.products.nodes.find((n) => n.slug === 'kurta')?.badges.length]
+    }
+    const [theirBadge] = await db.sql<{ id: string }[]>`insert into badge (store_id, label, tone, rule, position) values (${t.storeB1}, 'Theirs', 'neutral', 'manual', 0) returning id`
+    await db.sql`insert into product_badge (product_id, badge_id, store_id) values (${ids.other}, ${theirBadge?.id ?? ''}, ${t.storeB1})`
+    const planOf = (store: string) => db.sql`(select plan_id from store_subscription where store_id = ${store})`
+    expect(await seen()).toEqual([3, 3])
+    expect(await seen(theirs)).toEqual([1, 1])
+    await db.sql`update plan_entitlement set enabled = false where key = 'badges' and plan_id = ${planOf(t.storeA1)}`
+    expect(await seen()).toEqual([0, 0])
+    expect(await seen(theirs)).toEqual([1, 1])
+    await db.sql`delete from plan_entitlement where key = 'badges' and plan_id = ${planOf(t.storeA1)}`
+    expect(await seen()).toEqual([0, 0])
+    await db.sql`insert into plan_entitlement (plan_id, partner_id, version, key, enabled) select plan_id, partner_id, 1, 'badges', true from store_subscription where store_id = ${t.storeA1}`
+    expect(await seen()).toEqual([3, 3])
+    expect(await seen(theirs)).toEqual([1, 1])
+  })
+
   it('shows at most 10 related products, 5 a comparison and 20 compared in all', async () => {
     const many: string[] = []
     for (let i = 0; i < 30; i += 1) {
@@ -349,8 +393,8 @@ describe('recording the catalogue for a live build', () => {
     expect(await recorder().store('nobody.shop.example')).toBeNull()
   })
 
-  // Card #1460: a photo is listed once however many versions show it, with its version when only one does.
-  it('lists each photo once: with its version when one version shows it, and as a product photo when several do', async () => {
+  // Card #1460: a photo is listed once however many versions show it, with its version when only one does; #1820: with every version that shows it.
+  it('lists each photo once: with its version when one version shows it, and as a product photo when several do, naming every version that shows it', async () => {
     const asset = async () => {
       const [file] = await db.sql<{ id: string }[]>`insert into asset (store_id, r2_key, kind, mime, bytes, checksum) values (${t.storeA1}, ${`stores/${t.storeA1}/assets/${crypto.randomUUID()}.png`}, 'image', 'image/png', 1, ${'0'.repeat(64)}) returning id`
       if (!file) throw new Error('no asset')
@@ -365,16 +409,21 @@ describe('recording the catalogue for a live build', () => {
     expect(listed(one)).toEqual([shared, single])
     expect(one.find((p) => p.asset_id === single)?.version_id).toBe(ids.red)
     expect(one.find((p) => p.asset_id === shared)?.version_id).toBeNull()
+    expect(one.find((p) => p.asset_id === single)?.version_ids).toEqual([ids.red])
+    expect(one.find((p) => p.asset_id === shared)?.version_ids).toEqual([])
     await db.sql`update product_version set photo_asset_id = ${shared} where product_id = ${ids.kurta}`
     const many = await read()
     expect(listed(many)).toEqual([shared, single])
     expect(new Set(listed(many)).size).toBe(many.length)
     expect(many.find((p) => p.asset_id === shared)?.version_id).toBeNull()
+    const all = await db.sql<{ id: string }[]>`select id from product_version where product_id = ${ids.kurta} and deleted_at is null order by position, id`
+    expect(many.find((p) => p.asset_id === shared)?.version_ids).toEqual(all.map((v) => v.id))
     await db.sql`update product_photo set version_id = ${ids.red} where product_id = ${ids.kurta} and asset_id = ${shared}`
     expect((await read()).find((p) => p.asset_id === shared)?.version_id).toBeNull()
     await db.sql`update product_version set photo_asset_id = null where product_id = ${ids.kurta}`
     const legacy = await read()
     expect(legacy.find((p) => p.asset_id === shared)?.version_id).toBe(ids.red)
+    expect(legacy.find((p) => p.asset_id === shared)?.version_ids).toEqual([ids.red])
     await db.sql`update product_version set photo_asset_id = null where product_id = ${ids.kurta}`
     await db.sql`delete from product_photo where product_id = ${ids.kurta}`
   })

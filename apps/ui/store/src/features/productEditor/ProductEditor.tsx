@@ -39,9 +39,9 @@ type Loaded = { product: EditorProduct | null; videoOn: boolean; currency: strin
 
 const sectionKeys: readonly ListingSection[] = ['specs', 'highlights', 'faqs', 'related', 'badges', 'sizeCharts']
 
-const aplusOf = (basics: ProductBasics): 'on' | 'plan' | null => {
+const aplusOf = (basics: ProductBasics): 'on' | null => {
   const f = basics.features.find((x) => x.key === 'aplus')
-  return !f?.enabled ? null : f.inPlan === false ? 'plan' : 'on'
+  return f?.enabled && f.inPlan !== false ? 'on' : null
 }
 
 /** Product video is offered once the plan has it and Settings › Catalogue has it switched on (CATALOG F9). */
@@ -51,7 +51,7 @@ const videoOf = (basics: ProductBasics): boolean => {
 }
 
 const loadExtras = async (basics: ProductBasics, merchant: boolean, productId: string | null): Promise<Extras> => {
-  const on = new Set(basics.features.filter((f) => f.enabled).map((f) => f.key))
+  const on = new Set(basics.features.filter((f) => f.enabled && f.inPlan !== false).map((f) => f.key))
   const shown = new Set<ListingSection>([...sectionKeys.filter((k) => on.has(k)), 'filters', 'legal'])
   // A section whose choices fail to load says so and offers none; the rest of the editor still works.
   const unavailable = new Set<UnavailableChoice>()
@@ -108,6 +108,12 @@ declare module '@tanstack/react-router' {
 
 const refusalOf = (error: unknown): string => {
   if (!isApiError(error)) return words.refused.other
+  // A plan refusal names what the plan lacks: only `products` is the product limit.
+  if (error.code === 'PLAN_LIMIT') {
+    const key = error.details['key']
+    const section = typeof key === 'string' ? (words.notInPlan as Record<string, string | undefined>)[key] : undefined
+    if (section) return section
+  }
   const known = (words.refused as Record<string, string>)[error.code]
   return known ?? words.refused.other
 }

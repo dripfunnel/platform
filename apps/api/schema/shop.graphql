@@ -23,6 +23,7 @@ type Mutation {
   restoreCart(token: String!): ShopRestoredCart
   saveAddress(address: ShopSavedAddressInput!, id: ID, isDefault: Boolean): ID
   setBillingAddress(address: ShopAddressInput): ShopCartChange
+  setCartBusiness(name: String, taxId: String): ShopCartChange
   setCartContact(email: String, note: String, phone: String): ShopCartChange
   setCartQuantity(lineId: ID, quantity: Int!, versionId: ID!): ShopCartChange
   setShippingAddress(address: ShopAddressInput!): ShopCartChange
@@ -189,10 +190,16 @@ type ShopBlogPostPage {
   pageInfo: PageInfo
 }
 
+type ShopCardPayment {
+  provider: String
+  transactionId: String
+}
+
 type ShopCart {
   amountDue: ShopMoney
   availableOffers: [ShopAvailableOffer!]
   billingAddress: ShopAddressLines
+  business: ShopCartBusiness
   checkoutStep: String
   codes: [ShopCartCode!]
   currency: String
@@ -217,6 +224,11 @@ type ShopCart {
   subtotal: ShopMoney
   tax: ShopCartTax
   total: ShopMoney
+}
+
+type ShopCartBusiness {
+  name: String
+  taxId: String
 }
 
 type ShopCartChange {
@@ -512,12 +524,14 @@ type ShopOptionValue {
 }
 
 type ShopOrder {
+  cardPayment: ShopCardPayment
   delivery: ShopDelivery
   discount: ShopMoney
   discounts: [ShopOrderDiscount!]
   downloads: [ShopOrderDownload!]
   giftCard: ShopMoney
   id: ID
+  invoice: ShopOrderInvoice
   licenceKeys: [ShopOrderLicenceKey!]
   lines: [ShopOrderLine!]
   number: String
@@ -571,6 +585,11 @@ type ShopOrderGift {
   recipientEmail: String
   recipientName: String
   sendOn: String
+}
+
+type ShopOrderInvoice {
+  number: String
+  url: String
 }
 
 type ShopOrderLicenceKey {
@@ -632,6 +651,7 @@ type ShopPhoto {
   alt: String
   image: Image
   versionId: ID
+  versionIds: [ID!]
 }
 
 type ShopPlacedOrder {

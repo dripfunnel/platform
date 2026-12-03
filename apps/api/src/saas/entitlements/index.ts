@@ -47,3 +47,21 @@ export const allowanceFor = async (sql: postgres.Sql, context: TenantContext, ke
     return current.amount ?? 0
   })
 }
+
+/** The plan switch behind each product page section, where one gates it (SAAS §6.1). */
+export const featurePlanKey: Partial<Record<string, 'size_charts' | 'aplus' | 'badges' | 'faqs_related' | 'product_video'>> = { sizeCharts: 'size_charts', aplus: 'aplus', badges: 'badges', faqs: 'faqs_related', related: 'faqs_related', video: 'product_video' }
+
+/** The store's switches with every section its plan doesn't include turned off: the plan decides as well as the switch (CATALOG P4, P5). */
+export const featuresInPlan = async <K extends string>(sql: postgres.Sql, context: TenantContext, features: Readonly<Record<K, boolean>>, now: Date): Promise<Record<K, boolean>> => {
+  const keys = Object.keys(features) as K[]
+  const gated = keys.flatMap((key) => {
+    const plan = featurePlanKey[key]
+    return features[key] && plan ? [{ key, plan }] : []
+  })
+  // A shopper's scope can't read the plan, so it is read in system scope, by the store the request already resolved.
+  const included = await withSystemScope(sql, async (tx) => {
+    const plans = [...new Set(gated.map((g) => g.plan))]
+    return new Map(await Promise.all(plans.map(async (plan) => [plan, (await selectStoreEntitlement(tx, context.storeId, plan, now)).enabled === true] as const)))
+  })
+  return Object.fromEntries(keys.map((key) => [key, features[key] && !gated.some((g) => g.key === key && !included.get(g.plan))])) as Record<K, boolean>
+}

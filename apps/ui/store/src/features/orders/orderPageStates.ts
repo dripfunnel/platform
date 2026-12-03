@@ -62,6 +62,7 @@ const sampleOrder: Order | null = harness
   paymentState: 'paid',
   fulfilmentState: 'unfulfilled',
   paymentMethod: 'razorpay',
+  payments: [{ state: 'captured', transactionId: 'pay_Qm4xT8vKz2LrBn' }],
   test: false,
   customerId: 'c1',
   email: 'ananya.rao@example.in',
@@ -103,6 +104,7 @@ export const orderSample = (state: OrderState | null): Order | null => {
         ...baseOrder,
         paymentState: 'pending',
         paymentMethod: 'cod',
+        payments: [],
         history: [{ id: 'e1', action: 'order.placed', at: hoursAgo(2), actorKind: 'shopper', actorName: null, note: null }],
       }
     case 'returning':

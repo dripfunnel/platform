@@ -16,6 +16,7 @@ import { selectShopUploadQuestion } from '#db/scoped/questions'
 import { insertShopperUpload, releaseCartUploads, selectCartUploads, selectServableUpload, selectUploadCart, selectUploadFiles, uploadKey, type UploadMime } from '#db/scoped/uploads'
 import { availableOffersOf, deadCodeStates, loadCartOffers, normaliseCode, priceCartOffers, type AvailableOffer, type CartDiscount, type CartOffersInput, type CodeState } from '#engine/modules/promotions/index'
 import { createShippingService, type DeliveryOption } from '#engine/modules/shipping/index'
+import { taxIdOf } from '#engine/modules/storeInfo/index'
 import { createStorefrontCatalog, type CartItem, type CartLineDisplay } from '#engine/modules/storefront/index'
 import { computeTax, taxSettingOf, type LineTax, type StripeTaxDeps } from '#engine/modules/tax/index'
 import { accepted, maxCartUploads, maxUploadBytes, sha256Hex, sniffMime, uploadsIn } from './uploads'
@@ -131,6 +132,8 @@ export interface CartView {
   email: string | null
   phone: string | null
   note: string | null
+  /** A business buying, for its GST/VAT invoice; null for most shoppers. */
+  business: { name: string; taxId: string } | null
   shippingAddress: CartAddress | null
   billingAddress: CartAddress | null
   shippingOption: CartRow['shipping_option']
@@ -373,6 +376,7 @@ export const createCartService = (deps: CartDeps) => {
       email: row.email,
       phone: row.phone,
       note: row.shopper_note,
+      business: row.buyer_business_name && row.buyer_tax_id ? { name: row.buyer_business_name, taxId: row.buyer_tax_id } : null,
       shippingAddress: address,
       billingAddress: row.billing_address,
       shippingOption: needsShipping ? row.shipping_option : null,
@@ -574,6 +578,17 @@ export const createCartService = (deps: CartDeps) => {
       const note = input.note?.trim() || null
       if (!contact || (note?.length ?? 0) > 1000) throw new Refused('INVALID_INPUT')
       await write(tx, row, { ...contact, shopperNote: note, checkoutStep: row.checkout_step === 'ship' || row.checkout_step === 'pay' ? 'ship' : 'contact' })
+    })
+
+  /** A business buying: its name and an Indian GSTIN, checked by its pattern; null takes both off. */
+  const setBusiness = (input: { name: string; taxId: string } | null) =>
+    change(async (tx, row) => {
+      const name = input?.name.trim() ?? ''
+      const taxId = input ? taxIdOf('IN', input.taxId) : null
+      if (input && (name.length === 0 || name.length > 200 || taxId?.kind !== 'gst')) throw new Refused('INVALID_INPUT')
+      // A GSTIN only for a store in India, as checkout offers it (useCheckout's businessAllowed).
+      if (input && (await selectTaxSetup(tx, storeId))?.country !== 'IN') throw new Refused('INVALID_INPUT')
+      await write(tx, row, { business: input && taxId ? { name, taxId: taxId.number } : null })
     })
 
   /** The own-delivery warehouse the cart is quoted now, kept by the engine (decided on #841); placement takes it afresh. */
@@ -781,5 +796,5 @@ export const createCartService = (deps: CartDeps) => {
     return availableOffersOf(facts, offerInput)
   }
 
-  return { cart, cartAnd, availableOffers, guestCartId, add, setQuantity, setLineAnswers, quote, upload, removeUpload, setContact, setShippingAddress, setBillingAddress, setShippingOption, applyCode, removeCode, applyGiftCard: (code: string) => setGiftCard(code), removeGiftCard: () => setGiftCard(null), checkout, claim }
+  return { cart, cartAnd, availableOffers, guestCartId, add, setQuantity, setLineAnswers, quote, upload, removeUpload, setContact, setBusiness, setShippingAddress, setBillingAddress, setShippingOption, applyCode, removeCode, applyGiftCard: (code: string) => setGiftCard(code), removeGiftCard: () => setGiftCard(null), checkout, claim }
 }

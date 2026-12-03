@@ -18,6 +18,7 @@ export const layout = {
   count: clsx('py-0 px-1 absolute top-1 right-0.5 inline-flex min-w-4 h-4 box-border items-center justify-center rounded-full bg-gold-ink text-bg text-[10px] font-semibold leading-[1]'),
   footer: clsx('pt-10 pr-4 pb-6 pl-4 mt-10 border-t border-t-gold bg-footer-bg text-footer-ink text-[14px] min-[900px]:px-8'),
   footerBrand: clsx('m-0 font-heading text-[28px] font-[var(--brand-weight)] tracking-[0.22em] uppercase text-center wrap-anywhere'),
+  footerLogo: clsx('block w-auto max-w-full h-10 mx-auto object-contain object-center'),
   footerLink: clsx('flex min-h-9 items-center text-footer-ink no-underline decoration-gold underline-offset-[5px] hover:underline focus-visible:[outline:2px_solid_var(--color-footer-ink)] focus-visible:outline-offset-[2px]'),
   header: clsx('border-b border-b-line sticky top-0 z-20 bg-header-bg text-header-ink'),
   heading: clsx('mt-0 mr-0 mb-2 ml-0 text-gold-ink text-[11px] font-semibold tracking-[0.24em] uppercase'),

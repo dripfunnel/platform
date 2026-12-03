@@ -1,0 +1,38 @@
+// What the invoice PDF says. English only for now, as every shopper email is (saas/email/messages.ts).
+
+export const invoiceWords = {
+  en: {
+    title: 'Tax invoice (GST/VAT)',
+    subtitle: 'GST/VAT tax invoice',
+    taxBreakdown: 'Tax breakdown',
+    signatory: 'Authorised signatory',
+    forStore: (name: string) => `For ${name}`,
+    thanks: (store: string) => `Thank you for shopping with ${store}.`,
+    page: (page: number, of: number) => `Page ${page} of ${of}`,
+    soldBy: 'Sold by',
+    billTo: 'Bill to',
+    shipTo: 'Ship to',
+    taxId: (id: string) => `GST/VAT no: ${id}`,
+    email: (email: string) => `Email: ${email}`,
+    invoiceNumber: 'Invoice no',
+    invoiceDate: 'Invoice date',
+    orderNumber: 'Order no',
+    orderDate: 'Order date',
+    placeOfSupply: 'Place of supply',
+    payment: 'Payment',
+    reverseCharge: 'Tax payable on reverse charge: No',
+    columns: { item: 'Item', hsn: 'HSN/SAC', qty: 'Qty', unit: 'Unit price', taxable: 'Taxable value', rate: 'GST/VAT %', tax: 'GST/VAT', total: 'Amount' },
+    sku: (sku: string) => `SKU ${sku}`,
+    subtotal: 'Subtotal',
+    discount: (label: string | null) => (label ? `Discount (${label})` : 'Discount'),
+    shipping: (label: string | null) => (label ? `Delivery (${label})` : 'Delivery'),
+    component: (name: string, rate: string | null) => `${name === 'Tax' ? 'GST/VAT' : name}${rate ? ` @ ${rate}` : ''}`,
+    taxTotal: 'Total GST/VAT',
+    included: 'Prices include GST/VAT.',
+    total: 'Total',
+    computerMade: 'This is a computer-generated invoice.',
+    methods: { stripe: 'Card', paypal: 'PayPal', razorpay: 'Online (Razorpay)', cashfree: 'Online (Cashfree)', phonepe: 'Online (PhonePe)', cod: 'Cash on delivery', bank_transfer: 'Bank transfer' } as Record<string, string>,
+  },
+} as const
+
+export type InvoiceWords = (typeof invoiceWords)['en']

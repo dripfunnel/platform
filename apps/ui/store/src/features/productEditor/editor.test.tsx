@@ -391,6 +391,30 @@ describe('the product editor', () => {
     expect(codes.filter((code) => !refused[code])).toEqual([])
   })
 
+  it('names the section a plan refusal is about, and keeps the product limit for a product', async () => {
+    api.saveProduct.mockRejectedValueOnce(new ApiError('PLAN_LIMIT', 'Your plan doesn’t include this.', { key: 'size_charts', limit: null, unlockedBy: null }))
+    await show(owner)
+    fireEvent.change(field(words.name.label), { target: { value: 'Renamed cushion' } })
+    fireEvent.click(screen.getAllByRole('button', { name: words.save })[0] as HTMLElement)
+    await settle()
+    const bar = within(screen.getByRole('region', { name: words.bar.failed }))
+    expect(bar.getByText(words.notInPlan.size_charts)).toBeTruthy()
+    expect(bar.queryByText(words.refused.PLAN_LIMIT)).toBeNull()
+    api.saveProduct.mockRejectedValueOnce(new ApiError('PLAN_LIMIT', 'Your plan has no room.', { key: 'products', limit: 10, unlockedBy: null }))
+    fireEvent.click(screen.getAllByRole('button', { name: words.save })[0] as HTMLElement)
+    await settle()
+    expect(within(screen.getByRole('region', { name: words.bar.failed })).getByText(words.refused.PLAN_LIMIT)).toBeTruthy()
+  })
+
+  it('leaves out a section the plan doesn’t include, though the store has it switched on', async () => {
+    api.loadProductBasics.mockResolvedValue({ pricingCurrency: 'INR', unitSystem: 'metric', features: [{ key: 'faqs', enabled: true, inPlan: false }, { key: 'related', enabled: true, inPlan: false }, { key: 'sizeCharts', enabled: true, inPlan: false }, { key: 'specs', enabled: true, inPlan: true }, { key: 'highlights', enabled: true, inPlan: true }], badges: [] })
+    await show(owner)
+    expect(screen.queryByRole('button', { name: new RegExp(words.sections.faqs) })).toBeNull()
+    expect(screen.queryByRole('button', { name: new RegExp(words.sections.related) })).toBeNull()
+    expect(screen.queryByRole('button', { name: new RegExp(words.sections.chart) })).toBeNull()
+    expect(screen.getByRole('button', { name: new RegExp(words.sections.specs) })).toBeTruthy()
+  })
+
   it('adds an uploaded photo, and says why one didn’t upload', async () => {
     api.uploadPhoto.mockResolvedValueOnce({ ok: true, assetId: 'a1' }).mockResolvedValueOnce({ ok: false, code: 'TOO_LARGE' })
     api.saveProduct.mockResolvedValue({ id: 'p1', revision: 3, approval: null })
@@ -830,7 +854,7 @@ describe('the product editor', () => {
     expect((api.saveProduct.mock.calls[0]?.[2] as { listing: { relatedIds: unknown } }).listing.relatedIds).toEqual(['p2'])
   })
 
-  it('opens A+ content for a saved product, asks a new one to save first, and says when the plan lacks it', async () => {
+  it('opens A+ content for a saved product, asks a new one to save first, and hides it when the plan lacks it', async () => {
     api.loadProductBasics.mockResolvedValue({ pricingCurrency: 'INR', unitSystem: 'metric', features: [{ key: 'aplus', enabled: true, inPlan: true }], badges: [] })
     const router = await show(owner)
     fireEvent.click(screen.getByRole('button', { name: (n) => n.startsWith(words.sections.aplus) }))
@@ -844,7 +868,7 @@ describe('the product editor', () => {
     cleanup()
     api.loadProductBasics.mockResolvedValue({ pricingCurrency: 'INR', unitSystem: 'metric', features: [{ key: 'aplus', enabled: true, inPlan: false }], badges: [] })
     await show(owner)
-    expect(screen.getAllByText(words.sections.aplusPlan).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: (n) => n.startsWith(words.sections.aplus) })).toBeNull()
   })
 
   it('translates the product into the store’s other languages, saving only what changed', async () => {
@@ -2119,6 +2143,16 @@ describe('a product video', () => {
     withVideo({ enabled: false })
     await show(owner)
     expect((document.querySelector('input[type="file"]') as HTMLInputElement).accept).not.toContain('video')
+  })
+
+  it.each([{ inPlan: false }, { enabled: false }])('hides a video the product already has, and its part of the meter, when video is off (%o), and keeps it on save', async (off) => {
+    withVideo(off)
+    api.loadProduct.mockResolvedValue(cushion({ photos: photosOf(3), video: { assetId: 'v1', uploaded: true, url: '/api/assets/v1' } }))
+    await show(owner)
+    expect(tile()).toBeNull()
+    expect(meter()).toBe('3 of 20 photos')
+    fireEvent.change(field(words.name.label), { target: { value: 'Cushion' } })
+    expect(await saved()).toMatchObject({ video: { assetId: 'v1' } })
   })
 })
 

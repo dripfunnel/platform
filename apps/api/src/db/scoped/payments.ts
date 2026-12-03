@@ -132,8 +132,8 @@ export const selectLatestPayment = async (tx: ScopedSql, storeId: string, orderI
     `
   )[0] ?? null
 
-export const markPaymentCaptured = async (tx: ScopedSql, paymentId: string, now: Date): Promise<void> => {
-  await tx`update payment set state = 'captured', captured_at = ${now}, updated_at = ${now} where id = ${paymentId}`
+export const markPaymentCaptured = async (tx: ScopedSql, paymentId: string, now: Date, providerPaymentId: string | null): Promise<void> => {
+  await tx`update payment set state = 'captured', captured_at = ${now}, provider_payment_id = ${providerPaymentId}, updated_at = ${now} where id = ${paymentId}`
 }
 
 export const markPaymentFailed = async (tx: ScopedSql, paymentId: string, now: Date): Promise<void> => {

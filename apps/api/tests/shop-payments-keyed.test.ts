@@ -75,6 +75,7 @@ const razorpayApi = async (url: string, init?: RequestInit): Promise<Response> =
       return Response.json({ order_id: body.order_id, payment_session_id: `session_${body.order_id}` })
     }
     const order = cashfreeOrders.get(new URL(url).pathname.split('/').pop() ?? '')
+    if (new URL(url).pathname.endsWith('/payments')) return Response.json(cashfreeOrders.get(new URL(url).pathname.split('/').at(-2) ?? '')?.paid ? [{ payment_status: 'SUCCESS', cf_payment_id: 5123456 }] : [])
     if (!order) return Response.json({ message: 'order not found' }, { status: 404 })
     return Response.json({ order_status: order.paid ? 'PAID' : 'ACTIVE', order_amount: order.amount, order_currency: order.currency })
   }
@@ -253,6 +254,20 @@ describe('Paying through Razorpay', () => {
     expect(await hook(path, body, await hmacHex('livehook', body))).toBe(200)
     expect((await db.sql`select payment_state, stock_reserved from "order" where id = ${placed.orderId}`)[0]).toEqual({ payment_state: 'paid', stock_reserved: true })
     expect((await db.sql<{ actor_id: string }[]>`select actor_id from activity_log where action = 'order.paid' and target_id = ${placed.orderId}`)[0]?.actor_id).toBe('razorpay')
+    // The provider's payment id is kept once, and a repeated webhook leaves it (#1858).
+    const kept = async () => (await db.sql<{ provider_payment_id: string | null }[]>`select provider_payment_id from payment where order_id = ${placed.orderId}`)[0]?.provider_payment_id
+    expect(await kept()).toBe('pay_1')
+    expect(await hook(path, body, await hmacHex('livehook', body))).toBe(200)
+    expect(await kept()).toBe('pay_1')
+    // Its owner reads it on the Shop API with the order's own cart token; another shopper and a guest read nothing.
+    const read = (cart: string | null) => shop(`{ order(id: "${placed.orderId}") { cardPayment { provider transactionId } } }`, cart)
+    expect((await read(token)).data?.['order']).toEqual({ cardPayment: { provider: 'razorpay', transactionId: 'pay_1' } })
+    expect((await read(await readyCart('phone: "+919845022114"'))).data?.['order']).toBeNull()
+    expect((await read(null)).data?.['order']).toBeNull()
+    // The merchant reads it on the Store API; another store's merchant reads no such order.
+    const payments = `{ order(id: "${placed.orderId}") { payments { provider state transactionId } } }`
+    expect((await merchant(payments, 'owner')).data?.['order']).toEqual({ payments: [{ provider: 'razorpay', state: 'captured', transactionId: 'pay_1' }] })
+    expect((await merchant(payments, 'other')).data?.['order'] ?? null).toBeNull()
   })
 
   it('answers 405 to anything but a POST and 413 to a body past 256 KB, unread', async () => {
@@ -294,6 +309,7 @@ describe('Paying through Razorpay', () => {
     expect((await db.sql<{ payment_state: string }[]>`select payment_state from "order" where id = ${placed.orderId}`)[0]?.payment_state).toBe('pending')
     expect(await post(await signed('cfs'))).toBe(200)
     expect((await db.sql<{ payment_state: string }[]>`select payment_state from "order" where id = ${placed.orderId}`)[0]?.payment_state).toBe('paid')
+    expect((await db.sql<{ provider_payment_id: string | null }[]>`select provider_payment_id from payment where order_id = ${placed.orderId}`)[0]?.provider_payment_id).toBe('5123456')
   })
 
   it('lets a Cashfree order try again with the number it was placed with', async () => {

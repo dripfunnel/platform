@@ -286,6 +286,10 @@ export interface ShopOrderRow {
   shipping_address: CartAddress | null
   /** Its courier parcels, as fulfilment_shop_select lets the shopper read them (migration 0415). */
   shipments: { courier_name: string | null; tracking_number: string | null; tracking_url: string | null; shipped_at: string }[]
+  /** The captured Razorpay or Cashfree payment and the provider's id for it (migration 0439); null for any other order. */
+  card_payment: { provider: string; transaction_id: string } | null
+  /** Its GST/VAT invoice once issued (migration 0440), by the number it carries. */
+  invoice_number: string | null
 }
 
 /** A shopper's own placed order, as its policy lets it read one (its account's, or a guest's by its token). */
@@ -306,7 +310,11 @@ export const selectShopOrder = async (tx: ScopedSql, storeId: string, orderId: s
         coalesce((select json_agg(json_build_object('label', a.label, 'amount', a.amount::text) order by a.label, a.id) from order_adjustment a where a.order_id = o.id and a.kind = 'discount'), '[]'::json) as discounts,
         o.shipping_address,
         coalesce((select json_agg(json_build_object('courier_name', f.courier_name, 'tracking_number', f.tracking_number, 'tracking_url', f.tracking_url, 'shipped_at', f.shipped_at) order by f.shipped_at, f.id)
-          from fulfilment f where f.order_id = o.id and f.store_id = o.store_id), '[]'::json) as shipments
+          from fulfilment f where f.order_id = o.id and f.store_id = o.store_id), '[]'::json) as shipments,
+        (select json_build_object('provider', m.provider, 'transaction_id', m.provider_payment_id) from payment m
+          where m.order_id = o.id and m.state = 'captured' and m.provider in ('razorpay', 'cashfree') and m.provider_payment_id is not null
+          order by m.id limit 1) as card_payment,
+        (select d.number from order_document d where d.order_id = o.id and d.kind = 'invoice') as invoice_number
       from "order" o where o.id = ${orderId} and o.store_id = ${storeId} and o.state <> 'cart'
     `
   )[0] ?? null

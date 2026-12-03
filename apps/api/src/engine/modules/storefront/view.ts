@@ -38,7 +38,7 @@ export interface ShopProductView {
   compareAt: Money | null
   maxPrice: Money | null
   inStock: boolean
-  photos: { assetId: string; alt: string | null; versionId: string | null }[]
+  photos: { assetId: string; alt: string | null; versionId: string | null; versionIds: string[] }[]
   badges: { label: string; tone: string }[]
   versions: ShopVersionView[]
 }
@@ -133,7 +133,7 @@ export const productView = (row: ShopProductRow, f: ViewFacts): ShopProductView 
     compareAt: cheapest?.compareAt ?? null,
     maxPrice: dearest?.price ?? null,
     inStock: versions.some((v) => v.price !== null && v.inStock),
-    photos: row.photos.map((p) => ({ assetId: p.asset_id, alt: p.alt, versionId: p.version_id })),
+    photos: row.photos.map((p) => ({ assetId: p.asset_id, alt: p.alt, versionId: p.version_id, versionIds: p.version_ids })),
     badges: (f.badges ?? []).filter(earned).map((b) => ({ label: b.label, tone: b.tone })),
     versions,
   }

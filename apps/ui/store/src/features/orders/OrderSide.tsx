@@ -1,18 +1,33 @@
 import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import type { Order } from '../../api/order'
 import type { ApiMoney } from '../../api/orders'
 import { harnessSearch } from '../../harness'
 import { fill, messages } from '../../messages'
-import { addressText, methodText } from './orderDetail'
+import { copyText } from '../offers/copyText'
+import { addressText, methodText, transactionIdOf } from './orderDetail'
 import { moneyText, type OrdersAccess } from './orderView'
 
 const words = messages.orders.detail
 
 const some = (m: ApiMoney | null): m is ApiMoney => m !== null && Number(m.amount) > 0
 
+/** The provider's id for the payment, with a Copy that says what happened (a page without a clipboard says so). */
+const TransactionId = ({ id }: { id: string }) => {
+  const [copied, setCopied] = useState<boolean | null>(null)
+  return (
+    <>
+      <span className="df-order-txn">{id}</span>
+      <button type="button" className="df-order-copy" aria-live="polite" onClick={() => void copyText(id).then(setCopied)}>
+        {copied === null ? words.totals.copy : copied ? words.totals.copied : words.totals.copyFailed}
+      </button>
+    </>
+  )
+}
+
 /** The order's money as the API worked it out: items, discount, delivery, tax, duties, total and what went back. */
 const Totals = ({ order }: { order: Order }) => {
-  const rows: { key: string; label: string; value: string; strong?: boolean; refund?: boolean }[] = []
+  const rows: { key: string; label: string; value: string; strong?: boolean; refund?: boolean; copy?: boolean }[] = []
   if (order.subtotal) rows.push({ key: 'items', label: words.totals.items, value: moneyText(order.subtotal) })
   if (some(order.discount)) rows.push({ key: 'discount', label: words.totals.discount, value: fill(words.totals.less, { amount: moneyText(order.discount) }) })
   if (order.shipping) rows.push({ key: 'delivery', label: words.totals.delivery, value: some(order.shipping) ? moneyText(order.shipping) : words.totals.free })
@@ -21,6 +36,8 @@ const Totals = ({ order }: { order: Order }) => {
   if (order.total) rows.push({ key: 'total', label: order.tax && order.taxInclusive ? fill(words.totals.totalInclusiveTax, { amount: moneyText(order.tax) }) : words.totals.total, value: moneyText(order.total), strong: true })
   if (some(order.refunded)) rows.push({ key: 'refunded', label: words.totals.refunded, value: fill(words.totals.less, { amount: moneyText(order.refunded) }), refund: true })
   rows.push({ key: 'method', label: words.totals.paidWith, value: methodText(order.paymentMethod) })
+  const transactionId = transactionIdOf(order)
+  if (transactionId) rows.push({ key: 'transaction', label: words.totals.transactionId, value: transactionId, copy: true })
   return (
     <section className="df-order-card df-order-side" aria-labelledby="df-order-totals">
       <h2 id="df-order-totals">{words.totals.title}</h2>
@@ -28,7 +45,7 @@ const Totals = ({ order }: { order: Order }) => {
         {rows.map((r) => (
           <div key={r.key} className={r.strong ? 'df-order-total df-order-total--strong' : r.refund ? 'df-order-total df-order-total--refund' : 'df-order-total'}>
             <dt>{r.label}</dt>
-            <dd>{r.value}</dd>
+            <dd>{r.copy ? <TransactionId id={r.value} /> : r.value}</dd>
           </div>
         ))}
       </dl>

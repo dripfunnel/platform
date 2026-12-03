@@ -40,6 +40,8 @@ export type AddressLines = Pick<DeliveryAddress, 'name' | 'line1' | 'line2' | 'c
 export type Cart = {
   email: string
   phone: string
+  /** The business named for a GST invoice, when the shopper gave one. */
+  business: CartBusiness | null
   needsShipping: boolean
   currency: string
   lines: CartLine[]
@@ -56,6 +58,8 @@ export type Cart = {
   problems: string[]
   readyToPay: boolean
 }
+
+export type CartBusiness = { name: string; taxId: string }
 
 export type PaymentOption = { provider: string; kind: string; instructions: string | null }
 
@@ -92,7 +96,7 @@ const money = z.object({ amount: z.string(), currency: z.string() }).nullable().
 const priceOf = (value: z.infer<typeof money>): Price | null => value ?? null
 
 const moneyFields = '{ amount currency }'
-const cartFields = `email phone needsShipping currency checkoutStep readyToPay problems
+const cartFields = `email phone business { name taxId } needsShipping currency checkoutStep readyToPay problems
   subtotal ${moneyFields} discount ${moneyFields} shipping ${moneyFields} total ${moneyFields} tax { amount ${moneyFields} pricesIncludeTax }
   codes { code state } discounts { name amount ${moneyFields} }
   lines { id versionId productSlug productName versionName photoUrl quantity available unitPrice ${moneyFields} lineTotal ${moneyFields} problem answers { questionId question kind text amount ${moneyFields} choices { choiceId label quantity } uploads { id } } }
@@ -102,6 +106,7 @@ const cartFields = `email phone needsShipping currency checkoutStep readyToPay p
 const cartSchema = z.object({
   email: text,
   phone: text,
+  business: z.object({ name: text, taxId: text }).nullable().optional(),
   needsShipping: z.boolean().nullable().optional(),
   currency: text,
   readyToPay: z.boolean().nullable().optional(),
@@ -146,6 +151,7 @@ const codeStates: readonly string[] = ['APPLIED', 'NOT_ELIGIBLE', 'DOESNT_COMBIN
 const cartOf = (raw: z.infer<typeof cartSchema>): Cart => ({
   email: raw.email ?? '',
   phone: raw.phone ?? '',
+  business: raw.business?.taxId ? { name: raw.business.name ?? '', taxId: raw.business.taxId } : null,
   needsShipping: raw.needsShipping === true,
   currency: raw.currency ?? '',
   readyToPay: raw.readyToPay === true,
@@ -230,6 +236,9 @@ export const setQuantity = (client: ApiClient, versionId: string, quantity: numb
 export const removeCode = (client: ApiClient, code: string) => change(client, 'removeCode', '($code: String!)', { code })
 
 export const setContact = (client: ApiClient, contact: { email: string; phone: string | null }) => change(client, 'setCartContact', '($email: String, $phone: String)', contact)
+
+/** Nulls take the business off; the API refuses a malformed GSTIN with INVALID_INPUT. */
+export const setBusiness = (client: ApiClient, business: { name: string | null; taxId: string | null }) => change(client, 'setCartBusiness', '($name: String, $taxId: String)', business)
 
 /** The address goes with its pin: own delivery decides by it (api/DELIVERY.md §2). */
 export const setShippingAddress = (client: ApiClient, address: AddressInput) => change(client, 'setShippingAddress', '($address: ShopAddressInput!)', { address: addressInput(address) })

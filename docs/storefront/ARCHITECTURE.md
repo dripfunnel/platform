@@ -259,6 +259,12 @@ order). The prototype draws both (`designs/DF Storefront Prototype`: 14 days in 
   `OrderSummary` shows a gift card's part, and for a cart "After the gift card" from the engine's `amountDue` (a placed
   order shows the gift card's part only: the Shop API gives no amount due for it, and none is worked out in the browser). `useOrder` gives an order's
   `giftCard`, `downloads` (its link, uses left and until when) and `licenceKeys`, and each line's gift recipient.
+- **GST/VAT invoices** (core minor, `.changeset/shopper-gst-invoice.md`): `useOrder`'s `invoice` (`{ number, url }`, null until
+  issued moments after the order is confirmed; the url is the Shop API's signed link, good for an hour), which the starting
+  themes show as "Download GST/VAT invoice". For an India store `useCheckout`'s `businessAllowed` is true and `saveContact`
+  takes `business` (`{ name, taxId }`, null to remove it), checked by `gstinOf`; the cart carries `business`, and the
+  baseline checkout and starting themes show "Buying for a business? Add GSTIN" on the contact step (DATA-MODEL `order`
+  `buyer_*`, `order_document`).
 
 *The checkout as built on #313 (part 3)* *(decided there)*:
 - **`useCheckout()`** in `./theme`: the steps contact → delivery address → delivery → payment → review, each `done`, `open`
@@ -296,7 +302,9 @@ order). The prototype draws both (`designs/DF Storefront Prototype`: 14 days in 
   confirming, cash on delivery or a bank transfer awaited with the store's details and its pay-by date in the store's
   time zone, refunded, cancelled), and the sealed `<OrderSummary order>` lists its lines and what was charged. It also
   gives `shippingAddress` and `shipments`, each courier parcel with a tracking number (`courier`, `number`, `url`), which
-  the starting themes show as "{courier} · tracking {number}" with the number linked (#1691). A card
+  the starting themes show as "{courier} · tracking {number}" with the number linked (#1691). A captured
+  Razorpay or Cashfree payment gives `cardPayment` (`provider`, `transactionId`), which the starting themes
+  show under "Payment" as the provider and a "Transaction id" (#1858; null for any other order). A card
   payment that hasn't gone through (declined, or left at the provider) gets **"Try paying again"** (`payAgain`, core's
   `useRepay`): `payOrder` starts a new attempt through the same adapters in the sealed payment element the page places,
   and the order is read again once it is paid, or was meanwhile (`ALREADY_PAID`).

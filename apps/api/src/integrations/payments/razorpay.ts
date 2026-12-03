@@ -55,7 +55,7 @@ export const razorpay = ({ fetchImpl = fetch }: { fetchImpl?: typeof fetch } = {
     const { authorization } = keysOf(account)
     const { items } = await callProvider(fetchImpl, `${apiBase}/orders/${providerRef}/payments`, { headers: { authorization } }, paymentsSchema)
     const captured = items.find((p) => p.status === 'captured')
-    if (captured) return { state: 'captured', amount: { amount: BigInt(captured.amount), currency: captured.currency.toUpperCase() } }
+    if (captured) return { state: 'captured', amount: { amount: BigInt(captured.amount), currency: captured.currency.toUpperCase() }, paymentId: captured.id }
     // An account without automatic capture leaves the payment authorised: capture it, as the shopper has paid.
     const authorised = items.find((p) => p.status === 'authorized')
     if (authorised) {
@@ -65,7 +65,7 @@ export const razorpay = ({ fetchImpl = fetch }: { fetchImpl?: typeof fetch } = {
         { method: 'POST', headers: { authorization, 'content-type': 'application/json' }, body: JSON.stringify({ amount: authorised.amount, currency: authorised.currency }) },
         z.object({ status: z.string(), amount: z.number().int(), currency: z.string() }).loose(),
       )
-      if (done.status === 'captured') return { state: 'captured', amount: { amount: BigInt(done.amount), currency: done.currency.toUpperCase() } }
+      if (done.status === 'captured') return { state: 'captured', amount: { amount: BigInt(done.amount), currency: done.currency.toUpperCase() }, paymentId: authorised.id }
     }
     // A failed attempt leaves the order open for another in Razorpay's checkout.
     return { state: 'pending' }
