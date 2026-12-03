@@ -132,6 +132,8 @@ export interface ProductInput {
   sizeChartId?: string | null | undefined
   /** The questions shoppers answer before buying (CATALOG facts 49–57); absent keeps them, `[]` removes them. */
   questions?: readonly QuestionInput[] | null | undefined
+  /** MODAL, PRODUCT_PAGE or HIDDEN: where the shop shows the options (#1827); absent keeps it. */
+  customiseDisplay?: string | null | undefined
 }
 
 export type CatalogRefusal =

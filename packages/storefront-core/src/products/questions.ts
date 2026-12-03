@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
 import { moneySchema, type Money } from '../pricing/money'
 import { moneyFields } from './summary'
@@ -96,16 +97,31 @@ export const decodeQuestions = (raw: z.infer<typeof questionsSchema>): Question[
 /** What the shopper has answered, as the Shop API's `ShopAnswerInput` takes it. */
 export type Answer = { questionId: string; choices?: { choiceId: string; quantity: number }[]; text?: string; uploadIds?: string[] }
 
+/** Where the shop asks a product's questions (#1827): the modal on Add to cart, or a block above the buy buttons. */
+export type CustomiseDisplay = 'MODAL' | 'PRODUCT_PAGE'
+
 // The product page's questions by version, so Add to cart and Buy now know to ask (they hold only a version id).
-const byVersion = new Map<string, { productId: string; name: string; questions: Question[] }>()
+const byVersion = new Map<string, { productId: string; name: string; photo: string | null; questions: Question[]; display: CustomiseDisplay }>()
 
 /** Remembers a product's questions for each of its versions; a product without any forgets them. */
-export const rememberQuestions = (product: { id: string; name: string; versionIds: readonly string[]; questions: readonly Question[] }) => {
+export const rememberQuestions = (product: { id: string; name: string; photo?: string | null; versionIds: readonly string[]; questions: readonly Question[]; display?: CustomiseDisplay }) => {
+  const asked = product.questions.length > 0 ? { productId: product.id, name: product.name, photo: product.photo ?? null, questions: [...product.questions], display: product.display ?? 'MODAL' } : null
   for (const v of product.versionIds) {
-    if (product.questions.length > 0) byVersion.set(v, { productId: product.id, name: product.name, questions: [...product.questions] })
+    if (asked) byVersion.set(v, asked)
     else byVersion.delete(v)
   }
+  for (const heard of listeners) heard()
 }
 
 /** The questions a version's product asks, or null when the page didn't load any for it. */
 export const questionsForVersion = (versionId: string) => byVersion.get(versionId) ?? null
+
+// The buy buttons draw the product page's block once its questions are remembered, which is after they first render.
+const listeners = new Set<() => void>()
+const listen = (heard: () => void) => {
+  listeners.add(heard)
+  return () => void listeners.delete(heard)
+}
+/** `questionsForVersion`, drawn again when the product page remembers its questions. */
+export const useQuestionsForVersion = (versionId: string | null) =>
+  useSyncExternalStore(listen, () => (versionId ? questionsForVersion(versionId) : null), () => null)

@@ -13,7 +13,7 @@ numbers are unchanged, so older citations ("CATALOG §3 fact 16", "part L") stil
 Where this document disagrees with [../../ARCHITECTURE.md](../../ARCHITECTURE.md) or
 [../../USERS-AND-DOMAINS.md](../../USERS-AND-DOMAINS.md), those two win.
 
-Last updated: 2026-11-27 (#1769: every starting theme places the age box). Before: 2026-11-27 (#1558: the collection editor is one Filters card of blocks joined by AND / OR, H3 to H5, fact 11). Before: 2026-11-26 (#1748: an open product has Duplicate and Delete as buttons and no "⋮" menu or header Save, E6). Before: 2026-11-25 (#1717: a supplier shows and hides its own product, §8). Before: 2026-11-20 (#1567: a filter's card has a Delete button, I4a). Before: 2026-11-19 (#1572: an optional pick-one question starts with nothing picked and a Clear link, no "None", fact 53, U4). Before: 2026-11-18 (#1561: the products export has `image` and `image alt` columns, K8). Before: 2026-11-16 (sample catalogs hold 1–50 products in 1–10 collections, A4; the store category replaces P2's presets; the category's sample catalog, A4, K13a). Before: 2026-11-13 (#1448: an A+ Video block takes an uploaded video or a link, Q2, S7). Before: 2026-11-13 (#1450: Create versions asks first, warning about the price and the stock that do not carry over, D3). Before: 2026-11-13 (#1459: a saved physical item can no longer be switched to another kind, §3 fact 48). Before: 2026-11-13 (#1349: each price box in the versions table has its currency outside it, on its left, D4). Before: 2026-11-13 (#1460: a version shows one of the product’s photos, and several versions can show the same one, D12). Before: 2026-11-12 (#1348: the photo count in the editor, and spare photos in an import, F2, K6). Before: 2026-11-12 (#1443: the age check at checkout decided and built, §3 fact 43). Before: 2026-11-09 (#1367: questions the shopper answers before buying, §2, §3 facts 18 and 49–57, I6a, K13, part U). Before: 2026-11-03 (#1202: Excel and a file currency on Import from a spreadsheet, K12). Before: 2026-11-03 (#1178: Excel files and a file currency on Import from Shopify, K12). Before: 2026-11-02 (#1178: Import from Shopify with its two files, K1, K5, K12). Before: 2026-11-01 (#1117: D12 built as one photo per version). Before: 2026-10-05.
+Last updated: 2026-12-03 (#1827: the Customisation card laid out as cards and boxes, §6 U0; and "Ask the shopper before they buy" becomes Customisation: options, a note and where the shop shows them, §3 facts 49–57 note, §6 U0). Before: 2026-11-27 (#1769: every starting theme places the age box). Before: 2026-11-27 (#1558: the collection editor is one Filters card of blocks joined by AND / OR, H3 to H5, fact 11). Before: 2026-11-26 (#1748: an open product has Duplicate and Delete as buttons and no "⋮" menu or header Save, E6). Before: 2026-11-25 (#1717: a supplier shows and hides its own product, §8). Before: 2026-11-20 (#1567: a filter's card has a Delete button, I4a). Before: 2026-11-19 (#1572: an optional pick-one question starts with nothing picked and a Clear link, no "None", fact 53, U4). Before: 2026-11-18 (#1561: the products export has `image` and `image alt` columns, K8). Before: 2026-11-16 (sample catalogs hold 1–50 products in 1–10 collections, A4; the store category replaces P2's presets; the category's sample catalog, A4, K13a). Before: 2026-11-13 (#1448: an A+ Video block takes an uploaded video or a link, Q2, S7). Before: 2026-11-13 (#1450: Create versions asks first, warning about the price and the stock that do not carry over, D3). Before: 2026-11-13 (#1459: a saved physical item can no longer be switched to another kind, §3 fact 48). Before: 2026-11-13 (#1349: each price box in the versions table has its currency outside it, on its left, D4). Before: 2026-11-13 (#1460: a version shows one of the product’s photos, and several versions can show the same one, D12). Before: 2026-11-12 (#1348: the photo count in the editor, and spare photos in an import, F2, K6). Before: 2026-11-12 (#1443: the age check at checkout decided and built, §3 fact 43). Before: 2026-11-09 (#1367: questions the shopper answers before buying, §2, §3 facts 18 and 49–57, I6a, K13, part U). Before: 2026-11-03 (#1202: Excel and a file currency on Import from a spreadsheet, K12). Before: 2026-11-03 (#1178: Excel files and a file currency on Import from Shopify, K12). Before: 2026-11-02 (#1178: Import from Shopify with its two files, K1, K5, K12). Before: 2026-11-01 (#1117: D12 built as one photo per version). Before: 2026-10-05.
 
 It is written for stores anywhere in the world (US, Canada, UK, EU, India, the Gulf,
 Asia-Pacific), with region-driven tax, units, formats and compliance (PLATFORM-PROMPT §2
@@ -583,6 +583,13 @@ Decided with Gaurav on 2026-11-09 (#1367). Part U designs the editor;
 [PLATFORM-PROMPT](../../api/PLATFORM-PROMPT.md) §5.4 has how the engine prices and checks
 answers, with its refusal codes; [DATA-MODEL](../../api/DATA-MODEL.md) §7.3 and §7.6 have the
 tables.
+
+**Since #1827 (decided 2026-12-01, Swati; 2026-12-02, Mamata)** the store portal offers less than the facts below: a
+product's **Customisation** is a list of options, each optional and multi-select with a price and a photo, and an optional
+free note of up to 500 characters (§6 U0). Text questions other than the note, uploads, required questions, pick limits,
+free picks, a choice's quantity, version limits and conditions are gone from it, and existing products were converted
+(DATA-MODEL §7.3). The engine still checks and prices answers as facts 51–56 say, and still accepts the merchant mobile
+app's questions until that app moves to options.
 
 49. **Questions are not options.** A merchant adds questions to a product, which the shopper
     answers before the item goes in the cart; any answer may add to the price (an **extra**).
@@ -1477,6 +1484,22 @@ information (S4)**, which is configuration only.
   (set a default responsible person for all, add missing translations of warnings).
 
 ### U. Ask the shopper before they buy (product customisation)
+
+- U0. **Customisation** (#1827; supersedes U1–U13 for the store portal, which the merchant mobile app still follows):
+  one collapsed section titled **Customisation**, its line "Gift wrap, flowers, a note…" or how many options it has.
+  Open, it shows in order:
+  - **Where shoppers see it**: three cards, each with a line under it: "In a pop-up" (the default), "On the product
+    page", or "Don't show" (the shop asks nothing and the product adds as a plain one).
+  - **Options**: each a light box: a photo square (＋ adds one, the photo changes it), its name (refused when empty or
+    the same as another's), Available, Remove photo once it has one, and Move up, Move down and Remove option as icons.
+    Under it, Free · Add a price, or the price's labelled fields in their own box (U7: fixed or a percentage, per item
+    or once, per version) with Remove price. **+ Add an option**, a dashed full-width button, up to 50. Shoppers tick
+    any number of them; each costs its own price.
+  - **Let shoppers add a message**, below a dividing line: on, the shopper gets a free box of up to 500 characters.
+  - **Copy options from another product** (U12): the options, their prices and photos, where they show and the message.
+
+  Saved as one optional choice list and one text question (DATA-MODEL §7.3); the shop heads them "Customisation" and
+  "Message" in the shopper's language (storefront ARCHITECTURE §3.5).
 
 Questions on a product (§3 facts 49–57; #1367). **No prototype is drawn** (decided 2026-11-09):
 this part decides layout, states and wording, in the editor's existing look (C, D). Words are

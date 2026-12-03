@@ -5,6 +5,9 @@ import { pgArray, uniqueViolation, type ScopedSql } from './index'
 // The catalogue's core (DATA-MODEL §7.3, migration 0041): every read and write runs in the caller's
 // scope, so a supplier reaches its own products only and RLS is the backstop of every query here.
 
+/** Where the shop shows a product's options (#1827; CATALOG-DESIGN §6 U). */
+export type CustomiseDisplay = 'modal' | 'product_page' | 'hidden'
+
 export type ProductFilter = 'all' | 'visible' | 'hidden' | 'pending' | 'sent_back' | 'missing_info' | 'low_stock' | 'with_questions'
 
 export interface ProductListRow {
@@ -283,6 +286,7 @@ export interface ProductRow {
   compliance: { region: string; field: string; value: string }[]
   market_rule: { mode: 'only' | 'except'; countries: string[] } | null
   size_chart_id: string | null
+  customise_display: CustomiseDisplay
 }
 
 export interface PhotoRow {
@@ -332,7 +336,7 @@ export const selectProduct = async (tx: ScopedSql, storeId: string, productId: s
       coalesce((select json_build_object('ageRestricted', x.age_restricted, 'hazardous', x.hazardous) from product_flag x where x.product_id = p.id), json_build_object('ageRestricted', false, 'hazardous', false)) as flags,
       coalesce((select json_agg(json_build_object('region', x.region, 'field', x.field, 'value', x.value) order by x.region, x.field) from product_compliance x where x.product_id = p.id), '[]'::json) as compliance,
       (select json_build_object('mode', x.mode, 'countries', x.countries) from product_market_rule x where x.product_id = p.id) as market_rule,
-      p.size_chart_id
+      p.size_chart_id, p.customise_display
     from product p
     left join seller s on s.id = p.seller_id
     where p.id = ${productId} and p.store_id = ${storeId} and p.deleted_at is null
