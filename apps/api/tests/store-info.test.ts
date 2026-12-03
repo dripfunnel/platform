@@ -74,7 +74,7 @@ const base = {
   address: { street: '12 MI Road', city: 'Jaipur', postal: '302001', region: 'Rajasthan' },
   contactEmail: 'hello@kesari.example',
   contactPhone: '+91 98290 00000',
-  taxId: '08abcde1234f1z5',
+  taxId: '08abcde1234f1z0',
   timeZone: 'Asia/Kolkata',
   unitSystem: 'metric',
   orderPrefix: 'kt-',
@@ -93,13 +93,13 @@ describe('Settings › Store info', () => {
       contactEmail: 'hello@kesari.example',
       contactPhone: '+91 98290 00000',
       country: 'IN',
-      taxId: '08ABCDE1234F1Z5',
+      taxId: '08ABCDE1234F1Z0',
       timeZone: 'Asia/Kolkata',
       unitSystem: 'metric',
       orderPrefix: 'KT-',
       nextOrderNumber: '2849',
     })
-    expect(await db.sql`select kind, number from tax_registration where store_id = ${t.storeA1}`).toEqual([{ kind: 'gst', number: '08ABCDE1234F1Z5' }])
+    expect(await db.sql`select kind, number from tax_registration where store_id = ${t.storeA1}`).toEqual([{ kind: 'gst', number: '08ABCDE1234F1Z0' }])
     expect((await save({ ...base, taxId: '' })).code).toBeUndefined()
     expect((await info())?.taxId).toBeNull()
     // The entry names the fields that changed, never their values (LOGGING.md §5).
@@ -123,6 +123,23 @@ describe('Settings › Store info', () => {
     expect((await save({ ...base, orderPrefix: 'TOO-LONG' })).code).toBe('INVALID_INPUT')
     expect((await save({ ...base, name: ' ' })).code).toBe('INVALID_INPUT')
     expect((await save({ ...base, description: 'x'.repeat(121) })).code).toBe('INVALID_INPUT')
+  })
+
+  it('refuses a GSTIN with no such state, a wrong check character or another state’s code, saying which (#1865)', async () => {
+    const refusal = async (taxId: string, region = 'Odisha') => {
+      const { code, errors } = await save({ ...base, taxId, address: { ...base.address, region } })
+      return { code, ...errors?.[0]?.extensions }
+    }
+    expect((await save(base)).code).toBeUndefined()
+    expect(await refusal('99ABCDE1234F1Z5')).toMatchObject({ code: 'INVALID_GSTIN_STATE', stateCode: '99' })
+    expect(await refusal('27ABCDE1234F1Z9')).toMatchObject({ code: 'INVALID_GSTIN_CHECK' })
+    expect(await refusal('27ABCDE1234F1Z0')).toMatchObject({ code: 'GSTIN_OTHER_STATE', gstinState: 'Maharashtra', storeState: 'Odisha' })
+    expect(await refusal('ABC123')).toMatchObject({ code: 'INVALID_TAX_ID' })
+    expect((await info())?.taxId).toBe('08ABCDE1234F1Z0')
+    // The store's own state saves, under an older name too; a State not recognised leaves the GSTIN checked on its own.
+    expect((await save({ ...base, taxId: '21abcde1234f1zc', address: { ...base.address, region: 'orissa' } })).code).toBeUndefined()
+    expect((await info())?.taxId).toBe('21ABCDE1234F1ZC')
+    expect((await save({ ...base, taxId: '27ABCDE1234F1Z0', address: { ...base.address, region: 'Somewhere' } })).code).toBeUndefined()
   })
 
   it('takes only the store’s own image as its logo', async () => {

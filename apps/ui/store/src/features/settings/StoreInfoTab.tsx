@@ -1,7 +1,7 @@
 import { isApiError } from '@dripfunnel/shared/graphql'
 import { ConfirmDialog, type ConfirmDialogProps } from '@dripfunnel/shared/ui'
 import { formatMoney } from '@dripfunnel/shared/format'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { uploadPhoto } from '../../api/productEditor'
 import { loadTranslationProgress, saveCurrencies, saveLanguages, saveStoreInfo, type StoreInfo, type StoreInfoInput, type StoreLocale } from '../../api/settings'
 import { fill, formatCount, formatDay, locale, messages } from '../../messages'
@@ -22,8 +22,12 @@ export const refusalText = (error: unknown): string => {
     const key = error.details['key'] === 'languages' ? 'languages' : 'currencies'
     return limit === null ? words.refused.PLAN_LIMIT : fill(words.planLimit[key], { count: formatCount(limit) })
   }
-  return (words.refused as Record<string, string>)[error.code] ?? words.refused.other
+  const text = (words.refused as Record<string, string>)[error.code]
+  return text ? fill(text, Object.fromEntries(Object.entries(error.details).filter((d): d is [string, string] => typeof d[1] === 'string'))) : words.refused.other
 }
+
+/** The refusals that are the tax id's own, shown under its field (#1865). */
+const taxRefusals = new Set(['INVALID_TAX_ID', 'INVALID_GSTIN_STATE', 'INVALID_GSTIN_CHECK', 'GSTIN_OTHER_STATE'])
 
 /** The card as typed: the next order number stays text until saved, so it can be cleared and retyped. */
 export type StoreInfoForm = Omit<StoreInfoInput, 'nextOrderNumber'> & { nextOrderNumber: string }
@@ -92,7 +96,8 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
   const [savedCurrencies, setSavedCurrencies] = useState(() => loc.currencies.filter((c) => c.status === 'active'))
   const [savedLanguages, setSavedLanguages] = useState(() => loc.languages.filter((l) => l.status === 'active').map((l) => l.code))
   const [form, setForm] = useState<StoreInfoForm>(saved)
-  const [infoProblem, setInfoProblem] = useState<{ field: 'name' | 'next'; text: string } | null>(null)
+  const [infoProblem, setInfoProblem] = useState<{ field: 'name' | 'next' | 'taxId'; text: string } | null>(null)
+  const taxInput = useRef<HTMLInputElement>(null)
   const [logoProblem, setLogoProblem] = useState<string | null>(null)
   const [currencies, setCurrencies] = useState<Currency[]>(savedCurrencies)
   const [languages, setLanguages] = useState<string[]>(savedLanguages)
@@ -129,7 +134,7 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
   const languagesLeft = loc.offeredLanguages.filter((c) => !languages.includes(c))
   const dirtyLanguages = JSON.stringify(languages) !== JSON.stringify(savedLanguages)
 
-  const write = async (card: 'info' | 'currencies' | 'languages', work: () => Promise<void>, toast: string, done: () => void) => {
+  const write = async (card: 'info' | 'currencies' | 'languages', work: () => Promise<void>, toast: string, done: () => void, refused?: (error: unknown) => boolean) => {
     setBusy(card)
     setFailure(null)
     try {
@@ -137,7 +142,7 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
       done()
       onSaved(toast)
     } catch (error) {
-      setFailure({ card, text: refusalText(error) })
+      if (!refused?.(error)) setFailure({ card, text: refusalText(error) })
     } finally {
       setBusy(null)
     }
@@ -147,12 +152,29 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
     if (form.name.trim() === '') return setInfoProblem({ field: 'name', text: words.nameMissing })
     if (!/^\d{1,9}$/.test(form.nextOrderNumber.trim()) || Number(form.nextOrderNumber) < 1) return setInfoProblem({ field: 'next', text: words.nextMissing })
     setInfoProblem(null)
-    const sent = { ...form, orderPrefix: form.orderPrefix.toUpperCase(), nextOrderNumber: String(Number(form.nextOrderNumber)) }
-    void write('info', () => saveStoreInfo({ ...sent, nextOrderNumber: Number(sent.nextOrderNumber) }), words.savedInfo, () => {
-      setSaved(sent)
-      setForm(sent)
-    })
+    // The tax id as the API stores it (taxIdOf), so the box shows what was saved.
+    const sent = { ...form, orderPrefix: form.orderPrefix.toUpperCase(), taxId: form.taxId.trim().toUpperCase().replaceAll(' ', ''), nextOrderNumber: String(Number(form.nextOrderNumber)) }
+    void write(
+      'info',
+      () => saveStoreInfo({ ...sent, nextOrderNumber: Number(sent.nextOrderNumber) }),
+      words.savedInfo,
+      () => {
+        setSaved(sent)
+        setForm(sent)
+      },
+      (error) => {
+        if (!isApiError(error) || !taxRefusals.has(error.code)) return false
+        setInfoProblem({ field: 'taxId', text: refusalText(error) })
+        return true
+      },
+    )
   }
+
+  useEffect(() => {
+    if (infoProblem?.field !== 'taxId') return
+    taxInput.current?.scrollIntoView({ block: 'center' })
+    taxInput.current?.focus({ preventScroll: true })
+  }, [infoProblem])
 
   const logo = (file: File | undefined) => {
     if (!file) return
@@ -176,15 +198,16 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
         <input
           id={`${id}-${key}`}
           value={form[key]}
+          ref={key === 'taxId' ? taxInput : undefined}
           readOnly={ro}
           maxLength={max}
-          aria-invalid={key === 'name' && infoProblem?.field === 'name'}
-          aria-describedby={key === 'name' && infoProblem?.field === 'name' ? `${id}-name-problem` : undefined}
+          aria-invalid={infoProblem?.field === key}
+          aria-describedby={infoProblem?.field === key ? `${id}-${key}-problem` : undefined}
           onChange={(e) => setForm({ ...form, [key]: e.target.value })}
         />
       )}
-      {key === 'name' && infoProblem?.field === 'name' && (
-        <span id={`${id}-name-problem`} className="df-set-problem">
+      {infoProblem?.field === key && (
+        <span id={`${id}-${key}-problem`} className="df-set-problem">
           {infoProblem.text}
         </span>
       )}
@@ -231,7 +254,7 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
             <span className="df-set-help">{words.countryHelp}</span>
             <input id={`${id}-country`} value={info.country ? (new Intl.DisplayNames([locale], { type: 'region' }).of(info.country) ?? info.country) : ''} readOnly className="df-set-locked" />
           </div>
-          {field('taxId', labels.taxId, labels.taxHelp, true, 30)}
+          {field('taxId', labels.taxId, labels.taxHelp, true, info.country === 'IN' ? 15 : 30)}
         </div>
         <div className="df-set-grid df-set-grid--three df-set-grid--aligned">
           <div className="df-set-field">
