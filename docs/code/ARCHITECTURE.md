@@ -122,8 +122,9 @@ Module details: `../storefront/ARCHITECTURE.md` §2.1. Its Shop API operations a
   `coreUpgradeNotes`, with its codemods, in the release card (`../storefront/ARCHITECTURE.md` §7.1, #485).
 - **Every release card checks the versions live stores run** (decided on #1883, 2026-12-03, Kshitij Raj): before its
   pull request it compares the core versions in admin › Rollouts (or `core_release` use) with `liveVersions` in
-  `packages/storefront-core/src/guard/upgrade/upgradeFrom.test.ts`, and adds a fixture for each version missing (that version's starting themes,
-  `templates/storefront/themes` at its tag, in `src/guard/fixtures/upgrade-from/<version>/`), and one for its own
+  `packages/storefront-core/src/guard/upgrade/upgradeFrom.test.ts`, and adds a fixture for each version missing
+  (`node scripts/release/upgrade-fixture.mjs <version>` packs that version's starting themes from its tag into one
+  compressed file, so the pull request stays within the review's 300 files), and one for its own
   version once its starting themes change. A version no live store runs any more may leave the list with its fixture.
 - **Deprecation**: `@deprecated` with the replacement, kept for at least one minor, removed in
   the next major.
