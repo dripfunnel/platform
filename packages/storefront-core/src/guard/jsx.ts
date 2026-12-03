@@ -125,9 +125,10 @@ const attributeProblems = (checker: ts.TypeChecker, kind: Kind, tag: string, att
     found.push({ node: attr, rule: 'jsx/core-marker', message: "df- class names and ids belong to core; use this theme's CSS Module classes." })
   }
   // Words may be written in the code (decided 2026-11-12, ARCHITECTURE §3.4 "Words"); an invented claim may not.
-  // A class the class rules judge and an image's file name aren't words (#1884); a className's other strings are judged where written.
-  const typed = classes && name === 'className' ? [] : (strings ?? []).filter((s) => !images.has(s))
-  const written = value ? literalTexts(value, (piece) => (classes !== null && inClassPosition(piece, classes)) || images.has(piece.text)) : []
+  // A class the class rules judge and ThemeImage's src naming a theme image aren't words (#1884); a className's other strings are judged where written.
+  const image = (s: string) => name === 'src' && images.has(s)
+  const typed = classes && name === 'className' ? [] : (strings ?? []).filter((s) => !image(s))
+  const written = value ? literalTexts(value, (piece) => (classes !== null && inClassPosition(piece, classes)) || image(piece.text)) : []
   for (const words of [...typed, ...written]) {
     for (const { rule, what } of claimsIn(words)) found.push({ node: attr, rule, message: claimMessage(words, what) })
   }
@@ -153,6 +154,15 @@ const isCoreThemeImage = (checker: ts.TypeChecker, tag: ts.JsxTagNameExpression)
   return target?.name === 'ThemeImage' && (target.declarations ?? []).some((d) => !inTheme(d.getSourceFile().fileName))
 }
 
+/** Whether a string names one of the theme's images as core's <ThemeImage src>, directly or as a choice (#1884). */
+export const isThemeImageSrc = (checker: ts.TypeChecker, node: ts.StringLiteralLike | ts.TemplateLiteralToken | ts.JsxText, images: ReadonlySet<string>): boolean => {
+  if (!images.has(node.text)) return false
+  for (let at = node.parent; ; at = at.parent) {
+    if (ts.isJsxAttribute(at)) return ts.isIdentifier(at.name) && at.name.text === 'src' && isCoreThemeImage(checker, at.parent.parent.tagName)
+    if (!(ts.isJsxExpression(at) || ts.isParenthesizedExpression(at) || (ts.isConditionalExpression(at) && at.condition !== node))) return false
+  }
+}
+
 /** core's <ThemeImage src>: written out as the name of an image in src/theme/media/ (#1405). */
 const themeImageProblems = (checker: ts.TypeChecker, node: ts.JsxOpeningElement | ts.JsxSelfClosingElement, images: ReadonlySet<string>): Found[] => {
   if (!isCoreThemeImage(checker, node.tagName)) return []
@@ -165,7 +175,8 @@ const themeImageProblems = (checker: ts.TypeChecker, node: ts.JsxOpeningElement 
 const openingProblems = (checker: ts.TypeChecker, node: ts.JsxOpeningElement | ts.JsxSelfClosingElement, images: ReadonlySet<string>, classes: ReadonlySet<string> | null): Found[] => {
   const kind = kindOf(checker, node.tagName)
   const tag = tagName(checker, node.tagName, kind)
-  const found = [...node.attributes.properties.flatMap((attr) => attributeProblems(checker, kind, tag, attr, images, classes)), ...(kind === 'component' ? themeImageProblems(checker, node, images) : [])]
+  const srcImages = kind === 'component' && isCoreThemeImage(checker, node.tagName) ? images : new Set<string>()
+  const found = [...node.attributes.properties.flatMap((attr) => attributeProblems(checker, kind, tag, attr, srcImages, classes)), ...(kind === 'component' ? themeImageProblems(checker, node, images) : [])]
   const typed = node.attributes.properties.some((a) => ts.isJsxAttribute(a) && ts.isIdentifier(a.name) && a.name.text === 'type')
   // A button with no type submits the form around it, and core's forms are the only forms (§3.4).
   if ((kind === 'element' || kind === 'motion') && tag === 'button' && !typed) found.push({ node, rule: 'jsx/attribute-not-allowed', message: 'Write type="button" on every theme button; without it a button submits the form it sits in, and forms come from core.' })

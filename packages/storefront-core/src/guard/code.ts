@@ -1,7 +1,7 @@
 import ts from 'typescript'
 import { brandCopied } from './brand.js'
 import { interactiveFolder } from './files.js'
-import { animated, jsxProblems } from './jsx.js'
+import { animated, isThemeImageSrc, jsxProblems } from './jsx.js'
 import { coreThemeModule, inTheme, isOpen, lineOf, literalStrings, parts, themeProgram } from './program.js'
 import { problem, type GuardContext, type Problem, type RuleId } from './rules.js'
 import { clsxNames, inClassPosition } from './tailwind.js'
@@ -425,7 +425,7 @@ const checkText = (w: Walk, node: ts.StringLiteralLike | ts.TemplateLiteralToken
   if (isAddress(node.text)) w.report(node, 'code/url-in-code', "A theme writes no address in its code: links go through core's <Link>, images and video through <Image> and <Video>.")
   // Words may be written in the code (ARCHITECTURE §3.4 "Words"); JSX's own are checked in jsx.ts, an invented claim never stands.
   if (ts.isJsxAttribute(node.parent) || ts.isJsxExpression(node.parent) || isName(node)) return
-  if ((w.classes && inClassPosition(node, w.classes)) || w.images.has(node.text)) return
+  if ((w.classes && inClassPosition(node, w.classes)) || isThemeImageSrc(w.checker, node, w.images)) return
   const words = wordsOf(node)
   for (const { rule, what } of claimsIn(words)) w.report(node, rule, claimMessage(words, what))
 }

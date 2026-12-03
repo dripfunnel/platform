@@ -99,8 +99,9 @@ const isReplacement = (node: ts.Node) => {
 
 type Literal = ts.StringLiteralLike | ts.TemplateLiteralToken | ts.JsxText
 
-/** A literal's words: in replace()'s replacement, `$1`, `$&` and the like name parts of the match, not a price (#1884). */
-export const wordsOf = (node: Literal): string => (isReplacement(node) ? node.text.replace(/\$(?:\d{1,2}|[&`'$]|<[^>]*>)/g, '') : node.text)
+/** A literal's words: in replace()'s replacement, `$1`…`$9`, `$&` and the like name parts of the match, not a price (#1884). */
+// `$499` and `$$5` stay: with no 49th group they print as written, a price.
+export const wordsOf = (node: Literal): string => (isReplacement(node) ? node.text.replace(/\$(?:[1-9](?!\d)|[&`']|<[^>]*>)/g, '') : node.text)
 
 /** Every literal piece of text in a node of the theme's code (strings, template parts, JSX text) that `skip` leaves, for the claims check. */
 export const literalTexts = (node: ts.Node, skip: (piece: Literal) => boolean = () => false): string[] => {
