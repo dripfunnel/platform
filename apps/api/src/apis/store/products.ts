@@ -390,6 +390,8 @@ export const registerProducts = (builder: StoreBuilder) => {
       filterValues: t.field({ type: [FilterValueRef], resolve: (p) => p.filter_values }),
       listing: t.field({ type: ListingType, resolve: (p) => p }),
       sizeChartId: t.exposeID('size_chart_id', { nullable: true }),
+      // MODAL, PRODUCT_PAGE or HIDDEN: where the shop shows its options (#1827).
+      customiseDisplay: t.string({ resolve: (p) => p.customise_display.toUpperCase() }),
       video: t.field({ type: VideoType, nullable: true, resolve: (p) => p.video }),
       // The questions shoppers answer before buying, in order (CATALOG facts 49–57).
       questions: t.field({
@@ -531,6 +533,8 @@ export const registerProducts = (builder: StoreBuilder) => {
       sizeChartId: t.string(),
       // Left out keeps the product's questions; [] removes them (CATALOG U14).
       questions: t.field({ type: [QuestionInputType] }),
+      // MODAL, PRODUCT_PAGE or HIDDEN (#1827); left out keeps it.
+      customiseDisplay: t.string(),
     }),
   })
   const PatchInput = builder.inputType('ProductsPatch', { fields: (t) => ({ visible: t.boolean({ required: true }) }) })

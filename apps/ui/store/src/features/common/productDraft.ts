@@ -1,5 +1,6 @@
 import { minorOf, moneyText } from '@dripfunnel/shared/format'
-import { questionProblems, questionsDraftOf, questionsInputOf, type QuestionDraft } from './productQuestions'
+import { messages } from '../../messages'
+import { blankCustomise, customiseDraftOf, customiseInputOf, optionProblems, type CustomiseDraft } from './productQuestions'
 import type { EditorProduct, ProductInput } from '../../api/productEditor'
 import type { StockLevel } from '../../api/stock'
 import { blankDetails, type KindDetails } from './kindDetails'
@@ -104,8 +105,9 @@ export interface Draft {
   collectionIds: string[]
   /** A download's, service's or gift card's own card, saved after the product (`saveProductKind`). */
   details: KindDetails
-  /** The questions shoppers answer before buying (CATALOG §6 U); sent only once the product has or had some. */
-  questions: QuestionDraft[]
+  /** Customisation (CATALOG §6 U; #1827): the options and note shoppers are asked for, and where the shop shows them. */
+  customise: CustomiseDraft
+  /** Whether it had any questions when loaded, so removing every option still saves; none ever writes nothing (U1). */
   hadQuestions: boolean
 }
 
@@ -189,7 +191,7 @@ export const blankDraft = (units: Units = 'metric'): Draft => ({
   sizeChartId: null,
   collectionIds: [],
   details: blankDetails(),
-  questions: [],
+  customise: blankCustomise(),
   hadQuestions: false,
   video: null,
   hadVideo: false,
@@ -289,7 +291,7 @@ export const draftOf = (product: EditorProduct, currency: string, { units = 'met
     sizeChartId: product.sizeChartId,
     collectionIds: [],
     details: blankDetails(),
-    questions: questionsDraftOf(product.questions, currency, (id) => {
+    customise: customiseDraftOf(product.questions, product.customiseDisplay, currency, (id) => {
       const v = product.versions.find((x) => x.id === id)
       return v ? keyOf(v.choices) : null
     }),
@@ -406,8 +408,7 @@ export const problemsOf = (draft: Draft, currency: string): DraftProblem[] => {
   if (live.some((v, i) => { const at = minorOf(v.compareAt, currency); const p = priced[i]; return at === 'invalid' || (typeof at === 'number' && typeof p === 'number' && at <= p) })) problems.push('compare')
   if (live.some((v) => minorOf(v.cost, currency) === 'invalid')) problems.push('cost')
   if (live.some((v) => Object.entries(v.manualPrices).some(([c, t]) => { const n = minorOf(t, c); return n === 'invalid' || n === 0 }))) problems.push('manual')
-  const liveKeys = draft.versions.filter((v) => !v.removed && v.choices.length > 0).map((v) => keyOf(v.choices))
-  if (questionProblems(draft.questions, currency, liveKeys.length > 1 ? liveKeys : null).length > 0) problems.push('questions')
+  if (optionProblems(draft.customise, currency).length > 0) problems.push('questions')
   const names = draft.options.map((o) => o.name.trim().toLowerCase())
   if (draft.options.length > maxOptions || names.some((n) => n === '') || new Set(names).size !== names.length || draft.options.some((o) => o.values.length === 0)) problems.push('options')
   // Choices changed since the versions were made: "Update versions" first, as the prototype asks.
@@ -483,7 +484,10 @@ export const inputOf = (draft: Draft, currency: string, side: 'merchant' | 'supp
     options: draft.options.map((o) => ({ ...(o.id ? { id: o.id } : {}), name: o.name.trim(), values: o.values.map((v) => ({ ...(v.id ? { id: v.id } : {}), name: v.name })) })),
     versions,
     // Left out for a product that never had questions, so its save writes nothing about them (CATALOG U1).
-    ...(draft.hadQuestions || draft.questions.length > 0 ? { questions: questionsInputOf(draft.questions, currency, live.map((v) => keyOf(v.choices))) } : {}),
+    ...(draft.hadQuestions || draft.customise.options.length > 0 || draft.customise.note
+      ? { questions: customiseInputOf(draft.customise, currency, live.map((v) => keyOf(v.choices)), { list: messages.editor.questions.title, note: messages.editor.questions.note }) }
+      : {}),
+    customiseDisplay: draft.customise.display,
     ...(draft.video?.uploaded && draft.video.assetId ? { video: { assetId: draft.video.assetId } } : draft.video ? { video: { url: draft.video.url } } : draft.hadVideo ? { video: null } : {}),
     photos: draft.photos.map((p) => ({ assetId: p.assetId, ...(p.alt.trim() ? { alt: p.alt.trim() } : {}) })),
     ...listingInputOf(draft, shown, side, indexOf),

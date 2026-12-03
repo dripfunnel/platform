@@ -26,6 +26,10 @@ export const frameAddress = (address: string, base: string | null): string => {
   }
 }
 
+/** A small picture's address as <Image> would give it: resized live, under the frame's path in the studio. */
+export const smallPhotoAddress = (address: string, mode: string | undefined, width: number): string =>
+  mode === 'live' ? resized(address, width) : mode === 'studio' ? frameAddress(address, studioBasePath(import.meta.url)) : address
+
 // The catalogue file the Shop API's `/shop-api/assets/{id}` and a built page's copy of it name (LIVE-SHOP §5 step 7).
 const catalogueFile = /(?:\/shop-api\/assets|\/media)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/
 const fileOf = (address: string): string | null => catalogueFile.exec(address)?.[1] ?? null

@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cartOf, line, line as line_, usd } from '../../test/cart'
-import { Provided, shopAnswering } from '../../test/shop'
+import { later, Provided, shopAnswering } from '../../test/shop'
 import { EditAnswers, LineAnswers } from '../cart/answers'
 import { AddToCart, BuyNow } from '../cart/buttons'
 import { viewCart } from '../cart/cart'
@@ -45,6 +45,8 @@ const questions: Question[] = [
 const quote = (total: number, problems: { questionId: string; reason: string }[] = []) => ({ data: { customisationQuote: { unitPrice: usd(total), lineTotal: usd(total), problems: problems.map((p) => ({ ...p, choiceId: null })) } } })
 
 const client = () => createShopClient({ state: storedShopState })
+// The studio frame's session path, as the frame's own script address would give it (AI-STUDIO §3 step 6).
+vi.mock('../platform/render/studio', async (actual) => ({ ...(await actual<object>()), studioBasePath: () => '/__studio/abcdefghijklmnopqrstuv/' }))
 
 describe('the customisation modal', () => {
   it('opens from Add to cart for a product with questions, shows the Shop API’s total, asks a condition’s question once its choice is picked, and adds with the answers', async () => {
@@ -66,7 +68,7 @@ describe('the customisation modal', () => {
     )
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
     const modal = await waitFor(() => inside())
-    expect(modal.getByRole('heading', { name: 'Before you add Mug' })).toBeTruthy()
+    expect(modal.getByRole('heading', { name: 'Customise before adding Mug' })).toBeTruthy()
     expect(await modal.findByText('$28.00')).toBeTruthy()
     // An extra not sold in the cart's currency can't be picked.
     expect(modal.getByRole('radio', { name: /Gold foil/ })).toHaveProperty('disabled', true)
@@ -221,7 +223,7 @@ describe('the modal’s rules and refusals', () => {
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
     const modal = await waitFor(() => inside())
     await act(async () => void fireEvent.change(modal.getByRole('textbox', { name: 'Caption' }), { target: { value: 'Asha’s 30th' } }))
-    expect(modal.getByText('11 of 30 characters · +$3.00')).toBeTruthy()
+    expect(modal.getByText('11 / 30 · +$3.00')).toBeTruthy()
     const input = modal.getByText('Add a photo').querySelector('input') as HTMLInputElement
     await act(async () => void fireEvent.change(input, { target: { files: [new File(['x'], 'big.jpg', { type: 'image/jpeg' })] } }))
     expect(await modal.findByText('That file is over 10 MB. Choose a smaller one.')).toBeTruthy()
@@ -546,5 +548,140 @@ describe('closing while work is in flight', () => {
     await act(async () => void fireEvent.click(modal.getByRole('button', { name: 'Add to cart' })))
     await waitFor(() => expect(modal.getByRole('button', { name: 'Cancel' })).toHaveProperty('disabled', true))
     await act(async () => release())
+  })
+})
+
+describe('the store portal’s Customisation (#1827)', () => {
+  const options: Question[] = [
+    { ...base, id: 'q-opt', kind: 'CHOICE', label: 'Customisation', maxPicks: 50, choices: [choice('c-wrap', 'Gift wrap', 490), choice('c-flowers', 'Flowers', 900)] },
+    { ...base, id: 'q-memo', kind: 'TEXT', label: 'Note', maxLength: 500, multiline: true },
+  ]
+  /** The block drawn above the buy buttons, in its closed root. */
+  const panel = () => {
+    const host = document.querySelector('df-sealed[data-df-sealed="customise"]')
+    const found = host && rootOf(host)?.querySelector('[part~=panel]')
+    if (!found?.querySelector('fieldset')) throw new Error('No customise panel yet.')
+    return within(found as HTMLElement)
+  }
+
+  it('shows each option as a card with its name, its price and a checkbox, any number ticked, then the message', async () => {
+    rememberQuestions({ id: 'p-opt', name: 'Frock', versionIds: ['v-opt'], questions: options })
+    shopAnswering(() => quote(2000))
+    render(
+      <Provided client={client()}>
+        <AddToCart versionId="v-opt">Add</AddToCart>
+      </Provided>,
+    )
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
+    const modal = await waitFor(() => inside())
+    expect(modal.getByText('Customisation')).toBeTruthy()
+    expect(modal.queryByText(/Pick up to/)).toBeNull()
+    const wrap = modal.getByRole('checkbox', { name: /Gift wrap/ })
+    const card = wrap.closest('label')
+    expect(card?.getAttribute('part')).toBe('choice')
+    expect(card?.querySelector('[part~=name]')?.textContent).toBe('Gift wrap')
+    expect(card?.querySelector('[part~=extra]')?.textContent).toBe('+$4.90')
+    await act(async () => void fireEvent.click(wrap))
+    await act(async () => void fireEvent.click(modal.getByRole('checkbox', { name: /Flowers/ })))
+    expect(modal.getAllByRole('checkbox').map((c) => (c as HTMLInputElement).checked)).toEqual([true, true])
+    const message = modal.getByRole('textbox', { name: 'Message' })
+    expect(message.tagName).toBe('TEXTAREA')
+    expect(message.getAttribute('placeholder')).toBe('Add a message, like a name or a few words for the gift card')
+    expect(modal.getByText('0 / 500')).toBeTruthy()
+  })
+
+  it('heads the modal with the product’s photo and name, closes with ✕, and puts the total beside the buttons', async () => {
+    rememberQuestions({ id: 'p-head', name: 'Frock', photo: 'https://shop.test/frock.jpg', versionIds: ['v-head'], questions: options })
+    shopAnswering(() => quote(2000))
+    render(
+      <Provided client={client()}>
+        <AddToCart versionId="v-head">Add</AddToCart>
+      </Provided>,
+    )
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
+    const modal = await waitFor(() => inside())
+    expect(modal.getByRole('heading', { name: 'Customise before adding Frock' })).toBeTruthy()
+    expect(modal.getByRole('heading').parentElement?.querySelector('img[part~=thumb]')?.getAttribute('src')).toBe('https://shop.test/frock.jpg')
+    await modal.findByText('$20.00')
+    expect(modal.getByText('Total').closest('[part~=actions]')).toBeTruthy()
+    await act(async () => void fireEvent.click(modal.getByRole('button', { name: 'Close' })))
+    await waitFor(() => expect(document.querySelector('df-sealed[data-df-sealed="customise"]')).toBeNull())
+  })
+
+  it('asks for an option’s photo under the studio frame’s path, as every other picture there', async () => {
+    const withPhoto = [{ ...options[0], choices: [{ ...choice('c-wrap', 'Gift wrap', 490), photoUrl: 'http://shop.test/shop-api/assets/a' }] }] as Question[]
+    rememberQuestions({ id: 'p-photo', name: 'Frock', versionIds: ['v-photo'], questions: withPhoto, display: 'PRODUCT_PAGE' })
+    shopAnswering(() => quote(2000))
+    render(
+      <Provided client={client()} mode="studio">
+        <AddToCart versionId="v-photo">Add</AddToCart>
+      </Provided>,
+    )
+    const block = await waitFor(() => panel())
+    expect(block.getByRole('checkbox', { name: /Gift wrap/ }).closest('label')?.querySelector('img')?.getAttribute('src')).toBe('/__studio/abcdefghijklmnopqrstuv/shop-api/assets/a')
+  })
+
+  it('shows a skeleton for the total from a tick until that tick’s total arrives', async () => {
+    rememberQuestions({ id: 'p-wait', name: 'Frock', versionIds: ['v-wait'], questions: options, display: 'PRODUCT_PAGE' })
+    let pending = later<unknown>()
+    shopAnswering(() => pending.promise)
+    render(
+      <Provided client={client()}>
+        <AddToCart versionId="v-wait">Add</AddToCart>
+      </Provided>,
+    )
+    const block = await waitFor(() => panel())
+    const total = () => block.getByText('Total').parentElement
+    await act(async () => pending.settle(quote(2000)))
+    await waitFor(() => expect(total()?.textContent).toContain('$20.00'))
+    pending = later<unknown>()
+    await act(async () => void fireEvent.click(block.getByRole('checkbox', { name: /Gift wrap/ })))
+    expect(total()?.querySelector('[part~=total-working]')?.getAttribute('aria-label')).toBe('Working out the total…')
+    expect(total()?.textContent).toBe('Total')
+    await act(async () => pending.settle(quote(2490)))
+    await waitFor(() => expect(total()?.textContent).toContain('$24.90'))
+    expect(total()?.querySelector('[part~=total-working]')).toBeNull()
+  })
+
+  it('draws the options above Add to cart on the product page, and both buy buttons add with them, with no modal', async () => {
+    rememberQuestions({ id: 'p-page', name: 'Frock', versionIds: ['v-page'], questions: options, display: 'PRODUCT_PAGE' })
+    const asked = shopAnswering((a) => (a.query.includes('customisationQuote') ? quote(2490) : { data: { addToCart: { cartToken: 't', cart: cartOf([line('v-page', 1)]) } } }))
+    const done = vi.fn()
+    render(
+      <Provided client={client()}>
+        <AddToCart versionId="v-page" onDone={done}>
+          Add
+        </AddToCart>
+        <BuyNow versionId="v-page">Buy</BuyNow>
+      </Provided>,
+    )
+    const block = await waitFor(() => panel())
+    expect(block.getByText('Customisation')).toBeTruthy()
+    expect(block.queryByRole('button')).toBeNull()
+    await act(async () => void fireEvent.click(block.getByRole('checkbox', { name: /Gift wrap/ })))
+    await waitFor(() => expect(asked.filter((a) => a.query.includes('customisationQuote')).at(-1)?.variables['answers']).toHaveLength(1))
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
+    await waitFor(() => expect(done).toHaveBeenCalledWith(true))
+    expect(asked.find((a) => a.query.includes('addToCart'))?.variables).toMatchObject({ versionId: 'v-page', answers: [{ questionId: 'q-opt', choices: [{ choiceId: 'c-wrap', quantity: 1 }] }] })
+    expect(document.querySelector('df-sealed[data-df-sealed="customise"]')?.parentElement?.querySelector('dialog')).toBeNull()
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...location, pathname: '/products/frock/', origin: location.origin, assign })
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Buy' })))
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/checkout/'))
+    expect(asked.filter((a) => a.query.includes('addToCart')).at(-1)?.variables).toMatchObject({ answers: [{ questionId: 'q-opt', choices: [{ choiceId: 'c-wrap', quantity: 1 }] }] })
+  })
+
+  it('keeps the mobile app’s questions under their own labels', async () => {
+    rememberQuestions({ id: 'p-old', name: 'Mug', versionIds: ['v-old'], questions })
+    shopAnswering(() => quote(2800))
+    render(
+      <Provided client={client()}>
+        <AddToCart versionId="v-old">Add</AddToCart>
+      </Provided>,
+    )
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
+    const modal = await waitFor(() => inside())
+    expect(modal.getByText('Gift wrap')).toBeTruthy()
+    expect(modal.queryByText('Customisation')).toBeNull()
   })
 })

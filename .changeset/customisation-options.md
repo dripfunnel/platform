@@ -1,0 +1,5 @@
+---
+'@dripfunnel/storefront-core': minor
+---
+
+The customisation modal is redesigned (#1827): a header with the product's photo, "Customise before adding" over its name and ✕ to close; each choice a card with the checkbox or radio, the option's photo, its name and its price on the right ("+₹49", bold once picked), outlined in `--df-sealed-accent` when picked; "Optional" or "Required" at the right of each heading; and a footer strip with the total beside Cancel and a filled confirm button. The total shows a skeleton until each change's quote arrives. A product set up with the store portal's Customisation (one optional list of options and a message) is headed "Customisation" and "Message", from the new `customise.heading` and `customise.note` words, without "Pick up to"; any other product's questions keep their own labels. When the merchant chooses "On the product page", `AddToCart` draws the same options in a faint box above itself and both `AddToCart` and `BuyNow` add with them, with no modal; `useProduct` gives `customiseDisplay` (`MODAL` or `PRODUCT_PAGE`). Option photos load in the studio preview and are resized on the live site. Themes need no change.

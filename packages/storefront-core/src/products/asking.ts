@@ -20,3 +20,20 @@ export const answersToSend = (questions: readonly Question[], versionId: string,
     return []
   })
 }
+
+/**
+ * Whether the questions are the store portal's Customisation (#1827): one optional list of options and a free note, at most.
+ * Those are headed by the shop's own words; anything else (the mobile app's questions) keeps its own labels.
+ */
+export const isOptionsShape = (questions: readonly Question[]): boolean => {
+  const lists = questions.filter((q) => q.kind === 'CHOICE')
+  const notes = questions.filter((q) => q.kind === 'TEXT')
+  const plain = (q: Question) => !q.required && q.minPicks === 0 && q.versionIds === null && q.shownIf === null
+  return (
+    lists.length + notes.length === questions.length &&
+    lists.length <= 1 &&
+    notes.length <= 1 &&
+    lists.every((q) => plain(q) && q.maxPicks > 1 && q.freePicks === 0) &&
+    notes.every((q) => plain(q) && q.price === null)
+  )
+}

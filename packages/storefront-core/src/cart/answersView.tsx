@@ -42,7 +42,7 @@ export const answersOfLine = (line: CartLine): Answer[] =>
 /** Edit, or "Check your choices" (answers.tsx EditAnswers). */
 const EditAnswersView = ({ line, className }: { line: CartLine; className?: string | undefined }) => {
   const { client, t } = useStorefront()
-  const [product, setProduct] = useState<{ name: string; questions: Question[] } | null>(null)
+  const [product, setProduct] = useState<{ name: string; photo: string | null; questions: Question[] } | null>(null)
   const [opening, setOpening] = useState(false)
   const [failed, setFailed] = useState(false)
   if (!line.lineId || !line.slug || (line.answers.length === 0 && line.problem !== 'check_answers')) return null
@@ -55,7 +55,7 @@ const EditAnswersView = ({ line, className }: { line: CartLine; className?: stri
         setOpening(false)
         const questions = decodeQuestions(p?.questions)
         // None to answer any more (the product changed or went): say so rather than open nothing.
-        if (questions.length > 0) setProduct({ name: p?.name ?? line.name, questions })
+        if (questions.length > 0) setProduct({ name: p?.name ?? line.name, photo: line.photo?.url ?? null, questions })
         else setFailed(true)
       },
       () => {
