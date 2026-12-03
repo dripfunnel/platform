@@ -26,7 +26,7 @@ const words = messages.plans
 const editorFor = (id: 'growth' | null, role: PartnerRole = 'partner-owner') => (id === null ? newPlanEditor : growthEditors[role])
 
 describe('the Plans list', () => {
-  it('shows every plan with its prices per currency, the fee, trial, stores and status, and New plan for Owners', async () => {
+  it('shows the Live plans with their prices per currency, the fee, trial, stores and status, and New plan for Owners', async () => {
     const html = await render(<Plans me={owner} page={plansPages['partner-owner']} forced={null} busy={false} onMakeDefault={noop} onReload={noop} />)
     const text = textOf(html)
     for (const column of Object.values(words.columns)) expect(text).toContain(column)
@@ -34,7 +34,8 @@ describe('the Plans list', () => {
     expect(text).toContain('CA$65.00 / month · CA$650.00 / year')
     expect(text).toContain('DripFunnel’s fee $18.00 / store / month')
     expect(text).toContain('14 days')
-    expect(text).toContain(words.statuses.retired)
+    expect(html).toContain('<span class="df-pill df-pill--success">')
+    expect(text).not.toContain('Basic (2024)')
     expect(hrefs(html)).toContain('/stores?plan=growth')
     expect(hrefs(html)).toContain('/plans/growth')
     expect(hrefs(html)).toContain('/plans/new')
