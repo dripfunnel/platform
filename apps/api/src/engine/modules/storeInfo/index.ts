@@ -13,7 +13,7 @@ export { taxIdOf } from './rules'
 
 export const storeInfoAudit = { saved: 'store.info_saved' } as const
 
-export type StoreInfoResult<T> = { ok: true; value: T } | { ok: false; reason: StoreInfoRefusal | 'NOT_FOUND' | 'INVALID_LOGO' | 'ORDER_NUMBER_DOWN' }
+export type StoreInfoResult<T> = { ok: true; value: T } | { ok: false; reason: StoreInfoRefusal | 'NOT_FOUND' | 'INVALID_LOGO' | 'ORDER_NUMBER_DOWN'; details?: Record<string, string> }
 
 export interface StoreInfoDeps {
   sql: postgres.Sql
@@ -52,7 +52,7 @@ export const createStoreInfoService = ({ sql, context, actor, activity, facts, n
         const before = await selectStoreInfo(tx, storeId)
         if (!before) return { ok: false, reason: 'NOT_FOUND' }
         const cleaned = cleanStoreInfo(input, before.country)
-        if (typeof cleaned === 'string') return { ok: false, reason: cleaned }
+        if ('reason' in cleaned) return { ok: false, ...cleaned }
         await saveStoreInfo(tx, cleaned)
         await saveLegalName(tx, storeId, cleaned.legalName, now())
         if (before.country) await saveHomeTaxId(tx, storeId, before.country, cleaned.taxId)

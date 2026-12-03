@@ -184,8 +184,49 @@ describe('store info', () => {
     fireEvent.change(screen.getByLabelText('GSTIN'), { target: { value: '123' } })
     fireEvent.click(screen.getByRole('button', { name: w.saveInfo }))
     await settle()
-    expect(card(w.title).getByRole('alert').textContent).toBe(w.refused.INVALID_TAX_ID)
-    expect((screen.getByLabelText('GSTIN') as HTMLInputElement).value).toBe('123')
+    const gstin = screen.getByLabelText('GSTIN') as HTMLInputElement
+    expect(document.getElementById(gstin.getAttribute('aria-describedby') ?? '')?.textContent).toBe(w.refused.INVALID_TAX_ID)
+    expect(gstin.value).toBe('123')
+  })
+
+  it('shows each GSTIN refusal under the field, highlighted and scrolled to (#1865)', async () => {
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled
+    await show()
+    const gstin = screen.getByLabelText('GSTIN') as HTMLInputElement
+    // 15 characters at most, a paste's spaces dropped before counting.
+    fireEvent.change(gstin, { target: { value: ' 08ABCDE 1234F1Z0 ' } })
+    expect(gstin.value).toBe('08ABCDE1234F1Z0')
+    fireEvent.change(gstin, { target: { value: '08ABCDE1234F1Z0XYZ' } })
+    expect(gstin.value).toBe('08ABCDE1234F1Z0')
+    const refusals: [ApiError, string][] = [
+      [new ApiError('INVALID_GSTIN_STATE', 'state', { stateCode: '99' }), 'There’s no state with code 99. Check the first two digits.'],
+      [new ApiError('INVALID_GSTIN_CHECK', 'check'), w.refused.INVALID_GSTIN_CHECK],
+      [new ApiError('GSTIN_OTHER_STATE', 'state', { gstinState: 'Maharashtra', storeState: 'Odisha' }), 'This GSTIN is for Maharashtra, but your store’s state is Odisha.'],
+      [new ApiError('INVALID_TAX_ID', 'format'), w.refused.INVALID_TAX_ID],
+    ]
+    for (const [error, text] of refusals) {
+      api.saveStoreInfo.mockRejectedValueOnce(error)
+      fireEvent.change(gstin, { target: { value: `27ABCDE1234F1Z${refusals.findIndex(([e]) => e === error)}` } })
+      fireEvent.click(screen.getByRole('button', { name: w.saveInfo }))
+      await settle()
+      expect(gstin.getAttribute('aria-invalid')).toBe('true')
+      expect(document.getElementById(gstin.getAttribute('aria-describedby') ?? '')?.textContent).toBe(text)
+      expect(document.activeElement).toBe(gstin)
+      expect(card(w.title).queryByRole('alert')).toBeNull()
+    }
+    expect(scrolled).toHaveBeenCalledTimes(refusals.length)
+  })
+
+  it('shows the GSTIN as saved, in capitals', async () => {
+    await show()
+    const gstin = screen.getByLabelText('GSTIN') as HTMLInputElement
+    fireEvent.change(gstin, { target: { value: '08abcde1234f1z0' } })
+    fireEvent.click(screen.getByRole('button', { name: w.saveInfo }))
+    await settle()
+    expect(api.saveStoreInfo).toHaveBeenCalledWith(expect.objectContaining({ taxId: '08ABCDE1234F1Z0' }))
+    expect(gstin.value).toBe('08ABCDE1234F1Z0')
+    expect(gstin.getAttribute('aria-invalid')).toBe('false')
   })
 
   it('uploads a new logo, and refuses one over 5 MB before sending it', async () => {
