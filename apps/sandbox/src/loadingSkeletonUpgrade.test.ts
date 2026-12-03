@@ -57,6 +57,36 @@ describe.each(['baseline', 'beauty', 'classic', 'electronics', 'fashion', 'groce
   })
 })
 
+// #1890: a store that changed its last `@theme` token still gets the shimmer its new classes use.
+describe.each(['baseline', 'beauty', 'electronics', 'fashion', 'grocery', 'home', 'jewelry'])('a %s store made before core 2.0.0 with its theme.css changed', (key) => {
+  const css = 'src/theme/styles/theme.css'
+  const before = undone(shipped(key))
+  before.set(css, (before.get(css) ?? '').replace(/(\n {2}--[\w-]+: )[^;\n]+;\n\}\n/, '$1#ebe0c9;\n}\n'))
+  const once = applyCodemods(before, codemods)
+
+  it('has the last token changed, so the exact codemod misses', () => {
+    expect(before.get(css)).toContain(': #ebe0c9;\n}\n')
+  })
+
+  it('adds the shimmer token and keyframes once, and a second run changes nothing', () => {
+    const text = once.get(css) ?? ''
+    expect(text.match(/--animate-shimmer:/g)).toHaveLength(1)
+    expect(text.match(/@keyframes shimmer/g)).toHaveLength(1)
+    expect(applyCodemods(once, codemods)).toEqual(once)
+  })
+
+  it('passes the validator once upgraded through 3.0.0 too', async () => {
+    const upgraded = applyCodemods(once, laterCodemods)
+    const files: { path: string; content: string; encoding?: 'base64' }[] = [...upgraded].map(([path, content]) => ({ path, content }))
+    for (const path of walk(themeDir(key), '').filter((p) => !upgraded.has(p) && p !== 'template.json')) {
+      const media = path.startsWith('src/theme/media/')
+      files.push(media ? { path, content: readFileSync(themeDir(key, path), 'base64'), encoding: 'base64' } : { path, content: readFileSync(themeDir(key, path), 'utf8') })
+    }
+    const brand = { name: 'Northstar Linen', tagline: 'Linen clothes, made slowly', email: 'hello@northstar.example', phone: '+91 98450 22113', address: ['12 Residency Road', 'Bengaluru'], socialLinks: [] }
+    expect((await validateTheme(files, { locales: ['en'], usedPaths: [], mediaIds: [], brand })).problems).toEqual([])
+  }, 60_000)
+})
+
 // Market's cart, collection and product pages ship Classic's markup, so an existing Market store gets those skeletons too.
 describe('a Market store upgraded to core 2.0.0', () => {
   const before = shipped('market')
