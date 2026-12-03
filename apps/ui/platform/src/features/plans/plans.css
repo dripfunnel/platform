@@ -11,6 +11,37 @@
   gap: var(--df-space-2);
 }
 
+/* The look of the shared .df-tabs (detail.css), on buttons. */
+.df-plans-tabs {
+  display: flex;
+  gap: var(--df-space-1);
+  border-bottom: 1px solid var(--df-color-border);
+  overflow-x: auto;
+}
+
+.df-plans-tabs button {
+  min-height: 44px;
+  padding: 0 var(--df-space-3);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--df-color-muted);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.df-plans-tabs button:hover {
+  color: var(--df-color-heading);
+}
+
+.df-plans-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--df-color-brand);
+  color: var(--df-color-heading);
+  font-weight: 700;
+}
+
 .df-plans-status {
   display: flex;
   align-items: center;

@@ -1992,6 +1992,15 @@
       "live": "Live",
       "retired": "Retired"
     },
+    "tabs": {
+      "label": "Plans by status",
+      "tab": "{status} {count}",
+      "empty": {
+        "draft": "No draft plans.",
+        "live": "No live plans.",
+        "retired": "No retired plans."
+      }
+    },
     "newPlan": "New plan",
     "default": "Default",
     "makeDefault": "Make default",
