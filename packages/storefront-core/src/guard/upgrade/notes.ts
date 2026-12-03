@@ -10,8 +10,14 @@ const themePath = z.string().refine(isThemePath, 'a codemod names only theme pat
 const glob = z.string().regex(/^[A-Za-z0-9_.*/-]{1,200}$/)
 
 export const codemodSchema = z.discriminatedUnion('kind', [
-  /** Every occurrence of `find`, literally, in the theme files `paths` match. */
-  z.strictObject({ kind: z.literal('replace'), paths: z.array(glob).min(1).max(20), find: z.string().min(1).max(2000), replace: z.string().max(2000) }),
+  /** Every occurrence of `find`, literally, in the theme files `paths` match, skipping a file that already holds `unless`. */
+  z.strictObject({
+    kind: z.literal('replace'),
+    paths: z.array(glob).min(1).max(20),
+    find: z.string().min(1).max(2000),
+    replace: z.string().max(2000),
+    unless: z.string().min(1).max(200).optional(),
+  }),
   /** A theme file moved; nothing happens when `from` is missing or `to` is taken. */
   z.strictObject({ kind: z.literal('rename'), from: themePath, to: themePath }),
 ])
@@ -185,6 +191,7 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
       'The starting themes draw a skeleton while a page loads (#1598): grey blocks in the page\'s own layout instead of a "Loading …" line, with a lighter band of the page colour sweeping across them every 1.6 seconds (none when the shopper asks for reduced motion). The cart shows line rows beside its summary, checkout its step cards beside the order summary, the order, account, orders and wishlist their rows and cards, the product page its picture and details, the blog and content pages their cards and lines, a collection a title bar until its name arrives, and a listing a row of grey product cells while more products load. Each view keeps its "Loading …" words for screen readers, as a hidden heading or label.',
       'No theme has to change. The codemods rewrite each loading block of a Baseline, Classic or category theme that still has the shipped markup, and add the skeleton classes to its shop styles, the `shimmer` keyframes (in `theme.css` with `--animate-shimmer`, or in Classic\'s shop and product modules) (`skeletonText`, `skeletonShort`, `skeletonTitle`, `skeletonPhoto`, `skeletonCover`, `skeletonDot`, `skeletonButton` and `srOnly`), `loadingPicture` to its product styles and `orderRow` to its account styles, and lets `ProductGrid` draw placeholder cells after its products (`placeholders`). A theme that draws its own loading states keeps them; to match, draw blocks in the theme\'s soft colour shaped like the loaded page, sweep them with the same keyframes, and keep the loading words for screen readers.',
       'Themes may show that Add to cart is working (#1292): `<AddToCart>` and `<BuyNow>` accept a function as their children, which gets `{ busy }` from the press until the engine answers, and the button carries `aria-busy` while busy. A plain child works as before.',
+      'A `theme.css` whose last token was changed gets `--animate-shimmer` at the top of its `@theme` block, with keyframes that sweep a band of the page colour over each block\'s own colour (#1890).',
       'The validator lets a theme do more (2026-11-12): words and numbers may be written in the code (checked for invented prices, stock, urgency, ratings and countdowns as content is), any CSS or motion property may animate, more elements and attributes, `lucide-react` icons, Google Fonts listed in `theme.css`, and larger page budgets (200 KB JavaScript, 120 KB CSS, gzipped). A theme that passed before still passes.',
       'Core\'s `<SizeChart>` window has a cm | in switch (#1571); no theme has to change.',
     ].join('\n'),
@@ -440,6 +447,15 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
         paths: ['src/theme/styles/theme.css'],
         find: '  --picture-alt: linear-gradient(160deg, #f4eee3, #e6d8c0);\n}\n',
         replace: '  --picture-alt: linear-gradient(160deg, #f4eee3, #e6d8c0);\n  --animate-shimmer: shimmer 1.6s linear infinite;\n}\n\n@keyframes shimmer {\n  0% {\n    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);\n  }\n  40%,\n  100% {\n    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);\n  }\n}\n',
+      },
+      // #1890: a theme.css whose last token the merchant changed, so none of the exact codemods above found it.
+      {
+        kind: 'replace',
+        paths: ['src/theme/styles/theme.css'],
+        find: '@theme {\n',
+        unless: '--animate-shimmer',
+        replace:
+          '@keyframes shimmer {\n  0% {\n    background-image: linear-gradient(90deg, transparent 40%, var(--color-bg) 50%, transparent 60%);\n    background-size: 200% 100%;\n    background-position: 150% 0;\n  }\n  40%,\n  100% {\n    background-image: linear-gradient(90deg, transparent 40%, var(--color-bg) 50%, transparent 60%);\n    background-size: 200% 100%;\n    background-position: -50% 0;\n  }\n}\n\n@theme {\n  --animate-shimmer: shimmer 1.6s linear infinite;\n',
       },
     ],
   },

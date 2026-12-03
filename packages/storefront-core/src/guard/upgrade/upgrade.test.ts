@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyCodemods, baselineWithOwn, changesBetween, pinCore } from './apply'
-import { codemodSchema, compareVersions, coreUpgradeNotes, notesBetween, upgradeNoteSchema, type UpgradeNote } from './notes'
+import { codemodSchema, compareVersions, coreUpgradeNotes, notesBetween, upgradeNoteSchema, type Codemod, type UpgradeNote } from './notes'
 
 const theme = new Map([
   ['src/theme/pages/HomePage.tsx', "import { Price } from '@dripfunnel/storefront-core/theme'\nexport const HomePage = () => <Price />\n"],
@@ -59,6 +59,15 @@ describe('the codemods', () => {
       { kind: 'rename', from: 'src/theme/pages/Missing.tsx', to: 'src/theme/pages/Other.tsx' },
     ])
     expect(changesBetween(theme, after)).toEqual([])
+  })
+
+  it('skips a file that already holds a replace’s `unless` text (#1890)', () => {
+    const mod: Codemod = { kind: 'replace', paths: ['src/theme/**/*.tsx'], find: '{ Price }', replace: '{ PriceTag }', unless: '<Price />' }
+    expect(codemodSchema.parse(mod)).toEqual(mod)
+    expect(codemodSchema.safeParse({ ...mod, unless: '' }).success).toBe(false)
+    const after = applyCodemods(theme, [mod])
+    expect(after.get('src/theme/pages/HomePage.tsx')).toBe(theme.get('src/theme/pages/HomePage.tsx'))
+    expect(after.get('src/theme/components/Card.tsx')).toContain('{ PriceTag }')
   })
 
   it('puts the size chart link into a Classic product page made before 0.14.0, once (#1462)', () => {
