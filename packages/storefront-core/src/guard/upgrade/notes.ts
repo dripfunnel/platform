@@ -33,6 +33,21 @@ export type UpgradeNote = z.infer<typeof upgradeNoteSchema>
  * "Releases"); a release with no entry needs no codemod.
  */
 export const coreUpgradeNotes: readonly UpgradeNote[] = [
+  // #1871: 3.4.0 adds what a theme may show, and nothing it has to change.
+  {
+    version: '3.4.0',
+    kind: 'minor',
+    security: false,
+    notes: [
+      'No theme has to change, and there are no codemods. Everything below is new and a theme shows it only if it chooses to.',
+      "A saved address can carry a label (#1801): `SavedAddress.label` is `{ kind: 'home' | 'work' | 'other', name }` or null, and `useAccount().saveAddress` takes an optional `label`.",
+      "Core's baseline checkout names the provider on its Razorpay and Cashfree options (#1850). A theme's own checkout keeps its labels until its content gains `shop.checkout.methods.razorpay` and `shop.checkout.methods.cashfree`.",
+      "`useOrder().order.cardPayment` carries the provider and the payment's transaction id for a captured Razorpay or Cashfree payment (#1858); a theme's own order page may show it under Payment.",
+      "`useOrder().order.invoice` is the shopper's GST/VAT invoice (`{ number, url }`, null until issued), which a theme may offer as a download; `useCheckout()` takes an optional business name and GSTIN for India stores (`businessAllowed`, `saveContact({ business })`) (#1864).",
+      'The build now accepts a `lucide-react` icon held in a variable (`const steps = [{ icon: Truck }]`, then `<Icon />`) and the fonts `theme.css` lists in `--google-fonts` (#1869).',
+    ].join('\n'),
+    codemods: [],
+  },
   // #1695: 3.0.0 ships #1615's address map, with #1570's and #1566's codemods.
   {
     version: '3.0.0',
