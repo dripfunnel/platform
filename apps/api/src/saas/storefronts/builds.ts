@@ -201,7 +201,9 @@ const sameGate = (stored: Record<string, unknown>, sent: Record<string, unknown>
 export const reportBuild = async (deps: BuildDeps, token: string, report: GateReport): Promise<{ passed: boolean; upload: boolean }> => {
   const answer = await withBuild(deps, token, report.build, async (tx, build) => {
     const wouldPass = report.checks.every((c) => c.passed || !blocks(c.name, keepsLook(build)))
-    const passed = deps.checksOff === true || wouldPass
+    // A build that wrote no site has nothing to publish, so PUBLISH_CHECKS can't pass it (#1869).
+    const hasSite = report.digest !== (await digestOf([]))
+    const passed = hasSite && (deps.checksOff === true || wouldPass)
     const gate = { passed, checks: report.checks }
     if (build.gate !== null) {
       if (build.gate_digest === report.digest && sameGate(build.gate, gate)) return { answer: answerTo(build, build.gate['passed'] === true), wake: build.attempt_of ?? build.id }

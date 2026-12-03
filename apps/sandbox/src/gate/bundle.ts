@@ -49,6 +49,8 @@ export const stylesheetPlugin = (stylesheet: () => string): Plugin => ({
   name: 'df-stylesheet',
   setup(b) {
     b.onResolve({ filter: /^df:tailwind$/ }, () => ({ path: 'tailwind.css', namespace: 'df-tailwind' }))
+    // The one @import core's stylesheet starts with for theme.css's `--google-fonts` (guard/fonts.ts), left for the browser.
+    b.onResolve({ filter: /^https:\/\/fonts\.googleapis\.com\/css2\?/ }, (args) => (args.namespace === 'df-tailwind' && args.kind === 'import-rule' ? { path: args.path, external: true } : undefined))
     b.onLoad({ filter: /.*/, namespace: 'df-tailwind' }, () => ({ contents: stylesheet(), loader: 'css', resolveDir: b.initialOptions.absWorkingDir ?? '.' }))
   },
 })

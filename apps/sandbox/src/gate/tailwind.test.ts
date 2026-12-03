@@ -55,6 +55,15 @@ describe('Tailwind in the fast gate’s bundle', () => {
     expect(overBudget(await weigh(out, built.bundle))).toEqual([])
   })
 
+  it('keeps the Google Fonts import core writes for the fonts theme.css lists, first in the stylesheet (#1869)', async () => {
+    const repo = theme('fonts')
+    writeFileSync(join(repo, 'src/theme/styles/theme.css'), "@theme {\n  --google-fonts: 'DM Serif Display', 'Plus Jakarta Sans';\n}\n")
+    const out = join(root, 'fonts-out')
+    const built = await bundle(repo, out)
+    expect(built.ok, JSON.stringify(built.ok ? null : built.problems)).toBe(true)
+    expect(cssOf(out)).toMatch(/^@import ?(?:url\()?"https:\/\/fonts\.googleapis\.com\/css2\?family=DM\+Serif\+Display&family=Plus\+Jakarta\+Sans:wght@200\.\.800&display=swap"/)
+  })
+
   it('refuses to bundle a class the validator refuses, naming its file and line', async () => {
     const repo = theme('refused')
     writeFileSync(join(repo, 'src/theme/components/Bad.tsx'), 'export const Bad = () => <div className="bg-[url(https://cdn.example/a.png)]" />\n')
