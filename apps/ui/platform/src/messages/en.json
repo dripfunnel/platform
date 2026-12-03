@@ -2019,7 +2019,8 @@
       "INVALID_STATE": "This plan changed while you were editing it, so nothing was saved. Reload to see it as it is now.",
       "INVALID_TARGET": "The plan you picked for its stores isn’t live any more. Pick another.",
       "INVALID_CURRENCY": "A price is in a currency your contract doesn’t cover. Remove it, or ask your partner manager.",
-      "INVALID_INPUT": "Something in the plan isn’t valid. Check the highlighted fields."
+      "INVALID_INPUT": "Something in the plan isn’t valid. Check the highlighted fields.",
+      "NAME_TAKEN": "Another Live plan already has this name. Choose another name, or retire that plan first."
     },
     "empty": {
       "title": "No plans yet",
