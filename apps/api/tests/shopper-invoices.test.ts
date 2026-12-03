@@ -1,4 +1,5 @@
 import { graphql, type GraphQLSchema } from 'graphql'
+import type postgres from 'postgres'
 import { PDFDocument } from 'pdf-lib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { handleInvoice } from '#apis/shop/invoices'
@@ -21,6 +22,9 @@ import { seedTenants, type Tenants } from './support/fixtures'
 let db: TestDatabase
 let t: Tenants
 let store = ''
+// Another store of the same partner, for what one store's shoppers and links may never reach of another's.
+let otherStore = ''
+const otherHost = 'surat.shop.example'
 let kurta = ''
 const host = 'jaipur.shop.example'
 const facts = { requestId: 'r', ip: '203.0.113.4', userAgent: null }
@@ -36,10 +40,10 @@ let signer: Awaited<ReturnType<typeof linkSigner>>
 const sent: OutgoingEmail[] = []
 const ses: SesApi = { send: async (email) => (sent.push(email), { messageId: `m-${sent.length}` }) }
 
-const contextFor = async (cart: string | null): Promise<ShopContext> => {
-  const found = await resolveShopper(db.sql, new Request(`https://${host}/shop-api`, { headers: cart ? { 'x-shop-cart': cart } : {} }), host, 'shop.example')
+const contextFor = async (cart: string | null, on = host): Promise<ShopContext> => {
+  const found = await resolveShopper(db.sql, new Request(`https://${on}/shop-api`, { headers: cart ? { 'x-shop-cart': cart } : {} }), on, 'shop.example')
   if (found.kind !== 'found') throw new Error('no store')
-  return { sql: db.sql, shopper: found.shopper, origin: `https://${host}`, activity: activityLog, facts, couriers: null, allowNewCart: async () => true, allowDownload: async () => true, downloadLinks: signer, now: () => new Date() }
+  return { sql: db.sql, shopper: found.shopper, origin: `https://${on}`, activity: activityLog, facts, couriers: null, allowNewCart: async () => true, allowDownload: async () => true, downloadLinks: signer, now: () => new Date() }
 }
 const shop = async (source: string, cart: string | null = null) => {
   const result = await graphql({ schema: shopSchema as GraphQLSchema, source, contextValue: await contextFor(cart) })
@@ -82,6 +86,8 @@ beforeAll(async () => {
   const [s] = await db.sql<{ id: string }[]>`insert into store (partner_id, name, code, country, pricing_currency, status, address, contact_email) values
     (${t.partnerA}, 'Jaipur Looms', 'jaipur', 'IN', 'INR', 'active', '{"street": "12 MI Road", "city": "Jaipur", "postal": "302001", "region": "Rajasthan"}', 'hello@jaipurlooms.example') returning id`
   store = s?.id ?? ''
+  const [other] = await db.sql<{ id: string }[]>`insert into store (partner_id, name, code, country, pricing_currency, status) values (${t.partnerA}, 'Surat Weaves', 'surat', 'IN', 'INR', 'active') returning id`
+  otherStore = other?.id ?? ''
   await db.sql`insert into tax_registration (store_id, country, kind, number) values (${store}, 'IN', 'gst', '08AAACJ1234F1Z5')`
   const [p] = await db.sql<{ id: string }[]>`insert into product (store_id, name, slug, visibility) values (${store}, 'Kurta', 'kurta', 'visible') returning id`
   const [v] = await db.sql<{ id: string }[]>`insert into product_version (store_id, product_id, sku, position, track_stock, hs_code, tax_class_id)
@@ -106,6 +112,16 @@ describe('a business buying', () => {
     expect((ok.data?.['setCartBusiness'] as { cart: { business: unknown } }).cart.business).toEqual({ name: 'Asha Traders', taxId: '08ABCDE1234F1Z5' })
     const off = await shop('mutation { setCartBusiness(name: null, taxId: null) { cart { business { name } } } }', token)
     expect((off.data?.['setCartBusiness'] as { cart: { business: unknown } }).cart.business).toBeNull()
+  })
+
+  it('is refused a GSTIN in a store outside India, whatever the client offers', async () => {
+    const token = await readyCart()
+    await db.sql`update store set country = 'AE' where id = ${store}`
+    try {
+      expect((await shop('mutation { setCartBusiness(name: "Asha Traders", taxId: "08ABCDE1234F1Z5") { cart { id } } }', token)).code).toBe('INVALID_INPUT')
+    } finally {
+      await db.sql`update store set country = 'IN' where id = ${store}`
+    }
   })
 })
 
@@ -149,6 +165,34 @@ describe('the invoice', () => {
     expect(pdf.getTitle()).toContain('Tax invoice (GST/VAT)')
     const forged = (invoice?.url ?? '').replace(/\.[A-Za-z0-9_-]{43}$/, `.${'A'.repeat(43)}`)
     expect((await handleInvoice(new Request(forged), await contextFor(null), r2)).status).toBe(404)
+  })
+
+  it('never opens on another store’s host, even from a valid link (ACCESS §11)', async () => {
+    const invoice = await invoiceOf(first.orderId, token)
+    const elsewhere = (invoice?.url ?? '').replace(`https://${host}/`, `https://${otherHost}/`)
+    const response = await handleInvoice(new Request(elsewhere), await contextFor(null, otherHost), r2)
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ errors: [{ extensions: { code: 'LINK_CLOSED' } }] })
+  })
+
+  it('is read by no other store’s shopper, a guest without the order, or any role but the system (isolation)', async () => {
+    const as = (role: string, scope: string, storeId: string, work: (tx: postgres.TransactionSql) => Promise<unknown>) =>
+      db.sql.begin(async (tx: postgres.TransactionSql) => {
+        await tx.unsafe(`set local role ${role}`)
+        await tx`select set_config('app.scope', ${scope}, true)`
+        await tx`select set_config('app.partner_id', ${t.partnerA}, true)`
+        await tx`select set_config('app.store_id', ${storeId}, true)`
+        return work(tx)
+      })
+    const invoices = (tx: postgres.TransactionSql) => tx`select id, number from order_document where order_id = ${first.orderId}`
+    expect(await as('app_shop', 'shop', otherStore, invoices)).toHaveLength(0)
+    expect(await as('app_shop', 'shop', store, invoices)).toHaveLength(0)
+    await expect(as('app_shop', 'shop', store, (tx) => tx`select asset_id from order_document`)).rejects.toThrow(/permission denied/)
+    await expect(as('app_shop', 'shop', store, (tx) => tx`select seller_id from order_document`)).rejects.toThrow(/permission denied/)
+    for (const [role, scope] of [['app_request', 'store'], ['app_shop', 'shop'], ['app_partner', 'partner'], ['app_platform', 'platform']] as const) {
+      await expect(as(role, scope, store, (tx) => tx`select * from invoice_series`), role).rejects.toThrow(/permission denied/)
+      await expect(as(role, scope, store, (tx) => tx`insert into invoice_series (store_id, period, last_number) values (${store}, '2099-00', 1)`), role).rejects.toThrow(/permission denied/)
+    }
   })
 
   it('is never issued twice, nor for another store’s order confirmed under this one', async () => {

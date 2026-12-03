@@ -23,7 +23,7 @@ export interface EmailContent {
     /** The order's facts (number, date, invoice) as tiles above the lines. */
     facts: readonly { label: string; value: string }[]
     /** `quantity` is worded already ("Qty 2"). */
-  items: readonly { name: string; details: readonly string[]; quantity: string; amount: string }[]
+    items: readonly { name: string; details: readonly string[]; quantity: string; amount: string }[]
     totals: readonly { label: string; value: string; strong?: boolean }[]
     panels: readonly { heading: string; lines: readonly string[] }[]
   }

@@ -586,6 +586,8 @@ export const createCartService = (deps: CartDeps) => {
       const name = input?.name.trim() ?? ''
       const taxId = input ? taxIdOf('IN', input.taxId) : null
       if (input && (name.length === 0 || name.length > 200 || taxId?.kind !== 'gst')) throw new Refused('INVALID_INPUT')
+      // A GSTIN only for a store in India, as checkout offers it (useCheckout's businessAllowed).
+      if (input && (await selectTaxSetup(tx, storeId))?.country !== 'IN') throw new Refused('INVALID_INPUT')
       await write(tx, row, { business: input && taxId ? { name, taxId: taxId.number } : null })
     })
 

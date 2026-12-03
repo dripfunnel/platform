@@ -74,7 +74,7 @@ export const lockInvoiceIssue = async (tx: ScopedSql, orderId: string): Promise<
   await tx`select pg_advisory_xact_lock(hashtext(${`invoice:${orderId}`}))`
 }
 
-export const selectInvoiceOf =async (tx: ScopedSql, orderId: string): Promise<{ id: string; number: string; issued_at: Date } | null> =>
+export const selectInvoiceOf = async (tx: ScopedSql, orderId: string): Promise<{ id: string; number: string; issued_at: Date } | null> =>
   (await tx<{ id: string; number: string; issued_at: Date }[]>`select id, number, issued_at from order_document where order_id = ${orderId} and kind = 'invoice'`)[0] ?? null
 
 /** The next number in the store's series for a period; the row's lock keeps two issues from sharing one. */
