@@ -11,15 +11,20 @@ delete from product_question_choice c using (
   from product_question_choice c join product_question q on q.id = c.question_id where q.kind = 'choice'
 ) m where m.id = c.id and m.n > 50;
 
--- The rest move to the product's first list; a name two lists shared keeps its list's name, since a list's names are unique.
+-- The rest move to the product's first list. A repeated name gains its list's name, then its place if that still repeats
+-- (cut to 100), since the editor refuses two options of one name.
 update product_question_choice c set question_id = m.target, position = m.n, max_quantity = 1,
-  label = case when m.same_name = 1 then c.label else left(c.label || ' (' || m.question_label || ')', 100) end
+  label = case when m.repeat = 1 then left(m.wanted, 100) else left(m.wanted, 100 - length(' (' || m.n || ')')) || ' (' || m.n || ')' end
 from (
-  select c.id, q.label as question_label,
-    first_value(q.id) over (partition by c.product_id order by q.position) as target,
-    row_number() over (partition by c.product_id order by q.position, c.position) as n,
-    row_number() over (partition by c.product_id, lower(c.label) order by q.position, c.position) as same_name
-  from product_question_choice c join product_question q on q.id = c.question_id where q.kind = 'choice'
+  select w.*, row_number() over (partition by w.target, lower(left(w.wanted, 100)) order by w.n) as repeat
+  from (
+    select c.id,
+      first_value(q.id) over (partition by c.product_id order by q.position) as target,
+      row_number() over (partition by c.product_id order by q.position, c.position) as n,
+      case when row_number() over (partition by c.product_id, lower(c.label) order by q.position, c.position) = 1 then c.label
+        else c.label || ' (' || q.label || ')' end as wanted
+    from product_question_choice c join product_question q on q.id = c.question_id where q.kind = 'choice'
+  ) w
 ) m where m.id = c.id;
 
 delete from product_question q where q.kind <> 'choice' or not exists (select 1 from product_question_choice c where c.question_id = q.id);

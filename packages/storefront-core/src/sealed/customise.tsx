@@ -257,8 +257,8 @@ const useCustomise = ({ product, versionId, quantity, initial, gift }: FormProps
                     )}
                     <span part="hint count">
                       {q.price && extraText(q.price)
-                        ? t('customise.charactersWithExtra', { count: [...(a?.text ?? '')].length, max: q.maxLength, extra: extraText(q.price) ?? '' })
-                        : t('customise.characters', { count: [...(a?.text ?? '')].length, max: q.maxLength })}
+                        ? t('customise.countWithExtra', { count: [...(a?.text ?? '')].length, max: q.maxLength, extra: extraText(q.price) ?? '' })
+                        : t('customise.count', { count: [...(a?.text ?? '')].length, max: q.maxLength })}
                     </span>
                   </>
                 )}
@@ -356,7 +356,7 @@ export const CustomiseModal = ({ intent, onClose, ...form }: CustomiseProps) => 
       <dialog
         ref={openDialog}
         part="dialog"
-        aria-labelledby={titleId}
+        aria-label={t(intent.kind === 'edit' ? 'customise.editTitle' : 'customise.title', { name: form.product.name })}
         onCancel={(event) => {
           event.preventDefault()
           // Not while the cart is taking the answers: its files may be the new line's.

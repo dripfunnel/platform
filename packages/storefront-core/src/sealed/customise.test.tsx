@@ -601,6 +601,8 @@ describe('the store portal’s Customisation (#1827)', () => {
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
     const modal = await waitFor(() => inside())
     expect(modal.getByRole('heading', { name: 'Customise before adding Frock' })).toBeTruthy()
+    // The dialog keeps the name 3.4 gave it, so a catalogue that words customise.title still names it.
+    expect(modal.getByRole('heading').closest('dialog')?.getAttribute('aria-label')).toBe('Before you add Frock')
     expect(modal.getByRole('heading').parentElement?.querySelector('img[part~=thumb]')?.getAttribute('src')).toBe('https://shop.test/frock.jpg')
     await modal.findByText('$20.00')
     expect(modal.getByText('Total').closest('[part~=actions]')).toBeTruthy()

@@ -36,6 +36,8 @@ beforeAll(async () => {
   await db.sql`insert into product_question_version (question_id, version_id, product_id, store_id) values (${flowers}, ${version}, ${product}, ${t.storeA1})`
   await choice(flowers, 'Roses', 1, { max_quantity: 3 })
   await choice(flowers, 'None', 2)
+  // Two lists' repeats that come out the same once their list's name is added, and one already named that.
+  await choice(flowers, 'None (Flowers)', 3)
   await question('upload', 'Your photo', 4, { accept: 'image', max_files: 1 })
   await db.sql`update product_question set shown_if_choice_id = ${yes} where id = ${flowers}`
   await db.sql`insert into store_language (store_id, language) values (${t.storeA1}, 'hi-IN') on conflict do nothing`
@@ -60,7 +62,9 @@ describe('migration 0441: questions become options (#1827)', () => {
       { label: 'None', position: 2, max_quantity: 1, amount: null },
       { label: 'Roses', position: 3, max_quantity: 1, amount: null },
       { label: 'None (Flowers)', position: 4, max_quantity: 1, amount: null },
+      { label: 'None (Flowers) (5)', position: 5, max_quantity: 1, amount: null },
     ])
+    expect(new Set(choices.map((c) => c.label.toLowerCase())).size).toBe(choices.length)
   })
 
   it('drops text and file questions, version limits and the list’s own translations', async () => {
