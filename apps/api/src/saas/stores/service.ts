@@ -13,7 +13,7 @@ import type { StaffContext } from '#core/tenancy'
 import type { BuildState, CustomDomainRow, HostStatus, StoreRow, StoreStatus } from '#db/schema/saas'
 import { selectActivity } from '#db/scoped/activity'
 import { withScope, type ScopedSql } from '#db/scoped/index'
-import { extendSubscriptionTrial, reopenSubscriptionTrial } from '#db/scoped/storeAccount'
+import { extendSubscriptionTrial, reopenSubscriptionTrial, selectTrialLapsed } from '#db/scoped/storeAccount'
 import { endSubscriptionNow } from '#db/scoped/storeBilling'
 import {
   insertStoreNote,
@@ -296,7 +296,7 @@ export const createStoresService = (deps: StoresServiceDeps) => {
 
   // FIRST-RELEASE §5.3 with the #20 decisions: offered by state, refused by role, Engineer on
   // call's suspension flagged as an emergency, Restore back to the previous status.
-  const permissionsFor = (row: StoreListRow): StorePermissions => {
+  const permissionsFor = (row: StoreListRow, subscriptionLapsed: boolean): StorePermissions => {
     const actions: StorePermissions = {}
     if (row.status === 'closed') return actions
     if (row.status === 'trial' || row.status === 'active' || row.status === 'past_due') {
@@ -307,7 +307,8 @@ export const createStoresService = (deps: StoresServiceDeps) => {
     // Offered on every store not yet archived, off with the reason until it is Cancelled or Suspended (#1056).
     const archive = may('stores.archive')
     actions.archive = archive.allowed && !archivable(row.status) ? { allowed: false, reason: 'NOT_ARCHIVABLE' } : archive
-    if (row.status === 'trial' || trialLapsed(row)) actions.extendTrial = may('stores.trial.extend')
+    // A lapsed trial on the facts the mutation checks, so one a payment provider holds isn't offered.
+    if (row.status === 'trial' || (trialLapsed(row) && subscriptionLapsed)) actions.extendTrial = may('stores.trial.extend')
     // Offered while the Owner's invitation is open, the same fact the mutation checks.
     if (row.owner_invitation_open) actions.resendInvite = may('stores.invite.resend')
     actions.addNote = may('stores.notes.write')
@@ -352,7 +353,7 @@ export const createStoresService = (deps: StoresServiceDeps) => {
     return withScope(sql, context, async (tx) => {
       const row = await selectStoreListRow(tx, id, now())
       if (!row) return null
-      const [people, domains, notes, counts, history, detail, repo] = await Promise.all([
+      const [people, domains, notes, counts, history, detail, repo, subscriptionLapsed] = await Promise.all([
         selectStorePeople(tx, id),
         selectCustomDomains(tx, id),
         selectStoreNotes(tx, id),
@@ -360,6 +361,7 @@ export const createStoresService = (deps: StoresServiceDeps) => {
         selectActivity(tx, { targetType: 'store', targetId: id }, {}, 100),
         row.job_id ? selectJobDetail(tx, row.job_id) : Promise.resolve(null),
         selectStaffStoreRepo(tx, id),
+        trialLapsed(row) ? selectTrialLapsed(tx, id) : Promise.resolve(false),
       ])
       const base = rowOf(row)
       const domain = domains[0] ?? null
@@ -393,7 +395,7 @@ export const createStoresService = (deps: StoresServiceDeps) => {
         supportAccess: row.support_access_allowed,
         notes: notes.map((n) => ({ id: n.id, by: n.by_name, at: n.created_at, text: n.text })),
         job: row.job_id && jobState !== 'done' ? { id: row.job_id, actions: jobPermissionsFor(jobState) } : null,
-        actions: permissionsFor(row),
+        actions: permissionsFor(row, subscriptionLapsed),
       }
     })
   }

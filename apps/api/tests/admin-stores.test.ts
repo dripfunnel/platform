@@ -352,6 +352,7 @@ describe('extend trial, resend the Owner invitation, notes, re-check (§5.3)', (
     expect((await run<{ store: { actions: Record<string, unknown> } }>(offered, as('staff-super-admin'), { id: harbor })).data?.store.actions['extendTrial']).toEqual({ allowed: true, reason: null })
 
     await db.sql`update store_subscription set stripe_subscription_id = 'sub_test_held' where store_id = ${harbor}`
+    expect((await run<{ store: { actions: Record<string, unknown> } }>(offered, as('staff-super-admin'), { id: harbor })).data?.store.actions['extendTrial']).toBeNull()
     expect((await run<Out>(extend, as('staff-super-admin'), { id: harbor, at: later })).data?.['extendTrial']).toMatchObject({ ok: false, code: 'NOT_ON_TRIAL' })
     expect((await db.sql<{ status: string }[]>`select status from store where id = ${harbor}`)[0]?.status).toBe('past_due')
     await db.sql`update store_subscription set stripe_subscription_id = null where store_id = ${harbor}`
