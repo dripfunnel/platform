@@ -45,7 +45,7 @@ export interface EmailHosts {
   platformHost: string
   /** Signs a paid order's download links (auth/signedLink.ts); null where CREDENTIALS_KEK isn't set. */
   downloadLinks?: LinkSigner | null
-  /** Signs a shopper's invoice link; null where invoices aren't issued (no R2 bucket), so no email waits for one. */
+  /** Signs a shopper's invoice link; null where invoices aren't issued (no R2 bucket). */
   invoiceLinks?: LinkSigner | null
 }
 
@@ -529,9 +529,9 @@ export const prepareEmail = async (tx: ScopedSql, row: { payload: unknown; partn
             const value = a.kind === 'choice' ? (a.choices ?? []).map((c) => w.choice(c.label, c.quantity, c.free > 0)).join(', ') : a.kind === 'text' ? (a.text ?? '') : w.files(a.uploads?.length ?? 0)
             return w.answer(a.label, value, BigInt(a.amount) > 0n ? money(a.amount) : null)
           })
-        // The invoice is issued just before this email is queued (orderNotify.ts); it waits for it rather than going out without its button.
+        // orderNotify.ts issues the invoice before it queues this email; an order without one (queued before invoices
+        // existed, or issued none) gets its confirmation without the button rather than waiting for one that won't come.
         const signer = hosts.invoiceLinks ?? null
-        if (signer && !o.invoice_number) throw new NotYet('invoice_pending', 60 * 1000)
         const host = await selectShopHost(tx, o.store_id, hosts.shopDomain)
         const invoice = signer && host && o.invoice_number ? { number: o.invoice_number, url: await invoiceUrl(signer, host, o.store_id, p.orderId, new Date(now.getTime() + invoiceLinkSeconds.email * 1000)) } : null
         const ship = o.shipping_address

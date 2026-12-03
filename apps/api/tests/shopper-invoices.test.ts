@@ -162,3 +162,39 @@ describe('the invoice', () => {
     expect(await db.sql`select 1 from order_document where store_id = ${t.storeA1}`).toHaveLength(0)
   })
 })
+
+describe('an order without an invoice', () => {
+  const pendingEmails = (orderId: string) =>
+    db.sql`select 1 from outbox where kind = 'email' and payload ->> 'orderId' = ${orderId} and delivered_at is null and failed_at is null`
+  const queueConfirmation = (orderId: string) =>
+    withSystemScope(db.sql, (tx) => tx`insert into outbox (id, kind, idempotency_key, payload, partner_id, store_id)
+      values (${crypto.randomUUID()}, 'email', ${`legacy:${orderId}`}, ${JSON.stringify({ template: 'order-confirmed', orderId })}::text::jsonb, ${t.partnerA}, ${store})`)
+
+  it('gets its confirmation once, without the button, when it was queued before invoices existed', async () => {
+    const order = await place(await readyCart())
+    // As the release before this one queued it: the email alone, with no order.notify to issue an invoice first.
+    await db.sql`delete from outbox where kind = ${orderUpdateKind} and payload ->> 'orderId' = ${order.orderId}`
+    await queueConfirmation(order.orderId)
+    await relay()
+    const mails = sent.filter((m) => m.subject === `Your Jaipur Looms order ${order.number}`)
+    expect(mails).toHaveLength(1)
+    expect(mails[0]?.text).not.toContain('Download invoice')
+    expect(await pendingEmails(order.orderId)).toHaveLength(0)
+  })
+
+  it('is a test-mode or cancelled order: no invoice, and no email left waiting for one', async () => {
+    const test = await place(await readyCart())
+    await db.sql`update payment set mode = 'test' where order_id = ${test.orderId}`
+    const cancelled = await place(await readyCart())
+    await db.sql`update "order" set state = 'cancelled', cancelled_at = now() where id = ${cancelled.orderId}`
+    for (const o of [test, cancelled]) {
+      await withSystemScope(db.sql, (tx) => queueOrderUpdate(tx, store, { event: 'confirmed', orderId: o.orderId }, `confirmed:${o.orderId}`))
+      await queueConfirmation(o.orderId)
+    }
+    await relay()
+    for (const o of [test, cancelled]) {
+      expect(await db.sql`select 1 from order_document where order_id = ${o.orderId}`, o.number).toHaveLength(0)
+      expect(await pendingEmails(o.orderId), o.number).toHaveLength(0)
+    }
+  })
+})
