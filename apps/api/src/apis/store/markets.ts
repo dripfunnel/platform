@@ -28,6 +28,8 @@ const words: Record<Exclude<MarketsResult<unknown>, { ok: true }>['reason'], str
   DUPLICATE_NAME: 'Another market already has that name.',
   DUPLICATE_PATH: 'Another market already uses that web address.',
   PLAN_LIMIT: 'Your plan doesn’t include more.',
+  MAIN_CURRENCY_LOCKED: 'Your main currency can’t change after the first order.',
+  NO_RATE: 'There’s no reference rate for that currency yet.',
 }
 
 /** The markets service for the acting caller; products.ts prices with it too. */
@@ -97,6 +99,8 @@ export const registerMarkets = (builder: StoreBuilder) => {
     fields: (t) => ({
       mainLanguage: t.exposeString('main_language'),
       pricingCurrency: t.exposeString('pricing_currency', { nullable: true }),
+      // True from the store's first order: the main currency can no longer change (CATALOG "Currencies", #1825).
+      pricingCurrencyLocked: t.boolean({ resolve: (_, __, ctx) => service(ctx).mainCurrencyLocked() }),
       // Removed ones are listed too: their text and prices are kept, hidden (CATALOG N13, O9).
       languages: t.field({ type: [Language], resolve: (l) => l.languages }),
       currencies: t.field({ type: [Currency], resolve: (l) => l.currencies }),
@@ -194,6 +198,11 @@ export const registerMarkets = (builder: StoreBuilder) => {
       args: { currencies: t.arg({ type: [CurrencyInputType], required: true }) },
       extensions: { access: { ...write, audit: marketsAudit.currenciesSaved } },
       resolve: async (_, args, ctx) => answered(ctx, await service(ctx).saveCurrencies(args.currencies)),
+    }),
+    changeMainCurrency: t.boolean({
+      args: { currency: t.arg.string({ required: true }) },
+      extensions: { access: { ...write, audit: marketsAudit.pricingCurrencyChanged } },
+      resolve: async (_, args, ctx) => answered(ctx, await service(ctx).changeMainCurrency(args.currency)),
     }),
     saveMarket: t.field({
       type: Market,

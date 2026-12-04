@@ -3,7 +3,7 @@ import { ConfirmDialog, type ConfirmDialogProps } from '@dripfunnel/shared/ui'
 import { formatMoney } from '@dripfunnel/shared/format'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { uploadPhoto } from '../../api/productEditor'
-import { loadTranslationProgress, saveCurrencies, saveLanguages, saveStoreInfo, type StoreInfo, type StoreInfoInput, type StoreLocale } from '../../api/settings'
+import { changeMainCurrency, loadTranslationProgress, saveCurrencies, saveLanguages, saveStoreInfo, type StoreInfo, type StoreInfoInput, type StoreLocale } from '../../api/settings'
 import { fill, formatCount, formatDay, locale, messages } from '../../messages'
 import { AssetImage } from '../common/AssetImage'
 import { PhoneInput } from '../common/PhoneInput'
@@ -78,6 +78,12 @@ export const example = (to: string, rounding: Currency['rounding'], examples: St
   return e.publishedOn ? fill(words.rates, { example: shown, date: formatDay(e.publishedOn) }) : fill(words.ratesUndated, { example: shown })
 }
 
+/** Every currency with a reference rate but the main one: what the main currency can change to (#1825). */
+const mainChoices = (l: StoreLocale) => [...new Set(l.examples.map((e) => e.currency))].filter((c) => c !== l.pricingCurrency).sort()
+
+/** As the API rounds a change of main currency: that currency's own rounding when it converted, else to the nearest whole. */
+const mainRounding = (to: string, saved: readonly Currency[]): Currency['rounding'] => saved.find((c) => c.code === to && c.mode === 'convert')?.rounding ?? 'nearest'
+
 /** Currencies the store can add: every one with a reference rate (the API's examples), as converting needs a rate. */
 const addableCurrencies = (l: StoreLocale, list: readonly Currency[]) => l.examples.map((e) => e.currency).filter((c, i, all) => all.indexOf(c) === i && c !== l.pricingCurrency && !list.some((x) => x.code === c)).sort()
 
@@ -86,10 +92,12 @@ export interface StoreInfoTabProps {
   locale: StoreLocale
   canEdit: boolean
   onSaved: (toast: string) => void
+  /** A new main currency changes every price on the tab, so the tab reads everything again. */
+  onMainChanged: (toast: string) => void
 }
 
 /** SetStore: the store's details, then its currencies, then its languages, each card saving on its own. */
-export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoTabProps) => {
+export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved, onMainChanged }: StoreInfoTabProps) => {
   const id = useId()
   // What each card last saved: a save moves its own card's line only, so edits in the others stay as typed.
   const [saved, setSaved] = useState(() => formOf(info))
@@ -105,6 +113,7 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
   const [busy, setBusy] = useState<'info' | 'currencies' | 'languages' | 'logo' | null>(null)
   const [failure, setFailure] = useState<{ card: 'info' | 'currencies' | 'languages'; text: string } | null>(null)
   const [ask, setAsk] = useState<Ask | null>(null)
+  const [changingMain, setChangingMain] = useState<{ error: string | null } | null>(null)
   const ro = !canEdit
   // Built once a zone: every keystroke elsewhere re-renders, and ~400 formatters each time is slow.
   const zoneOptions = useMemo(() => zones(form.timeZone), [form.timeZone])
@@ -222,6 +231,25 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
       <input id={`${id}-${key}`} value={form.address[key]} readOnly={ro} maxLength={200} onChange={(e) => setForm({ ...form, address: { ...form.address, [key]: e.target.value } })} />
     </div>
   )
+
+  const from = loc.pricingCurrency ?? ''
+  const choices = mainChoices(loc)
+  const canChangeMain = canEdit && !loc.pricingCurrencyLocked && from !== '' && choices.length > 0
+  const changeMain = (to: string) => {
+    setChangingMain({ error: null })
+    setBusy('currencies')
+    changeMainCurrency(to).then(
+      () => {
+        setBusy(null)
+        setChangingMain(null)
+        onMainChanged(fill(words.changedMain, { code: to }))
+      },
+      (error: unknown) => {
+        setBusy(null)
+        setChangingMain({ error: refusalText(error) })
+      },
+    )
+  }
 
   const stopConverting = (c: Currency) =>
     setAsk({
@@ -341,8 +369,13 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
           </p>
         )}
         <div className="df-set-currency df-set-currency--main">
-          <strong>{loc.pricingCurrency ?? ''}</strong>
+          <strong>{from}</strong>
           <span>{words.mainCurrency}</span>
+          {canChangeMain && (
+            <button type="button" className="df-set-link" aria-label={fill(words.changeMainNamed, { code: from })} disabled={busy !== null} onClick={() => setChangingMain({ error: null })}>
+              {words.changeMain}
+            </button>
+          )}
         </div>
         {currencies.map((c) => {
           const shown = example(c.code, c.rounding, loc.examples)
@@ -455,6 +488,24 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
           </div>
         )}
       </section>
+      {changingMain && (
+        <ConfirmDialog
+          open
+          title={words.changeMainTitle}
+          target=""
+          choices={[{ key: 'currency', label: words.changeMainPick, options: choices.map((c) => ({ value: c, label: c })), initial: choices[0] ?? '', error: () => null }]}
+          consequence={(_, picks) => {
+            const to = picks['currency'] ?? ''
+            return fill(words.changeMainBody, { from, to, example: example(to, mainRounding(to, savedCurrencies), loc.examples) ?? words.noRate })
+          }}
+          confirmLabel={words.changeMainConfirm}
+          cancelLabel={words.cancel}
+          danger
+          error={changingMain.error}
+          onCancel={() => setChangingMain(null)}
+          onConfirm={(_, __, picks) => changeMain(picks['currency'] ?? '')}
+        />
+      )}
       {ask && <ConfirmDialog key={`${ask.title}|${ask.target}`} {...ask} open cancelLabel={words.cancel} onCancel={() => setAsk(null)} onConfirm={(...args) => { setAsk(null); ask.onConfirm(...args) }} />}
     </div>
   )

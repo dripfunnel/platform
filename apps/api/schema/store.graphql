@@ -1180,6 +1180,7 @@ type Mutation {
   cancelStore: BillingSubscription
   changeDesignPlan(messageId: ID!, model: String, run: ID!, text: String!): ID
   changeEmail(email: String!, password: String!): Boolean
+  changeMainCurrency(currency: String!): Boolean
   changePassword(current: String!, next: String!): Boolean
   changePlan(interval: BillingInterval!, planId: ID!, when: PlanChangeWhen!): BillingSubscription
   changeRole(membershipId: ID!, role: String!): Boolean
@@ -3270,6 +3271,7 @@ type StoreLocale {
   mainLanguage: String
   offeredLanguages: [String!]
   pricingCurrency: String
+  pricingCurrencyLocked: Boolean
   rates: [ReferenceRate!]
 }
 

@@ -74,7 +74,7 @@ const loaders = (reads: SettingsReads, seat: { planName: string | null; owner: b
     const [info, locale] = await Promise.all([reads.storeInfo(), reads.locale()])
     if (!info || !locale) throw new Error('store info missing')
     // Each card keeps what it saved; reading the tab again would throw away what's typed in the other two.
-    return (done, canEdit) => <StoreInfoTab info={info} locale={locale} canEdit={canEdit} onSaved={done.toast} />
+    return (done, canEdit) => <StoreInfoTab info={info} locale={locale} canEdit={canEdit} onSaved={done.toast} onMainChanged={done.reload} />
   },
   people: async () => {
     const people = await reads.people()

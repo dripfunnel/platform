@@ -46,6 +46,7 @@ const us = market({ id: 'us', name: 'United States', countries: ['US'], currency
 const gulf = market({ id: 'ae', name: 'UAE', countries: ['AE'], currency: 'AED', active: false })
 const loc: StoreLocale = {
   pricingCurrency: 'INR',
+  pricingCurrencyLocked: false,
   mainLanguage: 'en-IN',
   offeredLanguages: ['en-IN', 'en-US', 'hi-IN'],
   currencies: [
