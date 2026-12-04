@@ -140,29 +140,25 @@ export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, al
     await keepOrderAddresses(tx, customerId, linked)
   }
 
-  // From each order with the account's verified email or number; the default only from one with both (ACCESS §2.1).
+  // Only from orders with both the verified email and number, so a stranger's checkout brings no address (ACCESS §2.1).
   const keepOrderAddresses = async (tx: ScopedSql, customerId: string, orderIds: string[]) => {
     const proven = await selectProvenOrderAddresses(tx, storeId, customerId, orderIds)
     if (proven.length === 0) return
     await serialise(tx, `customer_address:${customerId}`)
     const saved = await selectAddresses(tx, customerId)
     const kept = new Set(saved.map((a) => placeKey({ ...a, postalCode: a.postal_code })))
-    // One per place, from its oldest order; the place has both when any of its orders does.
-    const places = new Map<string, (typeof proven)[number]>()
-    for (const { address, both } of proven) {
-      const key = placeKey(address)
-      if (kept.has(key)) continue
-      const place = places.get(key)
-      if (place) place.both ||= both
-      else places.set(key, { address, both })
-    }
-    const fresh = [...places.values()].slice(0, maxAddresses - saved.length)
-    let hasDefault = saved.some((a) => a.is_default_shipping)
+    const fresh = proven
+      .filter((a) => {
+        const key = placeKey(a)
+        if (kept.has(key)) return false
+        kept.add(key)
+        return true
+      })
+      .slice(0, maxAddresses - saved.length)
+    const hasDefault = saved.some((a) => a.is_default_shipping)
     const entries: ActivityEntry[] = []
-    for (const { address, both } of fresh) {
-      const isDefault = !hasDefault && both
-      if (isDefault) hasDefault = true
-      const id = await saveAddress(tx, storeId, customerId, null, { ...address, latitude: address.latitude ?? null, longitude: address.longitude ?? null, isDefault })
+    for (const [i, address] of fresh.entries()) {
+      const id = await saveAddress(tx, storeId, customerId, null, { ...address, latitude: address.latitude ?? null, longitude: address.longitude ?? null, isDefault: !hasDefault && i === 0 })
       if (id) entries.push({ ...entry('customer.address_saved', customerId), target: { type: 'customer_address', id, label: 'Address' } })
     }
     await activity.recordAll(tx, entries)
@@ -246,7 +242,7 @@ export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, al
       const holder = await selectShopperBy(tx, storeId, 'phone', target)
       if ((holder && holder.id !== customerId) || !(await setShopperPhone(tx, storeId, customerId, target, now()))) return refused()
       await linkOrders(tx, customerId)
-      // Orders linked earlier by email alone now match both: an address not kept yet comes, and may be the default (ACCESS §2.1).
+      // Orders linked earlier by email alone may now match both, so their addresses come too (ACCESS §2.1).
       await keepOrderAddresses(tx, customerId, await selectAccountOrderIdsWithPhone(tx, storeId, customerId, target))
       await activity.record(tx, updated('success'))
       return { ok: true }
