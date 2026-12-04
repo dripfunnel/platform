@@ -21,7 +21,7 @@ export type CustomiseIntent = { kind: 'add' } | { kind: 'edit'; save: (answers: 
 type FileRow = { key: string; name: string; id: string | null; percent: number; failed: MessageKey | null }
 
 const problemKeys = ['REQUIRED', 'TOO_FEW_PICKS', 'TOO_MANY_PICKS', 'QUANTITY_TOO_HIGH', 'CHOICE_UNAVAILABLE', 'TEXT_TOO_LONG', 'TOO_MANY_FILES', 'UPLOAD_NOT_FOUND'] as const
-const refusalKeys = ['FILE_TYPE', 'FILE_TOO_LARGE', 'TOO_MANY_UPLOADS', 'RATE_LIMITED', 'UPLOAD_IN_USE', 'ONE_LINE_PER_VERSION'] as const
+const refusalKeys = ['FILE_TYPE', 'FILE_TOO_LARGE', 'TOO_MANY_UPLOADS', 'RATE_LIMITED', 'UPLOAD_IN_USE'] as const
 const problemText = (reason: string): string => t((problemKeys as readonly string[]).includes(reason) ? (`customise.problem.${reason}` as MessageKey) : 'customise.problem.other')
 const refusalText = (code: string): MessageKey => ((refusalKeys as readonly string[]).includes(code) ? (`customise.refused.${code}` as MessageKey) : 'customise.refused.other')
 

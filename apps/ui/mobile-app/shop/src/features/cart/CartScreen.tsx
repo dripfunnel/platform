@@ -204,7 +204,7 @@ function Filled({ cart, apply }: { cart: Cart; apply: (change: { cart: Cart | nu
     <>
       <ScrollView contentContainerStyle={styles.body}>
         {cart.lines.map((line) => (
-          <LineRow key={line.versionId} line={line} busy={action.busy || !online} change={change} apply={apply} onOpen={(slug) => router.push(`/product/${slug}`)} />
+          <LineRow key={line.lineId ?? line.versionId} line={line} busy={action.busy || !online} change={change} apply={apply} onOpen={(slug) => router.push(`/product/${slug}`)} />
         ))}
         {action.error ? (
           <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 14 }}>

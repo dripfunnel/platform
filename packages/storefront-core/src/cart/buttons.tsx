@@ -45,14 +45,14 @@ type Props = {
 const useOnePress = (onDone: Props['onDone']) => {
   const [busy, setBusy] = useState(false)
   const pressed = useRef(false)
-  const press = (act: () => Promise<boolean>) => {
+  const press = (act: () => Promise<boolean>, saysWhy = false) => {
     if (pressed.current) return
     pressed.current = true
     setBusy(true)
     void act().then((worked) => {
       pressed.current = false
       setBusy(false)
-      onDone?.(worked)
+      if (worked || !saysWhy) onDone?.(worked)
     })
   }
   return [press, busy] as const
@@ -66,7 +66,8 @@ const CartButton = ({ action, act, intent, versionId, quantity = 1, disabled = f
     if (!versionId) return
     const questions = questionsForVersion(versionId)
     const panel = questions?.display === 'PRODUCT_PAGE' ? panels.get(questions.productId) : undefined
-    if (panel) press(() => panel(intent))
+    // The block says on its questions why it didn't add, as the modal does, so the theme hears only success (#1903).
+    if (panel) press(() => panel(intent), true)
     else if (questions) setAsking(questions)
     else press(() => act(versionId))
   }

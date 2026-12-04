@@ -150,8 +150,8 @@ export const CartPage = () => {
           <section className="df-cart-card" aria-labelledby="df-cart-lines">
             <h2 id="df-cart-lines">{words.page.inCart}</h2>
             <ul className="df-cart-lines">
-              {lines.map((l) => (
-                <li key={l.versionId}>
+              {lines.map((l, i) => (
+                <li key={`${l.versionId}-${i}`}>
                   <span className="df-carts-cell">
                     <strong>{[l.name ?? words.page.item, l.versionName].filter(Boolean).join(' · ')}</strong>
                     <span className={l.outOfStock ? 'df-carts-sub df-carts-bad' : 'df-carts-sub'}>{fill(words.page.qty, { count: formatCount(l.quantity), stock: stockOf(l) })}</span>
