@@ -93,6 +93,8 @@ const productSchema = z.object({
   sizeChartId: z.string().nullable(),
   // The questions shoppers answer before buying (#1368; CATALOG §6 U).
   questions: z.array(questionSchema),
+  // MODAL, PRODUCT_PAGE or HIDDEN: where the shop shows them (#1827).
+  customiseDisplay: z.string(),
   // Null for a supplier, which reads no market.
   readiness: z.array(z.object({ marketId: z.string(), marketName: z.string(), ready: z.boolean(), missing: z.array(z.string()) })).nullable(),
 })
@@ -106,7 +108,7 @@ const productFields = `id revision name description productType visible approval
   options { id name values { id name } }
   versions { id choices name sku barcode visible prices { amount compareAtAmount currency } cost { amount currency } weightGrams lengthMm widthMm heightMm hsCode taxClassId photoAssetId trackStock continueSelling }
   listing { specs { name value versionId filterValueId } highlights faqs { question answer } relatedIds related { id name } badgeIds compliance { region field value } ageRestricted hazardous }
-  filterValues { valueId versionId } sizeChartId
+  filterValues { valueId versionId } sizeChartId customiseDisplay
   questions { id kind label help required minPicks maxPicks freePicks maxLength multiline example accept maxFiles versionIds shownIf { questionId choiceId }
     price { mode per percentBps amounts { currency amount } versionAmounts { versionId amounts { currency amount } } }
     choices { id label photoAssetId available maxQuantity price { mode per percentBps amounts { currency amount } versionAmounts { versionId amounts { currency amount } } } } }
@@ -204,6 +206,8 @@ export interface ProductInput {
   sizeChartId?: string | null
   /** Left out keeps the product's questions; [] removes them (CATALOG U14). */
   questions?: unknown[]
+  /** MODAL, PRODUCT_PAGE or HIDDEN (#1827); left out keeps it. */
+  customiseDisplay?: string
 }
 
 const savedSchema = z.object({ id: z.string(), revision: z.number().int(), approval: z.string().nullable() })

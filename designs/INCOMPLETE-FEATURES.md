@@ -9,7 +9,7 @@ This lists what the DF Store prototype starts but doesn't finish:
 
 Features with no design at all are in [MISSING-FEATURES.md](MISSING-FEATURES.md).
 
-Last updated: 2026-11-16 (#1507: the portal builds the WhatsApp and SMS code states, PortalAuth, PortalProfile). Before: 2026-11-16 (PortalAuth: sign-up's number step and codes by WhatsApp first). Before: 2026-11-12 (#1404: Change mobile number is built, the prototype only toasts). Before: 2026-11-09 (#1367: a supplier sees its own lines' answers, the vendors note). Before: 2026-11-02 (#1008: 2-factor optional for everyone, Owners included, Sign-in). Before: 2026-11-01 (#1147, §1 #14: a country code beside every mobile number). Before: 2026-11-01 (#1117: per-version compare price and cost). Before: 2026-10-05. ~~Struck-through~~ items are now designed in the prototype. Line numbers refer to the files in this folder. "Toast only"
+Last updated: 2026-12-03 (#1880: the DF Platform prototype draws Plans as one list, §6). Before: 2026-11-16 (#1507: the portal builds the WhatsApp and SMS code states, PortalAuth, PortalProfile). Before: 2026-11-16 (PortalAuth: sign-up's number step and codes by WhatsApp first). Before: 2026-11-12 (#1404: Change mobile number is built, the prototype only toasts). Before: 2026-11-09 (#1367: a supplier sees its own lines' answers, the vendors note). Before: 2026-11-02 (#1008: 2-factor optional for everyone, Owners included, Sign-in). Before: 2026-11-01 (#1147, §1 #14: a country code beside every mobile number). Before: 2026-11-01 (#1117: per-version compare price and cost). Before: 2026-10-05. ~~Struck-through~~ items are now designed in the prototype. Line numbers refer to the files in this folder. "Toast only"
 means the button shows a message and nothing else happens.
 
 Everything in the prototype is dummy data. This list covers **design** gaps, meaning things
@@ -87,6 +87,7 @@ the missing backend.
   OfferEditor:538).
 - ~~On an edit conflict, "Load their version" is toast only (:543).~~
 - An offline draft is saved but never reloaded.
+- A plan without Offer results shows a locked "Results are on Growth Pro" panel on the offer page (Offers:121, `resLocked`). The built portal leaves the Results section out, for everyone (OFFERS-DESIGN U4, #1861). The prototype is not redrawn.
 - In the storefront cart mock, "Apply" and "Checkout" are static text.
 
 ### Abandoned carts (Carts)
@@ -274,3 +275,8 @@ Still open: everything in §2 not listed above (e.g. menus beyond one level, A+ 
 - **Stock reasons:** one list, used by the adjust modal, the seed and restocks from returns: Received new stock, Returned by a shopper, Damaged or lost, Counted again, and Order {number}.
 - **Returns:** "Cancel return" while a return is on its way back.
 - **Demo:** a supplier sign-in that moves the plan to Business says so. Unused `domainState` and `stockIn` are gone.
+
+## 6. DF Platform prototype
+
+- **Plans (#1880):** the prototype draws every plan in one table. The console shows them in tabs,
+  Live · Draft · Retired, opening on Live (docs/ui/platform/FIRST-RELEASE.md §7.1). The docs win; the prototype is not changed.

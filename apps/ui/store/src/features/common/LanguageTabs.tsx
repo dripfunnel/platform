@@ -1,8 +1,8 @@
 import { useId, useRef } from 'react'
+import { tabKeyHandler } from '@dripfunnel/shared/ui'
 import { fill, messages, plural } from '../../messages'
 import { languageName } from './languageName'
 import './languageTabs.css'
-import { tabKeyHandler } from './tabKeys'
 
 const words = messages.editor.translate
 

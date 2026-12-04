@@ -1,9 +1,10 @@
 // States (?state=): loading, empty, error, readonly, denied. Without one the screen shows the API's catalogue.
-import { ClickableRow, EmptyState, ErrorState, ListHeader, LoadingState, PermissionDenied, ReadOnlyNotice, RowMenu, StatusPill } from '@dripfunnel/shared/ui'
+import { ClickableRow, EmptyState, ErrorState, ListHeader, LoadingState, PermissionDenied, ReadOnlyNotice, RowMenu, StatusPill, tabKeyHandler } from '@dripfunnel/shared/ui'
 import '@dripfunnel/shared/ui/list.css'
 import { Link } from '@tanstack/react-router'
+import { useId, useRef, useState } from 'react'
 import type { Me } from '../../api/me'
-import type { PlanPermission, PlanRow, PlansPage } from '../../api/plans'
+import type { PlanPermission, PlanRow, PlansPage, PlanStatus } from '../../api/plans'
 import { fill, formatAmount, formatCount, messages } from '../../messages'
 import { PlanStatusPill } from './planLook'
 import type { PlansState } from './plansHarness'
@@ -106,7 +107,38 @@ const Row = ({ plan, canMakeDefault, busy, onMakeDefault }: { plan: PlanRow; can
   </ClickableRow>
 )
 
+const tabs: readonly PlanStatus[] = ['live', 'draft', 'retired']
+
+// Local state, not ?tab=: /plans always opens on Live (#1880), so DetailTabs' links don't fit.
+const StatusTabs = ({ id, items, current, onSelect }: { id: string; items: readonly PlanRow[]; current: PlanStatus; onSelect: (tab: PlanStatus) => void }) => {
+  const refs = useRef<Partial<Record<PlanStatus, HTMLButtonElement | null>>>({})
+  return (
+    <div className="df-plans-tabs" role="tablist" aria-label={words.tabs.label} onKeyDown={tabKeyHandler(tabs, current, onSelect, (next) => refs.current[next]?.focus())}>
+      {tabs.map((tab) => (
+        <button
+          key={tab}
+          ref={(button) => {
+            refs.current[tab] = button
+          }}
+          type="button"
+          role="tab"
+          id={`${id}-${tab}`}
+          aria-selected={tab === current}
+          aria-controls={`${id}-panel`}
+          tabIndex={tab === current ? 0 : -1}
+          onClick={() => onSelect(tab)}
+        >
+          {fill(words.tabs.tab, { status: words.statuses[tab], count: formatCount(items.filter((plan) => plan.status === tab).length) })}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export const Plans = ({ me, page, forced, busy, onMakeDefault, onReload }: PlansProps) => {
+  const tabsId = useId()
+  const [tab, setTab] = useState<PlanStatus>('live')
+  const shown = page.items.filter((plan) => plan.status === tab)
   if (forced === 'loading') return <PlansLoading />
   if (forced === 'error') return <PlansError onRetry={onReload} />
   if (forced === 'empty' || page.items.length === 0) {
@@ -122,23 +154,30 @@ export const Plans = ({ me, page, forced, busy, onMakeDefault, onReload }: Plans
       {(me.role === 'partner-read-only' || forced === 'readonly') && <ReadOnlyNotice title={messages.states.readonly.title} body={messages.states.readonly.body} />}
       <Header action={<NewPlan permission={page.actions.create} />} />
       <p className="df-muted">{fill(words.note, { who: page.chargedBy })}</p>
-      <div className="df-table-scroll" role="region" aria-label={words.tableLabel} tabIndex={0}>
-        <table className="df-table df-plans-table">
-          <thead>
-            <tr>
-              {Object.values(words.columns).map((column) => (
-                <th key={column} scope="col">
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {page.items.map((plan) => (
-              <Row key={plan.id} plan={plan} canMakeDefault={page.actions.makeDefault.allowed && forced !== 'readonly'} busy={busy} onMakeDefault={onMakeDefault} />
-            ))}
-          </tbody>
-        </table>
+      <StatusTabs id={tabsId} items={page.items} current={tab} onSelect={setTab} />
+      <div role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`}>
+        {shown.length === 0 ? (
+          <p className="df-muted">{words.tabs.empty[tab]}</p>
+        ) : (
+          <div className="df-table-scroll" role="region" aria-label={words.tableLabel} tabIndex={0}>
+            <table className="df-table df-plans-table">
+              <thead>
+                <tr>
+                  {Object.values(words.columns).map((column) => (
+                    <th key={column} scope="col">
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((plan) => (
+                  <Row key={plan.id} plan={plan} canMakeDefault={page.actions.makeDefault.allowed && forced !== 'readonly'} busy={busy} onMakeDefault={onMakeDefault} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )

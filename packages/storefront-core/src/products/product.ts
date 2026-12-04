@@ -14,7 +14,7 @@ import { moneySchema, type Money } from '../pricing/money'
 import type { LegalNotice } from '../sealed/components'
 import { textOfRichText } from '../platform/text/richText'
 import { openedFromListing, type ListingOrigin } from './origin'
-import { decodeQuestions, questionFields, questionsSchema, rememberQuestions, type Question } from './questions'
+import { decodeQuestions, questionFields, questionsSchema, rememberQuestions, type CustomiseDisplay, type Question } from './questions'
 import { storyFields, storySchema, type StoryModule } from './story'
 import { badgesSchema, cardsSchema, moneyFields, productPath, rangeEnd, summaryFields, type ProductCard } from './summary'
 
@@ -26,7 +26,7 @@ const list = <T extends z.ZodType>(item: T) => z.array(item).nullable().optional
 const money = moneySchema.nullable().optional().catch(null)
 const count = z.number().int().nonnegative().nullable().optional()
 
-const productFields = `id name slug productType giftCard { expiryMonths } download { days limit } service { duration location } description highlights inStock price { ${moneyFields} } compareAt { ${moneyFields} } maxPrice { ${moneyFields} } badges { label tone } photos { alt versionId versionIds image { url } } video { file { url } } options { id name values { id name } } versions { id name choices { optionId valueId } price { ${moneyFields} } compareAt { ${moneyFields} } inStock available } specs { name value versionId } faqs { question answer } sizeChart { name unit measurements rows { size values } } compliance { region field value } returns warranty seoTitle seoDescription related { ${summaryFields} } ${questionFields} ${storyFields}`
+const productFields = `id name slug productType giftCard { expiryMonths } download { days limit } service { duration location } description highlights inStock price { ${moneyFields} } compareAt { ${moneyFields} } maxPrice { ${moneyFields} } badges { label tone } photos { alt versionId versionIds image { url } } video { file { url } } options { id name values { id name } } versions { id name choices { optionId valueId } price { ${moneyFields} } compareAt { ${moneyFields} } inStock available } specs { name value versionId } faqs { question answer } sizeChart { name unit measurements rows { size values } } compliance { region field value } returns warranty seoTitle seoDescription related { ${summaryFields} } ${questionFields} customiseDisplay ${storyFields}`
 export const productQuery = `query Product($slug: String!) { product(slug: $slug) { ${productFields} } store { marketId markets { id countries } } }`
 
 const answerSchema = z.object({
@@ -60,6 +60,7 @@ const answerSchema = z.object({
       seoDescription: text,
       related: cardsSchema,
       questions: questionsSchema,
+      customiseDisplay: text,
       story: storySchema,
       storyTemplate: text,
     })
@@ -113,6 +114,8 @@ export type Product = {
   related: ProductCard[]
   /** What the shopper is asked before buying (#1367); empty for a product without questions, which adds as before. */
   questions: Question[]
+  /** Whether they are asked in the modal or above the buy buttons (#1827). */
+  customiseDisplay: CustomiseDisplay
   /** The published A+ modules in the merchant's order (#1351); empty when there are none. Core's `<ProductStory>` draws them. */
   story: StoryModule[]
   storyTemplate: string | null
@@ -199,6 +202,7 @@ const decode = (answer: Answer, t: (key: MessageKey) => string): Shown | null =>
     seoTitle: p.seoTitle ?? null,
     seoDescription: p.seoDescription ?? null,
     questions: decodeQuestions(p.questions),
+    customiseDisplay: p.customiseDisplay === 'PRODUCT_PAGE' ? 'PRODUCT_PAGE' : 'MODAL',
     story: p.story,
     storyTemplate: p.storyTemplate ?? null,
   }
@@ -248,7 +252,7 @@ export const useProduct = (): ProductPage => {
   useEffect(() => setListing(openedFromListing()), [])
   // Add to cart and Buy now hold only a version id: this is how they know the product asks questions.
   useEffect(() => {
-    if (product) rememberQuestions({ id: product.id, name: product.name, versionIds: product.versions.map((v) => v.id), questions: product.questions })
+    if (product) rememberQuestions({ id: product.id, name: product.name, photo: product.photos[0]?.url ?? null, versionIds: product.versions.map((v) => v.id), questions: product.questions, display: product.customiseDisplay })
   }, [product])
   // A partial choice (a colour before a size) lives here; a complete one is the version's own address.
   const [picked, setPicked] = useState<{ productId: string; versionId: string | null; chosen: Record<string, string> } | null>(null)

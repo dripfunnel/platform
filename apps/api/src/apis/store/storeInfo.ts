@@ -11,6 +11,9 @@ const words: Record<Exclude<StoreInfoResult<unknown>, { ok: true }>['reason'], s
   INVALID_EMAIL: 'That doesn’t look like an email address.',
   INVALID_TIME_ZONE: 'Choose a time zone from the list.',
   INVALID_TAX_ID: 'That tax id isn’t in the format your country uses.',
+  INVALID_GSTIN_STATE: 'That GSTIN’s state code isn’t a state or union territory.',
+  INVALID_GSTIN_CHECK: 'That GSTIN’s check character is wrong.',
+  GSTIN_OTHER_STATE: 'That GSTIN is for another state than the store’s.',
   INVALID_LOGO: 'Use an image you uploaded to this store.',
   ORDER_NUMBER_DOWN: 'Order numbers only go up: choose one at least your next number.',
   NOT_FOUND: 'That is no longer here.',
@@ -90,7 +93,7 @@ export const registerStoreInfo = (builder: StoreBuilder) => {
           address: input.address ? { street: input.address.street ?? '', city: input.address.city ?? '', postal: input.address.postal ?? '', region: input.address.region ?? '' } : null,
         })
         if (result.ok) return result.value
-        throw new GraphQLError(words[result.reason], { extensions: { code: result.reason } })
+        throw new GraphQLError(words[result.reason], { extensions: { ...result.details, code: result.reason } })
       },
     }),
   }))

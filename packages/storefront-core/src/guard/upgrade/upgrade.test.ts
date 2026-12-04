@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyCodemods, baselineWithOwn, changesBetween, pinCore } from './apply'
-import { codemodSchema, compareVersions, coreUpgradeNotes, notesBetween, upgradeNoteSchema, type UpgradeNote } from './notes'
+import { codemodSchema, compareVersions, coreUpgradeNotes, notesBetween, upgradeNoteSchema, type Codemod, type UpgradeNote } from './notes'
 
 const theme = new Map([
   ['src/theme/pages/HomePage.tsx', "import { Price } from '@dripfunnel/storefront-core/theme'\nexport const HomePage = () => <Price />\n"],
@@ -61,6 +61,15 @@ describe('the codemods', () => {
     expect(changesBetween(theme, after)).toEqual([])
   })
 
+  it('skips a file that already holds a replace’s `unless` text (#1890)', () => {
+    const mod: Codemod = { kind: 'replace', paths: ['src/theme/**/*.tsx'], find: '{ Price }', replace: '{ PriceTag }', unless: '<Price />' }
+    expect(codemodSchema.parse(mod)).toEqual(mod)
+    expect(codemodSchema.safeParse({ ...mod, unless: '' }).success).toBe(false)
+    const after = applyCodemods(theme, [mod])
+    expect(after.get('src/theme/pages/HomePage.tsx')).toBe(theme.get('src/theme/pages/HomePage.tsx'))
+    expect(after.get('src/theme/components/Card.tsx')).toContain('{ PriceTag }')
+  })
+
   it('puts the size chart link into a Classic product page made before 0.14.0, once (#1462)', () => {
     const file = 'src/theme/pages/ProductPage.tsx'
     const page = "import { Breadcrumbs, Price, RichText, useProduct, useStorefront } from '@dripfunnel/storefront-core/theme'\n<Options page={page} />\n            <p className={styles.stock} role=\"status\">\n"
@@ -85,6 +94,17 @@ describe('the codemods', () => {
     ])
     const codemods = notesBetween('0.13.0', '0.14.0', coreUpgradeNotes).flatMap((n) => n.codemods)
     expect(changesBetween(custom, applyCodemods(custom, codemods))).toEqual([])
+  })
+
+  it('gives a 0.14.0 theme both "use another" words once, and leaves a theme that has them as it is (#1883)', () => {
+    const codemods = notesBetween('0.14.0', '3.0.0', coreUpgradeNotes).flatMap((n) => n.codemods)
+    const words = (keys: string) => new Map([['content/en/shop.json', `{\n  "account": {\n    "codeRule": "Enter the 6 digits we sent.",\n${keys}  }\n}\n`]])
+    const old = words('    "another": "Use another email or number",\n    "create": "Create account"\n')
+    const once = applyCodemods(old, codemods)
+    expect(JSON.parse(once.get('content/en/shop.json') ?? '')).toEqual({ account: { codeRule: 'Enter the 6 digits we sent.', another: 'Use another email or number', anotherEmail: 'Use another email', anotherNumber: 'Use another number', create: 'Create account' } })
+    expect(applyCodemods(once, codemods)).toEqual(once)
+    const current = words('    "another": "Use another email or number",\n    "anotherEmail": "Use another email",\n    "addPhone": "Add",\n    "anotherNumber": "Use another number",\n    "create": "Create account"\n')
+    expect(changesBetween(current, applyCodemods(current, codemods))).toEqual([])
   })
 
   it('pins core exactly and keeps the rest of package.json', () => {

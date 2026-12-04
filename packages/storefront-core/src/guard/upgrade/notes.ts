@@ -10,8 +10,14 @@ const themePath = z.string().refine(isThemePath, 'a codemod names only theme pat
 const glob = z.string().regex(/^[A-Za-z0-9_.*/-]{1,200}$/)
 
 export const codemodSchema = z.discriminatedUnion('kind', [
-  /** Every occurrence of `find`, literally, in the theme files `paths` match. */
-  z.strictObject({ kind: z.literal('replace'), paths: z.array(glob).min(1).max(20), find: z.string().min(1).max(2000), replace: z.string().max(2000) }),
+  /** Every occurrence of `find`, literally, in the theme files `paths` match, skipping a file that already holds `unless`. */
+  z.strictObject({
+    kind: z.literal('replace'),
+    paths: z.array(glob).min(1).max(20),
+    find: z.string().min(1).max(2000),
+    replace: z.string().max(2000),
+    unless: z.string().min(1).max(200).optional(),
+  }),
   /** A theme file moved; nothing happens when `from` is missing or `to` is taken. */
   z.strictObject({ kind: z.literal('rename'), from: themePath, to: themePath }),
 ])
@@ -33,6 +39,19 @@ export type UpgradeNote = z.infer<typeof upgradeNoteSchema>
  * "Releases"); a release with no entry needs no codemod.
  */
 export const coreUpgradeNotes: readonly UpgradeNote[] = [
+  // #1897: 3.5.0 adds what a theme may show and lets older themes upgrade; #1883's and #1890's codemods sit in 3.0.0 and 2.0.0.
+  {
+    version: '3.5.0',
+    kind: 'minor',
+    security: false,
+    notes: [
+      'No theme has to change, and there are no codemods. Everything below is new and a theme shows it only if it chooses to.',
+      "Core's customisation modal is redesigned (#1827) and stays sealed: it needs nothing from the theme. A customisable product's options carry a price and a photo, and a product set up with the store portal's Customisation takes a message. When the merchant chooses \"On the product page\", `AddToCart` draws the options above itself and `useProduct` gives `customiseDisplay` (`MODAL` or `PRODUCT_PAGE`).",
+      "The validator no longer reads what isn't wording as a price, stock or rating claim (#1884): class strings, a `<ThemeImage src>` naming one of the theme's images, and a `.replace()` replacement's `$1`. A theme that passed before still passes.",
+      'Themes from core 0.13.0 and 0.14.0 now upgrade through the 3.0.0 codemods (#1883), a product page from core 0.2.0 gets its `SizeChart` import (#1897), and a `theme.css` whose last token was changed gets the 2.0.0 shimmer token (#1890).',
+    ].join('\n'),
+    codemods: [],
+  },
   // #1871: 3.4.0 adds what a theme may show, and nothing it has to change.
   {
     version: '3.4.0',
@@ -58,7 +77,7 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
       'Every list on the live site loads its next page by itself (#1570): the starting themes\' Account › Orders and Blog, which asked for a "Load more" click, now load as the end of the list nears the screen, as their product grids already did (#1385), and an older store\'s product grid does the same.',
       'No theme has to change, and core\'s API is unchanged: the new views call `useLoadOnScroll` with the lists\' own `loadMore`, `more`, `loadingMore` and `loadMoreFailed` (`useOrders()` and `useBlog()`). To match in a theme of your own, call it from a component that is always on screen with the list (a component that returns early while loading never attaches its observer), put the returned ref on an element after the list, draw a "Loading more…" line while `loadingMore`, a message with a Try again button while `loadMoreFailed`, and nothing at the end; announce the number shown with a polite `role="status"` line, and remove the Load more button.',
       'The codemods rewrite the Orders and Blog views of a Baseline, Classic or category theme that still has the shipped markup, add `loadingMore` and `loadingSpinner` to its shop styles and the new words (`shop.orders.loadingMore`, `shop.orders.showing`, `pages.blog.loadingMore`, `pages.blog.showing`) to its content, and turn the "Load more" button of a product grid from before core 0.12.0 into the scroll-loading one (`MoreOnScroll`). A theme that changed those views is not rewritten whole: the migration agent applies the steps above to what the codemods did not.',
-      'The link under the code box on Create an account, Sign in and Forgot password follows the store\'s sign-in setting (#1566): "Use another email" for email only, "Use another number" for a mobile number only, "Use another email or number" for both. The codemods change that link in a Baseline, Classic or category theme that still has the shipped sign-in view, and add `shop.account.anotherEmail` to its English words; a theme in another language adds the key in each language itself, since the validator refuses a missing key.',
+      'The link under the code box on Create an account, Sign in and Forgot password follows the store\'s sign-in setting (#1566): "Use another email" for email only, "Use another number" for a mobile number only, "Use another email or number" for both. The codemods change that link in a Baseline, Classic or category theme that still has the shipped sign-in view, and add `shop.account.anotherEmail` (with `shop.account.anotherNumber` for a theme from core 0.14.0 or older) to its English words; a theme in another language adds the keys in each language itself, since the validator refuses a missing key.',
     ].join('\n'),
     codemods: [
       {
@@ -125,13 +144,14 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
         kind: 'replace',
         paths: ['content/*/shop.json'],
         find: '    "more": "Load more",\n    "moreFailed": "More products didn\'t load. Try again."',
-        replace: '    "loadingMore": "Loading more products…",\n    "moreFailed": "More products didn\'t load. Try again."',
+        // "more" stays: a theme with its own Load more button still reads it (#1883).
+        replace: '    "more": "Load more",\n    "loadingMore": "Loading more products…",\n    "moreFailed": "More products didn\'t load. Try again."',
       },
       {
         kind: 'replace',
         paths: ['src/theme/components/interactive/Filters.tsx'],
-        find: 'Select, useStorefront, type Listing',
-        replace: 'Select, useLoadOnScroll, useStorefront, type Listing',
+        find: 'Select, useStorefront,',
+        replace: 'Select, useLoadOnScroll, useStorefront,',
       },
       {
         kind: 'replace',
@@ -142,8 +162,8 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
       {
         kind: 'replace',
         paths: ['src/theme/components/ListingResults.tsx'],
-        find: 'import { FilterPanel, ListingBar, LoadMore } from \'./interactive/Filters\'',
-        replace: 'import { FilterPanel, ListingBar, MoreOnScroll } from \'./interactive/Filters\'',
+        find: 'ListingBar, LoadMore',
+        replace: 'ListingBar, MoreOnScroll',
       },
       {
         kind: 'replace',
@@ -163,6 +183,13 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
         find: '    "another": "Use another email or number",\n    "addPhone"',
         replace: '    "another": "Use another email or number",\n    "anotherEmail": "Use another email",\n    "addPhone"',
       },
+      // A theme from core 0.14.0 or older has no phone words yet, so it gets anotherNumber too (#1883).
+      {
+        kind: 'replace',
+        paths: ['content/*/shop.json'],
+        find: '    "another": "Use another email or number",\n    "create"',
+        replace: '    "another": "Use another email or number",\n    "anotherEmail": "Use another email",\n    "anotherNumber": "Use another number",\n    "create"',
+      },
     ],
   },
   // #1606: 2.0.0 ships #1490's sign-in pages and #1598's loading skeletons, with both cards' codemods.
@@ -177,6 +204,7 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
       'The starting themes draw a skeleton while a page loads (#1598): grey blocks in the page\'s own layout instead of a "Loading …" line, with a lighter band of the page colour sweeping across them every 1.6 seconds (none when the shopper asks for reduced motion). The cart shows line rows beside its summary, checkout its step cards beside the order summary, the order, account, orders and wishlist their rows and cards, the product page its picture and details, the blog and content pages their cards and lines, a collection a title bar until its name arrives, and a listing a row of grey product cells while more products load. Each view keeps its "Loading …" words for screen readers, as a hidden heading or label.',
       'No theme has to change. The codemods rewrite each loading block of a Baseline, Classic or category theme that still has the shipped markup, and add the skeleton classes to its shop styles, the `shimmer` keyframes (in `theme.css` with `--animate-shimmer`, or in Classic\'s shop and product modules) (`skeletonText`, `skeletonShort`, `skeletonTitle`, `skeletonPhoto`, `skeletonCover`, `skeletonDot`, `skeletonButton` and `srOnly`), `loadingPicture` to its product styles and `orderRow` to its account styles, and lets `ProductGrid` draw placeholder cells after its products (`placeholders`). A theme that draws its own loading states keeps them; to match, draw blocks in the theme\'s soft colour shaped like the loaded page, sweep them with the same keyframes, and keep the loading words for screen readers.',
       'Themes may show that Add to cart is working (#1292): `<AddToCart>` and `<BuyNow>` accept a function as their children, which gets `{ busy }` from the press until the engine answers, and the button carries `aria-busy` while busy. A plain child works as before.',
+      'A `theme.css` whose last token was changed gets `--animate-shimmer` at the top of its `@theme` block, with keyframes that sweep a band of the page colour over each block\'s own colour (#1890).',
       'The validator lets a theme do more (2026-11-12): words and numbers may be written in the code (checked for invented prices, stock, urgency, ratings and countdowns as content is), any CSS or motion property may animate, more elements and attributes, `lucide-react` icons, Google Fonts listed in `theme.css`, and larger page budgets (200 KB JavaScript, 120 KB CSS, gzipped). A theme that passed before still passes.',
       'Core\'s `<SizeChart>` window has a cm | in switch (#1571); no theme has to change.',
     ].join('\n'),
@@ -433,6 +461,15 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
         find: '  --picture-alt: linear-gradient(160deg, #f4eee3, #e6d8c0);\n}\n',
         replace: '  --picture-alt: linear-gradient(160deg, #f4eee3, #e6d8c0);\n  --animate-shimmer: shimmer 1.6s linear infinite;\n}\n\n@keyframes shimmer {\n  0% {\n    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) 150% 0 / 200% 100% var(--color-soft);\n  }\n  40%,\n  100% {\n    background: linear-gradient(90deg, var(--color-soft) 40%, var(--color-bg) 50%, var(--color-soft) 60%) -50% 0 / 200% 100% var(--color-soft);\n  }\n}\n',
       },
+      // #1890: a theme.css whose last token the merchant changed, so none of the exact codemods above found it.
+      {
+        kind: 'replace',
+        paths: ['src/theme/styles/theme.css'],
+        find: '@theme {\n',
+        unless: '--animate-shimmer',
+        replace:
+          '@keyframes shimmer {\n  0% {\n    background-image: linear-gradient(90deg, transparent 40%, var(--color-bg) 50%, transparent 60%);\n    background-size: 200% 100%;\n    background-position: 150% 0;\n  }\n  40%,\n  100% {\n    background-image: linear-gradient(90deg, transparent 40%, var(--color-bg) 50%, transparent 60%);\n    background-size: 200% 100%;\n    background-position: -50% 0;\n  }\n}\n\n@theme {\n  --animate-shimmer: shimmer 1.6s linear infinite;\n',
+      },
     ],
   },
   {
@@ -483,6 +520,14 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
         paths: ['src/theme/pages/ProductPage.tsx'],
         find: 'RichText, useProduct, useStorefront }',
         replace: 'RichText, SizeChart, useProduct, useStorefront }',
+      },
+      // #1897: a page from core 0.2.0 imports no RichText, so the edit above misses it.
+      {
+        kind: 'replace',
+        paths: ['src/theme/pages/ProductPage.tsx'],
+        find: 'Link, Price, useProduct, useStorefront }',
+        unless: 'SizeChart',
+        replace: 'Link, Price, SizeChart, useProduct, useStorefront }',
       },
       {
         kind: 'replace',

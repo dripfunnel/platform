@@ -354,6 +354,31 @@ describe('making live and retiring', () => {
     expect(await db.sql`select item from partner_setup_item where partner_id = ${partnerId}`).toEqual([])
   })
 
+  it('lets only a Live plan hold a name, ignoring case, and never another partner’s (#1879)', async () => {
+    const partner = async (name: string) => (await db.sql<{ id: string }[]>`insert into partner (name) values (${name}) returning id`)[0]?.id ?? ''
+    const [pid, otherId] = [await partner('Name Rule Partner'), await partner('Name Rule Other')]
+    const owner = callerOf(pid, 'partner-owner')
+    const input = await inputFrom(ids.starter, callerOf(ids.ns, 'partner-owner'))
+    const draft = (name: string) => ({ ...input, name, entitlements: { ...input.entitlements, powered_by_removal: false }, prices: [{ currency: 'USD', monthly: { amount: 2900, currency: 'USD' }, yearly: null }] })
+    const [retired] = await db.sql<{ id: string }[]>`insert into plan (partner_id, name, status) values (${pid}, 'Business', 'retired') returning id`
+    const makeLive = async (id: string, caller = owner) => (await run<Record<string, unknown>>(live, caller, { id })).data?.['makePlanLive']
+
+    const first = (await run<Outcome>(create, owner, { input: draft('Business') })).data?.createPlan
+    expect(first).toMatchObject({ ok: true })
+    const second = (await run<Outcome>(create, owner, { input: draft('business') })).data?.createPlan
+    expect(second).toMatchObject({ ok: true })
+    expect(await makeLive(first?.id ?? '')).toMatchObject({ ok: true })
+    expect(await makeLive(second?.id ?? '')).toMatchObject({ ok: false, reason: 'NAME_TAKEN' })
+    expect(await makeLive(retired?.id ?? '')).toMatchObject({ ok: false, reason: 'INVALID_STATE' })
+    expect((await run<Outcome>(create, owner, { input: draft('BUSINESS') })).data?.createPlan).toMatchObject({ ok: false, reason: 'NAME_TAKEN' })
+    const other = (await run<Outcome>(create, owner, { input: draft('Other') })).data?.createPlan
+    expect((await run<Outcome>(update, owner, { id: other?.id ?? '', input: draft('Business') })).data?.updatePlan).toMatchObject({ ok: false, reason: 'NAME_TAKEN' })
+    expect((await run<Outcome>(update, owner, { id: first?.id ?? '', input: { ...draft('Business'), description: 'Still Business' } })).data?.updatePlan).toMatchObject({ ok: true })
+
+    const theirs = (await run<Outcome>(create, callerOf(otherId, 'partner-owner'), { input: draft('Business') })).data?.createPlan
+    expect(await makeLive(theirs?.id ?? '', callerOf(otherId, 'partner-owner'))).toMatchObject({ ok: true })
+  })
+
   it('makes a draft live only once every currency the partner sells in has a monthly price', async () => {
     const input = await inputFrom(ids.growth, callerOf(ids.ns, 'partner-owner'))
     const draft = { ...input, name: 'Scale', prices: [{ currency: 'USD', monthly: { amount: 19900, currency: 'USD' }, yearly: null }] }

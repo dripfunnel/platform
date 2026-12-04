@@ -266,3 +266,24 @@ describe('after the next release drops cart_line’s old key (the contract half 
     expect(both.map((l) => l.problem)).toEqual(['short', 'short'])
   })
 })
+
+describe('where the shop shows a product’s options (#1827)', () => {
+  it('says the modal by default, and above the buy buttons when the merchant chose the product page', async () => {
+    const shown = () => gql(`{ product(slug: "birthday-cake") { customiseDisplay questions { id } } }`).then((r) => r.data?.['product'] as { customiseDisplay: string; questions: unknown[] })
+    expect((await shown()).customiseDisplay).toBe('MODAL')
+    await db.sql`update product set customise_display = 'product_page' where id = ${ids.product}`
+    expect(await shown()).toMatchObject({ customiseDisplay: 'PRODUCT_PAGE', questions: [{}, {}, {}] })
+    await db.sql`update product set customise_display = 'modal' where id = ${ids.product}`
+  })
+
+  it('asks nothing for a product whose options the shop doesn’t show, and adds it as a plain product', async () => {
+    const card = (await one(db.sql<{ id: string }[]>`insert into product (store_id, name, slug, visibility, customise_display) values (${storeId}, 'Card', 'card', 'visible', 'hidden') returning id`)).id
+    const version = (await one(db.sql<{ id: string }[]>`insert into product_version (store_id, product_id, sku, position, track_stock) values (${storeId}, ${card}, 'card', 0, false) returning id`)).id
+    await db.sql`insert into version_price (version_id, store_id, currency, amount) values (${version}, ${storeId}, 'INR', '10000')`
+    await db.sql`insert into product_question (product_id, store_id, kind, label, position, max_length, multiline, required) values (${card}, ${storeId}, 'text', 'Name', 1, 20, false, true)`
+    expect((await gql(`{ product(slug: "card") { customiseDisplay questions { id } } }`)).data?.['product']).toEqual({ customiseDisplay: 'MODAL', questions: [] })
+    const added = await add(null, version, 1, null)
+    expect(added.errors).toBeUndefined()
+    expect(linesOf(added).find((l) => l.versionId === version)).toMatchObject({ problem: null, lineTotal: { amount: '10000' } })
+  })
+})

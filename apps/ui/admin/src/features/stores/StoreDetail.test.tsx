@@ -177,4 +177,11 @@ describe('store dialogs', () => {
     expect(input?.error('2026-09-29')).toBe('Pick a date after the current end, Sep 29, 2026.')
     expect(input?.error('2026-09-30')).toBeNull()
   })
+
+  it('says a lapsed trial goes back on trial, and counts its new end from today', () => {
+    const dialog = storeDialog('extendTrial', storeOf('s3'))
+    expect(dialog.notes).toEqual(["Kiko Kids's trial ran out, so it's past due. It goes back on trial, and its team can make changes again."])
+    expect(dialog.input?.error('2000-01-01')).toBe(words.dialogs.extendTrial.afterToday)
+    expect(dialog.input?.error('2999-01-01')).toBeNull()
+  })
 })

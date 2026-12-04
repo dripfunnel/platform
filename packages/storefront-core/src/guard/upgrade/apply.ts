@@ -32,6 +32,7 @@ export const applyCodemods = (theme: ThemeFiles, codemods: readonly Codemod[]): 
     }
     const patterns = mod.paths.map(globPattern)
     for (const [path, text] of files) {
+      if (mod.unless !== undefined && text.includes(mod.unless)) continue
       if (patterns.some((p) => p.test(path)) && text.includes(mod.find)) files.set(path, text.split(mod.find).join(mod.replace))
     }
   }

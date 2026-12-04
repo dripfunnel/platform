@@ -30,6 +30,7 @@ import {
   updateOptionValues,
   updateProduct,
   updateVersions,
+  type CustomiseDisplay,
   type OptionWrite,
   type ProductFields,
   type ProductQuery,
@@ -45,7 +46,7 @@ import { classesOfStore } from '#db/scoped/tax'
 import { listingRefused, setProductListing, setProductSizeChart } from '#db/scoped/catalogListing'
 import { knownFacetValues, setProductFilterValues } from '#db/scoped/catalogStructure'
 import { withScope, type ScopedSql } from '#db/scoped/index'
-import { manualCurrencies, questionRefused, selectProductQuestions, setProductQuestions, storeHasQuestions, touchProduct, type QuestionRow } from '#db/scoped/questions'
+import { manualCurrencies, questionRefused, selectProductQuestions, setCustomiseDisplay, setProductQuestions, storeHasQuestions, touchProduct, type QuestionRow } from '#db/scoped/questions'
 import { approvalAudit } from './approval'
 import { cleanListing, ListingInvalid, type CleanListing } from './listing'
 import { cleanQuestions, copiedQuestions, extrasPriceChanged, foreignIds, questionWrites, type CleanQuestion, type QuestionRefusal } from './questions'
@@ -193,7 +194,9 @@ const versionFieldsOf = (v: CleanVersion, position: number): VersionFields => ({
 })
 
 /** A product as the engine writes it: its own fields, then the listing sections, chart and questions it was given (null keeps them). */
-type Cleaned = CleanProduct & { listing: CleanListing | null; sizeChartId: string | null | undefined; questions: CleanQuestion[] | null }
+type Cleaned = CleanProduct & { listing: CleanListing | null; sizeChartId: string | null | undefined; questions: CleanQuestion[] | null; customiseDisplay: CustomiseDisplay | null }
+
+const displays: Record<string, CustomiseDisplay> = { MODAL: 'modal', PRODUCT_PAGE: 'product_page', HIDDEN: 'hidden' }
 
 const placeOf = (ids: readonly string[], id: string): number | null => {
   const at = ids.indexOf(id)
@@ -303,6 +306,7 @@ export const createCatalogService = ({ sql, context, actor, activity, facts, now
       await setProductListing(tx, storeId, productId, { ...rest, ...(specs ? { specs: specs.map(({ version, ...spec }) => ({ ...spec, versionId: version === null ? null : (ids[version] ?? null) })) } : {}) })
     }
     if (clean.sizeChartId !== undefined) await setProductSizeChart(tx, storeId, productId, clean.sizeChartId)
+    if (clean.customiseDisplay) await setCustomiseDisplay(tx, storeId, productId, clean.customiseDisplay)
     const extrasChanged = clean.questions === null ? false : await writeQuestions(tx, productId, clean.questions, ids, existing !== null)
     await recompute(tx)
     return { ids, extrasChanged }
@@ -350,9 +354,11 @@ export const createCatalogService = ({ sql, context, actor, activity, facts, now
     const sizeChartId = input.sizeChartId === undefined ? undefined : input.sizeChartId === null ? null : input.sizeChartId.toLowerCase()
     if (sizeChartId && !isUuid(sizeChartId)) throw new Refused({ reason: 'INVALID_LISTING' })
     const questions = input.questions ? await cleanedQuestions(tx, input.questions, result.versions.length, currency, owner) : null
+    const customiseDisplay = input.customiseDisplay ? (displays[input.customiseDisplay] ?? null) : null
+    if (input.customiseDisplay && !customiseDisplay) throw new Refused({ reason: 'INVALID_INPUT' })
     try {
       const listing = input.listing ? cleanListing(input.listing, result.versions.length, 'marketRule' in input.listing) : null
-      return { ...result, listing, sizeChartId, questions }
+      return { ...result, listing, sizeChartId, questions, customiseDisplay }
     } catch (error) {
       if (error instanceof ListingInvalid) throw new Refused({ reason: 'INVALID_LISTING' })
       throw error
@@ -501,6 +507,7 @@ export const createCatalogService = ({ sql, context, actor, activity, facts, now
         sizeChartId: options.keepSizeChart ? source.size_chart_id : null,
         // The same questions, versions by place: the copy's are in the source's order (CATALOG E2). None: nothing written.
         questions: source.has_questions ? await duplicatedQuestions(tx, id, source.versions.map((x) => x.id), source.seller_id) : null,
+        customiseDisplay: source.customise_display,
       }
       // A supplier's copy stays the supplier's and is created as its products are (ACCESS §7.2).
       const made = await insertProduct(tx, { storeId, sellerId: source.seller_id, createdBy: actor.id, fields: fieldsOf(copy, sellerId !== null ? 'visible' : 'hidden') })
@@ -581,6 +588,7 @@ export const createCatalogService = ({ sql, context, actor, activity, facts, now
       const done = await touchProduct(tx, storeId, toId, revision, now())
       if (!done) throw new Refused({ reason: 'STALE_REVISION', revision: target.revision })
       const extrasChanged = await writeQuestions(tx, toId, copied.questions, target.versions.map((v) => v.id), true)
+      await setCustomiseDisplay(tx, storeId, toId, source.customise_display)
       await recompute(tx)
       await activity.record(tx, entry(catalogAudit.updated, { id: toId, label: target.name }))
       await queueStoreEvent(tx, storeId, 'product.updated', { object: 'product', id: toId }, crypto.randomUUID(), now())

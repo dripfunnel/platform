@@ -159,6 +159,25 @@ describe('validateChange: a theme\'s own images (#1405)', () => {
     expect(validateChange(changed([banner, image('haldi-home.webp')]), context).problems.map(at)).toEqual([{ file: 'src/theme/components/Banner.tsx', line: 8, rule: 'jsx/theme-image-not-found' }])
   })
 
+  it('reads no stock, rating or price claim in <ThemeImage src> naming one of the theme’s images, and still reads that name anywhere else (#1884)', async () => {
+    const poster = page(
+      'src/theme/components/Poster.tsx',
+      "import { ThemeImage, useStorefront } from '@dripfunnel/storefront-core/theme'\n\nexport const Poster = ({ first }: { first: boolean }) => {\n  const { t } = useStorefront()\n  return first ? <ThemeImage src=\"poster-bestseller.webp\" alt={t('pages.home.title')} ratio={1} /> : <ThemeImage src={first ? 'logo.png' : 'poster-bestseller.webp'} alt={t('pages.home.title')} ratio={1} />\n}\n",
+    )
+    const shown = page(
+      'src/theme/components/Shown.tsx',
+      "const label = 'poster-bestseller.webp'\n\nexport const Shown = () => <p title=\"poster-bestseller.webp\">{label}</p>\n",
+    )
+    const media = [image('poster-bestseller.webp'), image('logo.png', png())]
+    const files = changed([poster, ...media])
+    expect(validateChange(files, context)).toEqual({ ok: true, problems: [] })
+    expect(await validateTheme(files, context)).toEqual({ ok: true, problems: [] })
+    expect((await validateTheme(changed([shown, ...media]), context)).problems.map(at)).toEqual([
+      { file: 'src/theme/components/Shown.tsx', line: 1, rule: 'content/scarcity' },
+      { file: 'src/theme/components/Shown.tsx', line: 3, rule: 'content/scarcity' },
+    ])
+  })
+
   it('checks ThemeImage renamed on import or reached through a namespace, and leaves a theme’s own ThemeImage alone', () => {
     const using = (name: string, head: string, tag: string) =>
       page(`src/theme/components/${name}.tsx`, `${head}\n\nexport const ${name} = () => {\n  const { t } = core.useStorefront()\n  return <${tag} src="missing.webp" alt={t('pages.home.title')} ratio={1} />\n}\n`)
