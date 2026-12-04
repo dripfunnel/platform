@@ -39,7 +39,7 @@ export type UpgradeNote = z.infer<typeof upgradeNoteSchema>
  * "Releases"); a release with no entry needs no codemod.
  */
 export const coreUpgradeNotes: readonly UpgradeNote[] = [
-  // The next release, so every store below it gets these, one already on 3.x too; its release card adds its own notes.
+  // #1917 (major): the next release, so every store below it gets these, one already on 3.x too; its release card adds its own notes.
   {
     version: '4.0.0',
     kind: 'major',
@@ -60,9 +60,8 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
       {
         kind: 'replace',
         paths: ['content/*/shop.json'],
-        find: '",\n    "downloadLeft": ',
-        replace: '",\n    "invoice": "Download GST/VAT invoice {number}",\n    "downloadLeft": ',
-        unless: '"invoice": "',
+        find: '{name}",\n    "downloadLeft": ',
+        replace: '{name}",\n    "invoice": "Download GST/VAT invoice {number}",\n    "downloadLeft": ',
       },
       { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'key={line.versionId}', replace: 'key={line.lineId ?? line.versionId}' },
       { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'page.setQuantity(line.versionId, line.quantity - 1)', replace: 'page.setQuantity(line.versionId, line.quantity - 1, line.lineId)' },
