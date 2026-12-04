@@ -8,7 +8,7 @@ import type { Me } from '../../api/me'
 import type { PlanEditor as PlanEditorData, PlanPrice } from '../../api/plans'
 import { fill, formatCount, messages, plural } from '../../messages'
 import { EntitlementMatrix } from './EntitlementMatrix'
-import { hasInvalidPrice, isDirty, rowsAboveCeiling, rowsMissing, type PlanDraft } from './planDraft'
+import { hasInvalidPrice, isDirty, numbersWith, rowsAboveCeiling, rowsMissing, type PlanDraft } from './planDraft'
 import { PlanStatusPill } from './planLook'
 import type { PlanEditorState } from './plansHarness'
 import { PriceRows } from './PriceRows'
@@ -138,7 +138,7 @@ export const PlanEditor = ({ me, editor, draft, original, quoted, forced, busy, 
             ceilings={editor.ceilings}
             disabled={!canEdit}
             onToggle={(key, on) => set({ toggles: { ...draft.toggles, [key]: on } })}
-            onNumber={(key, text) => set({ numbers: { ...draft.numbers, [key]: text } })}
+            onNumber={(key, text) => set({ numbers: numbersWith(draft, key, text, editor.ceilings) })}
           />
         </div>
         <aside className="df-editor-side">

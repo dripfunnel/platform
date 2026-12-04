@@ -7,7 +7,8 @@ import { messages } from '../../messages'
 import type { PartnerRole } from '../shell/partnerRoles'
 import { PlanEditor } from './PlanEditor'
 import { makeLiveRefusal } from './PlanEditorScreen'
-import { draftOf, inputOf, isDirty, rowsAboveCeiling } from './planDraft'
+import { UNLIMITED } from '../../api/planKeys'
+import { draftOf, inputOf, isDirty, numbersWith, rowsAboveCeiling } from './planDraft'
 import { makeDefaultDialog, retireDialog, retireInput, saveDialog } from './planDialogs'
 import { Plans } from './Plans'
 import { growthEditors, newPlanEditor, plansPages } from './plansTestData'
@@ -79,7 +80,8 @@ describe('the plan editor', () => {
     )
 
   it('shows the matrix with DripFunnel’s ceiling on every row and the margin from the fixture beside each price', async () => {
-    const html = await view()
+    const allowance = { ...original, numbers: { ...original.numbers, ai_mode: '2' } }
+    const html = await view({ draft: allowance, original: allowance })
     const text = textOf(html)
     for (const row of Object.values(words.editor.rows)) expect(text).toContain(row)
     expect(text).toContain('DripFunnel max 20,000')
@@ -169,7 +171,7 @@ describe('the plan editor', () => {
       <PlanEditor me={owner} editor={fresh} draft={{ ...blank, name: 'Scale' }} original={blank} quoted={[]} forced={null} busy={false} onDraft={noop} onSave={noop} onDiscard={noop} onMakeLive={noop} onRetire={noop} onReload={noop} />,
       '/plans/new',
     )
-    expect(textOf(html)).toContain('Enter a value for Products, AI design prompts, Live offers at once, Staff seats, Suppliers allowed, Currencies, Languages, Riders, “Publish now” presses.')
+    expect(textOf(html)).toContain('Enter a value for Products, Live offers at once, Staff seats, Suppliers allowed, Currencies, Languages, Riders, “Publish now” presses.')
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Save changes<\/button>/)
     expect(inputOf({ ...blank, name: 'Scale' })).toBeNull()
   })
@@ -197,6 +199,52 @@ describe('the plan editor', () => {
     )
     expect(textOf(ready)).not.toContain(words.editor.noCurrency)
     expect(ready).toMatch(/<button type="button" class="df-button">Make live<\/button>/)
+  })
+
+  describe('AI for descriptions and translations and AI design prompts (#1902)', () => {
+    const fresh = editorFor(null)
+    const empty = draftOf(null, fresh.currencies, 14)
+    const blank = { ...empty, name: 'Scale', numbers: Object.fromEntries(Object.entries(empty.numbers).map(([key, text]) => [key, key === 'ai_prompts' || text !== '' ? text : '1'])) }
+    const editorView = (draft: typeof blank, on = fresh) =>
+      render(<PlanEditor me={owner} editor={on} draft={draft} original={blank} quoted={[]} forced={null} busy={false} onDraft={noop} onSave={noop} onDiscard={noop} onMakeLive={noop} onRetire={noop} onReload={noop} />, '/plans/new')
+    const aiRow = (html: string) => /<li><strong>AI design prompts[\s\S]*?<\/li>/.exec(html)?.[0] ?? null
+
+    it('drops the Planned tag from AI for descriptions and translations only', async () => {
+      const html = await editorView(blank)
+      expect(/<strong>AI for descriptions and translations[\s\S]*?<\/strong>/.exec(html)?.[0]).not.toContain('df-matrix-planned')
+      expect(html).toContain(`<span class="df-matrix-planned">${words.editor.planned}</span>`)
+    })
+
+    it('hides AI design prompts for Your own AI key and saves it as 0', async () => {
+      const html = await editorView(blank)
+      expect(aiRow(html)).toBeNull()
+      expect(textOf(html)).not.toContain('AI design prompts')
+      expect(inputOf(blank)?.entitlements.ai_prompts).toBe(0)
+    })
+
+    it('hides it for Included and saves DripFunnel’s maximum, or Unlimited where there is none', async () => {
+      const included = { ...blank, numbers: numbersWith(blank, 'ai_mode', '1', fresh.ceilings) }
+      expect(aiRow(await editorView(included))).toBeNull()
+      expect(inputOf(included)?.entitlements.ai_prompts).toBe(fresh.ceilings.amounts.ai_prompts ?? UNLIMITED)
+      const open = { ...fresh.ceilings, amounts: { ...fresh.ceilings.amounts, ai_prompts: null } }
+      expect(inputOf({ ...blank, numbers: numbersWith(blank, 'ai_mode', '1', open) })?.entitlements.ai_prompts).toBe(UNLIMITED)
+    })
+
+    it('shows it for Monthly allowance, blank, with no Unlimited box, and asks for a number', async () => {
+      const allowance = { ...blank, numbers: numbersWith({ ...blank, numbers: numbersWith(blank, 'ai_mode', '1', fresh.ceilings) }, 'ai_mode', '2', fresh.ceilings) }
+      const html = await editorView(allowance)
+      const row = aiRow(html) ?? ''
+      expect(row).toContain('class="df-matrix-input"')
+      expect(row).not.toContain(words.editor.unlimited)
+      expect(row).not.toContain('type="checkbox"')
+      expect(textOf(html)).toContain('AI design prompts')
+      expect(inputOf(allowance)).toBeNull()
+    })
+
+    it('keeps a saved plan’s number until the choice changes', () => {
+      const saved = draftOf(editor.plan, editor.currencies, 14)
+      expect(inputOf(saved)?.entitlements.ai_prompts).toBe(200)
+    })
   })
 
   it('reads prices as money and keeps a half-typed one as text', () => {
