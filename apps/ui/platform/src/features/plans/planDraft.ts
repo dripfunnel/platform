@@ -46,7 +46,7 @@ export const numberOf = (text: string) => Number(text.replace(/\D/g, '') || '0')
 export const rowsAboveCeiling = (draft: PlanDraft, ceilings: PlanCeilings): EntitlementKey[] => [
   ...numberKeys.filter((key) => {
     const max = ceilings.amounts[key]
-    return max !== null && max !== undefined && numberOf(draft.numbers[key] ?? '') > max
+    return max !== null && max !== undefined && numberFor(draft, key, ceilings) > max
   }),
   ...(draft.toggles['powered_by_removal'] && !ceilings.powered.allowed ? ['powered_by_removal'] : []),
 ]
@@ -55,14 +55,14 @@ const aiModes = planKeyDefs.find((d) => d.key === 'ai_mode')?.choices ?? []
 // AI design prompts are counted only on the plan's own AI (SAAS.md §9 "Whose key"); the editor asks for them on Monthly allowance (#1902).
 export const showsAiPrompts = (draft: PlanDraft) => aiModes[Number(draft.numbers['ai_mode'] ?? '0')] === 'allowance'
 
-// The draft's numbers after a row changes; a new AI choice resets AI design prompts to 0, DripFunnel's maximum or blank.
-export const numbersWith = (draft: PlanDraft, key: string, text: string, ceilings: PlanCeilings): Record<string, string> => {
-  const numbers = { ...draft.numbers, [key]: text }
-  if (key !== 'ai_mode') return numbers
-  const mode = aiModes[Number(text)]
-  const prompts = mode === 'ownKey' ? '0' : mode === 'included' ? String(ceilings.amounts['ai_prompts'] ?? UNLIMITED) : ''
-  return { ...numbers, ai_prompts: prompts }
+// A hidden AI design prompts row saves 0 on the store's own key, and DripFunnel's maximum on Included.
+const numberFor = (draft: PlanDraft, key: string, ceilings: PlanCeilings) => {
+  if (key !== 'ai_prompts' || showsAiPrompts(draft)) return numberOf(draft.numbers[key] ?? '')
+  return aiModes[Number(draft.numbers['ai_mode'] ?? '0')] === 'ownKey' ? 0 : (ceilings.amounts['ai_prompts'] ?? UNLIMITED)
 }
+
+// The draft's numbers after a row changes; a new AI choice starts AI design prompts blank.
+export const numbersWith = (draft: PlanDraft, key: string, text: string): Record<string, string> => ({ ...draft.numbers, [key]: text, ...(key === 'ai_mode' ? { ai_prompts: '' } : {}) })
 
 // Limits and allowances left blank: a new plan starts with none, and the API needs every one.
 export const rowsMissing = (draft: PlanDraft): string[] => numberKeys.filter((key) => (key !== 'ai_prompts' || showsAiPrompts(draft)) && (draft.numbers[key] ?? '').trim() === '')
@@ -70,7 +70,7 @@ export const rowsMissing = (draft: PlanDraft): string[] => numberKeys.filter((ke
 export const hasInvalidPrice = (draft: PlanDraft) => Object.entries(draft.prices).some(([currency, price]) => minorOf(price.monthly, currency) === 'invalid' || minorOf(price.yearly, currency) === 'invalid')
 
 // The draft as the API's input; null while a price is not a number or a limit is blank.
-export const inputOf = (draft: PlanDraft): PlanInput | null => {
+export const inputOf = (draft: PlanDraft, ceilings: PlanCeilings): PlanInput | null => {
   if (hasInvalidPrice(draft) || rowsMissing(draft).length > 0) return null
   const prices = Object.entries(draft.prices).map(([currency, price]) => {
     const monthly = minorOf(price.monthly, currency)
@@ -88,7 +88,7 @@ export const inputOf = (draft: PlanDraft): PlanInput | null => {
     prices,
     entitlements: {
       ...draft.toggles,
-      ...Object.fromEntries(numberKeys.map((key) => [key, numberOf(draft.numbers[key] ?? '')])),
+      ...Object.fromEntries(numberKeys.map((key) => [key, numberFor(draft, key, ceilings)])),
     },
   }
 }

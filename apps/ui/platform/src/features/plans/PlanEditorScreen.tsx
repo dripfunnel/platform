@@ -52,7 +52,7 @@ export const PlanEditorScreen = () => {
   // The fee and margin are the API's: re-quoted as prices are typed, never worked out here.
   const pricesKey = JSON.stringify(draft.prices)
   useEffect(() => {
-    const input = inputOf(draft)
+    const input = editor ? inputOf(draft, editor.ceilings) : null
     if (!input) return
     const timer = setTimeout(() => {
       quotePlanPrices(editor?.plan?.id ?? null, input.prices).then(setQuoted, () => undefined)
@@ -66,7 +66,7 @@ export const PlanEditorScreen = () => {
   const stores = editor.plan?.stores ?? 0
 
   const save = (applyTo: ApplyTo | null) => {
-    const input = inputOf(draft)
+    const input = inputOf(draft, editor.ceilings)
     if (!input) return
     setBusy(true)
     savePlan(editor.plan?.id ?? null, input, applyTo)

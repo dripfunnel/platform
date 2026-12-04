@@ -138,7 +138,7 @@ export const PlanEditor = ({ me, editor, draft, original, quoted, forced, busy, 
             ceilings={editor.ceilings}
             disabled={!canEdit}
             onToggle={(key, on) => set({ toggles: { ...draft.toggles, [key]: on } })}
-            onNumber={(key, text) => set({ numbers: numbersWith(draft, key, text, editor.ceilings) })}
+            onNumber={(key, text) => set({ numbers: numbersWith(draft, key, text) })}
           />
         </div>
         <aside className="df-editor-side">

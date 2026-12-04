@@ -363,8 +363,8 @@ every currency has a price), **Retire plan** (Live only), **Save changes**.
   checkbox (shown instead of 2147483647, and unavailable where DripFunnel sets a maximum).
   **AI for descriptions and translations** has no Planned tag, and **AI design prompts** shows
   only on its **Monthly allowance**, with no Unlimited checkbox. Choosing **Your own AI key**
-  saves it as 0, and **Included** as DripFunnel's maximum (Unlimited where there is none); a
-  saved plan keeps its number until the choice changes (#1902).
+  saves it as 0, and **Included** as DripFunnel's maximum (Unlimited where there is none),
+  on every save; switching to **Monthly allowance** starts it blank (#1902).
   Every number row shows "DripFunnel max 20,000" (or "Allowed by your
   contract" / "Not allowed in your first contract year" for "Powered by"). A value above the
   maximum is marked "Can't be more than 20,000." and Save is disabled with "Fix the

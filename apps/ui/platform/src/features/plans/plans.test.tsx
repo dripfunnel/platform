@@ -123,7 +123,7 @@ describe('the plan editor', () => {
     expect(textOf(html)).toContain(words.editor.unsaved)
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Save changes<\/button>/)
     expect(textOf(html)).toContain(words.editor.fixRows)
-    expect(inputOf(draft)?.entitlements.products).toBe(25000)
+    expect(inputOf(draft, editor.ceilings)?.entitlements.products).toBe(25000)
   })
 
   it('lets a row with no DripFunnel maximum take any number, and saves it', async () => {
@@ -173,7 +173,7 @@ describe('the plan editor', () => {
     )
     expect(textOf(html)).toContain('Enter a value for Products, Live offers at once, Staff seats, Suppliers allowed, Currencies, Languages, Riders, “Publish now” presses.')
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Save changes<\/button>/)
-    expect(inputOf({ ...blank, name: 'Scale' })).toBeNull()
+    expect(inputOf({ ...blank, name: 'Scale' }, fresh.ceilings)).toBeNull()
   })
 
   it('says who can add a currency when the contract names none, and refuses Make live with that step, never an empty Prices card', async () => {
@@ -219,36 +219,40 @@ describe('the plan editor', () => {
       const html = await editorView(blank)
       expect(aiRow(html)).toBeNull()
       expect(textOf(html)).not.toContain('AI design prompts')
-      expect(inputOf(blank)?.entitlements.ai_prompts).toBe(0)
+      expect(inputOf(blank, fresh.ceilings)?.entitlements.ai_prompts).toBe(0)
     })
 
     it('hides it for Included and saves DripFunnel’s maximum, or Unlimited where there is none', async () => {
-      const included = { ...blank, numbers: numbersWith(blank, 'ai_mode', '1', fresh.ceilings) }
+      const included = { ...blank, numbers: numbersWith(blank, 'ai_mode', '1') }
       expect(aiRow(await editorView(included))).toBeNull()
-      expect(inputOf(included)?.entitlements.ai_prompts).toBe(fresh.ceilings.amounts.ai_prompts ?? UNLIMITED)
+      expect(inputOf(included, fresh.ceilings)?.entitlements.ai_prompts).toBe(1000)
       const open = { ...fresh.ceilings, amounts: { ...fresh.ceilings.amounts, ai_prompts: null } }
-      expect(inputOf({ ...blank, numbers: numbersWith(blank, 'ai_mode', '1', open) })?.entitlements.ai_prompts).toBe(UNLIMITED)
+      expect(inputOf(included, open)?.entitlements.ai_prompts).toBe(UNLIMITED)
     })
 
     it('shows it for Monthly allowance, blank, with no Unlimited box, and asks for a number', async () => {
-      const allowance = { ...blank, numbers: numbersWith({ ...blank, numbers: numbersWith(blank, 'ai_mode', '1', fresh.ceilings) }, 'ai_mode', '2', fresh.ceilings) }
+      const allowance = { ...blank, numbers: numbersWith({ ...blank, numbers: { ...blank.numbers, ai_prompts: '500' } }, 'ai_mode', '2') }
       const html = await editorView(allowance)
       const row = aiRow(html) ?? ''
       expect(row).toContain('class="df-matrix-input"')
       expect(row).not.toContain(words.editor.unlimited)
       expect(row).not.toContain('type="checkbox"')
       expect(textOf(html)).toContain('AI design prompts')
-      expect(inputOf(allowance)).toBeNull()
+      expect(inputOf(allowance, fresh.ceilings)).toBeNull()
+      expect(inputOf({ ...allowance, numbers: { ...allowance.numbers, ai_prompts: '40' } }, fresh.ceilings)?.entitlements.ai_prompts).toBe(40)
     })
 
-    it('keeps a saved plan’s number until the choice changes', () => {
+    it('saves a saved plan’s hidden number by the same rule (the fixture’s Growth: own key, 200)', () => {
       const saved = draftOf(editor.plan, editor.currencies, 14)
-      expect(inputOf(saved)?.entitlements.ai_prompts).toBe(200)
+      expect(saved.numbers.ai_prompts).toBe('200')
+      expect(inputOf(saved, editor.ceilings)?.entitlements.ai_prompts).toBe(0)
+      expect(inputOf({ ...saved, numbers: { ...saved.numbers, ai_mode: '1' } }, editor.ceilings)?.entitlements.ai_prompts).toBe(1000)
+      expect(inputOf({ ...saved, numbers: { ...saved.numbers, ai_mode: '2' } }, editor.ceilings)?.entitlements.ai_prompts).toBe(200)
     })
   })
 
   it('reads prices as money and keeps a half-typed one as text', () => {
-    expect(inputOf({ ...original, prices: { ...original.prices, USD: { monthly: 'abc', yearly: '' } } })).toBeNull()
+    expect(inputOf({ ...original, prices: { ...original.prices, USD: { monthly: 'abc', yearly: '' } } }, editor.ceilings)).toBeNull()
   })
 
   it('asks before making a plan the default, naming the default it replaces', () => {
