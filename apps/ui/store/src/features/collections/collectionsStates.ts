@@ -37,7 +37,7 @@ export const sampleMenu: Menu | null = harness
     }
   : null
 
-const block = (kind: string, rest: Partial<CollectionRule>): CollectionRule => ({ kind, joiner: 'and', valueIds: [], valueMatch: null, productIds: [], text: null, productId: null, versionId: null, currency: null, min: null, max: null, ...rest })
+const block = (kind: string, rest: Partial<CollectionRule>): CollectionRule => ({ kind, joiner: 'and', valueIds: [], valueMatch: null, nameMatch: null, productIds: [], text: null, productId: null, versionId: null, currency: null, min: null, max: null, ...rest })
 const rule = (valueIds: string[], joiner = 'and') => block('filter_value', { valueIds, valueMatch: 'any', joiner })
 const picks = (productIds: string[]) => block('picks', { productIds })
 const summary = (c: Partial<CollectionSummary> & Pick<CollectionSummary, 'id' | 'name'>): CollectionSummary => ({

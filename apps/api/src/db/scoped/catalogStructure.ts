@@ -442,7 +442,10 @@ const ruleSql = (tx: ScopedSql, rule: RuleRow) => {
         : tx`exists (select 1 from product_filter_value pfv where pfv.product_id = p.id and pfv.filter_value_id = any(${values}::uuid[]))`
     }
     case 'name_contains':
-      return tx`p.name ilike ${`%${String(a['text']).replaceAll(/[\\%_]/g, (c) => `\\${c}`)}%`}`
+      // "Name has exact word" (#1905): the text with no letter, digit or underscore on either side.
+      return a['match'] === 'word'
+        ? tx`p.name ~* ${`(^|[^[:alnum:]_])${String(a['text']).replaceAll(/[\\^$.|?*+()[\]{}]/g, (c) => `\\${c}`)}($|[^[:alnum:]_])`}`
+        : tx`p.name ilike ${`%${String(a['text']).replaceAll(/[\\%_]/g, (c) => `\\${c}`)}%`}`
     case 'product':
       return tx`p.id = ${String(a['productId'])}::uuid`
     case 'version':
