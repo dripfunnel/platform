@@ -454,7 +454,7 @@ export const MarketsTab = ({ markets: given, locale: loc, canEdit, onSaved }: Ma
             </span>
           </button>
           {draft.duties !== 'none' && (
-            <div className="df-set-grid df-set-grid--three df-mkt-duties">
+            <div className={`df-set-grid df-set-grid--aligned df-mkt-duties${draft.duties === 'flat' ? ' df-mkt-duties--flat' : ''}`}>
               <div className="df-set-field">
                 <label htmlFor={`${id}-dmode`}>{words.dutyMode}</label>
                 <select id={`${id}-dmode`} value={draft.duties} disabled={ro} onChange={(e) => set({ duties: e.target.value === 'flat' ? 'flat' : 'by_code' })}>
