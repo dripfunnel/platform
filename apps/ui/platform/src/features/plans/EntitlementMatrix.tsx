@@ -1,7 +1,7 @@
 import { planGroups, planKeyDefs, UNLIMITED, type PlanKeyDef } from '../../api/planKeys'
 import type { PlanCeilings } from '../../api/plans'
 import { fill, formatCount, messages } from '../../messages'
-import { numberOf, rowsMissing, type PlanDraft } from './planDraft'
+import { numberOf, rowsMissing, showsAiPrompts, type PlanDraft } from './planDraft'
 
 const words = messages.plans.editor
 const labelOf = (key: string): string => (words.rows as Record<string, string>)[key] ?? key
@@ -26,7 +26,7 @@ export const EntitlementMatrix = ({ draft, ceilings, disabled, onToggle, onNumbe
     const key = def.key
     const name = (
       <strong>
-        {labelOf(key)} {!def.enforced && <Planned />}
+        {labelOf(key)} {!def.enforced && key !== 'ai_mode' && <Planned />}
       </strong>
     )
     if (def.kind === 'switch') {
@@ -72,7 +72,8 @@ export const EntitlementMatrix = ({ draft, ceilings, disabled, onToggle, onNumbe
       )
     }
     const max = ceilings.amounts[key] ?? null
-    const unlimited = numberOf(text) === UNLIMITED
+    const prompts = key === 'ai_prompts'
+    const unlimited = !prompts && numberOf(text) === UNLIMITED
     const over = max !== null && numberOf(text) > max
     const missing = rowsMissing(draft).includes(key)
     return (
@@ -91,10 +92,12 @@ export const EntitlementMatrix = ({ draft, ceilings, disabled, onToggle, onNumbe
             aria-describedby={over || missing ? `ceiling-${key}` : undefined}
             onChange={(event) => onNumber(key, event.target.value.replace(/\D/g, ''))}
           />
-          <label className="df-matrix-toggle">
-            <input type="checkbox" checked={unlimited} disabled={disabled || (max !== null && max < UNLIMITED)} onChange={(event) => onNumber(key, event.target.checked ? String(UNLIMITED) : '')} />
-            {words.unlimited}
-          </label>
+          {!prompts && (
+            <label className="df-matrix-toggle">
+              <input type="checkbox" checked={unlimited} disabled={disabled || (max !== null && max < UNLIMITED)} onChange={(event) => onNumber(key, event.target.checked ? String(UNLIMITED) : '')} />
+              {words.unlimited}
+            </label>
+          )}
           {(over || missing) && (
             <span id={`ceiling-${key}`} className="df-margin df-margin--loss">
               {over && max !== null ? fill(words.overCeiling, { max: formatCount(max) }) : words.missing}
@@ -113,7 +116,7 @@ export const EntitlementMatrix = ({ draft, ceilings, disabled, onToggle, onNumbe
           <h3 id={`plan-group-${group}`} className="df-matrix-group">
             {(words.groups as Record<string, string>)[group] ?? group}
           </h3>
-          <ul className="df-matrix">{planKeyDefs.filter((def) => def.group === group).map(row)}</ul>
+          <ul className="df-matrix">{planKeyDefs.filter((def) => def.group === group && (def.key !== 'ai_prompts' || showsAiPrompts(draft))).map(row)}</ul>
         </div>
       ))}
     </section>
