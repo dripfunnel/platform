@@ -105,7 +105,7 @@ function LineRow({ line, busy, change, apply, onOpen }: { line: CartLine; busy: 
   const { colors, radii } = useTheme()
   const problem = problemText(line)
   const name = [line.name, line.versionName].filter(Boolean).join(', ')
-  const step = (quantity: number) => void change(() => setQuantity(client, line.versionId, quantity))
+  const step = (quantity: number) => void change(() => setQuantity(client, line.versionId, quantity, line.lineId))
   return (
     <View style={[styles.line, { borderColor: colors.border }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={name} disabled={!line.productSlug} onPress={() => line.productSlug && onOpen(line.productSlug)} style={[styles.photo, { backgroundColor: colors.skeleton, borderRadius: radii.tile }]}>

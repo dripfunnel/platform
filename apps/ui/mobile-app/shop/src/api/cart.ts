@@ -230,8 +230,11 @@ const change = async (client: ApiClient, field: string, signature: string, varia
 /** Edit on a customised line (#1373): its answers replaced, the cart answered repriced, a line with the same answers merged. */
 export const updateAnswers = (client: ApiClient, lineId: string, answers: readonly Answer[]) => change(client, 'updateCartLineAnswers', '($lineId: ID!, $answers: [ShopAnswerInput!]!)', { lineId, answers })
 
-/** A quantity of 0 takes the line out. */
-export const setQuantity = (client: ApiClient, versionId: string, quantity: number) => change(client, 'setCartQuantity', '($versionId: ID!, $quantity: Int!)', { versionId, quantity })
+/** A quantity of 0 takes the line out. Without a lineId the API changes the version's line without answers (#1912). */
+export const setQuantity = (client: ApiClient, versionId: string, quantity: number, lineId: string | null = null) =>
+  lineId
+    ? change(client, 'setCartQuantity', '($versionId: ID!, $quantity: Int!, $lineId: ID)', { versionId, quantity, lineId })
+    : change(client, 'setCartQuantity', '($versionId: ID!, $quantity: Int!)', { versionId, quantity })
 
 export const removeCode = (client: ApiClient, code: string) => change(client, 'removeCode', '($code: String!)', { code })
 
