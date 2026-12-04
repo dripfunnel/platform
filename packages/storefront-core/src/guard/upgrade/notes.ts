@@ -78,6 +78,7 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
       'No theme has to change, and core\'s API is unchanged: the new views call `useLoadOnScroll` with the lists\' own `loadMore`, `more`, `loadingMore` and `loadMoreFailed` (`useOrders()` and `useBlog()`). To match in a theme of your own, call it from a component that is always on screen with the list (a component that returns early while loading never attaches its observer), put the returned ref on an element after the list, draw a "Loading more…" line while `loadingMore`, a message with a Try again button while `loadMoreFailed`, and nothing at the end; announce the number shown with a polite `role="status"` line, and remove the Load more button.',
       'The codemods rewrite the Orders and Blog views of a Baseline, Classic or category theme that still has the shipped markup, add `loadingMore` and `loadingSpinner` to its shop styles and the new words (`shop.orders.loadingMore`, `shop.orders.showing`, `pages.blog.loadingMore`, `pages.blog.showing`) to its content, and turn the "Load more" button of a product grid from before core 0.12.0 into the scroll-loading one (`MoreOnScroll`). A theme that changed those views is not rewritten whole: the migration agent applies the steps above to what the codemods did not.',
       'The link under the code box on Create an account, Sign in and Forgot password follows the store\'s sign-in setting (#1566): "Use another email" for email only, "Use another number" for a mobile number only, "Use another email or number" for both. The codemods change that link in a Baseline, Classic or category theme that still has the shipped sign-in view, and add `shop.account.anotherEmail` (with `shop.account.anotherNumber` for a theme from core 0.14.0 or older) to its English words; a theme in another language adds the keys in each language itself, since the validator refuses a missing key.',
+      'A cart line names itself by its id when its quantity changes or it is removed (#1641, codemods since #1914): `setQuantity(versionId, quantity, lineId)` and `remove(versionId, lineId)`, its row keyed by `line.lineId ?? line.versionId`, so two lines of one product with other answers are told apart. The codemods change a cart view that still has the shipped calls; a theme that rewrote its cart view passes `line.lineId` the same way itself.',
     ].join('\n'),
     codemods: [
       {
@@ -190,6 +191,11 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
         find: '    "another": "Use another email or number",\n    "create"',
         replace: '    "another": "Use another email or number",\n    "anotherEmail": "Use another email",\n    "anotherNumber": "Use another number",\n    "create"',
       },
+      // #1914: a cart view from before #1641 names each line by its id, so a version's lines with other answers are told apart.
+      { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'key={line.versionId}', replace: 'key={line.lineId ?? line.versionId}' },
+      { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'page.setQuantity(line.versionId, line.quantity - 1)', replace: 'page.setQuantity(line.versionId, line.quantity - 1, line.lineId)' },
+      { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'page.setQuantity(line.versionId, line.quantity + 1)', replace: 'page.setQuantity(line.versionId, line.quantity + 1, line.lineId)' },
+      { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'page.remove(line.versionId)', replace: 'page.remove(line.versionId, line.lineId)' },
     ],
   },
   // #1606: 2.0.0 ships #1490's sign-in pages and #1598's loading skeletons, with both cards' codemods.
