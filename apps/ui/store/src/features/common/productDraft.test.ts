@@ -220,15 +220,19 @@ describe('a gift card’s amounts', () => {
   })
 })
 
-describe('Customisation in the save (CATALOG U14; #1827)', () => {
+describe('Customisation in the save (CATALOG U14; #1827, #1903)', () => {
   it('sends no questions for a product that never had any, and sends them, or [] to remove them, once it has; always where they show', async () => {
-    const { newOption } = await import('./productQuestions')
+    const { newChoice, newQuestion } = await import('./productQuestions')
     const blank = blankDraft()
     const plain = { ...blank, name: 'Mug', versions: blank.versions.map((v) => ({ ...v, price: '200' })) }
     expect(inputOf(plain, 'INR', 'merchant')).not.toHaveProperty('questions')
     expect(inputOf(plain, 'INR', 'merchant').customiseDisplay).toBe('MODAL')
-    const asking = { ...plain, customise: { ...plain.customise, display: 'PRODUCT_PAGE' as const, options: [newOption('Gift wrap')], note: true } }
-    expect(inputOf(asking, 'INR', 'merchant')).toMatchObject({ customiseDisplay: 'PRODUCT_PAGE', questions: [{ kind: 'CHOICE', choices: [{ label: 'Gift wrap' }] }, { kind: 'TEXT', maxLength: 500 }] })
+    const wrap = { ...newQuestion('CHOICE'), label: 'Gift wrap', choices: [newChoice('Yes')] }
+    const asking = { ...plain, customise: { ...plain.customise, display: 'PRODUCT_PAGE' as const, questions: [wrap, { ...newQuestion('UPLOAD'), label: 'Your photo' }], note: true } }
+    expect(inputOf(asking, 'INR', 'merchant')).toMatchObject({
+      customiseDisplay: 'PRODUCT_PAGE',
+      questions: [{ kind: 'CHOICE', label: 'Gift wrap', maxPicks: 1, choices: [{ label: 'Yes' }] }, { kind: 'UPLOAD', label: 'Your photo' }, { kind: 'TEXT', maxLength: 500 }],
+    })
     expect(inputOf({ ...plain, hadQuestions: true }, 'INR', 'merchant').questions).toEqual([])
   })
 

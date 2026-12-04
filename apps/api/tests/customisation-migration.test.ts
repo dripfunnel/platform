@@ -3,10 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createTestDatabase, type TestDatabase } from './support/database'
 import { seedTenants, type Tenants } from './support/fixtures'
 
-// Card #1827 (migration 0441): every product's questions become one optional list of options; text and file questions go.
+// Card #1903 (migration 0441): the shop's display choice is added and every question, of every kind, stays as it was.
 
 const migration = readFileSync(new URL('../migrations/0441_customisation_options.sql', import.meta.url), 'utf8')
-const conversion = migration.slice(migration.indexOf('-- A product\'s choices'))
 
 let db: TestDatabase
 let t: Tenants
@@ -17,6 +16,17 @@ const one = async <T extends object>(rows: Promise<T[]>): Promise<T> => {
   if (!row) throw new Error('no row')
   return row
 }
+
+const questionsOf = () =>
+  db.sql`select kind, label, help, required, min_picks, max_picks, free_picks, max_length, multiline, accept, max_files, shown_if_choice_id, position
+    from product_question where product_id = ${product} order by position`
+const choicesOf = () => db.sql`select question_id, label, position, max_quantity from product_question_choice where product_id = ${product} order by question_id, position`
+const restOf = async () => ({
+  amounts: await db.sql`select choice_id, currency, amount::text from product_question_amount where product_id = ${product}`,
+  versions: await db.sql`select question_id, version_id from product_question_version where product_id = ${product}`,
+  translations: await db.sql`select entity, entity_id, text from translation where store_id = ${t.storeA1} order by entity`,
+})
+let before: { questions: unknown; choices: unknown; rest: unknown }
 
 beforeAll(async () => {
   db = await createTestDatabase()
@@ -35,40 +45,29 @@ beforeAll(async () => {
   const flowers = (await question('choice', 'Flowers', 3, { min_picks: 0, max_picks: 2, free_picks: 1, required: false })).id
   await db.sql`insert into product_question_version (question_id, version_id, product_id, store_id) values (${flowers}, ${version}, ${product}, ${t.storeA1})`
   await choice(flowers, 'Roses', 1, { max_quantity: 3 })
-  await choice(flowers, 'None', 2)
-  // Two lists' repeats that come out the same once their list's name is added, and one already named that.
-  await choice(flowers, 'None (Flowers)', 3)
-  await question('upload', 'Your photo', 4, { accept: 'image', max_files: 1 })
+  await question('upload', 'Your photo', 4, { accept: 'image', max_files: 2 })
   await db.sql`update product_question set shown_if_choice_id = ${yes} where id = ${flowers}`
   await db.sql`insert into store_language (store_id, language) values (${t.storeA1}, 'hi-IN') on conflict do nothing`
   await db.sql`insert into translation (store_id, entity, entity_id, field, language, text, source_hash) values (${t.storeA1}, 'question', ${wrap}, 'name', 'hi-IN', 'उपहार', '0123456789abcdef0123456789abcdef')`
-  await db.sql.unsafe(conversion)
+  before = { questions: await questionsOf(), choices: await choicesOf(), rest: await restOf() }
+  // The test database already holds 0441: take its column away and run it again over the questions above.
+  await db.sql`alter table product drop column customise_display`
+  await db.sql.unsafe(migration)
 }, 60_000)
 
 afterAll(async () => {
   await db?.drop()
 })
 
-describe('migration 0441: questions become options (#1827)', () => {
-  it('leaves each product one optional list holding every choice in order, prices kept', async () => {
-    const lists = await db.sql<{ id: string; kind: string; label: string; help: string | null; required: boolean; min_picks: number; max_picks: number; free_picks: number; shown_if_choice_id: string | null }[]>`
-      select id, kind, label, help, required, min_picks, max_picks, free_picks, shown_if_choice_id from product_question where product_id = ${product}`
-    expect(lists).toEqual([{ id: expect.any(String), kind: 'choice', label: 'Gift wrap', help: null, required: false, min_picks: 0, max_picks: 50, free_picks: 0, shown_if_choice_id: null }])
-    const choices = await db.sql<{ label: string; position: number; max_quantity: number; amount: string | null }[]>`
-      select c.label, c.position, c.max_quantity, (select a.amount::text from product_question_amount a where a.choice_id = c.id) as amount
-      from product_question_choice c where c.product_id = ${product} order by c.position`
-    expect(choices).toEqual([
-      { label: 'Yes', position: 1, max_quantity: 1, amount: '4900' },
-      { label: 'None', position: 2, max_quantity: 1, amount: null },
-      { label: 'Roses', position: 3, max_quantity: 1, amount: null },
-      { label: 'None (Flowers)', position: 4, max_quantity: 1, amount: null },
-      { label: 'None (Flowers) (5)', position: 5, max_quantity: 1, amount: null },
-    ])
-    expect(new Set(choices.map((c) => c.label.toLowerCase())).size).toBe(choices.length)
+describe('migration 0441: where the shop shows the questions (#1903)', () => {
+  it('keeps every question of every kind, its rules, choices, amounts, version limits and translations', async () => {
+    expect((before.questions as unknown[]).length).toBe(4)
+    expect(await questionsOf()).toEqual(before.questions)
+    expect(await choicesOf()).toEqual(before.choices)
+    expect(await restOf()).toEqual(before.rest)
   })
 
-  it('drops text and file questions, version limits and the list’s own translations', async () => {
-    expect((await db.sql`select 1 from product_question_version where product_id = ${product}`).length).toBe(0)
-    expect((await db.sql`select 1 from translation where store_id = ${t.storeA1} and entity = 'question'`).length).toBe(0)
+  it('shows every product’s questions in the modal until the merchant picks otherwise', async () => {
+    expect(await one(db.sql<{ customise_display: string }[]>`select customise_display from product where id = ${product}`)).toEqual({ customise_display: 'modal' })
   })
 })

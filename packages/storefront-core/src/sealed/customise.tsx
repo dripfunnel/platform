@@ -11,7 +11,7 @@ import { useStorefront } from '../platform/store/context'
 import { formatMoney, moneySchema, type Money } from '../pricing/money'
 import { moneyFields } from '../products/summary'
 import { askedFor, answersToSend, isOptionsShape } from '../products/asking'
-import type { Answer, ExtraPrice, Question } from '../products/questions'
+import type { Answer, ExtraPrice, Question, QuestionChoice } from '../products/questions'
 import { focusedElement } from './element'
 import { customiseCss } from './customiseStyles'
 import { addCustomiseWords } from '../platform/i18n/customiseWords'
@@ -52,8 +52,10 @@ type Quote = { lineTotal: Money | null; problems: AnswerProblem[] }
 type FileState = { key: string; name: string; id: string | null; percent: number; failed: string | null }
 
 const problemKeys = ['REQUIRED', 'TOO_FEW_PICKS', 'TOO_MANY_PICKS', 'QUANTITY_TOO_HIGH', 'CHOICE_UNAVAILABLE', 'TEXT_TOO_LONG', 'TOO_MANY_FILES', 'UPLOAD_NOT_FOUND']
-const refusalKeys = ['FILE_TYPE', 'FILE_TOO_LARGE', 'TOO_MANY_UPLOADS', 'RATE_LIMITED', 'UPLOAD_IN_USE', 'ONE_LINE_PER_VERSION']
+const refusalKeys = ['FILE_TYPE', 'FILE_TOO_LARGE', 'TOO_MANY_UPLOADS', 'RATE_LIMITED', 'UPLOAD_IN_USE']
 const acceptOf = (q: Question) => (q.accept === 'PDF' ? 'application/pdf' : q.accept === 'IMAGE_PDF' ? 'image/*,application/pdf' : 'image/*')
+// An amount the store hasn't set in this market can't be charged, so the choice can't be picked here.
+const unavailableChoice = (c: QuestionChoice) => !c.available || (c.price !== null && c.price.mode !== 'PERCENT' && c.price.amount === null)
 
 type FormProps = Omit<CustomiseProps, 'intent' | 'onClose'>
 
@@ -190,6 +192,8 @@ const useCustomise = ({ product, versionId, quantity, initial, gift }: FormProps
   const uploading = Object.values(files).some((list) => list.some((f) => !f.id && !f.failed))
   const body = (
     <>
+          {/* #1903: questions are headed "Customisation"; one plain options list says it on its own legend. */}
+          {!options && asked.length > 0 && <h3 part="heading">{t('customise.heading')}</h3>}
           {asked.map((q) => {
             const problem = problemOf(q)
             const describedBy = `${titleId}-${q.id}-about`
@@ -199,7 +203,12 @@ const useCustomise = ({ product, versionId, quantity, initial, gift }: FormProps
             return (
               <fieldset key={q.id} part="question" aria-describedby={describedBy}>
                 <legend part="label">
-                  <span>{options ? t(q.kind === 'TEXT' ? 'customise.note' : 'customise.heading') : q.label}</span> <span part="rule">{t(q.required || q.minPicks > 0 ? 'customise.required' : 'customise.optional')}</span>
+                  <span>
+                    {options ? t(q.kind === 'TEXT' ? 'customise.note' : 'customise.heading') : q.label}
+                    {/* #1903: a question's own price sits by its name; a choice's stays on the choice. */}
+                    {extraText(q.price) && <span part="extra"> {extraText(q.price)}</span>}
+                  </span>{' '}
+                  <span part="rule">{t(q.required || q.minPicks > 0 ? 'customise.required' : 'customise.optional')}</span>
                 </legend>
                 <div id={describedBy}>
                   {q.help && <p part="hint">{q.help}</p>}
@@ -212,42 +221,47 @@ const useCustomise = ({ product, versionId, quantity, initial, gift }: FormProps
                     </p>
                   )}
                 </div>
+                {/* #1903: a pick-one question is a dropdown under its label; its first entry leaves it unanswered. */}
+                {q.kind === 'CHOICE' && q.maxPicks === 1 && (
+                  <select
+                    part="select"
+                    aria-label={options ? t('customise.heading') : q.label}
+                    {...invalid}
+                    value={a?.choices?.find((x) => x.quantity > 0)?.choiceId ?? ''}
+                    onChange={(e) => set(q.id, { choices: e.target.value ? [{ choiceId: e.target.value, quantity: 1 }] : [] })}
+                  >
+                    <option value="">{t('customise.select')}</option>
+                    {q.choices.map((c) => {
+                      const extra = unavailableChoice(c) ? t('customise.unavailable') : extraText(c.price)
+                      return (
+                        <option key={c.id} value={c.id} disabled={unavailableChoice(c)}>
+                          {extra ? `${c.label} (${extra})` : c.label}
+                        </option>
+                      )
+                    })}
+                  </select>
+                )}
                 {q.kind === 'CHOICE' &&
+                  q.maxPicks > 1 &&
                   q.choices.map((c) => {
                     const picked = a?.choices?.find((x) => x.choiceId === c.id)?.quantity ?? 0
-                    const one = q.maxPicks === 1
-                    const unavailable = !c.available || (c.price !== null && c.price.mode !== 'PERCENT' && c.price.amount === null)
+                    const unavailable = unavailableChoice(c)
                     const pick = (n: number) => {
-                      const others = one ? [] : (a?.choices ?? []).filter((x) => x.choiceId !== c.id)
+                      const others = (a?.choices ?? []).filter((x) => x.choiceId !== c.id)
                       set(q.id, { choices: n > 0 ? [...others, { choiceId: c.id, quantity: n }] : others })
                     }
                     return (
                       <label key={c.id} part="choice" aria-disabled={unavailable || undefined}>
-                        <input type={one ? 'radio' : 'checkbox'} name={q.id} {...invalid} checked={picked > 0} disabled={unavailable} onChange={(e) => pick(e.target.checked ? 1 : 0)} />
+                        <input type="checkbox" name={q.id} {...invalid} checked={picked > 0} disabled={unavailable} onChange={(e) => pick(e.target.checked ? 1 : 0)} />
                         {c.photoUrl && <img part="photo" src={smallPhotoAddress(c.photoUrl, mode, 80)} alt="" width={40} height={40} />}
                         <span part="name">{c.label}</span>
-                        {!one && c.maxQuantity > 1 && picked > 0 && (
+                        {c.maxQuantity > 1 && picked > 0 && (
                           <input type="number" min={1} max={c.maxQuantity} value={picked} aria-label={t('customise.quantity', { name: c.label })} onChange={(e) => pick(Math.max(1, Math.min(c.maxQuantity, Number(e.target.value) || 1)))} />
                         )}
                         {(unavailable || extraText(c.price)) && <span part="extra">{unavailable ? t('customise.unavailable') : extraText(c.price)}</span>}
                       </label>
                     )
                   })}
-                {/* A radio can't be unticked, so an optional pick-one list offers Clear once something is picked (fact 53). */}
-                {q.kind === 'CHOICE' && q.maxPicks === 1 && !q.required && q.minPicks === 0 && (a?.choices ?? []).some((x) => x.quantity > 0) && (
-                  <button
-                    type="button"
-                    part="clear"
-                    aria-label={t('customise.clearNamed', { name: q.label })}
-                    onClick={(event) => {
-                      // The button goes with the answer; focus moves to the list so a keyboard user isn't dropped (WCAG 2.4.3).
-                      event.currentTarget.closest('fieldset')?.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus()
-                      set(q.id, { choices: [] })
-                    }}
-                  >
-                    {t('customise.clear')}
-                  </button>
-                )}
                 {q.kind === 'TEXT' && (
                   <>
                     {q.multiline ? (
@@ -255,51 +269,70 @@ const useCustomise = ({ product, versionId, quantity, initial, gift }: FormProps
                     ) : (
                       <input type="text" aria-label={options ? t('customise.note') : q.label} {...invalid} maxLength={q.maxLength} placeholder={q.example ?? (options ? t('customise.noteExample') : undefined)} value={a?.text ?? ''} onChange={(e) => set(q.id, { text: e.target.value })} />
                     )}
-                    <span part="hint count">
-                      {q.price && extraText(q.price)
-                        ? t('customise.countWithExtra', { count: [...(a?.text ?? '')].length, max: q.maxLength, extra: extraText(q.price) ?? '' })
-                        : t('customise.count', { count: [...(a?.text ?? '')].length, max: q.maxLength })}
-                    </span>
+                    <span part="hint count">{t('customise.count', { count: [...(a?.text ?? '')].length, max: q.maxLength })}</span>
                   </>
                 )}
                 {q.kind === 'UPLOAD' && (
                   <>
                     <ul part="files">
                       {(files[q.id] ?? []).map((f) => (
-                        <li key={f.key}>
-                          <span>{f.name}</span>{' '}
+                        <li key={f.key} part={f.failed ? 'file failed' : 'file'}>
+                          <svg part="file-icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                            {q.accept === 'IMAGE' ? (
+                              <>
+                                <rect x="3" y="3" width="18" height="18" rx="3" />
+                                <circle cx="9" cy="9" r="2" />
+                                <path d="m21 15-5-5L5 21" />
+                              </>
+                            ) : (
+                              <>
+                                <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                                <path d="M14 3v6h6" />
+                              </>
+                            )}
+                          </svg>
+                          <span part="file-name">{f.name}</span>
                           {f.failed ? (
                             <span part="error" role="alert">
                               {t(f.failed)}
                             </span>
                           ) : f.id ? null : (
-                            <span part="hint" role="status">
-                              {t('customise.uploading', { percent: Math.round(f.percent * 100) })}
-                            </span>
-                          )}{' '}
-                          <button type="button" part="button" onClick={() => removeFile(q, f)}>
-                            {t('customise.remove', { name: f.name })}
+                            <>
+                              <span part="progress" aria-hidden="true">
+                                <span style={{ width: `${Math.round(f.percent * 100)}%` }} />
+                              </span>
+                              <span part="hint" role="status">
+                                {t('customise.uploading', { percent: Math.round(f.percent * 100) })}
+                              </span>
+                            </>
+                          )}
+                          <button type="button" part="remove" aria-label={t('customise.remove', { name: f.name })} onClick={() => removeFile(q, f)}>
+                            <span aria-hidden="true">✕</span>
                           </button>
                         </li>
                       ))}
+                      {(files[q.id] ?? []).filter((f) => !f.failed).length < q.maxFiles && (
+                        <li>
+                          <label part="add-file">
+                            <span part="plus" aria-hidden="true">
+                              +
+                            </span>
+                            <span>{t(q.accept === 'IMAGE' ? 'customise.addPhoto' : 'customise.addFile')}</span>
+                            <input
+                              type="file"
+                              {...invalid}
+                              accept={acceptOf(q)}
+                              style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0]
+                                e.target.value = ''
+                                if (file) upload(q, file)
+                              }}
+                            />
+                          </label>
+                        </li>
+                      )}
                     </ul>
-                    {(files[q.id] ?? []).filter((f) => !f.failed).length < q.maxFiles && (
-                      <label part="button">
-                        {t(q.accept === 'IMAGE' ? 'customise.addPhoto' : 'customise.addFile')}
-                        <input
-                          type="file"
-                          {...invalid}
-                          accept={acceptOf(q)}
-                          style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0]
-                            e.target.value = ''
-                            if (file) upload(q, file)
-                          }}
-                        />
-                      </label>
-                    )}
-                    {q.price && <span part="hint">{extraText(q.price)}</span>}
                   </>
                 )}
               </fieldset>

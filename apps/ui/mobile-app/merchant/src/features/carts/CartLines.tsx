@@ -12,8 +12,8 @@ export function CartLines({ detail, shipWord }: { detail: CartDetail; shipWord: 
   const { cart, lines } = detail
   return (
     <SectionCard title={t('carts.page.inCart')}>
-      {lines.map((line) => (
-        <View key={line.versionId} style={styles.line}>
+      {lines.map((line, i) => (
+        <View key={`${line.versionId}-${i}`} style={styles.line}>
           <View style={styles.text}>
             <Text style={[styles.name, { color: colors.text }]}>{[line.name ?? t('carts.item'), line.versionName].filter(Boolean).join(' · ')}</Text>
             <Text style={[styles.sub, { color: line.outOfStock ? colors.danger : colors.muted }]}>{t('carts.page.qty', { count: formatNumber(line.quantity, locale), stock: stockText(line) })}</Text>

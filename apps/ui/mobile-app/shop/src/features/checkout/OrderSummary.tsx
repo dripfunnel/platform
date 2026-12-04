@@ -18,7 +18,7 @@ export function OrderSummary({ cart, title }: { cart: Cart; title?: string }) {
         </Text>
       ) : null}
       {cart.lines.map((line) => (
-        <View key={line.versionId} style={styles.line} accessible accessibilityLabel={[t('checkout.summary.line', { name: line.name, count: formatNumber(line.quantity, locale) }), line.versionName, line.lineTotal ? money(line.lineTotal) : null].filter(Boolean).join(', ')}>
+        <View key={line.lineId ?? line.versionId} style={styles.line} accessible accessibilityLabel={[t('checkout.summary.line', { name: line.name, count: formatNumber(line.quantity, locale) }), line.versionName, line.lineTotal ? money(line.lineTotal) : null].filter(Boolean).join(', ')}>
           <View style={styles.lineText}>
             <Text style={{ color: colors.text, fontSize: 14 }}>{t('checkout.summary.line', { name: line.name, count: formatNumber(line.quantity, locale) })}</Text>
             {line.versionName ? <Text style={{ color: colors.muted, fontSize: 13 }}>{line.versionName}</Text> : null}

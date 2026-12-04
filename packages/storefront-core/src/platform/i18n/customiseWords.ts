@@ -19,8 +19,7 @@ export const customiseWords = {
   'customise.close': 'Close',
   'customise.required': 'Required',
   'customise.optional': 'Optional',
-  'customise.clear': 'Clear',
-  'customise.clearNamed': 'Clear: {name}',
+  'customise.select': '-- Please select --',
   'customise.pickUpTo': 'Pick up to {count}',
   'customise.pickAtLeast': 'Pick at least {count}',
   'customise.free': '{count, plural, one {The first one is free} other {The first # are free}}',
@@ -30,7 +29,6 @@ export const customiseWords = {
   'customise.characters': '{count} of {max} characters',
   'customise.count': '{count} / {max}',
   'customise.charactersWithExtra': '{count} of {max} characters · {extra}',
-  'customise.countWithExtra': '{count} / {max} · {extra}',
   'customise.quantity': 'How many {name}',
   'customise.addFile': 'Add a file',
   'customise.addPhoto': 'Add a photo',
@@ -58,7 +56,6 @@ export const customiseWords = {
   'customise.refused.TOO_MANY_UPLOADS': 'Your cart already holds 50 files. Remove one to add another.',
   'customise.refused.RATE_LIMITED': 'Too many files at once. Wait a minute and try again.',
   'customise.refused.UPLOAD_IN_USE': 'That file is part of an item in your cart. Edit that item to remove it.',
-  'customise.refused.ONE_LINE_PER_VERSION': 'Your cart already has this with other choices. Edit that item in your cart instead.',
   'customise.refused.other': 'That didn’t work. Try again.',
 } as const
 

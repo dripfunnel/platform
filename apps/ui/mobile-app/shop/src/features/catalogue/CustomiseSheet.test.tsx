@@ -84,11 +84,11 @@ describe('the customisation sheet', () => {
     expect(hasText(screen, t('customise.title', { name: 'Linen Tee' }))).toBe(false)
   })
 
-  it('says plainly when the cart already holds this version with other answers', async () => {
+  it('says plainly why the cart refused', async () => {
     const { ApiError } = jest.requireActual('@dripfunnel/mobile-shared/graphql') as typeof import('@dripfunnel/mobile-shared/graphql')
     const shop = fakeShop(({ query }) => {
       if (query.includes('customisationQuote')) return quote('149900')
-      if (query.includes('addToCart')) throw new ApiError('ONE_LINE_PER_VERSION', 'refused')
+      if (query.includes('addToCart')) throw new ApiError('TOO_MANY_UPLOADS', 'refused')
       return productAnswer(tee({ questions: [{ ...questions[0], required: false }] }))
     })
     const screen = await render(<ProductScreen slug="tee-p1" />, shop)
@@ -97,7 +97,7 @@ describe('the customisation sheet', () => {
     await press(screen, t('product.addToCart'))
     await wait()
     await pressInSheet(screen, t('customise.add'))
-    expect(hasText(screen, t('customise.refused.ONE_LINE_PER_VERSION'))).toBe(true)
+    expect(hasText(screen, t('customise.refused.TOO_MANY_UPLOADS'))).toBe(true)
   })
 })
 

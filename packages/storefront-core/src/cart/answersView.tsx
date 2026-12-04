@@ -18,17 +18,18 @@ const LineAnswersView = ({ line, className }: { line: CartLine; className?: stri
   const { locale, t } = useStorefront()
   if (line.answers.length === 0) return null
   return (
-    <dl className={className} aria-label={t('customise.answers')} data-df-line-answers="">
+    // Plain blocks, not a <dl>: a theme's class is on the whole list, and a <dd>'s default indent pushed each answer right (#1903).
+    <div role="group" className={className} aria-label={t('customise.answers')} data-df-line-answers="">
       {line.answers.map((a) => (
         <div key={a.questionId}>
-          <dt>{a.question}</dt>
-          <dd>
+          <div>{a.question}</div>
+          <div>
             {answerText(a, locale, t)}
             {a.amount && !isZero(a.amount) ? <span> {t('customise.extra', { price: formatMoney(a.amount, locale) })}</span> : null}
-          </dd>
+          </div>
         </div>
       ))}
-    </dl>
+    </div>
   )
 }
 

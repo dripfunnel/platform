@@ -251,9 +251,8 @@ export const knownErrorCodes = [
   'CODE_LOCKED',
   'CODE_UNCONFIRMED',
   'CASH_NOT_CONFIRMED',
-  // Product customisation (#1367): answers refused, a version's second set of answers, and the shopper's files.
+  // Product customisation (#1367): answers refused, and the shopper's files.
   'ANSWERS_INVALID',
-  'ONE_LINE_PER_VERSION',
   'FILE_TYPE',
   'TOO_MANY_UPLOADS',
   'UPLOAD_IN_USE',

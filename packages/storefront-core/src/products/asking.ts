@@ -22,8 +22,8 @@ export const answersToSend = (questions: readonly Question[], versionId: string,
 }
 
 /**
- * Whether the questions are the store portal's Customisation (#1827): one optional list of options and a free note, at most.
- * Those are headed by the shop's own words; anything else (the mobile app's questions) keeps its own labels.
+ * Whether the questions are #1827's plain shape: one optional list of options and a free note, at most. Those are headed by
+ * the shop's own words; any other questions keep their own labels under a "Customisation" heading (#1903).
  */
 export const isOptionsShape = (questions: readonly Question[]): boolean => {
   const lists = questions.filter((q) => q.kind === 'CHOICE')

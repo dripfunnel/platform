@@ -71,9 +71,9 @@ describe('the customisation modal', () => {
     expect(modal.getByRole('heading', { name: 'Customise before adding Mug' })).toBeTruthy()
     expect(await modal.findByText('$28.00')).toBeTruthy()
     // An extra not sold in the cart's currency can't be picked.
-    expect(modal.getByRole('radio', { name: /Gold foil/ })).toHaveProperty('disabled', true)
+    expect(modal.getByRole('option', { name: /Gold foil/ })).toHaveProperty('disabled', true)
     expect(modal.queryByRole('textbox', { name: 'Note' })).toBeNull()
-    await act(async () => void fireEvent.click(modal.getByRole('radio', { name: /Yes/ })))
+    await act(async () => void fireEvent.change(modal.getByRole('combobox', { name: 'Gift wrap' }), { target: { value: 'c-yes' } }))
     expect(modal.getByRole('textbox', { name: 'Note' })).toBeTruthy()
     // Confirming with the required note empty names what's missing, and adds nothing.
     await waitFor(() => expect(modal.getByText('$33.00')).toBeTruthy())
@@ -127,7 +127,7 @@ describe('the customisation modal', () => {
 
   it('says plainly why the cart refused, and closes on Cancel with nothing added', async () => {
     rememberQuestions({ id: 'p3', name: 'Tote', versionIds: ['v-r'], questions: [{ ...base, id: 'q-y', kind: 'TEXT', label: 'Name' }] })
-    shopAnswering((a) => (a.query.includes('customisationQuote') ? quote(900) : { errors: [{ message: 'refused', extensions: { code: 'ONE_LINE_PER_VERSION' } }] }))
+    shopAnswering((a) => (a.query.includes('customisationQuote') ? quote(900) : { errors: [{ message: 'refused', extensions: { code: 'TOO_MANY_UPLOADS' } }] }))
     render(
       <Provided client={client()}>
         <AddToCart versionId="v-r">Add</AddToCart>
@@ -137,7 +137,7 @@ describe('the customisation modal', () => {
     const modal = await waitFor(() => inside())
     await modal.findByText('$9.00')
     await act(async () => void fireEvent.click(modal.getByRole('button', { name: 'Add to cart' })))
-    expect(await modal.findByText(/Edit that item in your cart instead/)).toBeTruthy()
+    expect(await modal.findByText(/already holds 50 files/)).toBeTruthy()
     await act(async () => void fireEvent.click(modal.getByRole('button', { name: 'Cancel' })))
     expect(document.querySelector('df-sealed[data-df-sealed="customise"]')).toBeNull()
   })
@@ -172,10 +172,12 @@ describe('a customised cart line', () => {
     expect(await screen.findByText('Gift wrap')).toBeTruthy()
     expect(screen.getByText('Yes')).toBeTruthy()
     expect(screen.getByText('+$5.00')).toBeTruthy()
+    // No <dd>, whose default indent pushed each answer right of its question (#1903).
+    expect(screen.getByRole('group', { name: 'Your choices' }).querySelector('dl, dd')).toBeNull()
     await act(async () => void fireEvent.click(await screen.findByRole('button', { name: 'Edit your choices for Organic Cotton Tee' })))
     const modal = await waitFor(() => inside())
     expect(modal.getByRole('heading', { name: 'Change your choices for Mug' })).toBeTruthy()
-    expect(modal.getByRole('radio', { name: /Yes/ })).toHaveProperty('checked', true)
+    expect(modal.getByRole('combobox', { name: 'Gift wrap' })).toHaveProperty('value', 'c-yes')
     await act(async () => void fireEvent.change(modal.getByRole('textbox', { name: 'Note' }), { target: { value: 'Hi' } }))
     await modal.findByText('$33.00')
     await waitFor(() => expect(asked.filter((a) => a.query.includes('customisationQuote')).at(-1)?.variables['answers']).toHaveLength(2))
@@ -223,8 +225,10 @@ describe('the modal’s rules and refusals', () => {
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
     const modal = await waitFor(() => inside())
     await act(async () => void fireEvent.change(modal.getByRole('textbox', { name: 'Caption' }), { target: { value: 'Asha’s 30th' } }))
-    expect(modal.getByText('11 / 30 · +$3.00')).toBeTruthy()
-    const input = modal.getByText('Add a photo').querySelector('input') as HTMLInputElement
+    expect(modal.getByText('11 / 30')).toBeTruthy()
+    // The question's own price sits beside its name, not under the box (#1903).
+    expect(modal.getByRole('group', { name: /Caption/ }).querySelector('legend')?.textContent).toContain('Caption +$3.00')
+    const input = modal.getByText('Add a photo').closest('label')?.querySelector('input') as HTMLInputElement
     await act(async () => void fireEvent.change(input, { target: { files: [new File(['x'], 'big.jpg', { type: 'image/jpeg' })] } }))
     expect(await modal.findByText('That file is over 10 MB. Choose a smaller one.')).toBeTruthy()
     await act(async () => void fireEvent.click(modal.getByRole('button', { name: 'Remove big.jpg' })))
@@ -339,36 +343,25 @@ describe('the modal’s last rules', () => {
       return { asked, modal: await waitFor(() => inside()) }
     }
 
-    it('offers only the merchant’s choices, with nothing picked and no Clear', async () => {
-      const { modal } = await open([wrap])
-      expect(modal.getAllByRole('radio').map((r) => r.closest('label')?.querySelector('span')?.textContent)).toEqual(['No, thanks', 'Yes, gift wrap it'])
-      expect(modal.queryByRole('radio', { name: 'None' })).toBeNull()
-      expect(modal.getAllByRole('radio').every((r) => (r as HTMLInputElement).checked === false)).toBe(true)
-      expect(modal.queryByRole('button', { name: /^Clear/ })).toBeNull()
+    it('is a dropdown under its label: "-- Please select --" first, then the merchant’s choices with their extras (#1903)', async () => {
+      const soldOut: Question = { ...wrap, choices: [...wrap.choices, choice('c-gone', 'Sold out', 100, false)] }
+      const { modal } = await open([soldOut])
+      const select = modal.getByRole('combobox', { name: 'Would you like gift wrapping?' })
+      expect(select).toHaveProperty('value', '')
+      expect(modal.getAllByRole('option').map((o) => o.textContent)).toEqual(['-- Please select --', 'No, thanks (+$0.00)', 'Yes, gift wrap it (+$49.00)', 'Sold out (Not available)'])
+      expect(modal.getByRole('option', { name: /Sold out/ })).toHaveProperty('disabled', true)
+      expect(modal.queryByRole('radio')).toBeNull()
     })
 
-    it('shows Clear once a choice is picked, and Clear goes back to no answer and takes its extra off the Total', async () => {
+    it('adds a pick’s extra to the Total, and "-- Please select --" goes back to no answer', async () => {
       const { asked, modal } = await open([wrap])
       await modal.findByText('$10.00')
-      await act(async () => void fireEvent.click(modal.getByRole('radio', { name: /Yes, gift wrap it/ })))
+      const select = modal.getByRole('combobox', { name: 'Would you like gift wrapping?' })
+      await act(async () => void fireEvent.change(select, { target: { value: 'c-yes' } }))
       await modal.findByText('$10.49')
-      const clear = modal.getByRole('button', { name: 'Clear: Would you like gift wrapping?' })
-      expect(clear.textContent).toBe('Clear')
-      await act(async () => void fireEvent.click(clear))
-      expect(modal.getAllByRole('radio').every((r) => (r as HTMLInputElement).checked === false)).toBe(true)
-      expect(modal.queryByRole('button', { name: /^Clear/ })).toBeNull()
+      await act(async () => void fireEvent.change(select, { target: { value: '' } }))
       await modal.findByText('$10.00')
       expect(asked.filter((a) => a.query.includes('customisationQuote')).at(-1)?.variables['answers']).toEqual([])
-    })
-
-    it('moves focus to the first choice that can be picked when Clear removes itself', async () => {
-      const soldOut: Question = { ...wrap, choices: [choice('c-gone', 'Sold out', 100, false), ...wrap.choices] }
-      const { modal } = await open([soldOut])
-      await act(async () => void fireEvent.click(modal.getByRole('radio', { name: /Yes, gift wrap it/ })))
-      await act(async () => void fireEvent.click(modal.getByRole('button', { name: /^Clear/ })))
-      const host = document.querySelector('df-sealed[data-df-sealed="customise"]')
-      const focused = host && rootOf(host)?.activeElement
-      expect(focused).toBe(modal.getByRole('radio', { name: /No, thanks/ }))
     })
 
     it('adds to the cart with no answer', async () => {
@@ -389,17 +382,13 @@ describe('the modal’s last rules', () => {
       expect(asked.find((a) => a.query.includes('addToCart'))?.variables).toMatchObject({ versionId: 'v-g', answers: [] })
     })
 
-    it('has no Clear on a required question or a multi-pick one', async () => {
-      const { modal } = await open([
-        { ...wrap, id: 'q-r', label: 'Required one', required: true },
-        { ...wrap, id: 'q-m', label: 'Pick a few', maxPicks: 2 },
-      ])
-      await act(async () => void fireEvent.click(modal.getAllByRole('radio', { name: /Yes, gift wrap it/ })[0] as HTMLElement))
-      await act(async () => void fireEvent.click(modal.getAllByRole('checkbox', { name: /Yes, gift wrap it/ })[0] as HTMLElement))
-      expect(modal.queryByRole('button', { name: /^Clear/ })).toBeNull()
+    it('keeps a pick-more question as checkboxes', async () => {
+      const { modal } = await open([{ ...wrap, id: 'q-m', label: 'Pick a few', maxPicks: 2 }])
+      expect(modal.queryByRole('combobox')).toBeNull()
+      expect(modal.getAllByRole('checkbox')).toHaveLength(2)
     })
 
-    it('shows the same on Edit for a cart line: its pick ticked with Clear, the other choices unticked, no None', async () => {
+    it('shows the same on Edit for a cart line: its pick chosen in the dropdown', async () => {
       const wrapped = viewCart(
         cartOf([
           {
@@ -419,11 +408,10 @@ describe('the modal’s last rules', () => {
       )
       await act(async () => void fireEvent.click(await screen.findByRole('button', { name: /Edit your choices/ })))
       const modal = await waitFor(() => inside())
-      expect(modal.queryByRole('radio', { name: 'None' })).toBeNull()
-      expect(modal.getByRole('radio', { name: /Yes, gift wrap it/ })).toHaveProperty('checked', true)
-      expect(modal.getByRole('radio', { name: /No, thanks/ })).toHaveProperty('checked', false)
-      await act(async () => void fireEvent.click(modal.getByRole('button', { name: 'Clear: Would you like gift wrapping?' })))
-      expect(modal.getByRole('radio', { name: /Yes, gift wrap it/ })).toHaveProperty('checked', false)
+      const select = modal.getByRole('combobox', { name: 'Would you like gift wrapping?' })
+      expect(select).toHaveProperty('value', 'c-yes')
+      await act(async () => void fireEvent.change(select, { target: { value: '' } }))
+      expect(select).toHaveProperty('value', '')
     })
   })
 
@@ -451,7 +439,7 @@ describe('the modal’s last rules', () => {
     )
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
     const modal = await waitFor(() => inside())
-    const input = modal.getByText('Add a photo').querySelector('input') as HTMLInputElement
+    const input = modal.getByText('Add a photo').closest('label')?.querySelector('input') as HTMLInputElement
     await act(async () => void fireEvent.change(input, { target: { files: [new File(['x'], 'me.jpg', { type: 'image/jpeg' })] } }))
     await act(async () => void fireEvent.click(modal.getByRole('button', { name: 'Remove me.jpg' })))
     await act(async () => finish())
@@ -464,7 +452,15 @@ describe('the modal’s last rules', () => {
 
   it('shows keyboard focus on the file button, whose input is visually hidden', async () => {
     const { customiseCss } = await import('./customiseStyles')
-    expect(customiseCss).toContain('label[part~=button]:has(input:focus-visible)')
+    expect(customiseCss).toContain('label[part~=add-file]:has(input:focus-visible)')
+  })
+
+  it('fills the confirm button with the text colour when the theme sets no accent, never white on white', async () => {
+    const { customiseCss } = await import('./customiseStyles')
+    const rule = customiseCss.split('\n').find((line) => line.startsWith('[part~=button][part~=primary]{')) ?? ''
+    expect(rule).toContain('background:var(--df-sealed-accent,var(--df-sealed-color,#111))')
+    expect(rule).toContain('color:var(--df-sealed-on-accent,var(--df-sealed-surface,#fff))')
+    expect(rule).not.toContain('currentColor')
   })
 })
 
@@ -492,7 +488,7 @@ describe('leaving the modal', () => {
     )
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
     const modal = await waitFor(() => inside())
-    const input = modal.getByText('Add a photo').querySelector('input') as HTMLInputElement
+    const input = modal.getByText('Add a photo').closest('label')?.querySelector('input') as HTMLInputElement
     await act(async () => void fireEvent.change(input, { target: { files: [new File(['x'], 'p.jpg', { type: 'image/jpeg' })] } }))
     await act(async () => void fireEvent.click(modal.getByRole('button', { name: 'Cancel' })))
     const fetched = (globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls
@@ -525,7 +521,7 @@ describe('closing while work is in flight', () => {
     )
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
     const modal = await waitFor(() => inside())
-    const input = modal.getByText('Add a photo').querySelector('input') as HTMLInputElement
+    const input = modal.getByText('Add a photo').closest('label')?.querySelector('input') as HTMLInputElement
     await act(async () => void fireEvent.change(input, { target: { files: [new File(['x'], 'm.jpg', { type: 'image/jpeg' })] } }))
     await act(async () => void fireEvent.click(modal.getByRole('button', { name: 'Cancel' })))
     await act(async () => finish())
@@ -673,7 +669,7 @@ describe('the store portal’s Customisation (#1827)', () => {
     expect(asked.filter((a) => a.query.includes('addToCart')).at(-1)?.variables).toMatchObject({ answers: [{ questionId: 'q-opt', choices: [{ choiceId: 'c-wrap', quantity: 1 }] }] })
   })
 
-  it('keeps the mobile app’s questions under their own labels', async () => {
+  it('heads any other questions “Customisation”, each under its own label, a pick-one list as a dropdown (#1903)', async () => {
     rememberQuestions({ id: 'p-old', name: 'Mug', versionIds: ['v-old'], questions })
     shopAnswering(() => quote(2800))
     render(
@@ -683,7 +679,44 @@ describe('the store portal’s Customisation (#1827)', () => {
     )
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
     const modal = await waitFor(() => inside())
-    expect(modal.getByText('Gift wrap')).toBeTruthy()
-    expect(modal.queryByText('Customisation')).toBeNull()
+    expect(modal.getByRole('heading', { name: 'Customisation' })).toBeTruthy()
+    expect(modal.getByRole('group', { name: /Gift wrap/ })).toBeTruthy()
+    expect(modal.getByRole('combobox', { name: 'Gift wrap' })).toBeTruthy()
+    expect(modal.queryByRole('radio')).toBeNull()
+    expect(modal.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('asks text and photo questions on the product page too, and adds nothing until a required one is answered (#1903)', async () => {
+    const asking: Question[] = [
+      { ...base, id: 'q-name', kind: 'TEXT', label: 'Name to engrave', required: true, maxLength: 20 },
+      { ...base, id: 'q-pic', kind: 'UPLOAD', label: 'Your photo', accept: 'IMAGE', maxFiles: 2 },
+    ]
+    rememberQuestions({ id: 'p-full', name: 'Mug', versionIds: ['v-full'], questions: asking, display: 'PRODUCT_PAGE' })
+    const asked = shopAnswering((a) => {
+      if (!a.query.includes('customisationQuote')) return { data: { addToCart: { cartToken: 't', cart: cartOf([line('v-full', 1)]) } } }
+      const answers = (a.variables['answers'] as unknown[]) ?? []
+      return answers.length === 0 ? quote(2800, [{ questionId: 'q-name', reason: 'REQUIRED' }]) : quote(2800)
+    })
+    const done = vi.fn()
+    render(
+      <Provided client={client()}>
+        <AddToCart versionId="v-full" onDone={done}>
+          Add
+        </AddToCart>
+      </Provided>,
+    )
+    const block = await waitFor(() => panel())
+    expect(block.getByRole('heading', { name: 'Customisation' })).toBeTruthy()
+    expect(block.getByText('Add a photo')).toBeTruthy()
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
+    await waitFor(() => expect(block.getByText('Answer this question.')).toBeTruthy())
+    expect(asked.some((a) => a.query.includes('addToCart'))).toBe(false)
+    // The block said why on the question; the theme isn't told, so it adds no 'couldn't add' of its own.
+    expect(done).not.toHaveBeenCalled()
+    await act(async () => void fireEvent.change(block.getByRole('textbox', { name: 'Name to engrave' }), { target: { value: 'Asha' } }))
+    await waitFor(() => expect(asked.filter((a) => a.query.includes('customisationQuote')).at(-1)?.variables['answers']).toHaveLength(1))
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Add' })))
+    await waitFor(() => expect(done).toHaveBeenCalledWith(true))
+    expect(asked.find((a) => a.query.includes('addToCart'))?.variables).toMatchObject({ versionId: 'v-full', answers: [{ questionId: 'q-name', text: 'Asha' }] })
   })
 })
