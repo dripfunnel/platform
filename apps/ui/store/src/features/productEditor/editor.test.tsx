@@ -2083,6 +2083,23 @@ describe('a product video', () => {
     expect(screen.getAllByText(words.photos.videoSecond)).toHaveLength(2)
   })
 
+  it('keeps a failed tile to its title and buttons, with the message under the photos describing it (#1906)', async () => {
+    api.uploadVideo.mockResolvedValue({ ok: true, assetId: 'v1' })
+    await show(owner)
+    choose(film('a.mp4'))
+    await settle()
+    choose(film('b.mp4'))
+    await settle()
+    const failed = screen.getByText(words.photos.failed).closest('li') as HTMLElement
+    const message = screen.getByText(words.photos.videoSecond)
+    expect(failed.contains(message)).toBe(false)
+    expect(failed.getAttribute('aria-describedby')).toBe(message.id)
+    const inside = within(failed)
+    expect(inside.getByRole('button', { name: words.photos.retry })).toBeTruthy()
+    fireEvent.click(inside.getByRole('button', { name: words.photos.dismiss }))
+    expect(screen.queryByText(words.photos.videoSecond)).toBeNull()
+  })
+
   it('counts the video apart from the photos: 9 photos and a video read "9 of 20 photos · 1 of 1 video", and 20 photos still leave room for the video', async () => {
     api.loadProduct.mockResolvedValue(cushion({ photos: photosOf(9), video: { assetId: 'v1', uploaded: true, url: '/api/assets/v1' } }))
     await show(owner)
