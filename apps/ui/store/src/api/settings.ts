@@ -51,6 +51,7 @@ export const saveStoreInfo = async (input: StoreInfoInput): Promise<void> => {
 
 const localeSchema = z.object({
   pricingCurrency: z.string().nullable(),
+  pricingCurrencyLocked: z.boolean(),
   mainLanguage: z.string().nullable(),
   offeredLanguages: z.array(z.string()),
   currencies: z.array(z.object({ code: z.string(), mode: z.enum(['convert', 'manual']), rounding: z.enum(['none', 'nearest', 'ends-99']), status: z.string() })),
@@ -74,7 +75,7 @@ export type StoreLocale = z.infer<typeof localeSchema>
 export const loadLocale = async (): Promise<StoreLocale | null> =>
   (
     await query(
-      '{ storeLocale { pricingCurrency mainLanguage offeredLanguages currencies { code mode rounding status } languages { code status } rates { currency perEuro publishedOn } examples { currency publishedOn from { amount currency } none { amount } nearest { amount } ends99 { amount } } } }',
+      '{ storeLocale { pricingCurrency pricingCurrencyLocked mainLanguage offeredLanguages currencies { code mode rounding status } languages { code status } rates { currency perEuro publishedOn } examples { currency publishedOn from { amount currency } none { amount } nearest { amount } ends99 { amount } } } }',
       z.object({ storeLocale: localeSchema.nullable() }),
     )
   ).storeLocale
@@ -82,6 +83,11 @@ export const loadLocale = async (): Promise<StoreLocale | null> =>
 /** Every currency besides the pricing one, in order; one left out is removed (its prices kept, CATALOG O9). */
 export const saveCurrencies = async (currencies: { code: string; mode: 'convert' | 'manual'; rounding: 'none' | 'nearest' | 'ends-99' }[]): Promise<void> => {
   await query('mutation C($c: [StoreCurrencyInput!]!) { saveCurrencies(currencies: $c) }', z.object({ saveCurrencies: z.boolean() }), { c: currencies })
+}
+
+/** #1825: every price moves to the new main currency at the reference rate; refused from the first order. */
+export const changeMainCurrency = async (currency: string): Promise<void> => {
+  await query('mutation M($c: String!) { changeMainCurrency(currency: $c) }', z.object({ changeMainCurrency: z.boolean() }), { c: currency })
 }
 
 /** Every language, the main one among them; one left out keeps its translations, hidden (N13). */

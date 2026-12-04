@@ -925,6 +925,7 @@ describe('the backstop itself', () => {
       'set_setup_step_skipped',
       'set_store_category',
       'set_store_main_language',
+      'set_store_pricing_currency',
       'set_store_support_access',
       'set_store_tax_inclusive',
       'set_store_vendor_approval',

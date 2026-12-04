@@ -245,6 +245,24 @@ describe('collections', () => {
     expect((await members(any.saved?.id ?? '')).some((m) => m.id === linen.id)).toBe(true)
   })
 
+  it('matches "Name has exact word" on whole words, ignoring case, and reads the text literally (#1905)', async () => {
+    const shirt = await product('owner', 'Cotton QUOKKA')
+    const hyphen = await product('owner', 'Blue T-Quokka')
+    await product('owner', 'Quokkas pack')
+    await product('owner', 'TQuokka tee')
+    const plus = await product('owner', 'Gift a+b (x) set')
+    await product('owner', 'Gift aab x set')
+    const word = await save({ name: 'Quokka word', kind: 'automatic', rules: [{ kind: 'name_contains', text: 'quokka', nameMatch: 'word' }] })
+    const literal = await save({ name: 'Literal word', kind: 'automatic', rules: [{ kind: 'name_contains', text: 'a+b (x)', nameMatch: 'word' }] })
+    expect((await gql('query C($id: ID!) { collection(id: $id) { rules { kind text nameMatch } } }', 'owner', { id: word.saved?.id })).data?.['collection']).toEqual({ rules: [{ kind: 'name_contains', text: 'quokka', nameMatch: 'word' }] })
+    await drainRecompute()
+    expect((await members(word.saved?.id ?? '')).map((m) => m.id).sort()).toEqual([shirt.id, hyphen.id].sort())
+    expect((await members(literal.saved?.id ?? '')).map((m) => m.id)).toEqual([plus.id])
+    const preview = await gql('query P($rules: [CollectionRuleInput!]!) { collectionPreview(rules: $rules) { count } }', 'owner', { rules: [{ kind: 'name_contains', text: 'quokka', nameMatch: 'word' }] })
+    expect(preview.data?.['collectionPreview']).toEqual({ count: 2 })
+    expect((await save({ name: 'Bad match', kind: 'automatic', rules: [{ kind: 'name_contains', text: 'quokka', nameMatch: 'regex' }] })).code).toBe('INVALID_RULE')
+  })
+
   it('forgets a removed version’s tags, so its facet and the rules on it stop counting the product', async () => {
     const finish = await saveFacet('owner', { name: 'Finish', values: [{ name: 'Matte' }] })
     const matte = (await facets('owner')).find((f) => f.id === finish.id)?.values[0]

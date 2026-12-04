@@ -346,12 +346,21 @@
 .df-editor-photo-failed {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 6px;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
   color: var(--df-color-danger);
 }
 
+.df-editor-photo-failed-actions {
+  display: flex;
+  flex-direction: column;
+}
+
 .df-editor-photo-failed button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 4px;
   border: 0;
   background: none;
   color: var(--df-color-link);
@@ -359,6 +368,12 @@
   font-size: 12px;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.df-editor-photo-problem {
+  margin: 8px 0 0;
+  color: var(--df-color-danger);
+  font-size: 12px;
 }
 
 .df-editor-photo-add {
@@ -1604,6 +1619,141 @@
   font-weight: 600;
   cursor: pointer;
 }
+/* #1903: each question a card in the same look, its type and rules in the header, its settings beneath. */
+.df-questions {
+  display: grid;
+  gap: var(--df-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.df-question-card {
+  display: grid;
+  gap: var(--df-space-3);
+  padding: var(--df-space-4);
+  border: 1px solid color-mix(in srgb, var(--df-color-text) 30%, var(--df-color-border));
+  border-inline-start: 3px solid var(--df-color-text);
+  border-radius: var(--df-radius);
+  background: color-mix(in srgb, var(--df-color-text) 7%, var(--df-color-surface));
+  min-width: 0;
+}
+.df-question-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--df-space-2);
+}
+.df-question-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--df-space-2);
+  color: var(--df-color-muted);
+  font-size: 13px;
+}
+.df-question-tags > span + span::before {
+  content: '·';
+  margin-inline-end: var(--df-space-2);
+}
+.df-question-tag {
+  padding: 2px var(--df-space-2);
+  border-radius: var(--df-radius);
+  background: color-mix(in srgb, var(--df-color-brand) 10%, var(--df-color-surface));
+  color: var(--df-color-text-strong);
+  font-weight: 600;
+}
+.df-question-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--df-space-3);
+}
+.df-question-fields label,
+.df-question-field {
+  display: grid;
+  gap: 6px;
+  color: var(--df-color-text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+.df-question-fields input,
+.df-question-field :is(input, select),
+.df-question-copy input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--df-control-height);
+  padding: 0 var(--df-space-3);
+  border: 1px solid var(--df-color-field-border);
+  border-radius: var(--df-radius);
+  background: var(--df-color-surface);
+  color: var(--df-color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+}
+.df-question-fields input[aria-invalid='true'] {
+  border-color: var(--df-color-danger);
+}
+.df-question-rules {
+  display: grid;
+  gap: var(--df-space-2);
+  margin: 0;
+  padding: var(--df-space-3);
+  border: 1px solid var(--df-color-border);
+  border-radius: var(--df-radius);
+  background: var(--df-color-page);
+  min-width: 0;
+}
+.df-question-rules legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.df-question-line,
+.df-question-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--df-space-2) var(--df-space-3);
+}
+.df-question-indent {
+  padding-inline-start: 52px;
+  color: var(--df-color-muted);
+}
+.df-question-number {
+  box-sizing: border-box;
+  width: 64px;
+  min-height: var(--df-control-height);
+  padding: 0 var(--df-space-2);
+  border: 1px solid var(--df-color-field-border);
+  border-radius: var(--df-radius);
+  background: var(--df-color-surface);
+  color: var(--df-color-text);
+  font: inherit;
+  font-size: 14px;
+}
+.df-question-adds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--df-space-2);
+}
+.df-question-adds .df-question-add {
+  margin-block-start: 0;
+}
+.df-question-copy {
+  display: grid;
+  gap: var(--df-space-2);
+}
+.df-question-copy label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.df-question-copy ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .df-question-note {
   display: grid;
   gap: var(--df-space-1);
@@ -1617,7 +1767,8 @@
   .df-question-price {
     margin-inline-start: 0;
   }
-  .df-question-free {
+  .df-question-free,
+  .df-question-indent {
     padding-inline-start: 0;
   }
 }

@@ -142,12 +142,10 @@ describe('customised lines in the cart', () => {
     expect(large.find((l) => l.versionId === ids.large)?.unitPrice).toEqual({ amount: '50000' })
   })
 
-  it('keeps equal answers on one line, waits for the next release for other answers on that version, and adds a product without questions as before', async () => {
+  it('keeps equal answers on one line, and adds a product without questions as before', async () => {
     const again = linesOf(await add(token, ids.small, 1, [...withWrap('Happy 30 Asha')].reverse()))
     expect(again.filter((l) => l.versionId === ids.small)).toHaveLength(1)
     expect(again.find((l) => l.versionId === ids.small)?.quantity).toBe(3)
-    // Until the contract migration drops cart_line's old key (0392's note), a version holds one line.
-    expect((await add(token, ids.small, 1, withWrap('Hi Ravi'))).code).toBe('ONE_LINE_PER_VERSION')
     const plain = linesOf(await add(token, ids.plain, 2, null))
     expect(plain.find((l) => l.versionId === ids.plain)).toMatchObject({ quantity: 2, unitPrice: { amount: '5000' }, lineTotal: { amount: '10000' }, answers: [] })
   })
@@ -236,13 +234,7 @@ describe('customised lines in the cart', () => {
   })
 })
 
-describe('after the next release drops cart_line’s old key (the contract half of 0392)', () => {
-  // The contract migration, applied to this file's own database: what a version's lines do once it ships.
-  beforeAll(async () => {
-    await db.sql`alter table cart_line drop constraint cart_line_pkey`
-    await db.sql`alter table cart_line add constraint cart_line_pkey primary key using index cart_line_line_key`
-  })
-
+describe('a version with other answers on another line (0444, #1903)', () => {
   it('keeps different answers on separate lines, and Edit joins the line that already has them', async () => {
     const fresh = ((await add(null, ids.small, 1, withWrap('Asha'))).data?.['addToCart'] as { cartToken: string }).cartToken
     const two = linesOf(await add(fresh, ids.small, 1, withWrap('Ravi')))

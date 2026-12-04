@@ -105,7 +105,7 @@ function LineRow({ line, busy, change, apply, onOpen }: { line: CartLine; busy: 
   const { colors, radii } = useTheme()
   const problem = problemText(line)
   const name = [line.name, line.versionName].filter(Boolean).join(', ')
-  const step = (quantity: number) => void change(() => setQuantity(client, line.versionId, quantity))
+  const step = (quantity: number) => void change(() => setQuantity(client, line.versionId, quantity, line.lineId))
   return (
     <View style={[styles.line, { borderColor: colors.border }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={name} disabled={!line.productSlug} onPress={() => line.productSlug && onOpen(line.productSlug)} style={[styles.photo, { backgroundColor: colors.skeleton, borderRadius: radii.tile }]}>
@@ -204,7 +204,7 @@ function Filled({ cart, apply }: { cart: Cart; apply: (change: { cart: Cart | nu
     <>
       <ScrollView contentContainerStyle={styles.body}>
         {cart.lines.map((line) => (
-          <LineRow key={line.versionId} line={line} busy={action.busy || !online} change={change} apply={apply} onOpen={(slug) => router.push(`/product/${slug}`)} />
+          <LineRow key={line.lineId ?? line.versionId} line={line} busy={action.busy || !online} change={change} apply={apply} onOpen={(slug) => router.push(`/product/${slug}`)} />
         ))}
         {action.error ? (
           <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 14 }}>

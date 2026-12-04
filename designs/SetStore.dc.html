@@ -46,6 +46,7 @@
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <strong style="font-family:Manrope,sans-serif;font-size:15px;min-width:52px;">{{ c.code }}</strong>
           <span style="font-size:13px;color:var(--text2,#434A55);flex:1;min-width:160px;">{{ c.sub }}</span>
+          <sc-if value="{{ c.canChange }}" hint-placeholder-val="{{ false }}"><button onClick="{{ c.change }}" aria-label="Change main currency, {{ c.code }}" style="border:0;background:none;color:var(--link,#B8541F);font-size:13px;cursor:pointer;">Change</button></sc-if>
           <sc-if value="{{ c.notMain }}" hint-placeholder-val="{{ true }}">
             <button onClick="{{ c.toggle }}" style="display:flex;align-items:center;gap:8px;border:0;background:none;cursor:pointer;font-size:13px;color:var(--text,#14181F);padding:0;"><span style="width:38px;height:22px;border-radius:11px;background:{{ c.tBg }};position:relative;"><span style="position:absolute;top:3px;left:{{ c.knob }};width:16px;height:16px;border-radius:50%;background:var(--card,#FFFFFF);"></span></span>Convert automatically</button>
             <button onClick="{{ c.remove }}" style="border:0;background:none;color:var(--link,#B8541F);font-size:13px;cursor:pointer;">Remove</button>
@@ -126,6 +127,11 @@ class Component extends DCLogic {
         example: `${fmt(sample)} → ${nfc(x.code).format(rounded)}`, tBg: x.auto ? '#1D6B47' : 'var(--off,#C9CDD3)', knob: x.auto ? '19px' : '3px',
         manText: miss ? `${miss} products have no ${x.code} price yet — they can’t be bought in ${x.code} until you add one.` : `Every product has a ${x.code} price.`, manBg: miss ? 'var(--pbg,#FDF0E8)' : 'var(--okbg,#EEF7F2)', manFg: miss ? 'var(--link,#B8541F)' : 'var(--okfg,#1D6B47)',
         toggle: () => { if (x.auto) app.modal({ title: `Stop converting ${x.code} automatically?`, body: `You’ll type a ${x.code} price on each product. Until you do, those products can’t be bought in ${x.code}. Converted prices shown now are kept as your starting prices.`, confirm: 'Set prices myself', onConfirm: () => setC(i, { auto: false }) }); else setC(i, { auto: true, rounding: 'ends-99' }); },
+        // #1825: the Owner changes the main currency until the first order; every price is converted.
+        canChange: x.main && !ro && !(app.orders || []).length,
+        change: () => app.modal({ danger: true, title: 'Change your main currency?', body: `Every price will be converted from ${x.code} to the currency you pick at today’s reference rate and rounded. This can’t be undone.`,
+          choices: Object.keys(rate).filter(k => k !== x.code).map(k => { const y = s.curs.find(z => z.code === k && z.auto); const raw = conv(k, sample); const r = y && y.rounding === 'ends-99' ? Math.ceil(raw) - 0.01 : y && y.rounding === 'none' ? raw : Math.round(raw); return { value: k, label: k, sub: `${fmt(sample)} → ${nfc(k).format(r)}` }; }),
+          confirm: 'Convert every price', onConfirm: v => { const curs = [{ code: v, main: true }, ...s.curs.filter(z => !z.main && z.code !== v)]; this.setState({ curs }); app.set('currencies', curs); app.toast(`Main currency is now ${v} — every price is converted`); } }),
         onRound: e => setC(i, { rounding: e.target.value }),
         remove: () => this.setState({ curs: s.curs.filter((_, j) => j !== i) }) };
     });

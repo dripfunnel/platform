@@ -13,7 +13,7 @@ numbers are unchanged, so older citations ("CATALOG §3 fact 16", "part L") stil
 Where this document disagrees with [../../ARCHITECTURE.md](../../ARCHITECTURE.md) or
 [../../USERS-AND-DOMAINS.md](../../USERS-AND-DOMAINS.md), those two win.
 
-Last updated: 2026-12-03 (#1827: the Customisation card laid out as cards and boxes, §6 U0; and "Ask the shopper before they buy" becomes Customisation: options, a note and where the shop shows them, §3 facts 49–57 note, §6 U0). Before: 2026-11-27 (#1769: every starting theme places the age box). Before: 2026-11-27 (#1558: the collection editor is one Filters card of blocks joined by AND / OR, H3 to H5, fact 11). Before: 2026-11-26 (#1748: an open product has Duplicate and Delete as buttons and no "⋮" menu or header Save, E6). Before: 2026-11-25 (#1717: a supplier shows and hides its own product, §8). Before: 2026-11-20 (#1567: a filter's card has a Delete button, I4a). Before: 2026-11-19 (#1572: an optional pick-one question starts with nothing picked and a Clear link, no "None", fact 53, U4). Before: 2026-11-18 (#1561: the products export has `image` and `image alt` columns, K8). Before: 2026-11-16 (sample catalogs hold 1–50 products in 1–10 collections, A4; the store category replaces P2's presets; the category's sample catalog, A4, K13a). Before: 2026-11-13 (#1448: an A+ Video block takes an uploaded video or a link, Q2, S7). Before: 2026-11-13 (#1450: Create versions asks first, warning about the price and the stock that do not carry over, D3). Before: 2026-11-13 (#1459: a saved physical item can no longer be switched to another kind, §3 fact 48). Before: 2026-11-13 (#1349: each price box in the versions table has its currency outside it, on its left, D4). Before: 2026-11-13 (#1460: a version shows one of the product’s photos, and several versions can show the same one, D12). Before: 2026-11-12 (#1348: the photo count in the editor, and spare photos in an import, F2, K6). Before: 2026-11-12 (#1443: the age check at checkout decided and built, §3 fact 43). Before: 2026-11-09 (#1367: questions the shopper answers before buying, §2, §3 facts 18 and 49–57, I6a, K13, part U). Before: 2026-11-03 (#1202: Excel and a file currency on Import from a spreadsheet, K12). Before: 2026-11-03 (#1178: Excel files and a file currency on Import from Shopify, K12). Before: 2026-11-02 (#1178: Import from Shopify with its two files, K1, K5, K12). Before: 2026-11-01 (#1117: D12 built as one photo per version). Before: 2026-10-05.
+Last updated: 2026-12-04 (#1903: the full questions in the Customisation card, §3 and §6 U0; a pick-one list is a dropdown in the shop, facts 50 and 53, U3; a new question offers no "Only ask when…", "Only for some versions" or help text, U9, U10). Before: 2026-12-04 (#1905: a new filter block starts on OR, and "Name has exact word", H4–H5). Before: 2026-12-03 (#1825: the Owner changes the main currency until the first order, every price converted, "Currencies"). Before: 2026-12-03 (#1827: the Customisation card laid out as cards and boxes, §6 U0; and "Ask the shopper before they buy" becomes Customisation: options, a note and where the shop shows them, §3 facts 49–57 note, §6 U0). Before: 2026-11-27 (#1769: every starting theme places the age box). Before: 2026-11-27 (#1558: the collection editor is one Filters card of blocks joined by AND / OR, H3 to H5, fact 11). Before: 2026-11-26 (#1748: an open product has Duplicate and Delete as buttons and no "⋮" menu or header Save, E6). Before: 2026-11-25 (#1717: a supplier shows and hides its own product, §8). Before: 2026-11-20 (#1567: a filter's card has a Delete button, I4a). Before: 2026-11-19 (#1572: an optional pick-one question starts with nothing picked and a Clear link, no "None", fact 53, U4). Before: 2026-11-18 (#1561: the products export has `image` and `image alt` columns, K8). Before: 2026-11-16 (sample catalogs hold 1–50 products in 1–10 collections, A4; the store category replaces P2's presets; the category's sample catalog, A4, K13a). Before: 2026-11-13 (#1448: an A+ Video block takes an uploaded video or a link, Q2, S7). Before: 2026-11-13 (#1450: Create versions asks first, warning about the price and the stock that do not carry over, D3). Before: 2026-11-13 (#1459: a saved physical item can no longer be switched to another kind, §3 fact 48). Before: 2026-11-13 (#1349: each price box in the versions table has its currency outside it, on its left, D4). Before: 2026-11-13 (#1460: a version shows one of the product’s photos, and several versions can show the same one, D12). Before: 2026-11-12 (#1348: the photo count in the editor, and spare photos in an import, F2, K6). Before: 2026-11-12 (#1443: the age check at checkout decided and built, §3 fact 43). Before: 2026-11-09 (#1367: questions the shopper answers before buying, §2, §3 facts 18 and 49–57, I6a, K13, part U). Before: 2026-11-03 (#1202: Excel and a file currency on Import from a spreadsheet, K12). Before: 2026-11-03 (#1178: Excel files and a file currency on Import from Shopify, K12). Before: 2026-11-02 (#1178: Import from Shopify with its two files, K1, K5, K12). Before: 2026-11-01 (#1117: D12 built as one photo per version). Before: 2026-10-05.
 
 It is written for stores anywhere in the world (US, Canada, UK, EU, India, the Gulf,
 Asia-Pacific), with region-driven tax, units, formats and compliance (PLATFORM-PROMPT §2
@@ -144,7 +144,7 @@ indicative until the engine's data model is written.
 | **Main language** | Store: main language | "The language you write your products in. Shoppers see it when a translation is missing." |
 | **Other languages / Translations** | Store: offered languages; Catalogue: translations per language | "The same product, in French, Spanish, Arabic or Hindi, for shoppers who choose it." |
 | **Not translated yet** | no translation row for that language | "Shoppers see your [main language] text instead." Never "missing" or "error". |
-| **Pricing currency** | Store: pricing currency | "The currency you set your prices in." It is locked after the first order. |
+| **Pricing currency** | Store: pricing currency | "The currency you set your prices in." The Owner can change it until the first order, every price converted (§"Currencies"); it is locked after. |
 | **Other currencies** | Store: offered currencies; Money: per-currency prices on the version | "Prices for shoppers abroad." |
 | **Set automatically / Set by you** | Store: per-currency pricing mode, `convert` / `manual` | "We work it out from your [main currency] price" vs "You type the price yourself." |
 | **A+ content** (subtitle "Product story") | Catalogue listing section `(release: decide)` (§3 fact 28) | "Big photos, comparisons and feature blocks below your product, like on Amazon." Sellers from Amazon know "A+", so keep the term with the plain subtitle. |
@@ -341,6 +341,26 @@ The first platform's portal specified Settings › Store info › Currencies: mu
 per-currency pricing (`convert` | `manual`), rounding (`none` | `nearest` | `ends-99`), rate
 source, and the rule that the pricing currency cannot change after the first order. The engine
 must store all of it per store, and enforce the pricing-currency lock.
+
+**Changing the main currency before the first order** (built on #1825, decided 2026-12-01). Until the store's
+first order (any order past a cart), the Owner's **Change** on the main currency row opens a dialog to pick a
+currency with a reference rate. It warns "Every price will be converted from {old} to {new} at today's reference
+rate and rounded. This can't be undone." with an example, and on confirm one transaction:
+
+- converts every amount held in the old currency at the latest reference rate, rounded as the new currency rounds
+  when it was an added converted currency, else to the nearest whole unit (a positive amount stays at least one
+  minor unit): each version's price, compare-at price and cost (vendors' included, their approval kept);
+  customisation extras; offers' amounts, caps and tier minimums; the Shipping flat rate and free-delivery
+  threshold; each market's own delivery charge and duty-free threshold; warehouses' own-delivery fees; the
+  abandoned-cart reminder minimum;
+- keeps an amount already typed in the new currency (O10), and then also the old one beside it, hidden as a
+  removed currency's prices are (O9);
+- makes the new currency the main one; an added currency of that code leaves the list, and markets selling in the
+  old currency move to the new one;
+- logs `store.pricing_currency_changed` with the old and new code.
+
+From the first order, Change is gone and the API refuses (`MAIN_CURRENCY_LOCKED`), as does the database
+(DATA-MODEL §7.2 `set_store_pricing_currency()`).
 
 25. **The engine stores one price per currency per version**, each an integer amount in minor
     units with its currency code (PLATFORM-PROMPT §3.2 "per-currency prices", §5.4 Money). The
@@ -584,12 +604,9 @@ Decided with Gaurav on 2026-11-09 (#1367). Part U designs the editor;
 answers, with its refusal codes; [DATA-MODEL](../../api/DATA-MODEL.md) §7.3 and §7.6 have the
 tables.
 
-**Since #1827 (decided 2026-12-01, Swati; 2026-12-02, Mamata)** the store portal offers less than the facts below: a
-product's **Customisation** is a list of options, each optional and multi-select with a price and a photo, and an optional
-free note of up to 500 characters (§6 U0). Text questions other than the note, uploads, required questions, pick limits,
-free picks, a choice's quantity, version limits and conditions are gone from it, and existing products were converted
-(DATA-MODEL §7.3). The engine still checks and prices answers as facts 51–56 say, and still accepts the merchant mobile
-app's questions until that app moves to options.
+**Since #1903 (decided 2026-12-04, Kshitij)** every fact below holds in the store portal again: #1827 had cut it to one
+options list and a note, and that cut is undone. #1827's look stays: the **Customisation** card, where the shop asks
+(DATA-MODEL §7.3 `customise_display`), the message checkbox and Copy options (§6 U0).
 
 49. **Questions are not options.** A merchant adds questions to a product, which the shopper
     answers before the item goes in the cart; any answer may add to the price (an **extra**).
@@ -600,7 +617,7 @@ app's questions until that app moves to options.
       There is no store setting, plan entitlement or feature flag.
     - Questions are written **per product**, with "Copy questions from another product" (U12).
       There are no reusable sets.
-50. **Three types.** A **choice list** (a maximum of 1 shows radio buttons; there is no separate
+50. **Three types.** A **choice list** (a maximum of 1 shows a dropdown under the question, #1903; there is no separate
     "pick one" type), **text**, and a **photo or file upload**.
 51. **Price.** Anything that carries a price (a choice, a text answer, an upload) has:
     - an **amount**, one of a fixed amount, a percentage of the version's price, or (text only)
@@ -621,8 +638,8 @@ app's questions until that app moves to options.
 53. **Rules on answers.**
     - Every question is **optional by default**, or **required**.
     - An optional pick-one list starts with nothing picked and adds no "None" of its own (the
-      merchant's own "No, thanks" is the only no); once a choice is picked, a **Clear** link
-      goes back to no answer (#1572).
+      merchant's own "No, thanks" is the only no); its dropdown's "-- Please select --" goes
+      back to no answer (#1572, #1903).
     - A choice list has a **minimum and maximum** number of picks; a choice's quantity counts
       towards both.
     - Text has a **maximum length**, 100 by default and at most 500, counted as in fact 51; it
@@ -940,9 +957,11 @@ depend on an engine capability whose release is not yet chosen.
 - H3. **Pick products** is a block of the Filters card: search and add products, and remove them.
 - H4. The **Filters** card (#1558) replaces "How should it fill?". Each filter is a block in its own box
   with a remove (×): **Pick products**, a **filter's values** ("Fabric is **Cotton** *or* **Linen**", with
-  "any of these values" or "all of these values"), or **name contains** "shirt". **+ Add collection filter**
+  "any of these values" or "all of these values"), **name contains** "shirt", or **name has exact word**
+  "shirt" (a whole word, ignoring case: "T-Shirt" has it, "Shirts" doesn't; #1905). **+ Add collection filter**
   adds one. The live preview shows exactly what the blocks and the AND / OR give, with the count.
-- H5. Between two blocks an **AND / OR** switch: AND needs both, OR takes either. AND is read before OR
+- H5. Between two blocks an **AND / OR** switch: AND needs both, OR takes either, and a new block starts on
+  OR (#1905). AND is read before OR
   ("A OR B AND C" is A, or B and C together), and the card says so. A collection can hold picked products
   and filters together ("Pick products OR Fabric is Cotton").
 - H6. Nested collections (Men › Shirts) and the "only products also in the parent" behaviour
@@ -1167,8 +1186,10 @@ with validation before any write, partial-failure reports, and translation and c
   stores; **not at launch** (decided 2026-10-05 on #337).
 - N18. Regional variants of one language: en-US vs en-GB ("color" / "colour"), pt-BR vs pt-PT,
   es-ES vs es-MX, fr-FR vs fr-CA. The engine's language codes must be able to express these
-  (BCP 47 tags); **en-IN, en-US and hi-IN** are offered at launch (decided 2026-10-05 on #337). Show them as separate languages only when the
-  store offers both.
+  (BCP 47 tags). Every left-to-right ISO 639-1 language is offered, each as one language-region tag
+  where it is most spoken (`ta-IN`, `fr-FR`, `de-DE`), because `store_language` accepts only that shape; before, only
+  en-IN, en-US and hi-IN (2026-10-05, #337). Right-to-left languages stay out (N17). Decided 2026-12-03 on #1874.
+  Show regional variants as separate languages only when the store offers both.
 - N19. Compliance text in a market's language (§3 fact 47): required translations for safety
   information show as a checklist item, even when the store doesn't offer that language on the
   storefront.
@@ -1485,21 +1506,23 @@ information (S4)**, which is configuration only.
 
 ### U. Ask the shopper before they buy (product customisation)
 
-- U0. **Customisation** (#1827; supersedes U1–U13 for the store portal, which the merchant mobile app still follows):
-  one collapsed section titled **Customisation**, its line "Gift wrap, flowers, a note…" or how many options it has.
-  Open, it shows in order:
+- U0. **Customisation** (#1827, #1903): U1–U18 in this look. One collapsed section titled **Customisation**, its line
+  "Gift wrap, a name to engrave, a photo to print…" or how many questions it has. Open, it shows in order:
   - **Where shoppers see it**: three cards, each with a line under it: "In a pop-up" (the default), "On the product
     page", or "Don't show" (the shop asks nothing and the product adds as a plain one).
-  - **Options**: each a light box: a photo square (＋ adds one, the photo changes it), its name (refused when empty or
-    the same as another's), Available, Remove photo once it has one, and Move up, Move down and Remove option as icons.
-    Under it, Free · Add a price, or the price's labelled fields in their own box (U7: fixed or a percentage, per item
-    or once, per version) with Remove price. **+ Add an option**, a dashed full-width button, up to 50. Shoppers tick
-    any number of them; each costs its own price.
-  - **Let shoppers add a message**, below a dividing line: on, the shopper gets a free box of up to 500 characters.
-  - **Copy options from another product** (U12): the options, their prices and photos, where they show and the message.
+  - **The questions** (U3–U10), each a card: its type, Required or Optional and summary at the top with Move up, Move down
+    and Delete question as icons; the question (help text only on a question saved with it, #1903); then the type's own settings. A list's choices
+    ("Options") are light boxes: a photo square (＋ adds one, the photo changes it), the name, Available, Remove photo, the
+    icons, the quantity when more than one may be picked, and Free · Add a price or the price's box (U7) with Remove
+    price; **+ Add an option**, a dashed full-width button. "How many can they pick?" and the text and upload settings
+    sit in light boxes of their own (U9 and U10 only on a question saved with them, #1903).
+  - **+ Options to pick**, **+ Text**, **+ Photo or file**: dashed buttons side by side, until the limit (U13).
+  - **Let shoppers add a message**, below a dividing line: on, a free optional 500-character paragraph question labelled
+    "Message" is saved last (DATA-MODEL §7.3); it takes one of the 10 questions, so it can't be ticked at the limit.
+  - **Copy options from another product** (U12): every question, where they show and the message.
 
-  Saved as one optional choice list and one text question (DATA-MODEL §7.3); the shop heads them "Customisation" and
-  "Message" in the shopper's language (storefront ARCHITECTURE §3.5).
+  The shop heads them "Customisation", each question under its own label; a product with only one plain options list
+  and the message reads as #1827 drew it (storefront ARCHITECTURE §3.5).
 
 Questions on a product (§3 facts 49–57; #1367). **No prototype is drawn** (decided 2026-11-09):
 this part decides layout, states and wording, in the editor's existing look (C, D). Words are
@@ -1521,8 +1544,8 @@ property". Prices appear only when the merchant asks for one.
 - U4. **Choice list form**: the question, optional help text, then the choices as rows, typed as
   chips are in D2: each with its name, an optional photo (F's uploader, one photo), the
   **Available** switch, and "Shoppers can pick more than one of this, up to [N]" (U7). Under the
-  rows, "How many can they pick?": **Pick one** (the default, shown to the shopper as radio
-  buttons, with nothing picked at first and, when optional, a Clear link after a pick) or **Pick up to [N]**, with "at least [M]" shown only for a maximum above 1. The
+  rows, "How many can they pick?": **Pick one** (the default, shown to the shopper as a dropdown
+  under the question, "-- Please select --" at first; #1903) or **Pick up to [N]**, with "at least [M]" shown only for a maximum above 1. The
   Required switch sets the minimum to 1; a minimum above 1 makes it required. The form refuses a
   minimum above the maximum, in words ("They must pick at least 4 but can pick only 3").
 - U5. **Text form**: the question, optional help text, **Single line** or **Paragraph**, the
@@ -1552,6 +1575,10 @@ property". Prices appear only when the merchant asks for one.
 - U8. **First [N] free** (a choice list with a price on any choice, and a maximum above 1): "The
   cheapest [N] picks are free". The summary says it in words: "First 2 toppings free, cheapest
   first".
+- **Since #1903 (decided 2026-12-04, Kshitij), U9, U10 and help text are not offered on a new question**, to keep the card simple:
+  every question is asked always and for every version. A question saved earlier with a condition or a version limit still
+  shows that control, so it can be taken off, and the control goes once it is ("Always ask", every version ticked, or the help emptied). The
+  Store and Shop APIs and the shop keep both.
 - U9. **Only ask when…**: a link on a question opens "Only ask when [question] is [choice]",
   listing only the choice lists above it that have no condition of their own (one level deep, one
   condition, §3 fact 54). A question that others depend on can't take a condition, and says why.
@@ -1715,7 +1742,7 @@ Design once, apply everywhere:
 ~~- Are option and choice translations shared across products, or per product? (N6)~~ Shared (decided 2026-10-05 on #337).
 - Web addresses in non-Latin scripts: transliterate, or use the script? (§3 fact 22)
 ~~- Right-to-left languages in scope? (N17)~~ Not at launch (decided 2026-10-05 on #337).
-~~- Which regional language variants are offered? (N18)~~ en-IN, en-US, hi-IN (decided 2026-10-05 on #337).
+~~- Which regional language variants are offered? (N18)~~ en-IN, en-US, hi-IN (decided 2026-10-05 on #337); any left-to-right language since 2026-12-03 (#1874).
 - AI translation: in scope, and metered? (§3 fact 24, N9)
 - Automatic currency conversion: prices written ahead of time, or computed at checkout? Which
   rate provider? (§3 fact 26)

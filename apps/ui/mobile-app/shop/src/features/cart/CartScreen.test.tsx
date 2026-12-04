@@ -42,6 +42,24 @@ describe('the cart', () => {
     expect(hasText(screen, '₹2,998.00')).toBe(true)
   })
 
+  it('names a customised line by its id, so +, − and Remove change that line and not the version’s plain one (#1912)', async () => {
+    const answers = [{ questionId: 'q-name', question: 'Custom Name', kind: 'TEXT', text: 'Asha', amount: inr('1000') }]
+    const asha = cartLine('1', { id: 'line-asha', quantity: 2, answers })
+    const ravi = cartLine('1', { id: 'line-ravi', productName: 'Tee 1', answers: [{ ...answers[0], text: 'Ravi' }] })
+    const cart = cartRead({ lines: [asha, ravi] })
+    const shop = fakeShop(({ query }) => (query.includes('setCartQuantity') ? { setCartQuantity: { cart, cartToken: null } } : { cart }))
+    const screen = await render(<CartScreen />, shop)
+    await press(screen, t('cart.more', { name }))
+    await press(screen, t('cart.fewer', { name }))
+    await press(screen, t('cart.remove', { name }))
+    expect(shop.requests.filter((r) => r.query.includes('setCartQuantity')).map((r) => r.variables)).toEqual([
+      { versionId: 'ver-1', quantity: 3, lineId: 'line-asha' },
+      { versionId: 'ver-1', quantity: 1, lineId: 'line-asha' },
+      { versionId: 'ver-1', quantity: 0, lineId: 'line-asha' },
+    ])
+    expect(shop.requests.find((r) => r.query.includes('setCartQuantity'))?.query).toContain('lineId: $lineId')
+  })
+
   it('takes a line out with a quantity of 0', async () => {
     const shop = fakeShop(({ query }) => (query.includes('setCartQuantity') ? { setCartQuantity: { cart: null, cartToken: null } } : { cart: cartRead() }))
     const screen = await render(<CartScreen />, shop)

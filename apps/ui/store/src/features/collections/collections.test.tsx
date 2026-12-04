@@ -41,7 +41,7 @@ const facets: Facet[] = [
   { id: 'fabric', name: 'Fabric', shopperVisible: true, values: [{ id: 'linen', name: 'Linen' }, { id: 'cotton', name: 'Cotton' }] },
   { id: 'occasion', name: 'Occasion', shopperVisible: true, values: [{ id: 'wedding', name: 'Wedding' }] },
 ]
-const block = (kind: string, rest: Partial<CollectionRule>): CollectionRule => ({ kind, joiner: 'and', valueIds: [], valueMatch: null, productIds: [], text: null, productId: null, versionId: null, currency: null, min: null, max: null, ...rest })
+const block = (kind: string, rest: Partial<CollectionRule>): CollectionRule => ({ kind, joiner: 'and', valueIds: [], valueMatch: null, nameMatch: null, productIds: [], text: null, productId: null, versionId: null, currency: null, min: null, max: null, ...rest })
 const filterRule = (valueIds: string[], joiner = 'and') => block('filter_value', { valueIds, valueMatch: 'any', joiner })
 const picksRule = (productIds: string[]) => block('picks', { productIds })
 const summary = (c: Partial<CollectionSummary> & Pick<CollectionSummary, 'id' | 'name'>): CollectionSummary => ({ visible: true, parentId: null, inheritParent: false, imageAssetId: null, rules: [], products: 0, computedAt: '2026-10-05T09:00:00Z', ...c })
@@ -182,7 +182,7 @@ describe('a collection being made or changed', () => {
     fireEvent.change(screen.getByRole('combobox', { name: e.addBlock }), { target: { value: 'occasion' } })
     fireEvent.click(screen.getByRole('button', { name: 'Wedding' }))
     await settle(350)
-    const blocks = [{ kind: 'filter_value', valueIds: ['linen', 'cotton'], valueMatch: 'any', joiner: 'and' }, { kind: 'filter_value', valueIds: ['wedding'], valueMatch: 'any', joiner: 'and' }]
+    const blocks = [{ kind: 'filter_value', valueIds: ['linen', 'cotton'], valueMatch: 'any', joiner: 'or' }, { kind: 'filter_value', valueIds: ['wedding'], valueMatch: 'any', joiner: 'or' }]
     expect(api.previewCollection).toHaveBeenLastCalledWith({ rules: blocks, parentId: null, inheritParent: false })
     expect(screen.getByRole('heading', { name: '2 products match' })).toBeTruthy()
     expect(screen.getByText('Mara Linen Shirt')).toBeTruthy()
@@ -244,9 +244,9 @@ describe('a collection being made or changed', () => {
     expect(screen.queryByRole('group', { name: 'How filter 1 and filter 2 combine' })).toBeNull()
     fireEvent.change(screen.getByRole('combobox', { name: e.addBlock }), { target: { value: 'picks' } })
     const join = within(screen.getByRole('group', { name: 'How filter 1 and filter 2 combine' }))
-    expect(join.getByRole('button', { name: e.joinAnd }).getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(join.getByRole('button', { name: e.joinOr }))
     expect(join.getByRole('button', { name: e.joinOr }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(join.getByRole('button', { name: e.joinAnd }))
+    expect(join.getByRole('button', { name: e.joinAnd }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText(e.joinNote)).toBeTruthy()
     // One Pick products block at most: the option goes once it is there.
     expect(within(screen.getByRole('combobox', { name: e.addBlock })).queryByRole('option', { name: e.blockPicks })).toBeNull()
@@ -257,9 +257,20 @@ describe('a collection being made or changed', () => {
     fireEvent.click(screen.getByRole('button', { name: e.save }))
     await settle()
     expect(api.saveCollection.mock.calls[0]?.[2]).toMatchObject({
-      rules: [{ kind: 'filter_value', valueIds: ['linen'], valueMatch: 'any', joiner: 'and' }, { kind: 'picks', productIds: ['p2'], joiner: 'or' }],
+      rules: [{ kind: 'filter_value', valueIds: ['linen'], valueMatch: 'any', joiner: 'or' }, { kind: 'picks', productIds: ['p2'], joiner: 'and' }],
     })
     expect(screen.getByText('“Mixed” saved — filling in the background')).toBeTruthy()
+  })
+
+  it('offers "Name has exact word" in both dropdowns and previews the word match (#1905)', async () => {
+    await show(owner, '/collections?edit=new')
+    expect(within(screen.getByRole('combobox', { name: e.addBlock })).getByRole('option', { name: e.nameHasWord })).toBeTruthy()
+    const field = screen.getByRole('combobox', { name: 'Filter 1: what to match' })
+    expect(within(field).getByRole('option', { name: e.nameHasWord })).toBeTruthy()
+    fireEvent.change(field, { target: { value: 'name-word' } })
+    fireEvent.change(screen.getByLabelText('Filter 1: name contains'), { target: { value: 'shirt' } })
+    await settle(350)
+    expect(api.previewCollection).toHaveBeenLastCalledWith(expect.objectContaining({ rules: [{ kind: 'name_contains', text: 'shirt', nameMatch: 'word', joiner: 'or' }] }))
   })
 
   it('removes a block with its ×, and sends the values as any or all of them', async () => {
@@ -269,7 +280,7 @@ describe('a collection being made or changed', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Filter 1: how many values' }), { target: { value: 'all' } })
     fireEvent.change(screen.getByRole('combobox', { name: e.addBlock }), { target: { value: 'name' } })
     await settle(350)
-    expect(api.previewCollection).toHaveBeenLastCalledWith(expect.objectContaining({ rules: [{ kind: 'filter_value', valueIds: ['linen', 'cotton'], valueMatch: 'all', joiner: 'and' }] }))
+    expect(api.previewCollection).toHaveBeenLastCalledWith(expect.objectContaining({ rules: [{ kind: 'filter_value', valueIds: ['linen', 'cotton'], valueMatch: 'all', joiner: 'or' }] }))
     fireEvent.click(screen.getByRole('button', { name: 'Remove filter 1' }))
     expect(screen.queryByRole('button', { name: 'Linen' })).toBeNull()
     expect(screen.getByLabelText('Filter 1: name contains')).toBeTruthy()

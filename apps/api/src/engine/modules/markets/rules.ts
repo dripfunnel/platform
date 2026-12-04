@@ -6,8 +6,15 @@ import type { CurrencyWrite, MarketWrite, Rounding } from '#db/scoped/markets'
 // What a store's languages, currencies and markets may be (CATALOG N, O; SetStore, SetMarkets), checked before
 // anything is written; the database's checks (migration 0051) hold the same lines.
 
-/** BCP 47 tags offered at launch (CATALOG N18, decided on #337); no right-to-left language yet (N17). */
-export const offeredLanguages = ['en-IN', 'en-US', 'hi-IN'] as const
+/** Every ISO 639-1 language written left to right, as language-region where it is most spoken (CATALOG N18, #1874); right-to-left waits for N17. */
+export const offeredLanguages: readonly string[] = (
+  'aa-ET ab-GE af-ZA ak-GH am-ET an-ES as-IN av-RU ay-BO az-AZ ba-RU be-BY bg-BG bi-VU bm-ML bn-BD bo-CN br-FR bs-BA ca-ES ce-RU ch-GU co-FR cr-CA cs-CZ cu-RU cv-RU cy-GB da-DK de-DE dz-BT ' +
+  'ee-GH el-GR en-IN en-US es-ES et-EE eu-ES ff-SN fi-FI fj-FJ fo-FO fr-FR fy-NL ga-IE gd-GB gl-ES gn-PY gu-IN gv-IM ha-NG hi-IN ho-PG hr-HR ht-HT hu-HU hy-AM hz-NA id-ID ig-NG ii-CN ik-US ' +
+  'is-IS it-IT iu-CA ja-JP jv-ID ka-GE kg-CD ki-KE kj-NA kk-KZ kl-GL km-KH kn-IN ko-KR kr-NG kv-RU kw-GB ky-KG la-VA lb-LU lg-UG li-NL ln-CD lo-LA lt-LT lu-CD lv-LV mg-MG mh-MH mi-NZ mk-MK ' +
+  'ml-IN mn-MN mr-IN ms-MY mt-MT my-MM na-NR nb-NO nd-ZW ne-NP ng-NA nl-NL nn-NO nr-ZA nv-US ny-MW oc-FR oj-CA om-ET or-IN os-GE pa-IN pl-PL pt-BR qu-PE rm-CH rn-BI ro-RO ru-RU rw-RW sa-IN ' +
+  'sc-IT se-NO sg-CF si-LK sk-SK sl-SI sm-WS sn-ZW so-SO sq-AL sr-RS ss-SZ st-LS su-ID sv-SE sw-TZ ta-IN te-IN tg-TJ th-TH ti-ER tk-TM tl-PH tn-BW to-TO tr-TR ts-ZA tt-RU tw-GH ty-PF uk-UA ' +
+  'uz-UZ ve-ZA vi-VN wa-BE wo-SN xh-ZA yo-NG za-CN zh-CN zu-ZA'
+).split(' ')
 export const maxExcludedProducts = 500
 const roundings: readonly Rounding[] = ['none', 'nearest', 'ends-99']
 
@@ -15,7 +22,7 @@ export type MarketsRefusal = 'INVALID_LANGUAGE' | 'MAIN_LANGUAGE_REQUIRED' | 'IN
 
 export const cleanLanguages = (languages: readonly string[], main: string): { languages: string[]; main: string } | MarketsRefusal => {
   const tags = languages.map((l) => l.trim())
-  if (tags.length === 0 || new Set(tags).size !== tags.length || tags.some((t) => !(offeredLanguages as readonly string[]).includes(t))) return 'INVALID_LANGUAGE'
+  if (tags.length === 0 || new Set(tags).size !== tags.length || tags.some((t) => !offeredLanguages.includes(t))) return 'INVALID_LANGUAGE'
   if (!tags.includes(main.trim())) return 'MAIN_LANGUAGE_REQUIRED'
   return { languages: tags, main: main.trim() }
 }
