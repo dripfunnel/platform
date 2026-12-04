@@ -49,3 +49,26 @@ describe('the starting themes of every version live stores run, upgraded to the 
     expect(result.problems.map((p) => `${p.file ?? ''}:${p.line ?? ''} ${p.rule} ${p.message}`)).toEqual([])
   })
 })
+
+describe('a cart view from before core 3.0.0, upgraded, names each line by its id (#1914)', () => {
+  const cartView = 'src/theme/components/interactive/CartView.tsx'
+  const named = ['key={line.lineId ?? line.versionId}', 'page.setQuantity(line.versionId, line.quantity - 1, line.lineId)', 'page.setQuantity(line.versionId, line.quantity + 1, line.lineId)', 'page.remove(line.versionId, line.lineId)']
+  const byVersion = ['key={line.versionId}', 'page.setQuantity(line.versionId, line.quantity - 1)', 'page.setQuantity(line.versionId, line.quantity + 1)', 'page.remove(line.versionId)']
+  const cases = liveVersions
+    .filter((version) => notesBetween(version, '3.0.0').some((n) => n.version === '3.0.0'))
+    .flatMap((version) => Object.entries(readFixture(version).themes).map(([theme, { files }]) => ({ version, theme, files })))
+
+  it('covers every live version before 3.0.0', () => {
+    expect([...new Set(cases.map((c) => c.version))]).toEqual(['0.2.0', '0.13.0', '0.14.0', '2.0.0'])
+  })
+
+  it.each(cases)('$theme from $version', ({ version, files }) => {
+    const codemods = notesBetween(version, current).flatMap((n) => n.codemods)
+    const once = applyCodemods(new Map(Object.entries(files)), codemods)
+    const view = once.get(cartView) ?? ''
+    for (const text of named) expect(view).toContain(text)
+    for (const text of byVersion) expect(view).not.toContain(text)
+    // The 4.0.0 entry repeats these four, so a second run must change nothing.
+    expect(applyCodemods(once, codemods.filter((c) => c.kind === 'replace' && byVersion.includes(c.find))).get(cartView)).toBe(view)
+  })
+})
