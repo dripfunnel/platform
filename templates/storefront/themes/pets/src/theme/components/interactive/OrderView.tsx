@@ -175,6 +175,11 @@ export const OrderView = ({ inAccount = false }: { inAccount?: boolean }) => {
             </dl>
           </div>
           <div className={styles.actions}>
+            {order.invoice ? (
+              <Link href={order.invoice.url} className={shop.secondary}>
+                {t('shop.order.invoice', { number: order.invoice.number })}
+              </Link>
+            ) : null}
             <Link href="/" className={shop.secondary}>
               {t('shop.order.keepShopping')}
             </Link>
