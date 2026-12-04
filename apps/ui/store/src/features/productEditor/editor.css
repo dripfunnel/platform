@@ -343,20 +343,31 @@
   cursor: pointer;
 }
 
+/* Smaller text so a failed tile's message and both buttons fit the 104px tile (#1906). */
 .df-editor-photo-failed {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 6px;
+  gap: 2px;
+  padding: 4px;
   color: var(--df-color-danger);
+  font-size: 10px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.df-editor-photo-failed > span:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 6px;
 }
 
 .df-editor-photo-failed button {
+  padding: 0;
   border: 0;
   background: none;
   color: var(--df-color-link);
   font: inherit;
-  font-size: 12px;
   text-decoration: underline;
   cursor: pointer;
 }
