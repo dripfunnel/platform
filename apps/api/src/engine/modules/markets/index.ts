@@ -1,6 +1,7 @@
 import type postgres from 'postgres'
 import type { ActivityEntry, ActivityLog, RequestFacts } from '#auth/activity'
 import { isUuid } from '#core/ids'
+import { isCurrency } from '#core/money'
 import type { PageWindow } from '#core/paging'
 import type { TenantContext } from '#core/tenancy'
 import { serialise, withScope, type ScopedSql } from '#db/scoped/index'
@@ -24,7 +25,9 @@ import {
   updateMarket,
   type LocaleRow,
 } from '#db/scoped/markets'
+import { hasPlacedOrder, retireAddedCurrency, selectHeldPrices, setPricingCurrency, writeConvertedPrices } from '#db/scoped/mainCurrency'
 import { selectAllRates, selectRates, type RateRow } from '#db/scoped/rates'
+import { converterFor, convertHeldPrices, roundingFor } from './mainCurrency'
 import { conversionExamples, priceInMarket, pricesByCurrency, type ConversionExample, type CurrencyPrice, type StorePricing, type TypedPrice } from './pricing'
 import { missingFor, type ReadinessNeed } from './readiness'
 import { cleanCurrencies, cleanLanguages, cleanMarket, type CurrencyInput, type MarketInput, type MarketsRefusal } from './rules'
@@ -50,6 +53,7 @@ export const marketsAudit = {
   languagesSaved: 'store.languages_saved',
   mainLanguageChanged: 'store.main_language_changed',
   currenciesSaved: 'store.currencies_saved',
+  pricingCurrencyChanged: 'store.pricing_currency_changed',
   marketSaved: 'market.saved',
   marketDeleted: 'market.deleted',
   fallbackChanged: 'market.fallback_changed',
@@ -57,7 +61,7 @@ export const marketsAudit = {
 
 export type MarketsResult<T> =
   | { ok: true; value: T }
-  | { ok: false; reason: MarketsRefusal | 'NOT_FOUND' | 'STALE_REVISION' | 'CURRENCY_REQUIRED' | 'NOT_OFFERED' | 'PRIMARY_MARKET' | 'COUNTRY_TAKEN' | 'NOT_PARENTS_COUNTRIES' | 'BAD_PARENT' | 'DUPLICATE_NAME' | 'DUPLICATE_PATH' }
+  | { ok: false; reason: MarketsRefusal | 'NOT_FOUND' | 'STALE_REVISION' | 'CURRENCY_REQUIRED' | 'NOT_OFFERED' | 'PRIMARY_MARKET' | 'COUNTRY_TAKEN' | 'NOT_PARENTS_COUNTRIES' | 'BAD_PARENT' | 'DUPLICATE_NAME' | 'DUPLICATE_PATH' | 'MAIN_CURRENCY_LOCKED' | 'NO_RATE' }
   | { ok: false; reason: 'PLAN_LIMIT'; key: 'languages' | 'currencies'; wanted: number }
 
 type Refusal = Exclude<MarketsResult<unknown>, { ok: true }>
@@ -156,6 +160,29 @@ export const createMarketsService = ({ sql, context, actor, activity, facts, now
       return true as const
     })
   }
+
+  /** #1825: until the first order, every price moves to a new main currency at the reference rate (CATALOG "Currencies"). */
+  const changeMainCurrency = async (currency: string): Promise<MarketsResult<true>> => {
+    if (!isCurrency(currency)) return { ok: false, reason: 'INVALID_CURRENCY' }
+    return run(async (tx) => {
+      const before = await localeOf(tx)
+      const from = before.pricing_currency
+      if (currency === from) throw new Refused({ ok: false, reason: 'INVALID_CURRENCY' })
+      if (await hasPlacedOrder(tx, storeId)) throw new Refused({ ok: false, reason: 'MAIN_CURRENCY_LOCKED' })
+      const perEuro = new Map([...(await selectRates(tx, [from, currency])).values()].map((r) => [r.currency, r.per_euro]))
+      const convert = converterFor(from, currency, perEuro, roundingFor(currency, before.currencies))
+      if (!convert) throw new Refused({ ok: false, reason: 'NO_RATE' })
+      const at = now()
+      await writeConvertedPrices(tx, storeId, from, currency, convertHeldPrices(await selectHeldPrices(tx, storeId, from, currency), from, currency, convert), at)
+      await retireAddedCurrency(tx, storeId, currency)
+      await setPricingCurrency(tx, currency)
+      await activity.record(tx, { ...entry(marketsAudit.pricingCurrencyChanged, { type: 'store', id: storeId, label: 'Main currency' }, null), changes: [{ field: 'pricing_currency', before: from, after: currency }] })
+      return true as const
+    })
+  }
+
+  /** Whether the main currency can still change: only until the store's first order (CATALOG "Currencies"). */
+  const mainCurrencyLocked = () => inScope((tx) => hasPlacedOrder(tx, storeId))
 
   const markets = (window: PageWindow) => inScope((tx) => selectMarkets(tx, storeId, window))
   const market = (id: string) => (isUuid(id) ? inScope((tx) => selectMarket(tx, storeId, id)) : Promise.resolve(null))
@@ -280,7 +307,7 @@ export const createMarketsService = ({ sql, context, actor, activity, facts, now
       return out
     })
 
-  return { locale, rates, examples, pricing, readiness, saveLanguages, saveCurrencies, markets, market, saveMarket, removeMarket, setFallback }
+  return { locale, rates, examples, pricing, readiness, saveLanguages, saveCurrencies, changeMainCurrency, mainCurrencyLocked, markets, market, saveMarket, removeMarket, setFallback }
 }
 
 export type { MarketsRefusal }

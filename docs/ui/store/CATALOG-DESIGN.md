@@ -13,7 +13,7 @@ numbers are unchanged, so older citations ("CATALOG §3 fact 16", "part L") stil
 Where this document disagrees with [../../ARCHITECTURE.md](../../ARCHITECTURE.md) or
 [../../USERS-AND-DOMAINS.md](../../USERS-AND-DOMAINS.md), those two win.
 
-Last updated: 2026-12-03 (#1827: the Customisation card laid out as cards and boxes, §6 U0; and "Ask the shopper before they buy" becomes Customisation: options, a note and where the shop shows them, §3 facts 49–57 note, §6 U0). Before: 2026-11-27 (#1769: every starting theme places the age box). Before: 2026-11-27 (#1558: the collection editor is one Filters card of blocks joined by AND / OR, H3 to H5, fact 11). Before: 2026-11-26 (#1748: an open product has Duplicate and Delete as buttons and no "⋮" menu or header Save, E6). Before: 2026-11-25 (#1717: a supplier shows and hides its own product, §8). Before: 2026-11-20 (#1567: a filter's card has a Delete button, I4a). Before: 2026-11-19 (#1572: an optional pick-one question starts with nothing picked and a Clear link, no "None", fact 53, U4). Before: 2026-11-18 (#1561: the products export has `image` and `image alt` columns, K8). Before: 2026-11-16 (sample catalogs hold 1–50 products in 1–10 collections, A4; the store category replaces P2's presets; the category's sample catalog, A4, K13a). Before: 2026-11-13 (#1448: an A+ Video block takes an uploaded video or a link, Q2, S7). Before: 2026-11-13 (#1450: Create versions asks first, warning about the price and the stock that do not carry over, D3). Before: 2026-11-13 (#1459: a saved physical item can no longer be switched to another kind, §3 fact 48). Before: 2026-11-13 (#1349: each price box in the versions table has its currency outside it, on its left, D4). Before: 2026-11-13 (#1460: a version shows one of the product’s photos, and several versions can show the same one, D12). Before: 2026-11-12 (#1348: the photo count in the editor, and spare photos in an import, F2, K6). Before: 2026-11-12 (#1443: the age check at checkout decided and built, §3 fact 43). Before: 2026-11-09 (#1367: questions the shopper answers before buying, §2, §3 facts 18 and 49–57, I6a, K13, part U). Before: 2026-11-03 (#1202: Excel and a file currency on Import from a spreadsheet, K12). Before: 2026-11-03 (#1178: Excel files and a file currency on Import from Shopify, K12). Before: 2026-11-02 (#1178: Import from Shopify with its two files, K1, K5, K12). Before: 2026-11-01 (#1117: D12 built as one photo per version). Before: 2026-10-05.
+Last updated: 2026-12-03 (#1825: the Owner changes the main currency until the first order, every price converted, "Currencies"). Before: 2026-12-03 (#1827: the Customisation card laid out as cards and boxes, §6 U0; and "Ask the shopper before they buy" becomes Customisation: options, a note and where the shop shows them, §3 facts 49–57 note, §6 U0). Before: 2026-11-27 (#1769: every starting theme places the age box). Before: 2026-11-27 (#1558: the collection editor is one Filters card of blocks joined by AND / OR, H3 to H5, fact 11). Before: 2026-11-26 (#1748: an open product has Duplicate and Delete as buttons and no "⋮" menu or header Save, E6). Before: 2026-11-25 (#1717: a supplier shows and hides its own product, §8). Before: 2026-11-20 (#1567: a filter's card has a Delete button, I4a). Before: 2026-11-19 (#1572: an optional pick-one question starts with nothing picked and a Clear link, no "None", fact 53, U4). Before: 2026-11-18 (#1561: the products export has `image` and `image alt` columns, K8). Before: 2026-11-16 (sample catalogs hold 1–50 products in 1–10 collections, A4; the store category replaces P2's presets; the category's sample catalog, A4, K13a). Before: 2026-11-13 (#1448: an A+ Video block takes an uploaded video or a link, Q2, S7). Before: 2026-11-13 (#1450: Create versions asks first, warning about the price and the stock that do not carry over, D3). Before: 2026-11-13 (#1459: a saved physical item can no longer be switched to another kind, §3 fact 48). Before: 2026-11-13 (#1349: each price box in the versions table has its currency outside it, on its left, D4). Before: 2026-11-13 (#1460: a version shows one of the product’s photos, and several versions can show the same one, D12). Before: 2026-11-12 (#1348: the photo count in the editor, and spare photos in an import, F2, K6). Before: 2026-11-12 (#1443: the age check at checkout decided and built, §3 fact 43). Before: 2026-11-09 (#1367: questions the shopper answers before buying, §2, §3 facts 18 and 49–57, I6a, K13, part U). Before: 2026-11-03 (#1202: Excel and a file currency on Import from a spreadsheet, K12). Before: 2026-11-03 (#1178: Excel files and a file currency on Import from Shopify, K12). Before: 2026-11-02 (#1178: Import from Shopify with its two files, K1, K5, K12). Before: 2026-11-01 (#1117: D12 built as one photo per version). Before: 2026-10-05.
 
 It is written for stores anywhere in the world (US, Canada, UK, EU, India, the Gulf,
 Asia-Pacific), with region-driven tax, units, formats and compliance (PLATFORM-PROMPT §2
@@ -144,7 +144,7 @@ indicative until the engine's data model is written.
 | **Main language** | Store: main language | "The language you write your products in. Shoppers see it when a translation is missing." |
 | **Other languages / Translations** | Store: offered languages; Catalogue: translations per language | "The same product, in French, Spanish, Arabic or Hindi, for shoppers who choose it." |
 | **Not translated yet** | no translation row for that language | "Shoppers see your [main language] text instead." Never "missing" or "error". |
-| **Pricing currency** | Store: pricing currency | "The currency you set your prices in." It is locked after the first order. |
+| **Pricing currency** | Store: pricing currency | "The currency you set your prices in." The Owner can change it until the first order, every price converted (§"Currencies"); it is locked after. |
 | **Other currencies** | Store: offered currencies; Money: per-currency prices on the version | "Prices for shoppers abroad." |
 | **Set automatically / Set by you** | Store: per-currency pricing mode, `convert` / `manual` | "We work it out from your [main currency] price" vs "You type the price yourself." |
 | **A+ content** (subtitle "Product story") | Catalogue listing section `(release: decide)` (§3 fact 28) | "Big photos, comparisons and feature blocks below your product, like on Amazon." Sellers from Amazon know "A+", so keep the term with the plain subtitle. |
@@ -341,6 +341,26 @@ The first platform's portal specified Settings › Store info › Currencies: mu
 per-currency pricing (`convert` | `manual`), rounding (`none` | `nearest` | `ends-99`), rate
 source, and the rule that the pricing currency cannot change after the first order. The engine
 must store all of it per store, and enforce the pricing-currency lock.
+
+**Changing the main currency before the first order** (built on #1825, decided 2026-12-01). Until the store's
+first order (any order past a cart), the Owner's **Change** on the main currency row opens a dialog to pick a
+currency with a reference rate. It warns "Every price will be converted from {old} to {new} at today's reference
+rate and rounded. This can't be undone." with an example, and on confirm one transaction:
+
+- converts every amount held in the old currency at the latest reference rate, rounded as the new currency rounds
+  when it was an added converted currency, else to the nearest whole unit (a positive amount stays at least one
+  minor unit): each version's price, compare-at price and cost (vendors' included, their approval kept);
+  customisation extras; offers' amounts, caps and tier minimums; the Shipping flat rate and free-delivery
+  threshold; each market's own delivery charge and duty-free threshold; warehouses' own-delivery fees; the
+  abandoned-cart reminder minimum;
+- keeps an amount already typed in the new currency (O10), and then also the old one beside it, hidden as a
+  removed currency's prices are (O9);
+- makes the new currency the main one; an added currency of that code leaves the list, and markets selling in the
+  old currency move to the new one;
+- logs `store.pricing_currency_changed` with the old and new code.
+
+From the first order, Change is gone and the API refuses (`MAIN_CURRENCY_LOCKED`), as does the database
+(DATA-MODEL §7.2 `set_store_pricing_currency()`).
 
 25. **The engine stores one price per currency per version**, each an integer amount in minor
     units with its currency code (PLATFORM-PROMPT §3.2 "per-currency prices", §5.4 Money). The

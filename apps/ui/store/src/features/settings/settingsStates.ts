@@ -46,6 +46,7 @@ export const sampleInfo: StoreInfo | null = harness
 export const sampleLocale: StoreLocale | null = harness
   ? {
       pricingCurrency: 'INR',
+      pricingCurrencyLocked: false,
       mainLanguage: 'en-IN',
       offeredLanguages: ['en-IN', 'en-US', 'hi-IN'],
       currencies: [

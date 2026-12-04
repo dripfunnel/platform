@@ -14,7 +14,7 @@ import { fill as fillWords, messages } from '../../messages'
 const words = messages.settings
 const w = words.store
 
-const api = vi.hoisted(() => ({ loadStoreInfo: vi.fn(), saveStoreInfo: vi.fn(), loadLocale: vi.fn(), saveCurrencies: vi.fn(), saveLanguages: vi.fn(), loadTranslationProgress: vi.fn() }))
+const api = vi.hoisted(() => ({ loadStoreInfo: vi.fn(), saveStoreInfo: vi.fn(), loadLocale: vi.fn(), saveCurrencies: vi.fn(), saveLanguages: vi.fn(), loadTranslationProgress: vi.fn(), changeMainCurrency: vi.fn() }))
 vi.mock('../../api/settings', () => api)
 const editorApi = vi.hoisted(() => ({ uploadPhoto: vi.fn(), loadProductBasics: vi.fn() }))
 vi.mock('../../api/productEditor', () => editorApi)
@@ -42,6 +42,7 @@ const info: StoreInfo = {
 }
 const loc: StoreLocale = {
   pricingCurrency: 'INR',
+  pricingCurrencyLocked: false,
   mainLanguage: 'en-IN',
   offeredLanguages: ['en-IN', 'en-US', 'hi-IN', 'ta-IN', 'fr-FR'],
   currencies: [
@@ -286,6 +287,46 @@ describe('currencies', () => {
     fireEvent.click(c.getByRole('button', { name: w.saveCurrencies }))
     await settle()
     expect(c.getByRole('alert').textContent).toBe('Your plan includes 3 currencies, your main one among them. Remove one, or see plans for more.')
+  })
+})
+
+describe('the main currency (#1825)', () => {
+  const change = () => card(w.currencies).queryByRole('button', { name: fillWords(w.changeMainNamed, { code: 'INR' }) })
+
+  it('can change before the first order: the dialog warns, shows an example, converts and reads the tab again', async () => {
+    api.changeMainCurrency.mockResolvedValue(undefined)
+    await show()
+    fireEvent.click(change() as HTMLElement)
+    // Any currency with a rate but the main one; a manual one rounds to the nearest whole, a converted one as it rounds.
+    expect(within(dialog().getByRole('combobox', { name: w.changeMainPick })).getAllByRole('option').map((o) => o.textContent)).toEqual(['AED', 'EUR', 'GBP', 'USD'])
+    fireEvent.change(dialog().getByRole('combobox', { name: w.changeMainPick }), { target: { value: 'USD' } })
+    expect(dialog().getByText(/^Every price will be converted from INR to USD at today’s reference rate and rounded\. This can’t be undone\. For example: ₹100\.00 → \$1\.99/)).toBeTruthy()
+    fireEvent.click(dialog().getByRole('button', { name: w.changeMainConfirm }))
+    await settle()
+    await settle()
+    expect(api.changeMainCurrency).toHaveBeenCalledWith('USD')
+    expect(api.loadLocale).toHaveBeenCalledTimes(2)
+    expect(screen.getByText(fillWords(w.changedMain, { code: 'USD' }))).toBeTruthy()
+  })
+
+  it('keeps the dialog open with the reason when the server refuses', async () => {
+    api.changeMainCurrency.mockRejectedValue(new ApiError('MAIN_CURRENCY_LOCKED', 'locked'))
+    await show()
+    fireEvent.click(change() as HTMLElement)
+    fireEvent.click(dialog().getByRole('button', { name: w.changeMainConfirm }))
+    await settle()
+    expect(dialog().getByText(w.refused.MAIN_CURRENCY_LOCKED)).toBeTruthy()
+  })
+
+  it('has no Change after the first order, or while the store is read-only (a Manager never sees the tab)', async () => {
+    api.loadLocale.mockResolvedValue({ ...loc, pricingCurrencyLocked: true })
+    await show()
+    expect(change()).toBeNull()
+    expect(card(w.currencies).getByText(fillWords(w.mainFixed, { code: 'INR' }))).toBeTruthy()
+    cleanup()
+    api.loadLocale.mockResolvedValue(loc)
+    await show(owner, true)
+    expect(change()).toBeNull()
   })
 })
 
