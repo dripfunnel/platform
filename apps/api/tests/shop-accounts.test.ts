@@ -262,6 +262,24 @@ describe('signing in by email', () => {
       ])
     })
 
+    it('makes the default only from an order with both the email and number, never from one alone', async () => {
+      await ravisPhone('+919845099001', true)
+      const emailOnly = await guest(stores.india, 'JP-9020', { email: 'ravi@example.com' }, undefined, '3 Guest Lane')
+      await guest(stores.india, 'JP-9021', { email: 'ravi@example.com', phone: '+919845099001' }, undefined, '4 Guest Lane')
+      await db.sql`update "order" set placed_at = now() - interval '2 days' where id = ${emailOnly}`
+      await gql('mutation { signIn(email: "ravi@example.com", password: "a-long-passphrase") { sessionToken } }')
+      expect(await db.sql`select line1, is_default_shipping from customer_address where line1 like '% Guest Lane' and deleted_at is null order by line1`).toEqual([
+        { line1: '3 Guest Lane', is_default_shipping: false },
+        { line1: '4 Guest Lane', is_default_shipping: true },
+      ])
+    })
+
+    it('saves an address from the email alone without making it the default', async () => {
+      await guest(stores.india, 'JP-9022', { email: 'ravi@example.com', phone: '+919845099777' }, undefined, '5 Guest Lane')
+      await gql('mutation { signIn(email: "ravi@example.com", password: "a-long-passphrase") { sessionToken } }')
+      expect(await db.sql`select line1, is_default_shipping from customer_address where line1 like '% Guest Lane' and deleted_at is null`).toEqual([{ line1: '5 Guest Lane', is_default_shipping: false }])
+    })
+
     const ravisId = async () => (await db.sql<{ id: string }[]>`select id from customer where store_id = ${stores.india} and email = 'ravi@example.com'`)[0]?.id ?? ''
     const keep = async (lines: string[], isDefault = false) => {
       const id = await ravisId()

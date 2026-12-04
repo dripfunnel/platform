@@ -147,16 +147,16 @@ export const selectAccountOrderIdsWithPhone = async (tx: ScopedSql, storeId: str
     `
   ).map((o) => o.id)
 
-/** Of these orders, the delivery addresses of those with the account's verified email or number, oldest first (the default, #1800). */
-export const selectProvenOrderAddresses = async (tx: ScopedSql, storeId: string, customerId: string, orderIds: readonly string[]): Promise<CartAddress[]> =>
-  (
-    await tx<{ address: CartAddress }[]>`
-      select o.shipping_address as address from "order" o join customer c on c.id = ${customerId} and c.store_id = ${storeId}
-      where o.store_id = ${storeId} and o.id = any(${pgArray(orderIds)}::uuid[]) and o.shipping_address is not null
-        and ((c.email_verified_at is not null and o.email = c.email) or (c.phone_verified_at is not null and o.phone = c.phone))
-      order by o.placed_at, o.id
-    `
-  ).map((o) => o.address)
+/** Of these orders, the delivery addresses of those with the account's verified email or number, oldest first, each saying whether it has both. */
+export const selectProvenOrderAddresses = async (tx: ScopedSql, storeId: string, customerId: string, orderIds: readonly string[]): Promise<{ address: CartAddress; both: boolean }[]> =>
+  tx<{ address: CartAddress; both: boolean }[]>`
+    select o.shipping_address as address,
+      (c.email_verified_at is not null and o.email = c.email and c.phone_verified_at is not null and o.phone = c.phone) as both
+    from "order" o join customer c on c.id = ${customerId} and c.store_id = ${storeId}
+    where o.store_id = ${storeId} and o.id = any(${pgArray(orderIds)}::uuid[]) and o.shipping_address is not null
+      and ((c.email_verified_at is not null and o.email = c.email) or (c.phone_verified_at is not null and o.phone = c.phone))
+    order by o.placed_at, o.id
+  `
 
 export const insertShopperSession = async (tx: ScopedSql, s: { idHash: string; storeId: string; customerId: string; expiresAt: Date; now: Date }): Promise<void> => {
   await tx`insert into customer_session (id_hash, store_id, customer_id, created_at, last_seen_at, expires_at) values (${s.idHash}, ${s.storeId}, ${s.customerId}, ${s.now}, ${s.now}, ${s.expiresAt})`
