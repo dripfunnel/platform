@@ -346,12 +346,21 @@
 .df-editor-photo-failed {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 6px;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
   color: var(--df-color-danger);
 }
 
+.df-editor-photo-failed-actions {
+  display: flex;
+  flex-direction: column;
+}
+
 .df-editor-photo-failed button {
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 4px;
   border: 0;
   background: none;
   color: var(--df-color-link);
@@ -359,6 +368,12 @@
   font-size: 12px;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.df-editor-photo-problem {
+  margin: 8px 0 0;
+  color: var(--df-color-danger);
+  font-size: 12px;
 }
 
 .df-editor-photo-add {

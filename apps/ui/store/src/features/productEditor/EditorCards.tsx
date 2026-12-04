@@ -80,6 +80,7 @@ export const PhotosCard = ({
 }) => {
   const input = useRef<HTMLInputElement>(null)
   const altId = useId()
+  const problemId = useId()
   const own = draft.photos
   const count = draft.photos.length
   const taken = photosTaken(count, pending)
@@ -135,14 +136,18 @@ export const PhotosCard = ({
           </li>
         )}
         {pending.map((p) => (
-          <li key={p.id} className="df-editor-photo df-editor-photo--pending" role="status">
+          <li
+            key={p.id}
+            className="df-editor-photo df-editor-photo--pending"
+            role="status"
+            aria-describedby={p.state !== 'uploading' && p.message ? `${problemId}-${p.id}` : undefined}
+          >
             {p.state === 'uploading' ? (
               <span>{words.photos.uploading}</span>
             ) : (
               <span className="df-editor-photo-failed">
                 <strong>{words.photos.failed}</strong>
-                {p.message && <span>{p.message}</span>}
-                <span>
+                <span className="df-editor-photo-failed-actions">
                   <button type="button" onClick={() => onRetry(p.id)}>
                     {words.photos.retry}
                   </button>
@@ -179,6 +184,15 @@ export const PhotosCard = ({
           </li>
         )}
       </ul>
+      {pending.map(
+        (p) =>
+          p.state !== 'uploading' &&
+          p.message && (
+            <p key={p.id} id={`${problemId}-${p.id}`} className="df-editor-photo-problem" role="status">
+              {p.message}
+            </p>
+          ),
+      )}
       {full && <p className="df-editor-hint">{words.photos.limit}</p>}
       {videoOn && <p className="df-editor-hint">{words.photos.videoHint}</p>}
       {own[0] && (

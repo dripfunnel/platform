@@ -1,8 +1,10 @@
 import type { Collection, CollectionRule, CollectionSummary, RuleInput } from '../../api/collections'
 import type { Facet } from '../../api/productEditor'
 
-/** "Name contains" in a filter block's field list; every other field is a filter's id. */
+/** "Name contains" and "Name has exact word" in a filter block's field list; every other field is a filter's id. */
 export const nameField = 'name'
+export const nameWordField = 'name-word'
+export const isNameField = (field: string) => field === nameField || field === nameWordField
 
 /** What a block of the Filters card holds: picked products, one filter's values, a name, or a rule this screen keeps as it is. */
 export type BlockKind = 'picks' | 'filter' | 'name' | 'kept'
@@ -17,7 +19,7 @@ export interface Block {
   /** A filter block: the values ticked, and whether a product needs any or all of them. */
   values: string[]
   match: 'any' | 'all'
-  /** A name block: the text to look for. */
+  /** A name block: the text to look for; its `field` is nameWordField for a whole word. */
   text: string
   /** A picks block: the products, in the order picked. */
   productIds: string[]
@@ -40,7 +42,7 @@ export interface CollectionDraft {
 }
 
 let blockKey = 0
-export const newBlock = (kind: BlockKind, field = nameField): Block => ({ key: `b${++blockKey}`, kind, joiner: 'and', field, values: [], match: 'any', text: '', productIds: [], rule: null })
+export const newBlock = (kind: BlockKind, field = nameField): Block => ({ key: `b${++blockKey}`, kind, joiner: 'or', field, values: [], match: 'any', text: '', productIds: [], rule: null })
 
 /** The filters a block may use: those shoppers see, and any a saved block already uses. */
 export const blockFields = (facets: readonly Facet[], blocks: readonly Block[]): Facet[] => facets.filter((f) => f.shopperVisible || blocks.some((b) => b.kind === 'filter' && b.field === f.id))
@@ -73,7 +75,7 @@ export const blocksOf = (rules: readonly CollectionRule[], facets: readonly Face
     if (rule.kind === 'picks') return { ...newBlock('picks'), joiner, productIds: [...rule.productIds] }
     const facet = rule.kind === 'filter_value' ? owner.get(rule.valueIds[0] ?? '') : undefined
     if (facet) return { ...newBlock('filter', facet), joiner, values: [...rule.valueIds], match: rule.valueMatch === 'all' ? 'all' : 'any' }
-    if (rule.kind === 'name_contains' && rule.text) return { ...newBlock('name'), joiner, text: rule.text }
+    if (rule.kind === 'name_contains' && rule.text) return { ...newBlock('name', rule.nameMatch === 'word' ? nameWordField : nameField), joiner, text: rule.text }
     return { ...newBlock('kept'), joiner, rule }
   })
 }
@@ -110,7 +112,7 @@ const inputOfBlock = (b: Block): RuleInput | null => {
     case 'filter':
       return b.values.length > 0 ? { kind: 'filter_value', valueIds: b.values, valueMatch: b.match } : null
     case 'name':
-      return b.text.trim() ? { kind: 'name_contains', text: b.text.trim() } : null
+      return b.text.trim() ? { kind: 'name_contains', text: b.text.trim(), ...(b.field === nameWordField ? { nameMatch: 'word' as const } : {}) } : null
     case 'kept':
       return b.rule ? keptInput(b.rule) : null
   }
@@ -132,6 +134,7 @@ export interface SentenceWords {
   and: string
   orJoin: string
   nameContains: string
+  nameWord: string
   product: string
   version: string
   priceRange: string
@@ -147,7 +150,7 @@ export const sentenceOf = (c: Pick<CollectionSummary, 'rules'>, facets: readonly
         b.kind === 'picks'
           ? w.picked
           : b.kind === 'name'
-            ? w.nameContains.replace('{text}', b.text)
+            ? (b.field === nameWordField ? w.nameWord : w.nameContains).replace('{text}', b.text)
             : b.kind === 'filter'
               ? `${facets.find((f) => f.id === b.field)?.name ?? ''} ${w.is} ${b.values.map((v) => names.get(v) ?? '').join(` ${w.orJoin} `)}`
               : b.rule?.kind === 'product'

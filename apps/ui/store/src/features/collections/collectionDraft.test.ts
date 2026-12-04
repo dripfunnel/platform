@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Collection, CollectionRule, CollectionSummary } from '../../api/collections'
 import type { Facet } from '../../api/productEditor'
-import { blankDraft, blockFields, blocksOf, collectionsAccess, draftOf, nameField, nested, newBlock, onlyPicks, ruleInputs, sentenceOf } from './collectionDraft'
+import { blankDraft, blockFields, blocksOf, collectionsAccess, draftOf, nameField, nameWordField, nested, newBlock, onlyPicks, ruleInputs, sentenceOf } from './collectionDraft'
 import { slugOf } from '../common/slug'
 
 const facets: Facet[] = [
@@ -10,8 +10,8 @@ const facets: Facet[] = [
   { id: 'tag', name: 'Reorder soon', shopperVisible: false, values: [{ id: 'yes', name: 'Yes' }] },
 ]
 
-const rule = (r: Partial<CollectionRule> & Pick<CollectionRule, 'kind'>): CollectionRule => ({ joiner: 'and', valueIds: [], valueMatch: null, productIds: [], text: null, productId: null, versionId: null, currency: null, min: null, max: null, ...r })
-const words = { is: 'is', or: 'or', and: 'and', orJoin: 'or', nameContains: 'name contains “{text}”', product: 'a chosen product', version: 'a chosen version', priceRange: 'a price range', picked: 'picked products' }
+const rule = (r: Partial<CollectionRule> & Pick<CollectionRule, 'kind'>): CollectionRule => ({ joiner: 'and', valueIds: [], valueMatch: null, nameMatch: null, productIds: [], text: null, productId: null, versionId: null, currency: null, min: null, max: null, ...r })
+const words = { is: 'is', or: 'or', and: 'and', orJoin: 'or', nameContains: 'name contains “{text}”', nameWord: 'name has the word “{text}”', product: 'a chosen product', version: 'a chosen version', priceRange: 'a price range', picked: 'picked products' }
 
 describe('the Filters card’s blocks', () => {
   const rules = [
@@ -39,6 +39,18 @@ describe('the Filters card’s blocks', () => {
       { kind: 'name_contains', text: 'shirt', joiner: 'and' },
       { kind: 'price_range', currency: 'INR', min: '0', max: '99900', joiner: 'or' },
     ])
+  })
+
+  it('starts a new block joined by OR, and keeps a saved block’s joiner (#1905)', () => {
+    for (const kind of ['picks', 'filter', 'name'] as const) expect(newBlock(kind).joiner).toBe('or')
+    expect(blocksOf([rule({ kind: 'picks', productIds: ['p1'] }), rule({ kind: 'name_contains', text: 'a', joiner: 'and' })], facets).map((b) => b.joiner)).toEqual(['and', 'and'])
+  })
+
+  it('reads and sends "Name has exact word" as a name rule matching the word (#1905)', () => {
+    const [block] = blocksOf([rule({ kind: 'name_contains', text: 'shirt', nameMatch: 'word' })], facets)
+    expect(block?.field).toBe(nameWordField)
+    expect(ruleInputs(block ? [block] : [])).toEqual([{ kind: 'name_contains', text: 'shirt', nameMatch: 'word', joiner: 'and' }])
+    expect(sentenceOf({ rules: [rule({ kind: 'name_contains', text: 'shirt', nameMatch: 'word' })] }, facets, words)).toBe('name has the word “shirt”')
   })
 
   it('says what a collection holds in words, each block joined to the one before it', () => {
