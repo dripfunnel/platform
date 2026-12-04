@@ -1205,7 +1205,9 @@
         "confirm": "Extend trial",
         "input": "New end date",
         "pick": "Pick a date.",
-        "tooEarly": "Pick a date after the current end, {date}."
+        "tooEarly": "Pick a date after the current end, {date}.",
+        "afterToday": "Pick a date after today.",
+        "lapsed": "{name}'s trial ran out, so it's past due. It goes back on trial, and its team can make changes again."
       },
       "resendInvite": {
         "title": "Resend owner invitation?",

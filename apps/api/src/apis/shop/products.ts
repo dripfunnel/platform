@@ -227,6 +227,8 @@ export const registerProducts = ({ builder, pageInfo, image, money: MoneyType }:
       id: t.string({ resolve: (p) => p.product.id }),
       // What the shopper answers before buying (#1368); empty for a product that asks nothing, which adds as before.
       questions: t.field({ type: [Question], resolve: (p) => p.questions.map((q) => ({ ...q, all: p.questions })) }),
+      // MODAL or PRODUCT_PAGE: where the shop asks them (#1827); a product whose options the shop doesn't show has none.
+      customiseDisplay: t.string({ resolve: (p) => p.customiseDisplay.toUpperCase() }),
       name: t.string({ resolve: (p) => p.product.name }),
       slug: t.string({ resolve: (p) => p.product.slug }),
       description: t.string({ resolve: (p) => p.product.description }),

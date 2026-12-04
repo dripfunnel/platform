@@ -10,6 +10,7 @@ import { withScope, type ScopedSql } from '#db/scoped/index'
 import { insertOutboxMany } from '#db/scoped/outbox'
 import { insertPlan, lockPartnerForPlanSave } from '#db/scoped/partners'
 import {
+  liveNameTaken,
   lockLivePlans,
   scheduleSubscriptionMoves,
   selectCatalogue,
@@ -72,7 +73,7 @@ export interface PlanPrice {
 }
 
 export type Refusal =
-  | 'OWNERS_AND_ADMINS_ONLY' | 'PRICES_ONLY' | 'ABOVE_CEILING' | 'LAST_LIVE_PLAN' | 'DEFAULT_PLAN' | 'UNPRICED_CURRENCY' | 'NEEDS_APPLY_TO'
+  | 'OWNERS_AND_ADMINS_ONLY' | 'PRICES_ONLY' | 'ABOVE_CEILING' | 'LAST_LIVE_PLAN' | 'DEFAULT_PLAN' | 'UNPRICED_CURRENCY' | 'NEEDS_APPLY_TO' | 'NAME_TAKEN'
   | 'NOT_FOUND' | 'INVALID_STATE' | 'INVALID_TARGET' | 'INVALID_CURRENCY' | 'INVALID_INPUT'
 export type Permission = { allowed: true } | { allowed: false; reason: Refusal }
 export type Result = { ok: true; id: string } | { ok: false; reason: Refusal; row?: EntitlementRow; currency?: string }
@@ -276,6 +277,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
       await lockPartnerForPlanSave(tx, partnerId)
       const bad = badCurrency(input, await selectContractTerms(tx, partnerId))
       if (bad) return { ok: false, reason: 'INVALID_CURRENCY', currency: bad }
+      if (await liveNameTaken(tx, partnerId, input.name, null)) return { ok: false, reason: 'NAME_TAKEN' }
       const id = await insertPlan(tx, { partnerId, name: input.name, description: input.description, status: 'draft', trialDays: input.trialDays, prices: pricesOf(input), entitlements: fromRows(input.entitlements) })
       await activity.record(tx, entry(planAudit.createPlan, { id, name: input.name }, null))
       return { ok: true, id }
@@ -304,6 +306,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
       if (over) return { ok: false, reason: 'ABOVE_CEILING', row: over }
       const bad = badCurrency(input, terms)
       if (bad) return { ok: false, reason: 'INVALID_CURRENCY', currency: bad }
+      if (row.name !== input.name && (await liveNameTaken(tx, partnerId, input.name, id))) return { ok: false, reason: 'NAME_TAKEN' }
       if (row.stores > 0 && applyTo === null) return { ok: false, reason: 'NEEDS_APPLY_TO' }
       await updatePlanText(tx, id, partnerId, input.name, input.description)
       const version = await insertPlanVersion(tx, { planId: id, partnerId, trialDays: input.trialDays, prices: pricesOf(input), entitlements: fromRows(input.entitlements), by })
@@ -341,6 +344,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
       if (unpriced) return { ok: false, reason: 'UNPRICED_CURRENCY', currency: unpriced }
       // Nothing to charge at all is never Live, contract or not.
       if (!prices.some((p) => p.monthly !== null)) return { ok: false, reason: 'UNPRICED_CURRENCY' }
+      if (await liveNameTaken(tx, partnerId, row.name, id)) return { ok: false, reason: 'NAME_TAKEN' }
       await updatePlanStatus(tx, id, partnerId, 'live', null)
       await activity.record(tx, entry(planAudit.makePlanLive, row, null))
       return { ok: true, id }

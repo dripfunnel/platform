@@ -92,12 +92,22 @@ export const claimsIn = (text: string): { rule: RuleId; what: string }[] => {
 /** Why a claim stands nowhere in the theme, in its content files or written in its code. */
 export const claimMessage = (words: string, what: string) => `"${words.trim().slice(0, 120)}" reads as ${what}. Such facts come only from the store's data through core, never from the theme's words.`
 
-/** Every literal piece of text in a node of the theme's code (strings, template parts, JSX text), for the claims check. */
-export const literalTexts = (node: ts.Node): string[] => {
+const isReplacement = (node: ts.Node) => {
+  const call = node.parent
+  return ts.isCallExpression(call) && call.arguments[1] === node && ts.isPropertyAccessExpression(call.expression) && ['replace', 'replaceAll'].includes(call.expression.name.text)
+}
+
+type Literal = ts.StringLiteralLike | ts.TemplateLiteralToken | ts.JsxText
+
+/** A literal's words: in replace()'s replacement, `$1`…`$9`, `$&` and the like name parts of the match, not a price (#1884). */
+// `$499` and `$$5` stay: with no 49th group they print as written, a price.
+export const wordsOf = (node: Literal): string => (isReplacement(node) ? node.text.replace(/\$(?:[1-9](?!\d)|[&`']|<[^>]*>)/g, '') : node.text)
+
+/** Every literal piece of text in a node of the theme's code (strings, template parts, JSX text) that `skip` leaves, for the claims check. */
+export const literalTexts = (node: ts.Node, skip: (piece: Literal) => boolean = () => false): string[] => {
   const found: string[] = []
   const visit = (n: ts.Node) => {
-    if (ts.isStringLiteralLike(n) || ts.isJsxText(n)) found.push(n.text)
-    else if (ts.isTemplateExpression(n)) found.push(n.head.text, ...n.templateSpans.map((s) => s.literal.text))
+    if ((ts.isStringLiteralLike(n) || ts.isTemplateLiteralToken(n) || ts.isJsxText(n)) && !skip(n)) found.push(wordsOf(n))
     ts.forEachChild(n, visit)
   }
   visit(node)

@@ -15,7 +15,7 @@ const product = (p: Partial<EditorProduct> = {}): EditorProduct => ({
   slug: 'mara-linen-shirt',
   seoTitle: null,
   seoDescription: null,
-  pricingCurrency: 'INR', listing: { specs: [], highlights: [], faqs: [], relatedIds: [], related: [], badgeIds: [], compliance: [], ageRestricted: null, hazardous: null }, filterValues: [], sizeChartId: null, questions: [], 
+  pricingCurrency: 'INR', listing: { specs: [], highlights: [], faqs: [], relatedIds: [], related: [], badgeIds: [], compliance: [], ageRestricted: null, hazardous: null }, filterValues: [], sizeChartId: null, questions: [], customiseDisplay: 'MODAL', 
   photos: [{ id: 'ph1', assetId: 'a1', url: '/api/assets/a1', alt: 'Front', versionId: null }],
   options: [{ id: 'o1', name: 'Size', values: [{ id: 'v-s', name: 'S' }, { id: 'v-m', name: 'M' }] }],
   versions: [
@@ -220,14 +220,19 @@ describe('a gift card’s amounts', () => {
   })
 })
 
-describe('questions in the save (CATALOG U14)', () => {
-  it('sends none for a product that never had any, and sends them, or [] to remove them, once it has', async () => {
-    const { newQuestion } = await import('./productQuestions')
+describe('Customisation in the save (CATALOG U14; #1827)', () => {
+  it('sends no questions for a product that never had any, and sends them, or [] to remove them, once it has; always where they show', async () => {
+    const { newOption } = await import('./productQuestions')
     const blank = blankDraft()
     const plain = { ...blank, name: 'Mug', versions: blank.versions.map((v) => ({ ...v, price: '200' })) }
     expect(inputOf(plain, 'INR', 'merchant')).not.toHaveProperty('questions')
-    const asking = { ...plain, questions: [{ ...newQuestion('TEXT'), label: 'Name to engrave' }] }
-    expect(inputOf(asking, 'INR', 'merchant').questions).toMatchObject([{ kind: 'TEXT', label: 'Name to engrave' }])
+    expect(inputOf(plain, 'INR', 'merchant').customiseDisplay).toBe('MODAL')
+    const asking = { ...plain, customise: { ...plain.customise, display: 'PRODUCT_PAGE' as const, options: [newOption('Gift wrap')], note: true } }
+    expect(inputOf(asking, 'INR', 'merchant')).toMatchObject({ customiseDisplay: 'PRODUCT_PAGE', questions: [{ kind: 'CHOICE', choices: [{ label: 'Gift wrap' }] }, { kind: 'TEXT', maxLength: 500 }] })
     expect(inputOf({ ...plain, hadQuestions: true }, 'INR', 'merchant').questions).toEqual([])
+  })
+
+  it('reads where the shop shows a product’s options', () => {
+    expect(draftOf(product({ customiseDisplay: 'HIDDEN' }), 'INR').customise.display).toBe('HIDDEN')
   })
 })

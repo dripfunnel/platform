@@ -47,6 +47,10 @@ export const selectLivePlanChoices = (tx: ScopedSql, partnerId: string, except: 
     order by name, id limit ${maxPageSize}
   `
 
+/** Whether another of the partner's Live plans holds the name, ignoring case (0442). */
+export const liveNameTaken = async (tx: ScopedSql, partnerId: string, name: string, except: string | null): Promise<boolean> =>
+  (await tx`select 1 from plan where partner_id = ${partnerId} and status = 'live' and lower(name) = lower(${name}) and id is distinct from ${except}`).length > 0
+
 /** The lowest fee the partner's contract charges today; null when no plan has one. */
 export const selectLowestFee = async (tx: ScopedSql, partnerId: string): Promise<number | null> =>
   (await tx<{ amount: number | null }[]>`select min(amount) as amount from plan_fee where partner_id = ${partnerId}`)[0]?.amount ?? null

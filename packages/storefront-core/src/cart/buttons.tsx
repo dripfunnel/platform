@@ -1,12 +1,16 @@
 'use client'
 
-import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
-import { questionsForVersion } from '../products/questions'
-import type { CustomiseIntent } from '../sealed/customise'
+import { lazy, Suspense, useCallback, useRef, useState, type ReactNode } from 'react'
+import { questionsForVersion, useQuestionsForVersion } from '../products/questions'
+import type { CustomiseIntent, PanelSubmit } from '../sealed/customise'
 import { useCart, type GiftRecipient } from './cart'
 
 // The modal's code is fetched only when a product with questions is bought (storefront ARCHITECTURE §3.5, §9).
 const CustomiseModal = lazy(() => import('../sealed/customise').then((m) => ({ default: m.CustomiseModal })))
+const CustomisePanel = lazy(() => import('../sealed/customise').then((m) => ({ default: m.CustomisePanel })))
+
+// The product page's block by product (#1827): Add to cart draws it, and Buy now beside it adds with its answers too.
+const panels = new Map<string, PanelSubmit>()
 
 type Asking = NonNullable<ReturnType<typeof questionsForVersion>>
 
@@ -61,7 +65,9 @@ const CartButton = ({ action, act, intent, versionId, quantity = 1, disabled = f
   const click = () => {
     if (!versionId) return
     const questions = questionsForVersion(versionId)
-    if (questions) setAsking(questions)
+    const panel = questions?.display === 'PRODUCT_PAGE' ? panels.get(questions.productId) : undefined
+    if (panel) press(() => panel(intent))
+    else if (questions) setAsking(questions)
     else press(() => act(versionId))
   }
   return (
@@ -76,7 +82,26 @@ const CartButton = ({ action, act, intent, versionId, quantity = 1, disabled = f
 
 export const AddToCart = (props: Props) => {
   const cart = useCart()
-  return <CartButton {...props} action="add-to-cart" intent={{ kind: 'add' }} act={(id) => cart.add(id, props.quantity ?? 1, props.gift ?? undefined)} />
+  const asked = useQuestionsForVersion(props.versionId)
+  const productId = asked?.productId ?? null
+  const onReady = useCallback(
+    (submit: PanelSubmit | null) => {
+      if (!productId) return
+      if (submit) panels.set(productId, submit)
+      else panels.delete(productId)
+    },
+    [productId],
+  )
+  return (
+    <>
+      {asked?.display === 'PRODUCT_PAGE' && props.versionId ? (
+        <Suspense fallback={null}>
+          <CustomisePanel product={asked} versionId={props.versionId} quantity={props.quantity ?? 1} gift={props.gift} onReady={onReady} />
+        </Suspense>
+      ) : null}
+      <CartButton {...props} action="add-to-cart" intent={{ kind: 'add' }} act={(id) => cart.add(id, props.quantity ?? 1, props.gift ?? undefined)} />
+    </>
+  )
 }
 
 export const BuyNow = (props: Props) => {

@@ -51,7 +51,7 @@ export interface PlanCeilings {
 export const planRefusals = ['OWNERS_AND_ADMINS_ONLY', 'PRICES_ONLY', 'ABOVE_CEILING', 'LAST_LIVE_PLAN', 'DEFAULT_PLAN', 'UNPRICED_CURRENCY', 'NEEDS_APPLY_TO'] as const
 
 // What saving, making live or retiring can also answer: the plan moved on, or the input was refused.
-const settledRefusals = ['NOT_FOUND', 'INVALID_STATE', 'INVALID_TARGET', 'INVALID_CURRENCY', 'INVALID_INPUT'] as const
+const settledRefusals = ['NOT_FOUND', 'INVALID_STATE', 'INVALID_TARGET', 'INVALID_CURRENCY', 'INVALID_INPUT', 'NAME_TAKEN'] as const
 export type SettledRefusal = (typeof settledRefusals)[number]
 export type PlanRefusal = (typeof planRefusals)[number]
 

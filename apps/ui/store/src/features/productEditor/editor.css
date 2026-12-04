@@ -177,7 +177,6 @@
 }
 
 .df-editor-field :is(input, textarea, select),
-.df-question-card :is(input:not([type='radio'], [type='checkbox'], [type='file']), select),
 .df-editor-cell,
 .df-editor-versions-search,
 .df-editor-option-head input {
@@ -1380,164 +1379,137 @@
   }
 }
 
-/* "Ask the shopper before they buy" (CATALOG-DESIGN §6 U): one card a question, its choices and price beneath. */
-.df-questions,
+/* Customisation (CATALOG-DESIGN §6 U; #1827): where the shop shows it as three cards, then a box an option, its price beneath. */
+.df-question-display {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.df-question-display legend {
+  margin-block-end: var(--df-space-2);
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.df-question-places {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--df-space-2);
+}
+.df-question-place {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--df-space-2);
+  padding: var(--df-space-3);
+  border: 1px solid var(--df-color-field-border);
+  border-radius: var(--df-radius);
+  background: var(--df-color-surface);
+}
+.df-question-place input {
+  margin: 2px 0 0;
+  accent-color: var(--df-color-brand);
+}
+.df-question-place > span {
+  display: grid;
+  gap: 2px;
+}
+.df-question-place label {
+  font-weight: 600;
+  cursor: pointer;
+}
+/* The whole card picks it. */
+.df-question-place label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.df-question-place:has(input:checked) {
+  border-color: var(--df-color-brand);
+  box-shadow: inset 0 0 0 1px var(--df-color-brand);
+  background: color-mix(in srgb, var(--df-color-brand) 6%, var(--df-color-surface));
+}
+.df-question-place:has(input:focus-visible) {
+  outline: 2px solid var(--df-color-focus);
+  outline-offset: 2px;
+}
 .df-question-choices {
   display: grid;
-  gap: var(--df-space-3);
+  gap: var(--df-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.df-question-card {
-  display: grid;
-  gap: var(--df-space-2);
-  padding: var(--df-space-3);
-  border: 1px solid var(--df-color-border);
-  border-radius: var(--df-radius);
-  background: var(--df-color-surface);
-}
-.df-question-card > .df-editor-switch {
-  margin-block-start: var(--df-space-2);
-}
-.df-question-card .df-editor-switch {
-  align-items: center;
-}
-.df-question-card .df-editor-switch input {
-  flex: none;
-  margin: 0;
-}
-.df-question-card > header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--df-space-2);
-  color: var(--df-color-muted);
-}
-.df-question-card > header strong {
-  color: var(--df-color-text);
-}
-.df-question-card > header > span:not(.df-question-actions)::before {
-  content: '·' / '';
-  margin-inline-end: var(--df-space-2);
-}
-.df-question-card label:not(.df-editor-switch, .df-editor-link, .df-question-inline) {
-  display: grid;
-  gap: 6px;
-  color: var(--df-color-text-strong);
-  font-size: 13px;
-  font-weight: 600;
-}
-.df-question-card fieldset:not(.df-question-price) {
-  display: flex;
-  flex-direction: column;
-  gap: var(--df-space-2);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.df-question-card legend {
-  padding: 0;
-  margin-block-end: var(--df-space-2);
-  color: var(--df-color-text-strong);
-  font-size: 13px;
-  font-weight: 600;
-}
-.df-question-line,
-.df-question-inline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--df-space-2);
-}
-.df-question-then::before {
-  content: '·' / '';
-  margin-inline-end: var(--df-space-1);
-}
-.df-question-card input.df-question-number {
-  width: 4.5rem;
-  text-align: center;
-}
-.df-question-cell {
-  display: flex;
-  flex-direction: column;
-  gap: var(--df-space-1);
-  min-width: 0;
-}
-.df-question-name {
-  flex: 1 1 14rem;
-}
-.df-question-card .df-editor-problem {
-  margin: 0;
-}
 .df-question-choice {
   display: grid;
-  gap: var(--df-space-2);
-  padding-block-end: var(--df-space-3);
-  border-bottom: 1px solid var(--df-color-border);
-}
-.df-question-choice-head,
-.df-question-choice-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--df-space-2) var(--df-space-3);
-}
-.df-question-choice-head > .df-question-actions {
-  min-height: var(--df-control-height);
-}
-.df-question-choice-options > .df-editor-switch,
-.df-question-choice-options > .df-question-photo,
-.df-question-choice-options p.df-question-price {
-  min-height: var(--df-control-height);
-  align-items: center;
-}
-.df-question-price {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--df-space-2);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.df-question-card .df-question-price :is(input, select) {
-  width: auto;
-  min-width: 7rem;
-}
-.df-question-card fieldset.df-question-price > .df-editor-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--df-control-height);
-  padding: 0;
-}
-.df-question-actions,
-.df-question-add,
-.df-question-photo {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--df-space-2);
-}
-.df-question-actions {
-  margin-inline-start: auto;
-}
-.df-question-confirm,
-.df-question-copy {
-  display: grid;
-  gap: var(--df-space-2);
+  gap: var(--df-space-3);
   padding: var(--df-space-3);
   border: 1px solid var(--df-color-border);
   border-radius: var(--df-radius);
   background: var(--df-color-page);
 }
+.df-question-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--df-space-3);
+}
+.df-question-top .df-editor-switch {
+  align-items: center;
+  white-space: nowrap;
+}
+.df-question-name,
+.df-question-price-fields :is(input, select),
+.df-question-price-foot details input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--df-control-height);
+  padding: 0 var(--df-space-3);
+  border: 1px solid var(--df-color-field-border);
+  border-radius: var(--df-radius);
+  background: var(--df-color-surface);
+  color: var(--df-color-text);
+  font: inherit;
+  font-size: 14px;
+}
+.df-question-name {
+  flex: 1 1 200px;
+  width: auto;
+}
+.df-question-name[aria-invalid='true'] {
+  border-color: var(--df-color-danger);
+}
+.df-question-photo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.df-question-photo label {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 1px dashed var(--df-color-field-border);
+  border-radius: var(--df-radius);
+  background: var(--df-color-surface);
+  color: var(--df-color-muted);
+  font-size: 18px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.df-question-photo label:has(img) {
+  border-style: solid;
+}
 .df-question-photo-img {
-  display: inline-block;
+  display: block;
   width: 40px;
   height: 40px;
 }
 .df-question-photo img {
+  width: 100%;
+  height: 100%;
   border-radius: var(--df-radius);
   object-fit: cover;
 }
@@ -1545,7 +1517,109 @@
 .df-question-photo label:has(input:focus-visible) {
   outline: 2px solid var(--df-color-focus);
   outline-offset: 2px;
+}
+.df-question-actions {
+  display: inline-flex;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+.df-question-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
   border-radius: var(--df-radius);
+  background: transparent;
+  color: var(--df-color-muted);
+  cursor: pointer;
+}
+.df-question-icon:hover:not(:disabled) {
+  background: var(--df-color-border);
+  color: var(--df-color-text);
+}
+.df-question-icon-danger:hover:not(:disabled) {
+  background: var(--df-color-danger-surface);
+  color: var(--df-color-danger);
+}
+.df-question-icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.df-question-free {
+  display: flex;
+  align-items: center;
+  gap: var(--df-space-2);
+  margin: 0;
+  padding-inline-start: 52px;
+  color: var(--df-color-muted);
+}
+.df-question-price {
+  display: grid;
+  gap: var(--df-space-3);
+  margin: 0 0 0 52px;
+  padding: var(--df-space-3);
+  border: 1px solid var(--df-color-border);
+  border-radius: var(--df-radius);
+  background: var(--df-color-surface);
+  min-width: 0;
+}
+.df-question-price-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--df-space-3);
+}
+.df-question-price label {
+  display: grid;
+  gap: 6px;
+  color: var(--df-color-text-strong);
+  font-size: 13px;
+  font-weight: 600;
+}
+.df-question-price-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--df-space-2);
+}
+.df-question-price-foot details {
+  display: grid;
+  gap: var(--df-space-2);
+}
+.df-question-price-foot summary {
+  color: var(--df-color-link);
+  cursor: pointer;
+}
+.df-question-add {
+  width: 100%;
+  min-height: 44px;
+  margin-block-start: var(--df-space-2);
+  border: 1px dashed var(--df-color-field-border);
+  border-radius: var(--df-radius);
+  background: var(--df-color-surface);
+  color: var(--df-color-link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.df-question-note {
+  display: grid;
+  gap: var(--df-space-1);
+  padding-block-start: var(--df-space-4);
+  border-top: 1px solid var(--df-color-border);
+}
+.df-question-note .df-editor-hint {
+  padding-inline-start: 28px;
+}
+@media (max-width: 640px) {
+  .df-question-price {
+    margin-inline-start: 0;
+  }
+  .df-question-free {
+    padding-inline-start: 0;
+  }
 }
 
 .df-editor-spinner {
