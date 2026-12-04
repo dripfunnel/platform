@@ -86,8 +86,8 @@ describe('a store’s languages and currencies', () => {
     expect(await db.sql`select name, countries, currency::text as currency from market where store_id = ${made?.id ?? ''}`).toEqual([{ name: 'Home', countries: ['IN'], currency: 'INR' }])
   })
 
-  it('offers the launch languages only, within the plan, keeping a removed one’s text and letting the main one change', async () => {
-    expect((await saveLanguages(['en-US', 'fr-FR'], 'en-US')).code).toBe('INVALID_LANGUAGE')
+  it('offers left-to-right languages only, within the plan, keeping a removed one’s text and letting the main one change', async () => {
+    expect((await saveLanguages(['en-US', 'ar-SA'], 'en-US')).code).toBe('INVALID_LANGUAGE')
     expect((await saveLanguages(['en-US'], 'hi-IN')).code).toBe('MAIN_LANGUAGE_REQUIRED')
     expect((await saveLanguages(['en-US', 'hi-IN', 'en-IN'], 'en-US')).errors?.[0]?.extensions).toMatchObject({ code: 'PLAN_LIMIT', key: 'languages' })
     expect((await saveLanguages(['en-US', 'hi-IN'], 'en-US')).data?.['saveLanguages']).toBe(true)

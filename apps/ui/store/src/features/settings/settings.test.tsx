@@ -43,7 +43,7 @@ const info: StoreInfo = {
 const loc: StoreLocale = {
   pricingCurrency: 'INR',
   mainLanguage: 'en-IN',
-  offeredLanguages: ['en-IN', 'en-US', 'hi-IN'],
+  offeredLanguages: ['en-IN', 'en-US', 'hi-IN', 'ta-IN', 'fr-FR'],
   currencies: [
     { code: 'USD', mode: 'convert', rounding: 'ends-99', status: 'active' },
     { code: 'AED', mode: 'manual', rounding: 'none', status: 'active' },
@@ -297,7 +297,7 @@ describe('languages', () => {
     expect(api.loadTranslationProgress).toHaveBeenCalledWith(['hi-IN'])
     expect(l.getByText('28 of 40 products translated')).toBeTruthy()
     expect(l.getByText(w.mainLanguage)).toBeTruthy()
-    fireEvent.change(l.getByRole('combobox', { name: w.addLanguage }), { target: { value: 'en-US' } })
+    pick(l, 'American English')
     expect(l.getByText(w.notYet)).toBeTruthy()
     fireEvent.click(l.getAllByRole('button', { name: /^Remove / })[0] as HTMLElement)
     expect(dialog().getByText(w.removeLanguageBody)).toBeTruthy()
@@ -310,15 +310,38 @@ describe('languages', () => {
   it('grey out Add a language and say so once every offered language is added', async () => {
     await show()
     const l = card(w.languages)
-    const add = () => l.getByRole('combobox', { name: w.addLanguage }) as HTMLSelectElement
+    const add = () => l.getByRole('combobox', { name: w.addLanguage }) as HTMLInputElement
     expect(add().disabled).toBe(false)
-    expect(within(add()).getByRole('option', { name: w.addLanguage })).toBeTruthy()
-    fireEvent.change(add(), { target: { value: 'en-US' } })
+    expect(add().placeholder).toBe(w.addLanguage)
+    for (const name of ['American English', 'Tamil (India)', 'French (France)']) pick(l, name)
     expect(add().disabled).toBe(true)
-    expect(within(add()).getByRole('option', { name: w.noLanguagesLeft })).toBeTruthy()
+    expect(add().placeholder).toBe(w.noLanguagesLeft)
     fireEvent.click(l.getByRole('button', { name: 'Remove American English' }))
     fireEvent.click(dialog().getByRole('button', { name: w.removeLanguage }))
     expect(add().disabled).toBe(false)
+  })
+
+  it('list every other language A to Z, filter as you type and leave out the ones already added', async () => {
+    await show()
+    const l = card(w.languages)
+    const field = l.getByRole('combobox', { name: w.addLanguage })
+    fireEvent.click(field)
+    const names = l.getAllByRole('option').map((o) => o.textContent ?? '')
+    expect(names).toEqual(['American English', 'French (France)', 'Tamil (India)'])
+    fireEvent.change(field, { target: { value: 'tam' } })
+    expect(l.getAllByRole('option').map((o) => o.textContent)).toEqual(['Tamil (India)'])
+    fireEvent.change(field, { target: { value: 'zzz' } })
+    expect(l.getByText(w.noMatchingLanguage)).toBeTruthy()
+  })
+
+  it('say what the plan allows when it refuses one more language', async () => {
+    api.saveLanguages.mockRejectedValue(new ApiError('PLAN_LIMIT', 'limit', { key: 'languages', limit: 2 }))
+    await show()
+    const l = card(w.languages)
+    pick(l, 'Tamil (India)')
+    fireEvent.click(l.getByRole('button', { name: w.saveLanguages }))
+    await settle()
+    expect(l.getByRole('alert').textContent).toBe(fillWords(w.planLimit.languages, { count: '2' }))
   })
 
   it('say when the translation count couldn’t be read', async () => {
@@ -327,6 +350,12 @@ describe('languages', () => {
     expect(card(w.languages).getByText(w.progressFailed)).toBeTruthy()
   })
 })
+
+function pick(within: ReturnType<typeof card>, name: string) {
+  const field = within.getByRole('combobox', { name: w.addLanguage })
+  fireEvent.click(field)
+  fireEvent.mouseDown(within.getByRole('option', { name }))
+}
 
 function fill(template: string, code: string) {
   return template.replaceAll('{code}', code)

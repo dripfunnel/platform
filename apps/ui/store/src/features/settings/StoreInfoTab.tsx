@@ -6,7 +6,9 @@ import { uploadPhoto } from '../../api/productEditor'
 import { loadTranslationProgress, saveCurrencies, saveLanguages, saveStoreInfo, type StoreInfo, type StoreInfoInput, type StoreLocale } from '../../api/settings'
 import { fill, formatCount, formatDay, locale, messages } from '../../messages'
 import { AssetImage } from '../common/AssetImage'
+import { languageName } from '../common/languageName'
 import { PhoneInput } from '../common/PhoneInput'
+import { SearchSelect } from '../common/SearchSelect'
 import '../common/switch.css'
 
 const words = messages.settings.store
@@ -65,8 +67,6 @@ const zones = (current: string): { value: string; label: string }[] => {
     return { value: z, label: time ? `${z.replaceAll('_', ' ')} · ${time}` : z }
   })
 }
-
-const languageName = (code: string) => new Intl.DisplayNames([locale], { type: 'language' }).of(code) ?? code
 
 /** "₹100.00 → $1.99": the API's worked example for that currency and rounding (CATALOG O5); the UI only formats it. */
 export const example = (to: string, rounding: Currency['rounding'], examples: StoreLocale['examples']): string | null => {
@@ -133,7 +133,10 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
 
   const dirtyInfo = JSON.stringify(form) !== JSON.stringify(saved)
   const dirtyCurrencies = JSON.stringify(currencies.map(({ code, mode, rounding }) => ({ code, mode, rounding }))) !== JSON.stringify(savedCurrencies.map(({ code, mode, rounding }) => ({ code, mode, rounding })))
-  const languagesLeft = loc.offeredLanguages.filter((c) => !languages.includes(c))
+  const languagesLeft = useMemo(
+    () => loc.offeredLanguages.filter((c) => !languages.includes(c)).map((c) => ({ id: c, label: languageName(c) })).sort((a, b) => a.label.localeCompare(b.label, locale)),
+    [loc.offeredLanguages, languages],
+  )
   const dirtyLanguages = JSON.stringify(languages) !== JSON.stringify(savedLanguages)
 
   const write = async (card: 'info' | 'currencies' | 'languages', work: () => Promise<void>, toast: string, done: () => void, refused?: (error: unknown) => boolean) => {
@@ -433,22 +436,18 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved }: StoreInfoT
         </ul>
         {canEdit && (
           <div className="df-set-foot">
-            <select
-              aria-label={words.addLanguage}
-              value=""
+            <span id={`${id}-add-language`} className="df-visually-hidden">
+              {words.addLanguage}
+            </span>
+            <SearchSelect
+              options={languagesLeft}
+              value={null}
+              onChange={(code) => setLanguages((l) => [...l, code])}
+              labelledBy={`${id}-add-language`}
+              placeholder={languagesLeft.length === 0 ? words.noLanguagesLeft : words.addLanguage}
+              noMatches={words.noMatchingLanguage}
               disabled={languagesLeft.length === 0}
-              onChange={(e) => {
-                const code = e.target.value
-                if (code) setLanguages((l) => [...l, code])
-              }}
-            >
-              <option value="">{languagesLeft.length === 0 ? words.noLanguagesLeft : words.addLanguage}</option>
-              {languagesLeft.map((c) => (
-                <option key={c} value={c}>
-                  {languageName(c)}
-                </option>
-              ))}
-            </select>
+            />
             <button type="button" className="df-button df-button--primary" disabled={busy !== null || !dirtyLanguages} onClick={() => void write('languages', () => saveLanguages(languages, main), words.savedLanguages, () => setSavedLanguages(languages))}>
               {busy === 'languages' ? words.saving : words.saveLanguages}
             </button>

@@ -3428,6 +3428,7 @@
       "removeLanguage": "Remove",
       "addLanguage": "+ Add a language",
       "noLanguagesLeft": "No more languages to add",
+      "noMatchingLanguage": "No matching language",
       "saveLanguages": "Save languages",
       "savedLanguages": "Languages saved",
       "cancel": "Cancel",
