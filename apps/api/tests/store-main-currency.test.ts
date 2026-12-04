@@ -4,7 +4,7 @@ import type { StoreContext } from '#apis/store/access'
 import { storeSchema } from '#apis/store/schema'
 import { resolveStoreStanding, storeHeader } from '#auth/storeCaller'
 import { createUserSession, storeCookieName } from '#auth/storeSession'
-import type { CallerContext } from '#core/tenancy'
+import type { SellerScope, StoreCaller, TenantContext } from '#core/tenancy'
 import { withScope, withSystemScope } from '#db/scoped/index'
 import { ratesRefreshDeliverer, ratesRefreshKind } from '#jobs/queues/deliverers/ratesRefresh'
 import type { Effect } from '#jobs/queues/outbox-relay'
@@ -21,7 +21,7 @@ const now = new Date('2026-12-01T09:00:00Z')
 type Who = 'owner' | 'manager'
 const cookies: Record<Who, string> = { owner: '', manager: '' }
 const people: Record<Who, string> = { owner: '', manager: '' }
-const ids = { kurta: '', kurtaVersion: '', typedVersion: '', vendorVersion: '', extra: '', offer: '', warehouse: '', market: '' }
+const ids = { kurta: '', kurtaVersion: '', typedVersion: '', vendorVersion: '', extra: '', offer: '', warehouse: '', market: '', otherVersion: '', otherOffer: '' }
 
 const effect: Effect = { id: 'e1', kind: ratesRefreshKind, idempotencyKey: 'rates:1', payload: {}, partnerId: null, storeId: null, attempt: 1 }
 const one = async <T>(rows: Promise<T[]>): Promise<T> => {
@@ -30,11 +30,11 @@ const one = async <T>(rows: Promise<T[]>): Promise<T> => {
   return row
 }
 
-const version = async (name: string, sellerId: string | null, prices: [string, number, number | null][]) => {
-  const product = await one(db.sql<{ id: string }[]>`insert into product (store_id, seller_id, name, slug) values (${t.storeA1}, ${sellerId}, ${name}, ${name.toLowerCase()}) returning id`)
-  const v = await one(db.sql<{ id: string }[]>`insert into product_version (store_id, product_id, sku, position) values (${t.storeA1}, ${product.id}, ${name}, 0) returning id`)
+const version = async (name: string, sellerId: string | null, prices: [string, number, number | null][], storeId = t.storeA1) => {
+  const product = await one(db.sql<{ id: string }[]>`insert into product (store_id, seller_id, name, slug) values (${storeId}, ${sellerId}, ${name}, ${name.toLowerCase()}) returning id`)
+  const v = await one(db.sql<{ id: string }[]>`insert into product_version (store_id, product_id, sku, position) values (${storeId}, ${product.id}, ${name}, 0) returning id`)
   for (const [currency, amount, compareAt] of prices) {
-    await db.sql`insert into version_price (version_id, store_id, currency, amount, compare_at_amount) values (${v.id}, ${t.storeA1}, ${currency}, ${amount}, ${compareAt})`
+    await db.sql`insert into version_price (version_id, store_id, currency, amount, compare_at_amount) values (${v.id}, ${storeId}, ${currency}, ${amount}, ${compareAt})`
   }
   return { product: product.id, version: v.id }
 }
@@ -74,6 +74,12 @@ beforeAll(async () => {
   await db.sql`insert into cart_reminder_flow (store_id, enabled, min_amount, currency) values (${t.storeA1}, true, 2500, 'USD')`
   // INR was an added currency: once main, it leaves the list.
   await db.sql`insert into store_currency (store_id, currency, mode, rounding, status, position) values (${t.storeA1}, 'INR', 'manual', 'none', 'active', 0)`
+
+  // Another store in dollars, which the change must not touch.
+  await db.sql`update store set pricing_currency = 'USD' where id = ${t.storeA2}`
+  ids.otherVersion = (await version('Dhoti', null, [['USD', 1000, null]], t.storeA2)).version
+  ids.otherOffer = (await one(db.sql<{ id: string }[]>`insert into promotion (store_id, name, trigger, enabled) values (${t.storeA2}, 'Five off', 'automatic', true) returning id`)).id
+  await db.sql`insert into promotion_action (promotion_id, store_id, operation, args, position) values (${ids.otherOffer}, ${t.storeA2}, 'order_fixed_discount', ${db.sql.json({ amounts: { USD: '500' } })}, 0)`
 }, 60_000)
 
 afterAll(async () => {
@@ -90,6 +96,9 @@ const gql = async (source: string, who: Who, variables: Record<string, unknown> 
 }
 const change = (currency: string, who: Who = 'owner') => gql('mutation C($c: String!) { changeMainCurrency(currency: $c) }', who, { c: currency })
 const locale = async () => (await gql('{ storeLocale { pricingCurrency pricingCurrencyLocked currencies { code status } } }', 'owner')).data?.['storeLocale']
+const merchant = (sellerScope: SellerScope = { kind: 'all' }, caller: StoreCaller = { kind: 'person', userId: people.owner, sessionId: 's' }): TenantContext =>
+  ({ caller, partnerId: t.partnerA, storeId: t.storeA1, sellerScope, subscription: 'active' })
+const setDirectly = (context: TenantContext, currency: string) => withScope(db.sql, context, (tx) => tx`select set_store_pricing_currency(${currency})`)
 const prices = (versionId: string) => db.sql<{ currency: string; amount: string; compare_at_amount: string | null }[]>`
   select currency::text, amount::text, compare_at_amount::text from version_price where version_id = ${versionId} order by currency`
 
@@ -100,6 +109,13 @@ describe('changing the main currency before the first order', () => {
     expect((await change('USD')).code).toBe('INVALID_CURRENCY')
     expect((await change('JPY')).code).toBe('NO_RATE')
     expect(await locale()).toMatchObject({ pricingCurrency: 'USD', pricingCurrencyLocked: false })
+  })
+
+  it('is refused by the database to a vendor, to read-only support and for a code that isn’t one', async () => {
+    await expect(setDirectly(merchant({ kind: 'seller', sellerId: t.sellerA1First }), 'INR')).rejects.toThrow(/permission denied for function set_store_pricing_currency/)
+    await expect(setDirectly(merchant({ kind: 'all' }, { kind: 'support', supportSessionId: 's', partnerUserId: 'p', access: 'read' }), 'INR')).rejects.toThrow(/merchant side of a store only/)
+    await expect(setDirectly(merchant(), 'inr')).rejects.toThrow(/a currency code/)
+    expect(await locale()).toMatchObject({ pricingCurrency: 'USD' })
   })
 
   it('converts every price at the reference rate, to the nearest rupee, keeping one typed in rupees', async () => {
@@ -119,6 +135,12 @@ describe('changing the main currency before the first order', () => {
     expect(await db.sql`select min_amount::text, currency from cart_reminder_flow where store_id = ${t.storeA1}`).toEqual([{ min_amount: '208300', currency: 'INR' }])
   })
 
+  it('leaves another store’s currency, prices and offers as they were', async () => {
+    expect(await db.sql`select pricing_currency::text from store where id = ${t.storeA2}`).toEqual([{ pricing_currency: 'USD' }])
+    expect(await prices(ids.otherVersion)).toEqual([{ currency: 'USD', amount: '1000', compare_at_amount: null }])
+    expect(await db.sql`select args from promotion_action where promotion_id = ${ids.otherOffer}`).toEqual([{ args: { amounts: { USD: '500' } } }])
+  })
+
   it('logs who changed it, from what to what', async () => {
     const [entry] = await db.sql<{ actor_id: string; changes: unknown }[]>`select actor_id, changes from activity_log where action = 'store.pricing_currency_changed' and store_id = ${t.storeA1}`
     expect(entry).toEqual({ actor_id: people.owner, changes: [{ field: 'pricing_currency', before: 'USD', after: 'INR', redacted: false }] })
@@ -130,7 +152,6 @@ describe('changing the main currency before the first order', () => {
       values (${t.storeA1}, 'placed', 'paid', 'INR', 'buyer@example.com', ${db.sql.json({ name: 'Buyer', city: 'Pune', country: 'IN' })}, 'N1', ${now}, 1000, 0, 0, 1000, 0, 'stripe')`
     expect(await locale()).toMatchObject({ pricingCurrency: 'INR', pricingCurrencyLocked: true })
     expect((await change('USD')).code).toBe('MAIN_CURRENCY_LOCKED')
-    const merchant: CallerContext = { caller: { kind: 'person', userId: people.owner, sessionId: 's' }, partnerId: t.partnerA, storeId: t.storeA1, sellerScope: { kind: 'all' }, subscription: 'active' }
-    await expect(withScope(db.sql, merchant, (tx) => tx`select set_store_pricing_currency('USD')`)).rejects.toThrow(/locked after the first order/)
+    await expect(setDirectly(merchant(), 'USD')).rejects.toThrow(/locked after the first order/)
   })
 })
