@@ -230,16 +230,21 @@ describe('signing in by email', () => {
       expect(logged?.changes).toEqual([{ field: 'orders', before: null, after: '2', redacted: false }])
     })
 
-    it('saves the address of a linked order with both the verified email and number, once, and none from the email alone', async () => {
+    it('saves the address of each linked order, from its email or its number alone, each place once', async () => {
       await ravisPhone('+919845099001', true)
       const both = { email: 'ravi@example.com', phone: '+919845099001' }
       await guest(stores.india, 'JP-9007', both, undefined, '7 Guest Lane')
       await guest(stores.india, 'JP-9008', both, undefined, '7 Guest Lane')
       await guest(stores.india, 'JP-9009', { email: 'ravi@example.com' }, undefined, '9 Guest Lane')
+      await guest(stores.india, 'JP-9018', { phone: '+919845099001' }, undefined, '8 Guest Lane')
       await gql('mutation { signIn(email: "ravi@example.com", password: "a-long-passphrase") { sessionToken } }')
-      expect(await db.sql`select line1, is_default_shipping from customer_address where line1 like '% Guest Lane'`).toEqual([{ line1: '7 Guest Lane', is_default_shipping: true }])
+      expect(await db.sql`select line1, is_default_shipping from customer_address where line1 like '% Guest Lane' order by line1`).toEqual([
+        { line1: '7 Guest Lane', is_default_shipping: true },
+        { line1: '8 Guest Lane', is_default_shipping: false },
+        { line1: '9 Guest Lane', is_default_shipping: false },
+      ])
       const [logged] = await db.sql<{ count: number }[]>`select count(*)::int from activity_log where action = 'customer.address_saved' and target_type = 'customer_address' and target_id in (select id::text from customer_address where line1 like '% Guest Lane')`
-      expect(logged?.count).toBe(1)
+      expect(logged?.count).toBe(3)
     })
 
     it('makes the oldest linked order’s address the default, the newer ones saved beside it', async () => {
@@ -265,7 +270,7 @@ describe('signing in by email', () => {
     }
     const signIn = () => gql('mutation { signIn(email: "ravi@example.com", password: "a-long-passphrase") { sessionToken } }')
 
-    it('adds no place the account holds, keeps its default, and takes nothing from a number alone or someone else’s number', async () => {
+    it('adds no place the account holds, keeps its default, and takes nothing from an order with neither the account’s email nor number', async () => {
       await ravisPhone('+919845099001', true)
       await keep(['1 Guest Lane'], true)
       const both = { email: 'ravi@example.com', phone: '+919845099001' }
@@ -273,10 +278,13 @@ describe('signing in by email', () => {
       await guest(stores.india, 'JP-9011', both, undefined, '2 Guest Lane')
       await guest(stores.india, 'JP-9012', { phone: '+919845099001' }, undefined, '3 Guest Lane')
       await guest(stores.india, 'JP-9013', { email: 'ravi@example.com', phone: '+919845099999' }, undefined, '4 Guest Lane')
+      await guest(stores.india, 'JP-9019', { email: 'someone@example.com', phone: '+919845099999' }, undefined, '5 Guest Lane')
       await signIn()
       expect(await db.sql`select line1, is_default_shipping from customer_address where line1 like '% Guest Lane' and deleted_at is null order by line1`).toEqual([
         { line1: '1 Guest Lane', is_default_shipping: true },
         { line1: '2 Guest Lane', is_default_shipping: false },
+        { line1: '3 Guest Lane', is_default_shipping: false },
+        { line1: '4 Guest Lane', is_default_shipping: false },
       ])
     })
 

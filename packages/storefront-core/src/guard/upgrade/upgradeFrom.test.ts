@@ -50,6 +50,26 @@ describe('the starting themes of every version live stores run, upgraded to the 
   })
 })
 
+describe('an order view of every live version, upgraded to 4.0.0, offers the invoice once and still passes the validator', () => {
+  const orderView = 'src/theme/components/interactive/OrderView.tsx'
+  const cases = liveVersions.flatMap((version) =>
+    Object.entries(readFixture(version).themes)
+      .filter(([, { files }]) => orderView in files)
+      .map(([theme, { files, media }]) => ({ version, theme, files, media })),
+  )
+
+  it.each(cases)('$theme from $version', async ({ version, files, media }) => {
+    const codemods = notesBetween(version, '4.0.0').flatMap((n) => n.codemods)
+    const once = applyCodemods(new Map(Object.entries(files)), codemods)
+    expect((once.get(orderView) ?? '').split('{order.invoice ? (')).toHaveLength(2)
+    expect((once.get('content/en/shop.json') ?? '').split('"invoice": "')).toHaveLength(2)
+    // Only 4.0.0's are run twice: a store already on 3.x is upgraded through them alone.
+    expect(applyCodemods(once, notesBetween('3.5.0', '4.0.0').flatMap((n) => n.codemods))).toEqual(once)
+    const result = await validateTheme([...[...once].map(([path, content]) => ({ path, content })), ...media.map(image)], context)
+    expect(result.problems.map((p) => `${p.file ?? ''}:${p.line ?? ''} ${p.rule} ${p.message}`)).toEqual([])
+  })
+})
+
 describe('a cart view from before core 3.0.0, upgraded, names each line by its id (#1914)', () => {
   const cartView = 'src/theme/components/interactive/CartView.tsx'
   const named = ['key={line.lineId ?? line.versionId}', 'page.setQuantity(line.versionId, line.quantity - 1, line.lineId)', 'page.setQuantity(line.versionId, line.quantity + 1, line.lineId)', 'page.remove(line.versionId, line.lineId)']

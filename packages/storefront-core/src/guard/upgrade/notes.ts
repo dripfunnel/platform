@@ -39,6 +39,37 @@ export type UpgradeNote = z.infer<typeof upgradeNoteSchema>
  * "Releases"); a release with no entry needs no codemod.
  */
 export const coreUpgradeNotes: readonly UpgradeNote[] = [
+  // The next release, so every store below it gets these, one already on 3.x too; its release card adds its own notes.
+  {
+    version: '4.0.0',
+    kind: 'major',
+    security: false,
+    notes: [
+      "The order page offers the shopper's GST/VAT invoice as a download once it is issued (`useOrder().order.invoice`, #1864). The codemods add the link before Keep shopping in an order view that still has the shipped actions, and the `shop.order.invoice` word to each language's `shop.json`; a theme that rewrote its order page shows `order.invoice` as a link to `order.invoice.url` itself.",
+      'The #1914 cart codemods of 3.0.0 run again, for a store already on 3.x whose cart view still names its lines by version.',
+    ].join('\n'),
+    codemods: [
+      {
+        kind: 'replace',
+        paths: ['src/theme/components/interactive/OrderView.tsx'],
+        find: "          <div className={styles.actions}>\n            <Link href=\"/\" className={shop.secondary}>\n              {t('shop.order.keepShopping')}",
+        replace:
+          "          <div className={styles.actions}>\n            {order.invoice ? (\n              <Link href={order.invoice.url} className={shop.secondary}>\n                {t('shop.order.invoice', { number: order.invoice.number })}\n              </Link>\n            ) : null}\n            <Link href=\"/\" className={shop.secondary}>\n              {t('shop.order.keepShopping')}",
+        unless: 'order.invoice',
+      },
+      {
+        kind: 'replace',
+        paths: ['content/*/shop.json'],
+        find: '",\n    "downloadLeft": ',
+        replace: '",\n    "invoice": "Download GST/VAT invoice {number}",\n    "downloadLeft": ',
+        unless: '"invoice": "',
+      },
+      { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'key={line.versionId}', replace: 'key={line.lineId ?? line.versionId}' },
+      { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'page.setQuantity(line.versionId, line.quantity - 1)', replace: 'page.setQuantity(line.versionId, line.quantity - 1, line.lineId)' },
+      { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'page.setQuantity(line.versionId, line.quantity + 1)', replace: 'page.setQuantity(line.versionId, line.quantity + 1, line.lineId)' },
+      { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'page.remove(line.versionId)', replace: 'page.remove(line.versionId, line.lineId)' },
+    ],
+  },
   // #1897: 3.5.0 adds what a theme may show and lets older themes upgrade; #1883's and #1890's codemods sit in 3.0.0 and 2.0.0.
   {
     version: '3.5.0',

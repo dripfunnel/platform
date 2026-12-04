@@ -140,7 +140,7 @@ export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, al
     await keepOrderAddresses(tx, customerId, linked)
   }
 
-  // Only from orders with both the verified email and number, so a stranger's checkout brings no address (ACCESS §2.1).
+  // From each order with the account's verified email or number (ACCESS §2.1).
   const keepOrderAddresses = async (tx: ScopedSql, customerId: string, orderIds: string[]) => {
     const proven = await selectProvenOrderAddresses(tx, storeId, customerId, orderIds)
     if (proven.length === 0) return

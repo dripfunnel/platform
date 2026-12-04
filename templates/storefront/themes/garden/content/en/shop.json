@@ -231,6 +231,7 @@
     "payAgain": "Try paying again",
     "downloads": "Your downloads",
     "download": "Download {name}",
+    "invoice": "Download GST/VAT invoice {number}",
     "downloadLeft": "{count, plural, one {# download left} other {# downloads left}}, until {date}.",
     "keys": "Your licence keys",
     "giftOn": "We email the gift card to {name} on {date}, and send you a copy.",

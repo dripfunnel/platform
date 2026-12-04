@@ -261,7 +261,7 @@ order). The prototype draws both (`designs/DF Storefront Prototype`: 14 days in 
   `giftCard`, `downloads` (its link, uses left and until when) and `licenceKeys`, and each line's gift recipient.
 - **GST/VAT invoices** (core minor, `.changeset/shopper-gst-invoice.md`): `useOrder`'s `invoice` (`{ number, url }`, null until
   issued moments after the order is confirmed; the url is the Shop API's signed link, good for an hour), which the starting
-  themes show as "Download GST/VAT invoice". For an India store `useCheckout`'s `businessAllowed` is true and `saveContact`
+  themes show as "Download GST/VAT invoice", and the 4.0.0 codemods add to an older store's order view (§7.1). For an India store `useCheckout`'s `businessAllowed` is true and `saveContact`
   takes `business` (`{ name, taxId }`, null to remove it), checked by `gstinOf`; the cart carries `business`, and the
   baseline checkout and starting themes show "Buying for a business? Add GSTIN" on the contact step (DATA-MODEL `order`
   `buyer_*`, `order_document`).
