@@ -107,13 +107,15 @@ describe('the codemods', () => {
     expect(changesBetween(current, applyCodemods(current, codemods))).toEqual([])
   })
 
-  it('adds the order invoice word beside another "invoice" key, and once (#1917)', () => {
+  it('adds the order invoice word once, and never doubles one the store has anywhere (#1917)', () => {
     const codemods = notesBetween('3.5.0', '4.0.0', coreUpgradeNotes).flatMap((n) => n.codemods)
-    const words = (order: string) => new Map([['content/en/shop.json', `{\n  "checkout": {\n    "invoice": "Invoice address"\n  },\n  "order": {\n    "download": "Download {name}",\n${order}    "downloadLeft": "# left"\n  }\n}\n`]])
+    const words = (order: string, after = '') => new Map([['content/en/shop.json', `{\n  "order": {\n    "download": "Download {name}",\n${order}    "downloadLeft": "# left"${after}\n  }\n}\n`]])
     const once = applyCodemods(words(''), codemods)
-    expect(JSON.parse(once.get('content/en/shop.json') ?? '')).toEqual({ checkout: { invoice: 'Invoice address' }, order: { download: 'Download {name}', invoice: 'Download GST/VAT invoice {number}', downloadLeft: '# left' } })
-    const own = words('    "invoice": "Rechnung {number} herunterladen",\n')
-    expect(changesBetween(own, applyCodemods(own, codemods))).toEqual([])
+    expect(JSON.parse(once.get('content/en/shop.json') ?? '')).toEqual({ order: { download: 'Download {name}', invoice: 'Download GST/VAT invoice {number}', downloadLeft: '# left' } })
+    expect(applyCodemods(once, codemods)).toEqual(once)
+    for (const own of [words('    "invoice": "Rechnung {number} herunterladen",\n'), words('', ',\n    "invoice": "Rechnung {number} herunterladen"')]) {
+      expect(changesBetween(own, applyCodemods(own, codemods))).toEqual([])
+    }
   })
 
   it('pins core exactly and keeps the rest of package.json', () => {

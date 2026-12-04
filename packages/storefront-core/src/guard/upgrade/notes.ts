@@ -45,7 +45,7 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
     kind: 'major',
     security: false,
     notes: [
-      "The order page offers the shopper's GST/VAT invoice as a download once it is issued (`useOrder().order.invoice`, #1864). The codemods add the link before Keep shopping in an order view that still has the shipped actions, and the `shop.order.invoice` word to each language's `shop.json` in English (\"Download GST/VAT invoice {number}\"), so the validator finds the key: a store in another language words it in its own; a theme that rewrote its order page shows `order.invoice` as a link to `order.invoice.url` itself.",
+      "The order page offers the shopper's GST/VAT invoice as a download once it is issued (`useOrder().order.invoice`, #1864). The codemods add the link before Keep shopping in an order view that still has the shipped actions, and the `shop.order.invoice` word to each language's `shop.json` in English (\"Download GST/VAT invoice {number}\"), so the validator finds the key: a store in another language words it in its own. A `shop.json` holding any `\"invoice\"` key is left alone, so a moved one is never doubled; if that key isn't `shop.order.invoice`, add the word after `shop.order.download`; a theme that rewrote its order page shows `order.invoice` as a link to `order.invoice.url` itself.",
       'The #1914 cart codemods of 3.0.0 run again, for a store already on 3.x whose cart view still names its lines by version.',
     ].join('\n'),
     codemods: [
@@ -62,6 +62,7 @@ export const coreUpgradeNotes: readonly UpgradeNote[] = [
         paths: ['content/*/shop.json'],
         find: '{name}",\n    "downloadLeft": ',
         replace: '{name}",\n    "invoice": "Download GST/VAT invoice {number}",\n    "downloadLeft": ',
+        unless: '"invoice": "',
       },
       { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'key={line.versionId}', replace: 'key={line.lineId ?? line.versionId}' },
       { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'page.setQuantity(line.versionId, line.quantity - 1)', replace: 'page.setQuantity(line.versionId, line.quantity - 1, line.lineId)' },
