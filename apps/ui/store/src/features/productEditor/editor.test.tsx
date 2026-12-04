@@ -2083,16 +2083,18 @@ describe('a product video', () => {
     expect(screen.getAllByText(words.photos.videoSecond)).toHaveLength(2)
   })
 
-  it('shows the title, message, Try again and Remove in a failed tile (#1906)', async () => {
+  it('keeps a failed tile to its title and buttons, with the message under the photos describing it (#1906)', async () => {
     api.uploadVideo.mockResolvedValue({ ok: true, assetId: 'v1' })
     await show(owner)
     choose(film('a.mp4'))
     await settle()
     choose(film('b.mp4'))
     await settle()
-    const failed = screen.getByText(words.photos.videoSecond).closest('li') as HTMLElement
+    const failed = screen.getByText(words.photos.failed).closest('li') as HTMLElement
+    const message = screen.getByText(words.photos.videoSecond)
+    expect(failed.contains(message)).toBe(false)
+    expect(failed.getAttribute('aria-describedby')).toBe(message.id)
     const inside = within(failed)
-    expect(inside.getByText(words.photos.failed)).toBeTruthy()
     expect(inside.getByRole('button', { name: words.photos.retry })).toBeTruthy()
     fireEvent.click(inside.getByRole('button', { name: words.photos.dismiss }))
     expect(screen.queryByText(words.photos.videoSecond)).toBeNull()
