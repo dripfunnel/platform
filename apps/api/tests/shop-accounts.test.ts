@@ -274,6 +274,15 @@ describe('signing in by email', () => {
       ])
     })
 
+    it('makes the default from a place whose older order had the email alone and a newer one both', async () => {
+      await ravisPhone('+919845099001', true)
+      const emailOnly = await guest(stores.india, 'JP-9023', { email: 'ravi@example.com' }, undefined, '6 Guest Lane')
+      await guest(stores.india, 'JP-9024', { email: 'ravi@example.com', phone: '+919845099001' }, undefined, '6 Guest Lane')
+      await db.sql`update "order" set placed_at = now() - interval '2 days' where id = ${emailOnly}`
+      await gql('mutation { signIn(email: "ravi@example.com", password: "a-long-passphrase") { sessionToken } }')
+      expect(await db.sql`select line1, is_default_shipping from customer_address where line1 like '% Guest Lane' and deleted_at is null`).toEqual([{ line1: '6 Guest Lane', is_default_shipping: true }])
+    })
+
     it('saves an address from the email alone without making it the default', async () => {
       await guest(stores.india, 'JP-9022', { email: 'ravi@example.com', phone: '+919845099777' }, undefined, '5 Guest Lane')
       await gql('mutation { signIn(email: "ravi@example.com", password: "a-long-passphrase") { sessionToken } }')

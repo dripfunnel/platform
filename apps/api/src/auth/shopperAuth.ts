@@ -147,14 +147,16 @@ export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, al
     await serialise(tx, `customer_address:${customerId}`)
     const saved = await selectAddresses(tx, customerId)
     const kept = new Set(saved.map((a) => placeKey({ ...a, postalCode: a.postal_code })))
-    const fresh = proven
-      .filter(({ address }) => {
-        const key = placeKey(address)
-        if (kept.has(key)) return false
-        kept.add(key)
-        return true
-      })
-      .slice(0, maxAddresses - saved.length)
+    // One per place, from its oldest order; the place has both when any of its orders does.
+    const places = new Map<string, (typeof proven)[number]>()
+    for (const { address, both } of proven) {
+      const key = placeKey(address)
+      if (kept.has(key)) continue
+      const place = places.get(key)
+      if (place) place.both ||= both
+      else places.set(key, { address, both })
+    }
+    const fresh = [...places.values()].slice(0, maxAddresses - saved.length)
     let hasDefault = saved.some((a) => a.is_default_shipping)
     const entries: ActivityEntry[] = []
     for (const { address, both } of fresh) {
