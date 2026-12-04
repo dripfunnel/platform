@@ -103,7 +103,8 @@ export const registerStructure = (builder: StoreBuilder) => {
       joiner: t.exposeString('joiner'),
       valueId: t.id({ nullable: true, resolve: (r) => stringsOf(r.args['valueIds'])[0] ?? null }),
       valueIds: t.idList({ resolve: (r) => stringsOf(r.args['valueIds']) }),
-      valueMatch: t.string({ nullable: true, resolve: (r) => (typeof r.args['match'] === 'string' ? r.args['match'] : null) }),
+      valueMatch: t.string({ nullable: true, resolve: (r) => (r.kind !== 'name_contains' && typeof r.args['match'] === 'string' ? r.args['match'] : null) }),
+      nameMatch: t.string({ nullable: true, resolve: (r) => (r.kind === 'name_contains' ? (r.args['match'] === 'word' ? 'word' : 'contains') : null) }),
       productIds: t.idList({ resolve: (r) => stringsOf(r.args['productIds']) }),
       text: t.string({ nullable: true, resolve: (r) => (typeof r.args['text'] === 'string' ? r.args['text'] : null) }),
       productId: t.id({ nullable: true, resolve: (r) => (typeof r.args['productId'] === 'string' ? r.args['productId'] : null) }),
@@ -165,7 +166,7 @@ export const registerStructure = (builder: StoreBuilder) => {
     fields: (t) => ({ id: t.string(), name: t.string({ required: true }), shopperVisible: t.boolean(), position: t.int(), revision: t.int(), values: t.field({ type: [FacetValueInput], required: true }) }),
   })
   const RuleInput = builder.inputType('CollectionRuleInput', {
-    fields: (t) => ({ kind: t.string({ required: true }), joiner: t.string(), valueId: t.string(), valueIds: t.stringList(), valueMatch: t.string(), productIds: t.stringList(), text: t.string(), productId: t.string(), versionId: t.string(), currency: t.string(), min: t.string(), max: t.string() }),
+    fields: (t) => ({ kind: t.string({ required: true }), joiner: t.string(), valueId: t.string(), valueIds: t.stringList(), valueMatch: t.string(), nameMatch: t.string(), productIds: t.stringList(), text: t.string(), productId: t.string(), versionId: t.string(), currency: t.string(), min: t.string(), max: t.string() }),
   })
   const CollectionInput = builder.inputType('CollectionInput', {
     fields: (t) => ({

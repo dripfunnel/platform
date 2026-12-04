@@ -109,6 +109,8 @@ export interface RuleInput {
   valueId?: string | null | undefined
   valueIds?: readonly string[] | null | undefined
   valueMatch?: string | null | undefined
+  /** A name rule: 'contains' (the default) or 'word', "Name has exact word" (#1905). */
+  nameMatch?: string | null | undefined
   productIds?: readonly string[] | null | undefined
   text?: string | null | undefined
   productId?: string | null | undefined
@@ -143,7 +145,8 @@ export const cleanRule = (r: RuleInput, fallbackJoiner: 'and' | 'or' = 'and'): R
     case 'name_contains': {
       const text = r.text?.trim() ?? ''
       if (text.length === 0 || text.length > 60) throw new Refused('INVALID_RULE')
-      return { kind: 'name_contains', args: { text }, joiner }
+      if (r.nameMatch != null && r.nameMatch !== 'contains' && r.nameMatch !== 'word') throw new Refused('INVALID_RULE')
+      return { kind: 'name_contains', args: r.nameMatch === 'word' ? { text, match: 'word' } : { text }, joiner }
     }
     case 'product':
       return { kind: 'product', args: { productId: id(r.productId) }, joiner }

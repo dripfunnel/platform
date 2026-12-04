@@ -10,7 +10,7 @@ import { AssetImage } from '../common/AssetImage'
 import { ImageField } from '../common/ImageField'
 import '../common/switch.css'
 import { slugOf } from '../common/slug'
-import { blankDraft, blockFields, draftOf, nameField, newBlock, onlyPicks, ruleInputs, type Block, type CollectionDraft } from './collectionDraft'
+import { blankDraft, blockFields, draftOf, isNameField, nameField, nameWordField, newBlock, onlyPicks, ruleInputs, type Block, type CollectionDraft } from './collectionDraft'
 
 const words = messages.collections.editor
 const imageWords = { upload: words.uploadImage, replace: words.replaceImage, uploading: words.uploadingImage, remove: words.removeImage }
@@ -50,13 +50,14 @@ const BlockBody = ({ block, n, fields, disabled, onChange, picks }: { block: Blo
   if (block.kind === 'kept') return <p className="df-coll-hint">{block.rule?.kind === 'product' ? words.keptProduct : block.rule?.kind === 'version' ? words.keptVersion : words.keptPrice}</p>
   return (
     <div className="df-coll-rule">
-      <select aria-label={fill(words.field, { n: String(n) })} value={block.kind === 'name' ? nameField : block.field} disabled={disabled} onChange={(e) => onChange(e.target.value === nameField ? { ...block, kind: 'name', field: nameField, values: [], text: '' } : { ...block, kind: 'filter', field: e.target.value, values: [], text: '' })}>
+      <select aria-label={fill(words.field, { n: String(n) })} value={block.field} disabled={disabled} onChange={(e) => onChange(isNameField(e.target.value) ? { ...block, kind: 'name', field: e.target.value, values: [] } : { ...block, kind: 'filter', field: e.target.value, values: [], text: '' })}>
         {fields.map((f) => (
           <option key={f.id} value={f.id}>
             {f.name}
           </option>
         ))}
         <option value={nameField}>{words.nameContains}</option>
+        <option value={nameWordField}>{words.nameHasWord}</option>
       </select>
       {block.kind === 'name' ? (
         <input aria-label={fill(words.text, { n: String(n) })} value={block.text} readOnly={disabled} placeholder={words.textPlaceholder} maxLength={60} onChange={(e) => onChange({ ...block, text: e.target.value })} />
@@ -256,7 +257,7 @@ export const CollectionEditor = ({ id, suggested, facets, collections, pricingCu
   const setBlock = (key: string, block: Block) => set({ blocks: draft.blocks.map((b) => (b.key === key ? block : b)) })
   const addBlock = (choice: string) => {
     if (choice === 'picks') return set({ blocks: [...draft.blocks, newBlock('picks')] })
-    if (choice === nameField) return set({ blocks: [...draft.blocks, newBlock('name')] })
+    if (isNameField(choice)) return set({ blocks: [...draft.blocks, newBlock('name', choice)] })
     set({ blocks: [...draft.blocks, newBlock('filter', choice)] })
   }
   const pickList = (block: Block) => (
@@ -380,6 +381,7 @@ export const CollectionEditor = ({ id, suggested, facets, collections, pricingCu
                   </option>
                 ))}
                 <option value={nameField}>{words.nameContains}</option>
+                <option value={nameWordField}>{words.nameHasWord}</option>
               </select>
             )}
             <p className="df-coll-note">{pricingCurrency ? fill(words.priceNote, { currency: pricingCurrency }) : words.priceNoteNoCurrency}</p>

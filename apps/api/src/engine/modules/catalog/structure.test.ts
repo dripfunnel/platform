@@ -21,6 +21,12 @@ describe('collection rules', () => {
     expect(refused(() => cleanRule({ kind: 'sql', text: 'drop' }))).toBe('INVALID_RULE')
     expect(refused(() => cleanRule({ kind: 'name_contains', text: '' }))).toBe('INVALID_RULE')
   })
+
+  it('keeps "Name has exact word" on a name rule and refuses an unknown match (#1905)', () => {
+    expect(cleanRule({ kind: 'name_contains', text: 'shirt', nameMatch: 'word' })).toEqual({ kind: 'name_contains', args: { text: 'shirt', match: 'word' }, joiner: 'and' })
+    expect(cleanRule({ kind: 'name_contains', text: 'shirt', nameMatch: 'contains' })).toEqual({ kind: 'name_contains', args: { text: 'shirt' }, joiner: 'and' })
+    expect(refused(() => cleanRule({ kind: 'name_contains', text: 'shirt', nameMatch: 'regex' }))).toBe('INVALID_RULE')
+  })
 })
 
 describe('a collection before it is written', () => {

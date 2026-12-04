@@ -444,6 +444,7 @@ type CollectionRule {
   kind: String
   max: String
   min: String
+  nameMatch: String
   productId: ID
   productIds: [ID!]
   text: String
@@ -459,6 +460,7 @@ input CollectionRuleInput {
   kind: String!
   max: String
   min: String
+  nameMatch: String
   productId: String
   productIds: [String!]
   text: String

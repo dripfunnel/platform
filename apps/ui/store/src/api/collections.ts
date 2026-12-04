@@ -12,6 +12,7 @@ const ruleSchema = z.object({
   joiner: z.string(),
   valueIds: z.array(z.string()),
   valueMatch: z.string().nullable(),
+  nameMatch: z.string().nullable().default(null),
   productIds: z.array(z.string()).default([]),
   text: z.string().nullable(),
   productId: z.string().nullable(),
@@ -21,7 +22,7 @@ const ruleSchema = z.object({
   max: z.string().nullable(),
 })
 export type CollectionRule = z.infer<typeof ruleSchema>
-const listRuleFields = 'kind joiner valueIds valueMatch text productId versionId currency min max'
+const listRuleFields = 'kind joiner valueIds valueMatch nameMatch text productId versionId currency min max'
 const ruleFields = `${listRuleFields} productIds`
 
 const summarySchema = z.object({
@@ -98,6 +99,7 @@ export interface RuleInput {
   joiner?: 'and' | 'or'
   valueIds?: string[]
   valueMatch?: 'any' | 'all'
+  nameMatch?: 'word'
   productIds?: string[]
   text?: string
   productId?: string
