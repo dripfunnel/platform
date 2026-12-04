@@ -1355,6 +1355,10 @@
   border: 0;
 }
 
+.df-chart-start .df-actions {
+  margin-top: var(--df-space-5);
+}
+
 .df-chart-template {
   display: flex;
   align-items: flex-start;
