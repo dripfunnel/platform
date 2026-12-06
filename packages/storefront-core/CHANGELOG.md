@@ -1,5 +1,32 @@
 # @dripfunnel/storefront-core
 
+## 4.0.0
+
+### Major Changes
+
+- 7b5c653: The customisation modal and the product page's block head a product's questions "Customisation" (`customise.heading`, `[part~=heading]`) when they are more than one plain list of options and a message (#1903): text, photo and file questions, required ones, pick limits and conditions show under that heading, each with its own label. A pick-one question is a dropdown under its label (`select`), "-- Please select --" first and each choice's extra in its text, so the Clear button goes; `customise.clear` and `customise.clearNamed` are replaced by `customise.select`, and a store that worded them in its own catalogue can drop them. A photo or file question shows a dashed square with + to pick one and each added file as its own square with ✕ (`add-file`, `file`, `remove`, `progress`). The modal's confirm button no longer shows white on white in a theme that sets no `--df-sealed-accent`: it is filled with the text colour. On the product page, `AddToCart` and `BuyNow` call `onDone` only when the add worked: the block already says why on its questions, so a theme no longer adds its own "couldn't add" line. A text or photo question's price sits beside its name ("Custom name +₹10.00") rather than in the character count or under the photo; `customise.countWithExtra` goes. `<LineAnswers>` draws each answer as plain blocks under its question rather than a `<dl>`, so a cart line's answer lines up with its question in every theme (the list keeps the theme's class and is a group named "Your choices"). The cart now takes other choices for a product already in it as a line of its own, so `customise.refused.ONE_LINE_PER_VERSION` goes. A product with just the options and the message looks as in 3.5.0.
+  
+  Major, because a store's look changes (docs/code/ARCHITECTURE.md §5): the release card adds these upgrade notes to
+  `coreUpgradeNotes` (storefront ARCHITECTURE §7.1), with no codemods.
+  
+  - No bundled theme has to change: they place `<LineAnswers>` with a class and style none of its inner elements, and word
+    none of the removed keys.
+  - A store's own theme that styles `dl`, `dt` or `dd` inside `[data-df-line-answers]` should style its `div` rows
+    instead (each row is a `div` holding the question's `div`, then the answer's).
+  - A store whose content words `customise.clear`, `customise.clearNamed`, `customise.countWithExtra` or
+    `customise.refused.ONE_LINE_PER_VERSION` can drop them; `customise.select` is the dropdown's first entry.
+  - On the product page, `AddToCart` and `BuyNow` no longer call `onDone(false)` when the block refused the add, so a
+    theme's own "couldn't add" line under the button stops showing for it.
+  - The cart takes other choices for a version it holds as a line of their own, so a theme keys cart lines by `lineId`
+    (every bundled theme does).
+- a38e895: Every store's order page offers the shopper's GST/VAT invoice. Core 3.4.0 gave `useOrder().order.invoice` (#1864), but only 7 of the 31 starting themes showed it, and no store made before then got it. The new 4.0.0 entry of `coreUpgradeNotes` holds two codemods that every store below 4.0.0 gets at its next upgrade, whatever 3.x it is on. They add the invoice link before Keep shopping in an order view that still has the shipped actions, and `shop.order.invoice` to each language's `shop.json` in English, so the validator finds the key (a store in another language words it in its own); a file that already has them is left alone. The other 24 starting themes now ship the link too. Major, because every store's order page gains the link (docs/code/ARCHITECTURE.md §5), so the next release is 4.0.0 whatever else it carries. For the 4.0.0 release card: add this release's own notes to that entry rather than writing a second one.
+
+### Patch Changes
+
+- 895bee9: A store whose theme started before core 3.0.0 now gets four codemods on its cart view when it upgrades (#1914): `page.setQuantity(line.versionId, …)` and `page.remove(line.versionId)` pass `line.lineId`, and each row is keyed by `line.lineId ?? line.versionId`. Since #1903 a cart can hold two lines of one product with other answers, and a cart view that named only the version couldn't change or remove either of them. They sit in the 3.0.0 entry of `coreUpgradeNotes`, where line ids arrived, so a store below 3.0.0 gets them at its next upgrade. A theme that rewrote its cart view passes `line.lineId` itself, as the notes say.
+  
+  The 4.0.0 entry repeats the same four codemods, so a store already on 3.x with the old cart view gets them too. They change nothing on a second run, so a store that passed 3.0.0 after this release isn't changed twice.
+
 ## 3.5.0
 
 ### Minor Changes

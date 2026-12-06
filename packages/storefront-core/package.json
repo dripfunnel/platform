@@ -1,6 +1,6 @@
 {
   "name": "@dripfunnel/storefront-core",
-  "version": "3.5.0",
+  "version": "4.0.0",
   "description": "The locked commerce core every DripFunnel storefront runs on.",
   "license": "MIT",
   "type": "module",
