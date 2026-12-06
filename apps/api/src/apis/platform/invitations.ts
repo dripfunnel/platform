@@ -36,6 +36,8 @@ const invitationOf = (i: InvitationByToken) => ({
   email: i.email,
   // FIRST-RELEASE §3: DripFunnel for the Owner's invitation, the inviter by name otherwise.
   invitedBy: i.invited_by_kind === 'staff' ? 'DripFunnel' : i.invited_by_label,
+  // The Owner of a partner that signed up itself (SAAS.md §3.2): nobody invited them.
+  signedUp: i.invited_by_kind === 'self',
   secondFactorRequired: i.second_factor_required,
 })
 

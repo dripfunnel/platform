@@ -30,6 +30,18 @@ export const en = {
     body: (partner: string) => `DripFunnel has created ${partner}’s partner console. Accept the invitation to choose your password and turn on 2-factor; you’re the Owner.`,
     action: 'Accept and set your password',
   },
+  partnerSignUp: {
+    subject: (partner: string) => `Finish setting up ${partner} on DripFunnel`,
+    heading: (partner: string) => `Welcome, ${partner}`,
+    body: (partner: string) => `Thanks for signing up. Choose your password to open ${partner}’s partner console; you’re its Owner.`,
+    action: 'Choose your password',
+  },
+  partnerWentLive: {
+    subject: (partner: string) => `${partner} is live`,
+    heading: (partner: string) => `${partner} went live`,
+    body: (partner: string, host: string) => `${partner} passed the go-live checks and is live at ${host}. Merchants can sign up there now. Pause it from the admin console if anything looks wrong.`,
+    action: 'Open the partner',
+  },
   partnerTeamInvitation: {
     subject: (partner: string) => `Join ${partner} on DripFunnel`,
     heading: (partner: string) => `Join ${partner}`,

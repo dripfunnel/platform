@@ -211,7 +211,7 @@ describe('onboarding and submitForApproval', () => {
     expect((await run<Ob>(onboardingQuery, callerOf(southwind, 'partner-owner'))).data?.onboarding.canSubmit).toEqual({ allowed: false, reason: 'ALREADY_APPROVED' })
   })
 
-  it('names the first failing check, then submits a sent-back partner once it passes, with one entry, into the admin queue', async () => {
+  it('names the first failing check, then takes a sent-back partner Live once it passes, with one entry, the purge and the staff email', async () => {
     await db.sql`update partner set state = 'draft', sent_back_reason = 'Legal pages missing an Impressum' where id = ${ids.kl}`
     await db.sql`update partner_setup_item set status = 'missing', done_at = null, done_by_kind = null, done_by_label = null where partner_id = ${ids.kl} and item = 'legal'`
     const sentBack = (await run<Ob>(onboardingQuery, callerOf(ids.kl, 'partner-admin'))).data?.onboarding
@@ -227,13 +227,16 @@ describe('onboarding and submitForApproval', () => {
     await db.sql`update plan_price set monthly_amount = 2500 where partner_id = ${ids.kl} and currency = 'EUR' and yearly_amount is not null`
     const done = await run<Sub>(submit, callerOf(ids.kl, 'partner-admin', 'Petra Lang'))
     expect(done.data?.submitForApproval).toMatchObject({ ok: true, code: null })
-    expect(await db.sql`select state, submitted_by_kind, submitted_by_label, sent_back_reason from partner where id = ${ids.kl}`).toEqual([
-      { state: 'awaiting', submitted_by_kind: 'partner_user', submitted_by_label: 'Petra Lang', sent_back_reason: null },
+    expect(await db.sql`select state, submitted_at, approved_at is not null as approved, submitted_by_kind, submitted_by_label, sent_back_reason from partner where id = ${ids.kl}`).toEqual([
+      { state: 'live', submitted_at: now, approved: true, submitted_by_kind: 'partner_user', submitted_by_label: 'Petra Lang', sent_back_reason: null },
     ])
-    const entries = await db.sql`select actor_kind, api, visibility from activity_log where action = 'partner.submitted' and partner_id = ${ids.kl} and actor_label like 'Petra Lang%'`
-    expect(entries).toEqual([{ actor_kind: 'partner_user', api: 'platform', visibility: 'partner' }])
+    const entries = await db.sql`select action, actor_kind, api, visibility from activity_log where action in ('partner.submitted', 'partner.went_live') and partner_id = ${ids.kl} and actor_label like 'Petra Lang%'`
+    expect(entries).toEqual([{ action: 'partner.went_live', actor_kind: 'partner_user', api: 'platform', visibility: 'partner' }])
+    const effects = await db.sql<{ kind: string; payload: Record<string, unknown> }[]>`select kind, payload from outbox where partner_id = ${ids.kl} and idempotency_key like ${`%partner-live:${ids.kl}:%`} order by kind`
+    expect(effects.map((e) => e.kind)).toEqual(['cache.purge', 'email'])
+    expect(effects[1]?.payload).toMatchObject({ template: 'partner-went-live', partnerId: ids.kl, partnerName: 'Kaufladen Digital' })
     const queue = await withScope(db.sql, { caller: { kind: 'staff', staffId: 'st' } }, (tx) => selectPartners(tx, { state: 'awaiting' }, {}, 25, 'oldestSubmitted'))
-    expect(queue.map((p) => p.id)).toContain(ids.kl)
+    expect(queue.map((p) => p.id)).not.toContain(ids.kl)
   })
 
   it('reads the plan item from the plans, whatever its stored row says: done once a Live plan has a price', async () => {

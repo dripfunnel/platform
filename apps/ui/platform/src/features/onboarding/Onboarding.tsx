@@ -49,7 +49,8 @@ export const Onboarding = ({ me, state, onboarding, staffSetup, welcome }: Onboa
     setConfirming(false)
     if (!result.ok) return setRefusal(refusalWords(result))
     setRefusal(null)
-    // The partner is Awaiting approval now: the shell's strip and Home both read it afresh.
+    // The partner is Live now (SAAS.md §3.2): Home becomes the Dashboard with the Live moment.
+    await router.navigate({ to: '/dashboard', search: { moment: 'live' } })
     void router.invalidate()
   }
 

@@ -23,6 +23,7 @@ import { checkCode, newTotpSecret, otpauthUri } from '#auth/totp'
 import { json, readBody, refuse, type Refusal } from './authHttp'
 import { currentStaffSession, endOwnPortalSession, endStaffSessionFromPortal, exchangeHandoff, staffSessionPaths } from './staffSession'
 import { acceptPartnerInvitation, lookUpInvitation, requestPasswordReset, resetPartnerPassword, skipSecondFactor } from './invitations'
+import { signUpPartner } from './signUp'
 import { withSystemScope, type ScopedSql } from '#db/scoped/index'
 import {
   markPartnerSignedIn,
@@ -57,6 +58,7 @@ const paths = {
   skipSecondFactor: '/api/auth/skip-second-factor',
   requestPasswordReset: '/api/auth/request-password-reset',
   resetPassword: '/api/auth/reset-password',
+  signUp: '/api/auth/sign-up',
 }
 
 export const isPlatformAuthPath = (pathname: string): boolean => Object.values(paths).includes(pathname) || Object.values<string>(staffSessionPaths).includes(pathname)
@@ -105,6 +107,7 @@ export const handlePlatformAuth = async (request: Request, deps: PlatformAuthDep
   if (url.pathname === paths.skipSecondFactor) return skipSecondFactor(deps, facts, cookie)
   if (url.pathname === paths.requestPasswordReset) return requestPasswordReset(request, deps, facts)
   if (url.pathname === paths.resetPassword) return resetPartnerPassword(request, deps, facts)
+  if (url.pathname === paths.signUp) return signUpPartner(request, deps, facts)
   return enrol(request, deps, facts, cookie)
 }
 

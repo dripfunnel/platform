@@ -54,7 +54,8 @@ export interface PartnerInvitationRow {
   partner_user_id: string
   expires_at: Date | null
   sent_at: Date | null
-  invited_by_kind: AgentKind
+  /** 'self' for the Owner of a partner that signed up on its own (SAAS.md §3.2). */
+  invited_by_kind: AgentKind | 'self'
   invited_by_label: string
   accepted_at: Date | null
   revoked_at: Date | null

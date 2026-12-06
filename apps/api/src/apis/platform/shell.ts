@@ -1,4 +1,4 @@
-import { submitAudit, type NavBadges, type Onboarding, type OnboardingItem, type PartnerStateFacts, type StaffSessionNotice, type StoreSearchRow, type SubmitResult } from '#saas/partnerConsole/index'
+import { goLiveAudit, type NavBadges, type Onboarding, type OnboardingItem, type PartnerStateFacts, type StaffSessionNotice, type StoreSearchRow, type SubmitResult } from '#saas/partnerConsole/index'
 import { builder } from './builder'
 import { signedIn } from './fields'
 
@@ -128,7 +128,7 @@ builder.mutationType({})
 builder.mutationFields((t) => ({
   submitForApproval: t.field({
     type: SubmitResultType,
-    extensions: { access: { api: 'platform', scope: 'partner', permission: 'onboarding.submit', target: 'none', audit: submitAudit } },
+    extensions: { access: { api: 'platform', scope: 'partner', permission: 'onboarding.submit', target: 'none', audit: goLiveAudit } },
     resolve: (_, __, ctx) => signedIn(ctx.console).submitForApproval(),
   }),
 }))
