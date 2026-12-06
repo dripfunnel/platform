@@ -107,8 +107,8 @@ All four must pass before you open the pull request. Turborepo runs only what yo
 
 What happens next:
 
-1. **A maintainer approves the first CI run** if this is your first contribution here: GitHub
-   holds a newcomer's workflows until someone has read the diff.
+1. **A maintainer approves each CI run**: GitHub holds workflows from a fork until someone has
+   read the diff, so expect a short wait after every push.
 2. **CI runs the gates** (build, typecheck, lint, test against Postgres 18), then the title check,
    and the changeset check for storefront-core changes. The team's Claude review is skipped for
    pull requests from forks, because it needs a secret forks don't get.

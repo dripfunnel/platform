@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { branchProblem, firstLine, parseBranch, subjectIssue, subjectProblem } from './naming.mjs'
+import { branchProblem, firstLine, parseBranch, pullRequestProblems, subjectIssue, subjectProblem } from './naming.mjs'
 
 describe('parseBranch', () => {
   it('reads #<issue>/<kind>/<short-name>', () => {
@@ -54,5 +54,46 @@ describe('firstLine', () => {
 
   it('keeps # lines when # is the comment character', () => {
     assert.equal(firstLine('#12 add list\n', '#'), '#12 add list')
+  })
+})
+
+describe('pullRequestProblems', () => {
+  const issues = { 12: { state: 'open' }, 13: { state: 'closed' }, 14: { state: 'open', pull_request: {} } }
+  const fetchIssue = async (n) => issues[n]
+  const noCommits = () => assert.fail('a fork\'s commits are not read')
+
+  it('passes a fork whose title names an open issue, whatever its branch and commits', async () => {
+    assert.deepEqual(await pullRequestProblems({ fork: true, headRef: 'my-fix', title: '#12 Fix the cart', commitSubjects: noCommits, fetchIssue }), [])
+  })
+
+  it('refuses a fork whose title has no issue', async () => {
+    const problems = await pullRequestProblems({ fork: true, headRef: 'my-fix', title: 'Fix the cart', commitSubjects: noCommits, fetchIssue })
+    assert.deepEqual(problems, ['Pull request title "Fix the cart" must start with #<issue> and a space.'])
+  })
+
+  it('refuses a fork whose title names a closed issue, or a pull request', async () => {
+    assert.deepEqual(await pullRequestProblems({ fork: true, headRef: 'x', title: '#13 Fix', commitSubjects: noCommits, fetchIssue }), [
+      'Issue #13 is closed; the pull request must belong to an open issue.',
+    ])
+    assert.deepEqual(await pullRequestProblems({ fork: true, headRef: 'x', title: '#14 Fix', commitSubjects: noCommits, fetchIssue }), [
+      '#14 is not an issue in this repository.',
+    ])
+  })
+
+  it('still checks a team branch, its title and its commits', async () => {
+    const problems = await pullRequestProblems({ fork: false, headRef: 'my-fix', title: '#12 Fix', commitSubjects: () => ['wip'], fetchIssue })
+    assert.equal(problems.length, 2)
+    assert.match(problems[0], /^Branch "my-fix" must be/)
+    assert.match(problems[1], /^Commit message "wip" must start with #<issue>/)
+  })
+
+  it('passes a team pull request named by the rules', async () => {
+    const input = { fork: false, headRef: '#12/task/cart', title: '#12 Fix the cart', commitSubjects: () => ['#12 fix the total'], fetchIssue }
+    assert.deepEqual(await pullRequestProblems(input), [])
+  })
+
+  it('refuses a team title whose number is not the branch\'s', async () => {
+    const problems = await pullRequestProblems({ fork: false, headRef: '#12/task/cart', title: '#13 Fix', commitSubjects: () => [], fetchIssue })
+    assert.deepEqual(problems, ["Pull request title must start with #12, the branch's issue (it becomes the squash commit)."])
   })
 })

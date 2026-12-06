@@ -128,9 +128,10 @@ a fork's pull request no secrets. So for a pull request from a fork:
 - **`naming` checks only the title**: it starts with `#<issue> ` and that issue is open. The
   fork's branch name and commit messages are its own, because only the title reaches `dev`, as
   the squash commit.
-- **A first-time contributor's runs wait for a maintainer's approval** (Settings → Actions →
-  General → "Require approval for first-time contributors"). Read the diff before approving: the
-  gates run its code.
+- **Every run from an outside contributor waits for a maintainer's approval**, not only their
+  first (Settings → Actions → General, the strictest "Approval for running fork pull request
+  workflows" option, for all outside contributors). Read the diff before each approval: the gates
+  run its code.
 
 Everyone with write access works on branches in this repo, under the rest of §2.
 

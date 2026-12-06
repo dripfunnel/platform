@@ -86,7 +86,7 @@ const prePush = () => {
   fail(problems)
 }
 
-const fetchIssue = async (issue) => {
+const fetchGitHubIssue = async (issue) => {
   const { GITHUB_TOKEN, GITHUB_REPOSITORY } = process.env
   const response = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}/issues/${issue}`, {
     headers: { Authorization: `Bearer ${GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' },
@@ -97,33 +97,44 @@ const fetchIssue = async (issue) => {
   return response.json()
 }
 
-const checkPullRequest = async () => {
-  const { HEAD_REF = '', PR_TITLE = '', BASE_SHA = '', HEAD_SHA = '', FORK = '' } = process.env
+export const pullRequestProblems = async ({ fork, headRef, title, commitSubjects, fetchIssue }) => {
   const problems = []
   // A fork's branch and commits stay its own; only the title reaches main, as the squash commit (WORKFLOW.md §2.3).
-  const fork = FORK === 'true'
-  const branch = fork ? undefined : parseBranch(HEAD_REF)
-  if (!fork && !branch) problems.push(branchProblem(HEAD_REF))
+  const branch = fork ? undefined : parseBranch(headRef)
+  if (!fork && !branch) problems.push(branchProblem(headRef))
 
-  if (subjectProblem(PR_TITLE)) problems.push(`Pull request title "${PR_TITLE}" must start with #<issue> and a space.`)
-  else if (branch && subjectIssue(PR_TITLE) !== branch.issue) {
+  if (subjectProblem(title)) problems.push(`Pull request title "${title}" must start with #<issue> and a space.`)
+  else if (branch && subjectIssue(title) !== branch.issue) {
     problems.push(`Pull request title must start with #${branch.issue}, the branch's issue (it becomes the squash commit).`)
   }
 
-  const subjects = fork ? [] : git('log', '--format=%s', `${BASE_SHA}..${HEAD_SHA}`).split('\n').filter(Boolean)
+  const subjects = fork ? [] : commitSubjects()
   for (const subject of subjects) {
     const problem = subjectProblem(subject)
     if (problem) problems.push(problem)
   }
 
-  const owner = fork ? subjectIssue(PR_TITLE) : branch?.issue
-  const referenced = new Set([branch?.issue, subjectIssue(PR_TITLE), ...subjects.map(subjectIssue)].filter((n) => n !== undefined))
+  const owner = fork ? subjectIssue(title) : branch?.issue
+  const referenced = new Set([branch?.issue, subjectIssue(title), ...subjects.map(subjectIssue)].filter((n) => n !== undefined))
   for (const issue of referenced) {
     const found = await fetchIssue(issue)
     if (!found || found.pull_request) problems.push(`#${issue} is not an issue in this repository.`)
     else if (issue === owner && found.state !== 'open') problems.push(`Issue #${issue} is closed; the pull request must belong to an open issue.`)
   }
-  fail(problems)
+  return problems
+}
+
+const checkPullRequest = async () => {
+  const { HEAD_REF = '', PR_TITLE = '', BASE_SHA = '', HEAD_SHA = '', FORK = '' } = process.env
+  fail(
+    await pullRequestProblems({
+      fork: FORK === 'true',
+      headRef: HEAD_REF,
+      title: PR_TITLE,
+      commitSubjects: () => git('log', '--format=%s', `${BASE_SHA}..${HEAD_SHA}`).split('\n').filter(Boolean),
+      fetchIssue: fetchGitHubIssue,
+    }),
+  )
 }
 
 const commands = {
