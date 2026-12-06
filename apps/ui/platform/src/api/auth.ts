@@ -20,6 +20,7 @@ export const authCodes = [
   'INVITATION_USED',
   'INVITATION_REPLACED',
   'INVITATION_INVALID',
+  'SIGN_UP_INVALID',
   'NOT_CONNECTED',
 ] as const
 
@@ -33,6 +34,8 @@ const invitationSchema = z.object({
   email: z.string(),
   // DripFunnel for the Owner's invitation, the inviter by name otherwise.
   invitedBy: z.string(),
+  // The Owner of a partner that signed up itself: nobody invited them (SAAS.md §3.2).
+  signedUp: z.boolean(),
   secondFactorRequired: z.boolean(),
 })
 
@@ -54,6 +57,11 @@ export const verifySecondFactor = (code: string): Promise<{ ok: true } | AuthRef
 
 // Identical whether or not the email has an account (FIRST-RELEASE §3); only RATE_LIMITED differs.
 export const requestPasswordReset = (email: string): Promise<{ ok: true } | AuthRefusal> => post('request-password-reset', { email }, ok)
+
+export type SignUpForm = Record<'company' | 'name' | 'email' | 'country', string>
+
+// Identical whether or not the company or email is known (SAAS.md §3.2); the invitation email follows.
+export const signUp = (form: SignUpForm): Promise<{ ok: true } | AuthRefusal> => post('sign-up', form, ok)
 
 // The emailed link's token and a new password; the API signs no one in, so sign-in follows.
 export const resetPassword = (token: string | undefined, password: string): Promise<{ ok: true } | AuthRefusal> =>

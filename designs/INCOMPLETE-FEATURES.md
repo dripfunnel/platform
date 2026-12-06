@@ -9,7 +9,7 @@ This lists what the DF Store prototype starts but doesn't finish:
 
 Features with no design at all are in [MISSING-FEATURES.md](MISSING-FEATURES.md).
 
-Last updated: 2026-12-03 (#1880: the DF Platform prototype draws Plans as one list, §6). Before: 2026-11-16 (#1507: the portal builds the WhatsApp and SMS code states, PortalAuth, PortalProfile). Before: 2026-11-16 (PortalAuth: sign-up's number step and codes by WhatsApp first). Before: 2026-11-12 (#1404: Change mobile number is built, the prototype only toasts). Before: 2026-11-09 (#1367: a supplier sees its own lines' answers, the vendors note). Before: 2026-11-02 (#1008: 2-factor optional for everyone, Owners included, Sign-in). Before: 2026-11-01 (#1147, §1 #14: a country code beside every mobile number). Before: 2026-11-01 (#1117: per-version compare price and cost). Before: 2026-10-05. ~~Struck-through~~ items are now designed in the prototype. Line numbers refer to the files in this folder. "Toast only"
+Last updated: 2026-12-07 (partner sign-up and Go live are not in the DF Platform prototype, §6). Before: 2026-12-03 (#1880: the DF Platform prototype draws Plans as one list, §6). Before: 2026-11-16 (#1507: the portal builds the WhatsApp and SMS code states, PortalAuth, PortalProfile). Before: 2026-11-16 (PortalAuth: sign-up's number step and codes by WhatsApp first). Before: 2026-11-12 (#1404: Change mobile number is built, the prototype only toasts). Before: 2026-11-09 (#1367: a supplier sees its own lines' answers, the vendors note). Before: 2026-11-02 (#1008: 2-factor optional for everyone, Owners included, Sign-in). Before: 2026-11-01 (#1147, §1 #14: a country code beside every mobile number). Before: 2026-11-01 (#1117: per-version compare price and cost). Before: 2026-10-05. ~~Struck-through~~ items are now designed in the prototype. Line numbers refer to the files in this folder. "Toast only"
 means the button shows a message and nothing else happens.
 
 Everything in the prototype is dummy data. This list covers **design** gaps, meaning things
@@ -280,3 +280,7 @@ Still open: everything in §2 not listed above (e.g. menus beyond one level, A+ 
 
 - **Plans (#1880):** the prototype draws every plan in one table. The console shows them in tabs,
   Live · Draft · Retired, opening on Live (docs/ui/platform/FIRST-RELEASE.md §7.1). The docs win; the prototype is not changed.
+- **Partner sign-up and Go live (2026-12-07):** the prototype has no sign-up screen and still ends
+  the checklist in "Submit for approval" with an Awaiting approval page. The console builds
+  sign-up from the sign-in card (`/sign-up`) and the checklist's last step as **Go live**
+  (docs/ui/platform/FIRST-RELEASE.md §3, §4; SAAS.md §3.2). The docs win; the prototype is not changed.

@@ -7,9 +7,10 @@ import { countRetrying } from '#db/scoped/partnerBilling'
 import { withScope, withSystemScope, type ScopedSql } from '#db/scoped/index'
 import { searchPartnerStores, selectBillingMode, selectNavCounts, selectOpenSetupSessionOn, selectShellFacts, type StoreSearchRow } from '#db/scoped/partnerConsole'
 import { selectOpenPortalSessionOn } from '#db/scoped/staffPortal'
-import { selectPartner, selectPartnerDomainsFor, selectPartnerForUpdate, selectPlansFor, selectSetupItemsFor } from '#db/scoped/partners'
+import { selectLivePortalHost, selectPartner, selectPartnerDomainsFor, selectPartnerForUpdate, selectPlansFor, selectSetupItemsFor } from '#db/scoped/partners'
 import type postgres from 'postgres'
 import { failingChecks, goLiveChecksFor, transitionPartner, type GoLiveCheck, type GoLiveChecks } from '#saas/partners/index'
+import { queueSideEffect } from '#saas/outbox/index'
 import { stuckAfterMinutes } from '#saas/provisioning/index'
 
 // The partner console's shell and Home until Live (ui/platform/FIRST-RELEASE.md §2, §4; card
@@ -38,7 +39,7 @@ const itemForCheck: Record<GoLiveCheck, ChecklistItem> = { portalHost: 'portalHo
 const partnerOnlyItems: readonly ChecklistItem[] = ['paymentMethod', 'payoutDetails']
 
 export const searchLimit = 8
-export const submitAudit = 'partner.submitted'
+export const goLiveAudit = 'partner.went_live'
 
 export interface PartnerStateFacts {
   state: PartnerConsoleState
@@ -173,8 +174,8 @@ export const createPartnerConsoleService = ({ sql, caller, facts, activity, now 
 
   const onboarding = (): Promise<Onboarding | null> => withScope(sql, context, onboardingFrom)
 
-  // SAAS §3.1: Draft (or Sent back, which is Draft with a reason) → Awaiting approval, with the
-  // go-live checks run here and the entry written in the same transaction (LOGGING.md §5).
+  // SAAS §3.2: Draft (or Sent back) → Live once the go-live checks pass, through Awaiting approval
+  // so its submission facts are kept, with the entry written in the same transaction (LOGGING.md §5).
   const submitForApproval = (): Promise<SubmitResult> =>
     withScope(sql, context, async (tx): Promise<SubmitResult> => {
       const partner = await selectPartnerForUpdate(tx, partnerId)
@@ -183,9 +184,14 @@ export const createPartnerConsoleService = ({ sql, caller, facts, activity, now 
       const failing = failingChecks(current.checks)[0]
       if (failing) return { ok: false, code: 'GO_LIVE_CHECK_FAILED', check: failing }
       const at = now()
-      const moved = await transitionPartner(tx, partner, { to: 'awaiting', by: agentOf(caller) }, at)
-      if (!moved.ok) return { ok: false, code: submittedCode(partner.state) }
-      await activity.record(tx, partnerEntry(caller, facts)({ action: submitAudit, target: { type: 'partner', id: partnerId, label: partner.name }, reason: null }))
+      const submitted = await transitionPartner(tx, partner, { to: 'awaiting', by: agentOf(caller) }, at)
+      const live = submitted.ok ? await transitionPartner(tx, { ...partner, state: 'awaiting' }, { to: 'live' }, at) : submitted
+      if (!live.ok) return { ok: false, code: submittedCode(partner.state) }
+      await activity.record(tx, partnerEntry(caller, facts)({ action: goLiveAudit, target: { type: 'partner', id: partnerId, label: partner.name }, reason: null }))
+      const host = (await selectLivePortalHost(tx, partnerId)) ?? ''
+      const key = `partner-live:${partnerId}:${at.toISOString()}`
+      await queueSideEffect(tx, { kind: 'cache.purge', idempotencyKey: key, payload: { partnerId, reason: 'went_live' }, partnerId, storeId: null })
+      await queueSideEffect(tx, { kind: 'email', idempotencyKey: key, payload: { template: 'partner-went-live', partnerId, partnerName: partner.name, host }, partnerId, storeId: null })
       return { ok: true, submittedAt: at }
     })
 

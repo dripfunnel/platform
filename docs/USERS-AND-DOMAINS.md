@@ -5,7 +5,7 @@ Who uses the platform, where each of them signs in, and which hostnames exist. *
 "brand" they mean a **partner**'s white-label identity, and where they say "DF Admin" they
 mean the admin console at `admin.dripfunnel.ai`.
 
-Last updated: 2026-11-26 (#1732: the templates' demos on `demo.my-store.one`, and `demo` reserved, §2). Before: 2026-11-09 (#1344: staff impersonating keep the store's card and billing, never its payment gateways; support once allowed may set the store up, §4.1, §4.2). Before: 2026-11-08 (#1340: support makes changes without asking until the store's own domain connects, and never sees shoppers' details, §4.1). Before: 2026-11-06 (#1328: a partner support session lasts 90 minutes, extendable once by 30, §4.1). Before: 2026-11-05 (#1293: support may set up a new store before its Owner accepts, §4.1). Before: 2026-11-05 (#1289: a staff impersonation lasts 90 minutes, §4.2). Before: 2026-10-22 (riders, a sixth kind of user, §1, with Gaurav; api/DELIVERY.md). Before: 2026-10-15 (every store's free addresses on `my-store.one`: `{slug}.my-store.one` live,
+Last updated: 2026-12-07 (partners sign up themselves and go Live once the go-live checks pass, no approval, §3). Before: 2026-11-26 (#1732: the templates' demos on `demo.my-store.one`, and `demo` reserved, §2). Before: 2026-11-09 (#1344: staff impersonating keep the store's card and billing, never its payment gateways; support once allowed may set the store up, §4.1, §4.2). Before: 2026-11-08 (#1340: support makes changes without asking until the store's own domain connects, and never sees shoppers' details, §4.1). Before: 2026-11-06 (#1328: a partner support session lasts 90 minutes, extendable once by 30, §4.1). Before: 2026-11-05 (#1293: support may set up a new store before its Owner accepts, §4.1). Before: 2026-11-05 (#1289: a staff impersonation lasts 90 minutes, §4.2). Before: 2026-10-22 (riders, a sixth kind of user, §1, with Gaurav; api/DELIVERY.md). Before: 2026-10-15 (every store's free addresses on `my-store.one`: `{slug}.my-store.one` live,
 `{slug}-preview.my-store.one` preview; the partner's shop domain retired; built on #744, #745, `SHOP_DOMAIN` replaces `PREVIEW_DOMAIN`). Before: 2026-10-09
 (previews moved to `{key}.webpreview.store`; §5's checks answered).
 
@@ -71,25 +71,26 @@ portal host.
 
 ## 3. Onboarding
 
-**Partner** (invite only, decided 2026-09-29: there is **no partner sign-up** on
-`platform.dripfunnel.ai`)
-1. **Admin creates the partner** on `admin.dripfunnel.ai` (name, Owner email, country) as
-   *Draft*, and its Owner gets an invitation to the partner console. The Owner accepts it,
-   sets a password and 2-factor (never a password sent by email), and signs in.
-2. Sets up branding, portal host, email sender domain,
-   plans and prices, and its billing with DripFunnel. Each domain shows the DNS records to add
-   and live verification status.
-3. **Admin approves** the partner, on `admin.dripfunnel.ai` (contract, KYC, billing). Until then the partner can set
-   everything up, but **merchants can't sign up under it**.
+**Partner** (self sign-up, decided 2026-12-07 with Gaurav, replacing 2026-09-29's invite only)
+1. **Signs up** on `platform.dripfunnel.ai` (company name, their name, work email, country), or
+   **Admin creates the partner** on `admin.dripfunnel.ai` (name, Owner email, country). Either
+   way the partner starts as *Draft*, and its Owner gets an invitation email to the partner
+   console. The Owner accepts it, sets a password and 2-factor (never a password sent by
+   email), and signs in.
+2. Sets up branding, portal host, email sender domain, plans and prices, and legal pages.
+   Each domain shows the DNS records to add and live verification status.
+3. **Goes live** from the checklist once the go-live checks pass (SAAS §3.2). There is no
+   approval, KYC or contract step; DripFunnel's Super admins and Partner managers are emailed,
+   and can pause the partner. Until it is Live, **merchants can't sign up under it**.
 4. The Owner invites the rest of the partner's team; nobody joins a partner any other way.
 5. **DripFunnel staff can do all of this for the partner** (decided 2026-09-29), in part or
-   in full, when the partner needs help: every step from 2 onward, including submitting for
-   approval, through a **setup session** opened from the admin console (ACCESS §8.2). It
+   in full, when the partner needs help: every step from 2 onward, including going live,
+   through a **setup session** opened from the admin console (ACCESS §8.2). It
    works before the Owner has accepted, and the Owner's invitation can be held until the
    setup is done. The partner enters its own payment method and payout details.
 
-Partner states: *Draft → Awaiting approval → Live → Paused (no new merchant signups) →
-Offboarding → Closed*.
+Partner states: *Draft → Live → Paused (no new merchant signups) → Offboarding → Closed*.
+*Awaiting approval* remains only for partners submitted before 2026-12-07 (SAAS §3.1).
 
 **Merchant** (on the partner's portal host, or created by the partner)
 1. Signs up in the partner's look, **or the partner creates the merchant from

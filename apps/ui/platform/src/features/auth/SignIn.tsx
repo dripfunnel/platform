@@ -1,7 +1,7 @@
 // States (?state=): wrong, code, wrongCode, expiredCode, locked, enrol, forgot, sent, expired,
 // notConnected, rateLimited. ?outcome=expired is the Worker's real result (ACCESS §4), read everywhere.
 import { parseScreenState, useScreenState } from '@dripfunnel/shared/ui'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useId, useReducer, useState } from 'react'
 import { requestPasswordReset, safeNext, signIn, verifySecondFactor, type AuthCode } from '../../api/auth'
 import { harnessEnabled } from '../../harness'
@@ -159,6 +159,9 @@ export const SignIn = ({ search }: { search: SignInSearch }) => {
           <button type="button" className="df-sign-in-link" onClick={() => dispatch({ type: 'forgot' })}>
             {words.credentials.forgot}
           </button>
+          <Link to="/sign-up" className="df-sign-in-link">
+            {words.credentials.signUp}
+          </Link>
         </form>
       )}
       {step === 'code' && (

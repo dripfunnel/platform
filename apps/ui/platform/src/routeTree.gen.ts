@@ -27,6 +27,7 @@ import { Route as AppSupportRouteImport } from './routes/_app/support'
 import { Route as AuthAcceptInviteRouteImport } from './routes/_auth/accept-invite'
 import { Route as AuthResetPasswordRouteImport } from './routes/_auth/reset-password'
 import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
+import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as ImpersonateEnterRouteImport } from './routes/impersonate.enter'
 import { Route as AppDomainsNewRouteImport } from './routes/_app/domains_.new'
 import { Route as AppPlansPlanIdRouteImport } from './routes/_app/plans_.$planId'
@@ -121,6 +122,11 @@ const AuthSignInRoute = AuthSignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthSignUpRoute = AuthSignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => AuthRoute,
+} as any)
 const ImpersonateEnterRoute = ImpersonateEnterRouteImport.update({
   id: '/impersonate/enter',
   path: '/impersonate/enter',
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/accept-invite': typeof AuthAcceptInviteRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/sign-in': typeof AuthSignInRoute
+  '/sign-up': typeof AuthSignUpRoute
   '/impersonate/enter': typeof ImpersonateEnterRoute
   '/domains/new': typeof AppDomainsNewRoute
   '/plans/$planId': typeof AppPlansPlanIdRoute
@@ -187,6 +194,7 @@ export interface FileRoutesByTo {
   '/accept-invite': typeof AuthAcceptInviteRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/sign-in': typeof AuthSignInRoute
+  '/sign-up': typeof AuthSignUpRoute
   '/impersonate/enter': typeof ImpersonateEnterRoute
   '/domains/new': typeof AppDomainsNewRoute
   '/plans/$planId': typeof AppPlansPlanIdRoute
@@ -212,6 +220,7 @@ export interface FileRoutesById {
   '/_auth/accept-invite': typeof AuthAcceptInviteRoute
   '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_auth/sign-in': typeof AuthSignInRoute
+  '/_auth/sign-up': typeof AuthSignUpRoute
   '/impersonate/enter': typeof ImpersonateEnterRoute
   '/_app/': typeof AppIndexRoute
   '/_app/domains_/new': typeof AppDomainsNewRoute
@@ -238,6 +247,7 @@ export interface FileRouteTypes {
     | '/accept-invite'
     | '/reset-password'
     | '/sign-in'
+    | '/sign-up'
     | '/impersonate/enter'
     | '/domains/new'
     | '/plans/$planId'
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/accept-invite'
     | '/reset-password'
     | '/sign-in'
+    | '/sign-up'
     | '/impersonate/enter'
     | '/domains/new'
     | '/plans/$planId'
@@ -285,6 +296,7 @@ export interface FileRouteTypes {
     | '/_auth/accept-invite'
     | '/_auth/reset-password'
     | '/_auth/sign-in'
+    | '/_auth/sign-up'
     | '/impersonate/enter'
     | '/_app/'
     | '/_app/domains_/new'
@@ -427,6 +439,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSignInRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/sign-up': {
+      id: '/_auth/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof AuthSignUpRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/impersonate/enter': {
       id: '/impersonate/enter'
       path: '/impersonate/enter'
@@ -511,12 +530,14 @@ interface AuthRouteChildren {
   AuthAcceptInviteRoute: typeof AuthAcceptInviteRoute
   AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   AuthSignInRoute: typeof AuthSignInRoute
+  AuthSignUpRoute: typeof AuthSignUpRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthAcceptInviteRoute: AuthAcceptInviteRoute,
   AuthResetPasswordRoute: AuthResetPasswordRoute,
   AuthSignInRoute: AuthSignInRoute,
+  AuthSignUpRoute: AuthSignUpRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)

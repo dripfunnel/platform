@@ -58,7 +58,7 @@ describe('signIn', () => {
 
 describe('the invitation routes', () => {
   it('looks a token up and reads the invitation', async () => {
-    const found = { partner: 'Kaufladen Digital', role: 'partner-admin', email: 'petra@kaufladen.de', invitedBy: 'Jonas Weber', secondFactorRequired: true }
+    const found = { partner: 'Kaufladen Digital', role: 'partner-admin', email: 'petra@kaufladen.de', invitedBy: 'Jonas Weber', signedUp: false, secondFactorRequired: true }
     answer.mockReturnValue(json({ ok: true, invitation: found }))
     expect(await invitation('tok')).toEqual({ ok: true, invitation: found })
     expect(sent()).toMatchObject({ route: '/api/auth/invitation', body: { token: 'tok' } })

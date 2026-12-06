@@ -3,7 +3,7 @@
 Running the whole platform on your own machine: the API Worker, the three consoles and a local
 Postgres, with nothing pointing at dev or production (AGENTS.md "Working with the user" rule 3).
 
-Last updated: 2026-12-06 (written for contributors outside DripFunnel too: getting the code, no account or secret needed). Before: 2026-11-25 (#1719: `unsplash` may be named in `AI_PHOTO_SOURCES`). Before: 2026-11-24 (#1579: a refused partner Email sender address is logged as `email_sender_refused`, §8). Before: 2026-11-23 (`seed:live-shop --draft` serves every address, not only the home page, §6.3). Before: 2026-11-19 (#1561: `DNS_LOCAL` also lets an import read a `.localhost` shop-asset photo link from the local Worker, §6.1 and the variables table). Before: 2026-11-17 (#1543: DripFunnel's SMS and WhatsApp locally are the stand-in's, used where Admin's switch is on; the seed turns DripFunnel's SMS on for every local partner, §6.1). Before: 2026-11-17 (#1489: local couriers per store, the refused password, the hook per store, §6.1). Before: 2026-11-16 (#1504: the local WhatsApp account and its check, §6.1). Before: 2026-11-16 (#1017: which SMS account a local text goes through, §6.1). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`, its hosts without `dev-`). Before: 2026-11-06 (#1328: a support agent goes back to `https://platform.localhost` under `pnpm dev:https`, §4). Before: 2026-11-06 (#1308: `AI_PHOTO_SOURCES` sets the AI's photo sources as named, §6.1). Before: 2026-11-01 (#1112: the store portal's `VITE_PLATFORM_URL`, §4). Before: 2026-11-01 (#1086: dev and production run Postgres 18 on PlanetScale, §2 step 3). Before: 2026-10-26 (#840: `PUSH_LOCAL` among the stand-ins, §6.1). Before: 2026-10-26 (`seed:templates` builds real previews and takes `--released`, §6.3). Before: 2026-10-17 (`seed:templates --core`, §6.3). Before: 2026-10-15 (#744: `SHOP_DOMAIN` `my-store.localhost` replaces `PREVIEW_DOMAIN`; #745: no shops address for a partner, §6.1). Before: 2026-10-15 (#720: the studio's `PREVIEW_LINK_KEY`, §6.0). Before: 2026-10-15 (#738: `pnpm dev:https:all`, §6). Before: 2026-10-14 (#730: `seed:templates --remote`, §6.3). Before: 2026-10-14 (#726: `seed:live-shop --draft`, §6.3). Before: 2026-10-14 (#723: `seed:live-shop`, §6.3). Before: 2026-10-13 (#716: preview and store hosts locally, §6.3). Before: 2026-10-12 (#496: running the mobile app, §6.2). Before: 2026-10-11 (#517: the build calls' stand-ins; #518: three partner addresses, `PREVIEW_DOMAIN`). Before: 2026-10-06 (#420: every partner's merchant portal, the local stand-ins, adding a partner and a store).
+Last updated: 2026-12-07 (§7.4: a partner signs up or is created, then goes live itself). Before: 2026-12-06 (written for contributors outside DripFunnel too: getting the code, no account or secret needed). Before: 2026-11-25 (#1719: `unsplash` may be named in `AI_PHOTO_SOURCES`). Before: 2026-11-24 (#1579: a refused partner Email sender address is logged as `email_sender_refused`, §8). Before: 2026-11-23 (`seed:live-shop --draft` serves every address, not only the home page, §6.3). Before: 2026-11-19 (#1561: `DNS_LOCAL` also lets an import read a `.localhost` shop-asset photo link from the local Worker, §6.1 and the variables table). Before: 2026-11-17 (#1543: DripFunnel's SMS and WhatsApp locally are the stand-in's, used where Admin's switch is on; the seed turns DripFunnel's SMS on for every local partner, §6.1). Before: 2026-11-17 (#1489: local couriers per store, the refused password, the hook per store, §6.1). Before: 2026-11-16 (#1504: the local WhatsApp account and its check, §6.1). Before: 2026-11-16 (#1017: which SMS account a local text goes through, §6.1). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`, its hosts without `dev-`). Before: 2026-11-06 (#1328: a support agent goes back to `https://platform.localhost` under `pnpm dev:https`, §4). Before: 2026-11-06 (#1308: `AI_PHOTO_SOURCES` sets the AI's photo sources as named, §6.1). Before: 2026-11-01 (#1112: the store portal's `VITE_PLATFORM_URL`, §4). Before: 2026-11-01 (#1086: dev and production run Postgres 18 on PlanetScale, §2 step 3). Before: 2026-10-26 (#840: `PUSH_LOCAL` among the stand-ins, §6.1). Before: 2026-10-26 (`seed:templates` builds real previews and takes `--released`, §6.3). Before: 2026-10-17 (`seed:templates --core`, §6.3). Before: 2026-10-15 (#744: `SHOP_DOMAIN` `my-store.localhost` replaces `PREVIEW_DOMAIN`; #745: no shops address for a partner, §6.1). Before: 2026-10-15 (#720: the studio's `PREVIEW_LINK_KEY`, §6.0). Before: 2026-10-15 (#738: `pnpm dev:https:all`, §6). Before: 2026-10-14 (#730: `seed:templates --remote`, §6.3). Before: 2026-10-14 (#726: `seed:live-shop --draft`, §6.3). Before: 2026-10-14 (#723: `seed:live-shop`, §6.3). Before: 2026-10-13 (#716: preview and store hosts locally, §6.3). Before: 2026-10-12 (#496: running the mobile app, §6.2). Before: 2026-10-11 (#517: the build calls' stand-ins; #518: three partner addresses, `PREVIEW_DOMAIN`). Before: 2026-10-06 (#420: every partner's merchant portal, the local stand-ins, adding a partner and a store).
 
 What each value is for, and how to make the real ones, is in
 [THIRD-PARTY-ACCESS.md §8](../code/THIRD-PARTY-ACCESS.md). How the Worker uses the database
@@ -428,11 +428,13 @@ there, exactly as on dev. Nothing here is a shortcut.
 The real onboarding (SAAS.md §3.2), through the consoles. What each step writes is under it; check
 it with the query.
 
-1. **Staff create the partner.** At `https://admin.localhost` (a Partner manager or Super admin,
-   §7.1), Partners › **Create partner**: name (`Acme Commerce`), country, Owner name and email
-   (`asha@acme.example`), **Send invitation now**.
+1. **The partner signs up**, at `https://platform.localhost/sign-up`: company `Acme Commerce`,
+   your name, email `asha@acme.example`, a country. Or **staff create it**: at
+   `https://admin.localhost` (a Partner manager or Super admin, §7.1), Partners › **Create
+   partner**: name, country, Owner name and email, **Send invitation now**.
    *Writes* `partner` (Draft), its `company` setup item, a `partner_user` invited as Owner, a
-   `partner_invitation`, and the invitation email in `outbox`.
+   `partner_invitation`, and the invitation email in `outbox` (a sign-up writes them a minute
+   later, from its `partner_signup.request` row).
    ```sql
    select p.state, u.email, u.status from partner p join partner_user u on u.partner_id = p.id where p.name = 'Acme Commerce';
    ```
@@ -466,11 +468,9 @@ it with the query.
    ```sql
    select pl.name, pl.status from plan pl join partner p on p.id = pl.partner_id where p.name = 'Acme Commerce';
    ```
-4. **Submit for approval**, in the partner console. The go-live checks run first: portal host
-   live, email domain live, a priced plan, legal pages.
-5. **Staff approve**, at `https://admin.localhost` › Partners › Acme Commerce › **Approve**, with a
-   reason: a Super admin (`arjun@softobotics.example`), or the Partner manager assigned to the
-   partner (assign one on the same page first). *Writes* `partner.state = 'live'` and the activity entries; merchant sign-up opens on
+4. **Go live**, in the partner console. The go-live checks run first: portal host live, email
+   domain live, a priced plan, legal pages. *Writes* `partner.state = 'live'`, the
+   `partner.went_live` entry, and the staff email in `outbox`; merchant sign-up opens on
    `https://store.acme.localhost`.
 
 ### 7.5 Add a store to a partner

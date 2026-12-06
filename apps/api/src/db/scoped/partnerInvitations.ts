@@ -13,7 +13,7 @@ export interface InvitationByToken {
   email: string
   role_key: string
   user_status: string
-  invited_by_kind: 'partner_user' | 'staff'
+  invited_by_kind: 'partner_user' | 'staff' | 'self'
   invited_by_label: string
   expires_at: Date | null
   accepted_at: Date | null

@@ -17,7 +17,7 @@ non-production hosts only.
 
 Paste everything below the line.
 
-Last updated: 2026-10-15 (#744, #745: no shop address, stores on `my-store.one`, the checklist and §6.7; built). Before: 2026-10-11 (#518: no preview address in the checklist or a store's Storefront tab). Before: 2026-10-09 (the preview address card removed).
+Last updated: 2026-12-07 (partner sign-up and Go live, §2, §6.1, §6.2, §9). Before: 2026-10-15 (#744, #745: no shop address, stores on `my-store.one`, the checklist and §6.7; built). Before: 2026-10-11 (#518: no preview address in the checklist or a store's Storefront tab). Before: 2026-10-09 (the preview address card removed).
 
 ---
 
@@ -63,7 +63,7 @@ for our customers, the partners) and is used by partner staff only.
 - change a merchant user's password, 2-factor, payment details or the store's ownership, even
   in a support session;
 - see anything of another partner, or learn that a person also has a store elsewhere;
-- sign up: partners are invite only, and so is every member of a partner's team.
+- invite themselves to a partner's team: every member is invited by its Owner or an Admin (a new partner signs up, §6.1).
 
 ## 3. Who uses it
 
@@ -161,8 +161,9 @@ The Support menu is absent for Finance and Read-only; the Billing menu is absent
 
 ### 6.1 Accept invitation and sign in
 
-There is **no sign-up** and no Google button anywhere: DripFunnel creates the partner and
-emails its Owner an invitation; the Owner or an Admin invites the rest of the team.
+A new partner **signs up** ("Become a DripFunnel partner": company name, your name, work email,
+country; then "Check your email"), or DripFunnel creates the partner and emails its Owner an
+invitation; the Owner or an Admin invites the rest of the team. No Google button anywhere.
 
 - **Accept invitation** ("Join {partner}"): the partner, the role, the invited email ("The
   email can't be changed") and who invited them; your name; a password of at least 10
@@ -199,12 +200,11 @@ up {product}" with "You can leave and come back; your progress is saved."
 - **Who completed it**: items done in a staff setup session say "Done by DripFunnel"; the
   Owner's first sign-in after staff set things up shows a welcome card ("DripFunnel has set up
   most of {product} for you. Check what's done and finish the rest.").
-- **Submit for approval** (Owner, Admin) runs the go-live checks first (portal host live,
-  email domain verified or the fallback sender accepted, a priced plan, legal pages, a test
-  signup). Disabled with "Finish the N items above first" until they pass. Confirmation:
-  "DripFunnel reviews your contract, KYC and setup. That usually takes 2 business days. You can
-  keep editing, but merchants can't sign up until you're approved."
-- **Awaiting approval**: "Submitted on {date}"; **What happens next** in three steps (Contract
+- **Go live** (Owner, Admin) runs the go-live checks first (portal host live, email domain
+  verified or the fallback sender accepted, a priced plan, legal pages). Disabled with "Finish
+  the N items above first" until they pass. Confirmation: "Merchants can sign up at your portal
+  straight away, on your plans and in your branding."
+- **Awaiting approval** (partners submitted before 2026-12-07 only): "Submitted on {date}"; **What happens next** in three steps (Contract
   and KYC check → Setup review → Decision, "Usually within 2 business days"). **Sent back**:
   DripFunnel's reason verbatim, the fix as a link (e.g. "Add an Impressum to your legal
   pages"), the checklist reopened, **Submit again**. **Live**: a one-time card — "{product} is
@@ -539,7 +539,7 @@ staff (Priya) in a setup session.
 - Let a branding or plan change reach merchants without a preview and a clear "this affects
   86 stores".
 - Show anything from another partner, or whether an email has an account.
-- Offer a sign-up, a Google button, or a way to change company details or the contract.
+- Offer a Google button, or a way to change company details or the contract.
 - Show raw error codes or technical terms first.
 
 ## 10. Not in this release

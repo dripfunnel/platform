@@ -79,7 +79,7 @@ describe('invitations', () => {
     const owner = await invite(t.partnerA, 'petra@northstar.example')
     expect(await (await post('invitation', { token: owner.token })).json()).toEqual({
       ok: true,
-      invitation: { partner: 'Northstar Commerce', role: 'partner-admin', email: 'petra@northstar.example', invitedBy: 'Jonas Weber', secondFactorRequired: false },
+      invitation: { partner: 'Northstar Commerce', role: 'partner-admin', email: 'petra@northstar.example', invitedBy: 'Jonas Weber', signedUp: false, secondFactorRequired: false },
     })
     const fromStaff = await invite(t.partnerA, 'olaf@northstar.example', { kind: 'staff', label: 'Maya Ortiz' })
     expect(((await (await post('invitation', { token: fromStaff.token })).json()) as { invitation: { invitedBy: string } }).invitation.invitedBy).toBe('DripFunnel')
