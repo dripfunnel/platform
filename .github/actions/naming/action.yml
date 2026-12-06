@@ -5,6 +5,10 @@ inputs:
   token:
     description: A token that can read this repository's issues
     required: true
+  fork:
+    description: "'true' for a pull request from a fork: only its title is checked (WORKFLOW.md §2.3)"
+    required: false
+    default: 'false'
 
 runs:
   using: composite
@@ -24,3 +28,4 @@ runs:
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         GITHUB_TOKEN: ${{ inputs.token }}
+        FORK: ${{ inputs.fork }}

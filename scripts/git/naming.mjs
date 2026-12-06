@@ -98,27 +98,30 @@ const fetchIssue = async (issue) => {
 }
 
 const checkPullRequest = async () => {
-  const { HEAD_REF = '', PR_TITLE = '', BASE_SHA = '', HEAD_SHA = '' } = process.env
+  const { HEAD_REF = '', PR_TITLE = '', BASE_SHA = '', HEAD_SHA = '', FORK = '' } = process.env
   const problems = []
-  const branch = parseBranch(HEAD_REF)
-  if (!branch) problems.push(branchProblem(HEAD_REF))
+  // A fork's branch and commits stay its own; only the title reaches main, as the squash commit (WORKFLOW.md §2.3).
+  const fork = FORK === 'true'
+  const branch = fork ? undefined : parseBranch(HEAD_REF)
+  if (!fork && !branch) problems.push(branchProblem(HEAD_REF))
 
   if (subjectProblem(PR_TITLE)) problems.push(`Pull request title "${PR_TITLE}" must start with #<issue> and a space.`)
   else if (branch && subjectIssue(PR_TITLE) !== branch.issue) {
     problems.push(`Pull request title must start with #${branch.issue}, the branch's issue (it becomes the squash commit).`)
   }
 
-  const subjects = git('log', '--format=%s', `${BASE_SHA}..${HEAD_SHA}`).split('\n').filter(Boolean)
+  const subjects = fork ? [] : git('log', '--format=%s', `${BASE_SHA}..${HEAD_SHA}`).split('\n').filter(Boolean)
   for (const subject of subjects) {
     const problem = subjectProblem(subject)
     if (problem) problems.push(problem)
   }
 
+  const owner = fork ? subjectIssue(PR_TITLE) : branch?.issue
   const referenced = new Set([branch?.issue, subjectIssue(PR_TITLE), ...subjects.map(subjectIssue)].filter((n) => n !== undefined))
   for (const issue of referenced) {
     const found = await fetchIssue(issue)
     if (!found || found.pull_request) problems.push(`#${issue} is not an issue in this repository.`)
-    else if (issue === branch?.issue && found.state !== 'open') problems.push(`Issue #${issue} is closed; the branch must belong to an open issue.`)
+    else if (issue === owner && found.state !== 'open') problems.push(`Issue #${issue} is closed; the pull request must belong to an open issue.`)
   }
   fail(problems)
 }
