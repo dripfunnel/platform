@@ -1,6 +1,7 @@
 {
   "name": "@dripfunnel/storefront-template",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "next dev",

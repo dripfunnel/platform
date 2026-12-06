@@ -4,7 +4,7 @@ How work moves from a task card to `main`. It applies to every person and every 
 working in this repo. The coding rules themselves are in [../../AGENTS.md](../../AGENTS.md)
 and [DESIGN.md](DESIGN.md); this document is about the process around them.
 
-Last updated: 2026-12-01 (the gates run the themes test only for the themes a change touches; `themes.yml` runs every theme nightly, §2.2). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`). Before: 2026-10-26 (#921: the review reads the diff as per-file pieces from `.review/`, §7). Before: 2026-10-26 (`templates.yml` uploads prod's templates, §2.2). Before: 2026-10-17 (`templates.yml`, §2.2). Before: 2026-10-09 (#522: `@claude` in issues and pull request comments, §7).
+Last updated: 2026-12-06 (pull requests from forks: no Claude review, `naming` checks the title only, §2.3). Before: 2026-12-01 (the gates run the themes test only for the themes a change touches; `themes.yml` runs every theme nightly, §2.2). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`). Before: 2026-10-26 (#921: the review reads the diff as per-file pieces from `.review/`, §7). Before: 2026-10-26 (`templates.yml` uploads prod's templates, §2.2). Before: 2026-10-17 (`templates.yml`, §2.2). Before: 2026-10-09 (#522: `@claude` in issues and pull request comments, §7).
 
 ---
 
@@ -118,6 +118,23 @@ If your GitHub plan offers **metadata restrictions** (commit message and branch 
 patterns, documented for GitHub Enterprise), also add a commit-message rule `^#[1-9][0-9]* `
 on all branches. The `naming` check already covers it.
 
+### 2.3 Pull requests from forks
+
+Outside contributors work in a fork ([CONTRIBUTING.md](../../CONTRIBUTING.md)), and GitHub gives
+a fork's pull request no secrets. So for a pull request from a fork:
+
+- **`review` is skipped**, since it needs `CLAUDE_CODE_OAUTH_TOKEN`. `gates`, `naming` and
+  `changesets` run after it as if it had passed. The maintainers' own review (§7) is the review.
+- **`naming` checks only the title**: it starts with `#<issue> ` and that issue is open. The
+  fork's branch name and commit messages are its own, because only the title reaches `dev`, as
+  the squash commit.
+- **Every run from an outside contributor waits for a maintainer's approval**, not only their
+  first (Settings → Actions → General, the strictest "Approval for running fork pull request
+  workflows" option, for all outside contributors). Read the diff before each approval: the gates
+  run its code.
+
+Everyone with write access works on branches in this repo, under the rest of §2.
+
 ---
 
 ## 3. The work item card
@@ -228,8 +245,8 @@ secret `CLAUDE_CODE_OAUTH_TOKEN` (THIRD-PARTY-ACCESS.md §2.6) and nothing else:
 the Claude Code CLI itself and posts its comments through `gh` with the workflow's own token,
 so they appear from `github-actions`. The review reads text an author controls (the
 description, the diff, the files), so it may write only through two helpers that refuse a
-token-shaped body, and it cannot read the places a token lives. On a pull request from a
-fork, where secrets are not available, it fails at its first step, and the chain stops there.
+token-shaped body, and it cannot read the places a token lives. A pull request from a fork gets
+no secrets, so the review is skipped and the rest of the chain runs without it (§2.3).
 
 **The diff is read from the workspace.** A long `gh pr diff` is saved by Claude Code under `~/.claude`,
 which the review may not read, so it would stop at "the saved diff cannot be read" without having

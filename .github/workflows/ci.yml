@@ -19,9 +19,9 @@ concurrency:
 
 jobs:
   # Claude's second pass, which fails closed: no verdict is no review (WORKFLOW.md §7).
-  # Claude Code runs in the job itself; see §7 for why not the action.
+  # Claude Code runs in the job itself; see §7 for why not the action. A fork gets no secrets, so its PR skips it (§2.3).
   review:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -233,7 +233,7 @@ jobs:
 
   gates:
     needs: review
-    if: ${{ vars.GATES_CHECK != '0' && (vars.GATES_CHECK != 'pr' || github.event_name != 'pull_request') && !cancelled() && (github.event_name == 'push' || (needs.review.result == 'success' && contains(fromJSON('["dev","main"]'), github.event.pull_request.base.ref))) }}
+    if: ${{ vars.GATES_CHECK != '0' && (vars.GATES_CHECK != 'pr' || github.event_name != 'pull_request') && !cancelled() && (github.event_name == 'push' || ((needs.review.result == 'success' || (needs.review.result == 'skipped' && github.event.pull_request.head.repo.fork)) && contains(fromJSON('["dev","main"]'), github.event.pull_request.base.ref))) }}
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -265,7 +265,7 @@ jobs:
   # A change to storefront-core carries a changeset naming it (docs/code/ARCHITECTURE.md §5).
   changesets:
     needs: [review, gates]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.review.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.gates.result) }}
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.review.result == 'success' || (needs.review.result == 'skipped' && github.event.pull_request.head.repo.fork)) && contains(fromJSON('["success","skipped"]'), needs.gates.result) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -284,7 +284,7 @@ jobs:
 
   naming:
     needs: [review, gates]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.review.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.gates.result) }}
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.review.result == 'success' || (needs.review.result == 'skipped' && github.event.pull_request.head.repo.fork)) && contains(fromJSON('["success","skipped"]'), needs.gates.result) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -298,3 +298,4 @@ jobs:
       - uses: ./.github/actions/naming
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          fork: ${{ github.event.pull_request.head.repo.fork }}
