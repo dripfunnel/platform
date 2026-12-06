@@ -39,6 +39,42 @@ export type UpgradeNote = z.infer<typeof upgradeNoteSchema>
  * "Releases"); a release with no entry needs no codemod.
  */
 export const coreUpgradeNotes: readonly UpgradeNote[] = [
+  // #1919: 4.0.0 ships #1903's customisation questions, with #1917's invoice codemods and #1914's cart codemods again.
+  {
+    version: '4.0.0',
+    kind: 'major',
+    security: false,
+    notes: [
+      'A product\'s customisation questions sit under one "Customisation" heading when they are more than one plain list of options and a message (#1903). Core draws the modal and the product page\'s block, so no bundled theme has to change: they place `<LineAnswers>` with a class and style none of its inner elements, and word none of the removed keys.',
+      "`<LineAnswers>` draws each answer as plain blocks under its question rather than a `<dl>`. A theme that styles `dl`, `dt` or `dd` inside `[data-df-line-answers]` styles its `div` rows instead: each row is a `div` holding the question's `div`, then the answer's.",
+      "`customise.clear`, `customise.clearNamed`, `customise.countWithExtra` and `customise.refused.ONE_LINE_PER_VERSION` are gone; a store whose content words them can drop them. `customise.select` is the pick-one dropdown's first entry.",
+      "On the product page, `AddToCart` and `BuyNow` no longer call `onDone(false)` when the block refused the add, so a theme's own \"couldn't add\" line under the button stops showing for it.",
+      "The cart takes other choices for a version it holds as a line of their own, so a theme keys cart lines by `lineId` (every bundled theme does).",
+      "The order page offers the shopper's GST/VAT invoice as a download once it is issued (`useOrder().order.invoice`, #1864). The codemods add the link before Keep shopping in an order view that still has the shipped actions, and the `shop.order.invoice` word to each language's `shop.json` in English (\"Download GST/VAT invoice {number}\"), so the validator finds the key: a store in another language words it in its own. A `shop.json` holding any `\"invoice\"` key is left alone, so a moved one is never doubled; if that key isn't `shop.order.invoice`, add the word after `shop.order.download`; a theme that rewrote its order page shows `order.invoice` as a link to `order.invoice.url` itself.",
+      'The #1914 cart codemods of 3.0.0 run again, for a store already on 3.x whose cart view still names its lines by version.',
+    ].join('\n'),
+    codemods: [
+      {
+        kind: 'replace',
+        paths: ['src/theme/components/interactive/OrderView.tsx'],
+        find: "          <div className={styles.actions}>\n            <Link href=\"/\" className={shop.secondary}>\n              {t('shop.order.keepShopping')}",
+        replace:
+          "          <div className={styles.actions}>\n            {order.invoice ? (\n              <Link href={order.invoice.url} className={shop.secondary}>\n                {t('shop.order.invoice', { number: order.invoice.number })}\n              </Link>\n            ) : null}\n            <Link href=\"/\" className={shop.secondary}>\n              {t('shop.order.keepShopping')}",
+        unless: 'order.invoice',
+      },
+      {
+        kind: 'replace',
+        paths: ['content/*/shop.json'],
+        find: '{name}",\n    "downloadLeft": ',
+        replace: '{name}",\n    "invoice": "Download GST/VAT invoice {number}",\n    "downloadLeft": ',
+        unless: '"invoice": "',
+      },
+      { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'key={line.versionId}', replace: 'key={line.lineId ?? line.versionId}' },
+      { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'page.setQuantity(line.versionId, line.quantity - 1)', replace: 'page.setQuantity(line.versionId, line.quantity - 1, line.lineId)' },
+      { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'page.setQuantity(line.versionId, line.quantity + 1)', replace: 'page.setQuantity(line.versionId, line.quantity + 1, line.lineId)' },
+      { kind: 'replace', paths: ['src/theme/components/interactive/CartView.tsx'], find: 'page.remove(line.versionId)', replace: 'page.remove(line.versionId, line.lineId)' },
+    ],
+  },
   // #1897: 3.5.0 adds what a theme may show and lets older themes upgrade; #1883's and #1890's codemods sit in 3.0.0 and 2.0.0.
   {
     version: '3.5.0',
