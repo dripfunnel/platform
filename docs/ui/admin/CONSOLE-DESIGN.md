@@ -21,15 +21,15 @@ conventions of [`../store/CATALOG-DESIGN.md`](../store/CATALOG-DESIGN.md).
 > every partner and the platform. The **partner console** is `apps/ui/platform` at
 > **`platform.dripfunnel.ai`**, for Partner users only, calling the Platform API; the two
 > never share screens or endpoints. "Brand" in this document means a **partner**'s
-> white-label identity; DripFunnel is also a partner. Partners are **invite only**: **Admin
-> creates** a partner and invites its Owner (there is no partner sign-up), the partner sets
-> itself up, and **Admin approves** it before merchants can sign up under it. Partners manage their merchants
+> white-label identity; DripFunnel is also a partner. A partner **signs up** on the partner
+> console, or **Admin creates** it and invites its Owner; the partner sets itself up and goes
+> live once the go-live checks pass (SAAS §3.2, decided 2026-12-07). Partners manage their merchants
 > **at account level, plus audited, consented, read-only support access**. Every part in §6
 > is designed for the admin console and carries a **"Partner console:"** line saying what
 > the partner console shows instead: nothing, or a counterpart scoped to that partner's own
 > merchants, with Admin-only controls left out.
 >
-> Last updated: 2026-11-17 (#1544: R1's Messaging built, Platform settings › Messaging, and a partner's DripFunnel's messaging switches). Before: 2026-11-06 (#1312: L2 Rollouts built). Before: 2026-10-15 (#744, #745: every store's free addresses on `my-store.one`; no shop wildcard, built). Before: 2026-10-11 (#518: no preview address in either console). Before: 2026-10-09 (previews off the partner domain; fleet parts for AI-written themes on #470).
+> Last updated: 2026-12-07 (partners sign up and go live themselves, E, §12). Before: 2026-11-17 (#1544: R1's Messaging built, Platform settings › Messaging, and a partner's DripFunnel's messaging switches). Before: 2026-11-06 (#1312: L2 Rollouts built). Before: 2026-10-15 (#744, #745: every store's free addresses on `my-store.one`; no shop wildcard, built). Before: 2026-10-11 (#518: no preview address in either console). Before: 2026-10-09 (previews off the partner domain; fleet parts for AI-written themes on #470).
 
 ---
 
@@ -371,25 +371,26 @@ this partner, never that they have stores elsewhere (§3 fact 14). First release
 ### E. Create a brand (partner onboarding)
 
 **Partner console:** scoped counterpart: the partner's own onboarding checklist, which its
-invited Owner sees on first sign-in (USERS-AND-DOMAINS §3), ending in "Submit for approval"
-instead of going live. Contract and billing terms are shown read-only once Admin sets them;
-Admin creates the partner (invite only) and approves it here in the admin console. When staff
+Owner sees on first sign-in (USERS-AND-DOMAINS §3), ending in "Go live" (until 2026-12-07,
+"Submit for approval"). Contract and billing terms are shown read-only once Admin sets them;
+Admin creates partners here too, but no longer approves them (SAAS §3.2). When staff
 work through the checklist for the partner (E5), the partner console shows DripFunnel's
 banner and marks the items staff completed. First release:
 [FIRST-RELEASE.md](../platform/FIRST-RELEASE.md) §4.
 
 - E1. A guided checklist, not a wizard: partner details, contract and billing terms, look,
   addresses, messages, offer, go live. It can be saved and resumed; the brand stays **Draft**
-  until submitted, then **Awaiting approval**.
+  until it goes **Live** (Awaiting approval only for brands submitted before 2026-12-07).
 - E2. Start from a copy of another brand's offer (usually DripFunnel's).
 - E3. Go-live checks: portal host live, email domain verified (or fallback accepted), at
   least one priced plan, legal pages set (the test signup was dropped on #421). Each failed check explains
-  itself and links to the fix. Approval also covers contract, KYC and billing.
+  itself and links to the fix. (Admin's approval of contract, KYC and billing was retired on
+  2026-12-07.)
 - E4. The go-live moment: "Northstar Shops is live at store.northstarcommerce.com. New
   signups there become Northstar stores."
 - E5. **Staff-assisted onboarding** (decided 2026-09-29): **Set up for partner** opens the
   partner console for that partner in a staff setup session (ACCESS §8.2). Staff can do any
-  or all of the checklist and submit for approval, on the same screens the partner uses,
+  or all of the checklist and go live, on the same screens the partner uses,
   before or after the Owner has accepted. **Create partner** offers "Send the Owner
   invitation now" or "Hold it until setup is done" *(proposed)*, and a held invitation is sent
   later with one action. The partner enters its own payment method and payout details.
@@ -714,10 +715,9 @@ USERS-AND-DOMAINS §4); how partners take part in personal-data requests is *(as
 - ~~Do partners get their own console in the first release?~~ **Settled**: yes, the partner
   console at `platform.dripfunnel.ai` (USERS-AND-DOMAINS §1). Which parts ship in its first
   release is still open; each part's "Partner console:" line says what it would contain.
-- ~~How do partners join?~~ **Settled (2026-09-29)**: invite only. Admin creates the partner
-  and invites its Owner; there is no partner sign-up. The partner sets itself up and Admin
-  approves it (contract, KYC, billing) before merchants can sign up under it
-  (USERS-AND-DOMAINS §3).
+- ~~How do partners join?~~ **Settled (2026-09-29)**: invite only. **Changed 2026-12-07**: a
+  partner signs up itself, or Admin creates it, and it goes live once the go-live checks pass,
+  with no approval (USERS-AND-DOMAINS §3, SAAS §3.2).
 - **Money model**: does DripFunnel bill the partner only, bill merchants on the partner's
   behalf (Stripe Connect), or both? Wholesale pricing: per store, per plan, revenue share,
   minimums? (§3 fact 20)

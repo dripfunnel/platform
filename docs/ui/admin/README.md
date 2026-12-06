@@ -20,7 +20,7 @@ Customers, Approvals, Provisioning, Impersonate, Activity log and Staff; the fir
 ships only what [FIRST-RELEASE.md](FIRST-RELEASE.md) §2 lists. The prototype decides
 **behaviour**, `docs/` decides **scope and rules** ([../../README.md](../../README.md) §3).
 
-Last updated: 2026-11-05 (#1289: an impersonation lasts 90 minutes). Before: 2026-10-02 (#115, #116: list and detail pieces moved to shared).
+Last updated: 2026-12-07 (partners sign up and go live themselves; Approvals only for those submitted before). Before: 2026-11-05 (#1289: an impersonation lasts 90 minutes). Before: 2026-10-02 (#115, #116: list and detail pieces moved to shared).
 
 | Document | Covers |
 |---|---|
@@ -42,8 +42,8 @@ The hierarchy is **Platform** (this console) → **Partner** (a white-label rese
 DripFunnel as the house partner) → **Store** (one merchant) → **Vendor** (a supplier inside
 a store). Every screen is clear about which level it is on.
 
-- **Partners**: create a partner and invite its Owner (partners are invite only; there is
-  no partner sign-up), review and approve it (contract, KYC, billing), pause, offboard and close; see each partner's setup, health, stores and
+- **Partners**: create a partner and invite its Owner (partners also sign up themselves and go
+  live once the go-live checks pass, SAAS §3.2; staff are emailed), pause, offboard and close; see each partner's setup, health, stores and
   revenue. The house partner looks the same but can't be paused, offboarded or deleted.
 - **Stores**: every store across partners, at account level: plan, subscription status,
   storefront and domain status, usage, provisioning history; suspend and restore, move a

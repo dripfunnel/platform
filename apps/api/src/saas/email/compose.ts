@@ -27,6 +27,7 @@ import { selectBillingAccount } from '#db/scoped/partnerBilling'
 import { selectCataloguePlan } from '#db/scoped/partnerPlans'
 import { selectActivePartnerEmails, selectInvitedPartnerRole, selectLivePortalHost, selectPartner, selectPartnerDomainById, selectPartnerHosts, selectRecordPartner } from '#db/scoped/partners'
 import { selectActiveStoreOwnerEmails, selectStore } from '#db/scoped/stores'
+import { selectActiveStaffEmails } from '#db/scoped/staffMembers'
 import { selectSupportEmail } from '#db/scoped/storeSupport'
 import { selectEmailChangeForEmail } from '#db/scoped/profile'
 import { selectSignupForEmail } from '#db/scoped/signup'
@@ -86,6 +87,8 @@ const payloads = {
   'staff-invitation': z.object({ staffInvitationId: id, to: email }),
   'partner-owner-invitation': z.object({ partnerInvitationId: id, to: email, partnerName: z.string().max(200) }),
   'partner-team-invitation': z.object({ partnerInvitationId: id, to: email, partnerName: z.string().max(200) }),
+  'partner-sign-up': z.object({ partnerInvitationId: id, to: email, partnerName: z.string().max(200) }),
+  'partner-went-live': z.object({ partnerId: id, partnerName: z.string().max(200), host: z.string().max(253) }),
   'partner-password-reset': z.object({ partnerPasswordResetId: id, to: email }),
   'store-owner-invitation': z.object({ invitationId: id, to: email, storeId: id }),
   'user-password-reset': z.object({ userPasswordResetId: id, to: email }),
@@ -143,6 +146,9 @@ const maxRecipients = 50
 
 // Every active Owner: a removed or invited first Owner never hides a live one.
 const owner = (tx: ScopedSql, partnerId: string) => selectActivePartnerEmails(tx, partnerId, ['partner-owner'], maxRecipients)
+
+// Partners go Live without a review now (SAAS.md §3.2), so the staff who look after partners hear of each.
+const staffToldOfGoLive = ['staff-super-admin', 'staff-partner-manager'] as const
 
 // Billing is the Owner's and Finance's to fix (billing.write).
 const billingPeople = (tx: ScopedSql, partnerId: string) => selectActivePartnerEmails(tx, partnerId, ['partner-owner', 'partner-finance'], maxRecipients)
@@ -234,14 +240,15 @@ export const prepareEmail = async (tx: ScopedSql, row: { payload: unknown; partn
       return fromDripfunnel([p.to], { subject: w.subject, heading: w.heading, paragraphs: [w.body], action: { label: w.action, url: link(hosts.adminHost, '/api/auth/accept-invitation', token) }, note: en.linkOnce }, true)
     }
     case 'partner-owner-invitation':
+    case 'partner-sign-up':
     case 'partner-team-invitation': {
       const p = parse(t)
       if ((await selectRecordPartner(tx, 'invitation', p.partnerInvitationId)) !== row.partnerId) return { send: false, reason: 'tenant_mismatch' }
       const token = await mintInvitationToken(tx, p.partnerInvitationId, now)
       if (!token) return { send: false, reason: 'link_closed' }
       const url = link(hosts.platformHost, '/accept-invite', token)
-      if (t === 'partner-owner-invitation') {
-        const w = en.partnerOwnerInvitation
+      if (t === 'partner-owner-invitation' || t === 'partner-sign-up') {
+        const w = t === 'partner-sign-up' ? en.partnerSignUp : en.partnerOwnerInvitation
         return fromDripfunnel([p.to], { subject: w.subject(p.partnerName), heading: w.heading(p.partnerName), paragraphs: [w.body(p.partnerName)], action: { label: w.action, url }, note: en.linkOnce }, true)
       }
       const role = await selectInvitedPartnerRole(tx, p.partnerInvitationId)
@@ -253,6 +260,13 @@ export const prepareEmail = async (tx: ScopedSql, row: { payload: unknown; partn
         action: { label: w.action, url },
         note: en.linkOnce,
       }, true)
+    }
+    case 'partner-went-live': {
+      const p = parse(t)
+      if (p.partnerId !== row.partnerId) return { send: false, reason: 'tenant_mismatch' }
+      const w = en.partnerWentLive
+      const to = await selectActiveStaffEmails(tx, staffToldOfGoLive, maxRecipients)
+      return fromDripfunnel(to, { subject: w.subject(p.partnerName), heading: w.heading(p.partnerName), paragraphs: [w.body(p.partnerName, p.host)], action: { label: w.action, url: `https://${hosts.adminHost}/partners/${p.partnerId}` } })
     }
     case 'partner-password-reset': {
       const p = parse(t)

@@ -61,6 +61,16 @@ export const insertNamedPartner = async (tx: ScopedSql, p: NewPartner): Promise<
   }
 }
 
+/** A partner a sign-up already made: its Owner's email, created at the request's time (saas/partners/signUp.ts). */
+export const selectSignedUpPartner = async (tx: ScopedSql, email: string, createdAt: Date): Promise<string | null> =>
+  (
+    await tx<{ id: string }[]>`
+      select p.id from partner p join partner_user u on u.partner_id = p.id
+      where p.created_at = ${createdAt} and u.role_key = 'partner-owner' and lower(u.email) = lower(${email})
+      limit 1
+    `
+  )[0]?.id ?? null
+
 /** The columns a state change writes (saas/partners/states.ts decides which). */
 export interface PartnerStatePatch {
   state: PartnerState
@@ -116,7 +126,7 @@ export interface NewPartnerInvitation {
   expiresAt?: Date | null
   /** Null holds the invitation (FIRST-RELEASE §4.3). */
   sentAt: Date | null
-  invitedByKind: AgentKind
+  invitedByKind: AgentKind | 'self'
   invitedByLabel: string
   acceptedAt?: Date | null
 }

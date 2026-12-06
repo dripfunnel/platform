@@ -24,16 +24,15 @@ live, draft, awaiting and sent-back cases. The prototype decides **behaviour**, 
 **scope and rules** ([../../README.md](../../README.md) §3); FIRST-RELEASE.md §17 lists where
 they differ and which wins.
 
-Last updated: 2026-10-15 (#744, #745: every store's free addresses on `my-store.one`, no shop address; built). Before: 2026-10-11 (#518: the preview address removed). Before: 2026-10-09 (the preview wildcard retired).
+Last updated: 2026-12-07 (partners sign up and go live themselves, §1). Before: 2026-10-15 (#744, #745: every store's free addresses on `my-store.one`, no shop address; built). Before: 2026-10-11 (#518: the preview address removed). Before: 2026-10-09 (the preview wildcard retired).
 
 ---
 
 ## 1. What it does
 
-- **Onboard**: invite only, no sign-up. The Owner accepts DripFunnel's invitation, then
-  sets everything up while in *Draft*; submit for
-  approval; go live once DripFunnel's Admin approves (contract, KYC, billing). Until then,
-  merchants can't sign up under the partner.
+- **Onboard**: sign up at `/sign-up` (or accept DripFunnel's invitation), set everything up
+  while in *Draft*, then **Go live** once the go-live checks pass; no approval (SAAS §3.2).
+  Until then, merchants can't sign up under the partner.
 - **Brand**: the portal's look (logo, colours, font, favicon, sign-in page), words (product
   name, support contacts, legal pages, "Powered by" line), and email templates.
 - **Addresses**: its one portal host (`store.<partnerdomain>`) and the email sender domain, each

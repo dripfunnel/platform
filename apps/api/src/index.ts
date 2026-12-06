@@ -124,6 +124,7 @@ import { cloudflareClient } from '#integrations/cloudflare/api'
 import { domainRemoveDeliverer } from '#jobs/queues/deliverers/domainRemove'
 import { domainRecheckDeliverer } from '#jobs/queues/deliverers/domainRecheck'
 import { partnerPasswordResetDeliverer } from '#jobs/queues/deliverers/partnerPasswordReset'
+import { partnerSignUpDeliverer } from '#jobs/queues/deliverers/partnerSignUp'
 import { userPasswordResetDeliverer } from '#jobs/queues/deliverers/userPasswordReset'
 import { deleteExpiredExports, failDeadExports } from '#db/scoped/exportJobs'
 import { withSystemScope } from '#db/scoped/index'
@@ -198,7 +199,7 @@ import { endTrials, planFollowKind, queueRenewalReminders, queueSubscriptionFoll
 import { planFollowDeliverer } from '#jobs/queues/deliverers/planFollow'
 import { createStaffActivityService } from '#saas/staffActivity/index'
 import { createDashboardService } from '#saas/dashboard/index'
-import { createPartnersService } from '#saas/partners/index'
+import { createPartnersService, partnerSignUpRequestKind } from '#saas/partners/index'
 import { exportLifetimeMs } from '#saas/partnerActivity/index'
 import { createDeliveryApp } from '#saas/deliveryApp/index'
 import { createStoresService } from '#saas/stores/index'
@@ -406,6 +407,7 @@ const deliverersFor = (sql: postgres.Sql, config: Config, assets: R2Bucket | nul
     ...(templateDemo ? { [demoTemplateKind]: templateDemoDeliverer(templateDemo) } : {}),
     'export.staff_activity': staffActivityExportDeliverer(sql),
     [passwordResetRequestKind]: partnerPasswordResetDeliverer(sql),
+    [partnerSignUpRequestKind]: partnerSignUpDeliverer(sql),
     [userPasswordResetRequestKind]: userPasswordResetDeliverer(sql),
     [ratesRefreshKind]: ratesRefreshDeliverer(sql, ecbRates()),
     [storeEventKind]: webhookEventDeliverer(sql),

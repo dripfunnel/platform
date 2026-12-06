@@ -4,12 +4,13 @@ import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { groupedKey } from '../../api/auth'
-import { messages } from '../../messages'
+import { fill, messages } from '../../messages'
 import { AcceptInvite } from './AcceptInvite'
-import { acceptInviteStates, credentialsView, sampleInvitation, sampleSecret, sampleUri, signInReducer, signInStates, type AcceptInviteState } from './authStates'
+import { acceptInviteStates, credentialsView, sampleInvitation, sampleSecret, sampleUri, signInReducer, signInStates, signUpStates, type AcceptInviteState } from './authStates'
 import { qrPath } from './QrCode'
 import { ResetPassword } from './ResetPassword'
 import { refusalWords, SignIn } from './SignIn'
+import { SignUp } from './SignUp'
 
 const textOf = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&#x27;/g, '’').replace(/&amp;/g, '&')
 
@@ -95,7 +96,7 @@ describe('accepting an invitation', () => {
   })
 
   it('shows the Owner invitation from DripFunnel with the partner, role and fixed email', async () => {
-    const owner = { partner: 'Kaufladen Digital', role: 'partner-owner', email: 'jonas@kaufladen.de', invitedBy: 'DripFunnel', secondFactorRequired: false } as const
+    const owner = { partner: 'Kaufladen Digital', role: 'partner-owner', email: 'jonas@kaufladen.de', invitedBy: 'DripFunnel', signedUp: false, secondFactorRequired: false } as const
     const text = textOf(await render(<AcceptInvite search={{ token: 'tok' }} loaded={{ ok: true, invitation: owner }} />))
     expect(text).toContain('Join Kaufladen Digital')
     expect(text).toContain('DripFunnel invited you to be the Owner')
@@ -105,7 +106,7 @@ describe('accepting an invitation', () => {
 
   it('lets a long email wrap inside the card instead of widening it (#1587)', async () => {
     const email = 'firstname.lastname+jewellerystore@example.com'
-    const invitation = { partner: 'Jewellery store', role: 'partner-owner', email, invitedBy: 'DripFunnel', secondFactorRequired: false } as const
+    const invitation = { partner: 'Jewellery store', role: 'partner-owner', email, invitedBy: 'DripFunnel', signedUp: false, secondFactorRequired: false } as const
     expect(textOf(await render(<AcceptInvite search={{ token: 'tok' }} loaded={{ ok: true, invitation }} />))).toContain(email)
     // happy-dom has no layout, so this reads the rule that keeps an unbreakable word from stretching the card's column.
     const css = readFileSync(new URL('./auth.css', import.meta.url), 'utf8').replace(/\s+/g, ' ')
@@ -177,12 +178,45 @@ describe('resetting a password from the emailed link', () => {
   })
 })
 
-describe('no path suggests an account can be created here', () => {
-  // The shell's words do say merchants "sign up" at the partner's portal, which is a fact
-  // about merchants, not a path here; the signed-out screens themselves must have none.
-  it('has no sign-up, create-account or Google words on the signed-out screens', () => {
-    const signedOut = JSON.stringify({ auth: messages.auth, signIn: messages.signIn, acceptInvite: messages.acceptInvite })
-    expect(signedOut).not.toMatch(/sign up|sign-up|signup|create an account|create account|google/i)
+describe('partner sign-up (SAAS.md §3.2)', () => {
+  const words = messages.signUp
+
+  it('is offered from sign-in, and no Google sign-in anywhere signed out', async () => {
+    const html = await signInAt('')
+    expect(html).toContain('href="/sign-up"')
+    expect(textOf(html)).toContain(signIn.credentials.signUp)
+    const signedOut = JSON.stringify({ auth: messages.auth, signIn: messages.signIn, signUp: messages.signUp, acceptInvite: messages.acceptInvite })
+    expect(signedOut).not.toMatch(/google/i)
+  })
+
+  it('asks for company, name, work email and a country DripFunnel sells in, with a way back to sign in', async () => {
+    const html = await render(<SignUp />)
+    const text = textOf(html)
+    for (const label of [words.company, words.name, words.email, words.country]) expect(text).toContain(label)
+    expect(html).toMatch(/autocomplete="email"/i)
+    expect(html).toContain('<option value="IN">India</option>')
+    expect(html).not.toContain('value="XX"')
+    expect(html).toContain('href="/sign-in"')
+  })
+
+  const expected: Record<(typeof signUpStates)[number], string> = {
+    sent: words.sent.title,
+    invalid: words.invalid,
+    notConnected: messages.auth.notConnected,
+    rateLimited: messages.auth.rateLimited,
+  }
+  it.each(signUpStates)('renders the %s state through ?state=', async (state) => {
+    expect(textOf(await render(<SignUp />, `?state=${state}`))).toContain(expected[state])
+  })
+
+  it('words the invitation page as the person’s own sign-up, with no inviter', async () => {
+    const owner = sampleInvitation('twoFactor')
+    if (!owner.ok) throw new Error('no sample invitation')
+    const html = await render(<AcceptInvite search={{}} loaded={{ ok: true, invitation: { ...owner.invitation, invitedBy: 'Asha Rao', signedUp: true } }} />)
+    const text = textOf(html)
+    expect(text).toContain(fill(invite.bodySignedUp, { partner: owner.invitation.partner }))
+    expect(text).toContain(invite.emailFixed)
+    expect(text).not.toContain('Invited by')
   })
 })
 

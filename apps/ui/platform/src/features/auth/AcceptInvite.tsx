@@ -90,7 +90,7 @@ export const AcceptInvite = ({ search, loaded }: AcceptInviteProps) => {
     return <EnrolSecondFactor required={found.secondFactorRequired} step={words.twoFactor.step} finishLabel={words.twoFactor.finish} sample={forced !== null} onDone={finish} />
   }
 
-  const body = fill(found.role === 'partner-owner' ? words.bodyOwner : words.bodyMember, { partner: found.partner, inviter: found.invitedBy })
+  const body = fill(found.signedUp ? words.bodySignedUp : found.role === 'partner-owner' ? words.bodyOwner : words.bodyMember, { partner: found.partner, inviter: found.invitedBy })
   return (
     <AuthFrame title={fill(words.title, { partner: found.partner })} body={body} error={error}>
       <dl className="df-auth-summary">
@@ -109,7 +109,7 @@ export const AcceptInvite = ({ search, loaded }: AcceptInviteProps) => {
           <dd>{found.email}</dd>
         </div>
       </dl>
-      <p className="df-auth-summary-note">{fill(words.invitedBy, { inviter: found.invitedBy })}</p>
+      <p className="df-auth-summary-note">{found.signedUp ? words.emailFixed : fill(words.invitedBy, { inviter: found.invitedBy })}</p>
       <form
         className="df-sign-in-form"
         noValidate

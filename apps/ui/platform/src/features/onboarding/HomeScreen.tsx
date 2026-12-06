@@ -11,8 +11,8 @@ const shellRoute = getRouteApi('/_app')
 const dashboardRoute = getRouteApi('/_app/dashboard')
 
 // Home is the checklist until the partner is Live (FIRST-RELEASE §4), then the Dashboard (#114),
-// with the Live moment once. ?setup=dripfunnel and ?moment=live are the harness's: the API says
-// neither whether this is the Owner's first sign-in after staff set up nor whether Live is new.
+// with the Live moment once: ?moment=live is what Go live lands on (Onboarding.tsx). ?setup=dripfunnel
+// is the harness's: the API doesn't say whether this is the Owner's first sign-in after staff set up.
 export const HomeScreen = () => {
   const { me } = shellRoute.useLoaderData()
   const { onboarding } = dashboardRoute.useLoaderData()
@@ -23,7 +23,7 @@ export const HomeScreen = () => {
   if (!isPreLive(state) || !onboarding) {
     return (
       <>
-        {harnessEnabled && search.get('moment') === 'live' && <LiveMoment product={me.partner.product} host={me.partner.host ?? ''} />}
+        {search.get('moment') === 'live' && <LiveMoment product={me.partner.product} host={me.partner.host ?? ''} />}
         <DashboardScreen />
       </>
     )
