@@ -244,8 +244,8 @@ secret `CLAUDE_CODE_OAUTH_TOKEN` (THIRD-PARTY-ACCESS.md §2.6) and nothing else:
 the Claude Code CLI itself and posts its comments through `gh` with the workflow's own token,
 so they appear from `github-actions`. The review reads text an author controls (the
 description, the diff, the files), so it may write only through two helpers that refuse a
-token-shaped body, and it cannot read the places a token lives. On a pull request from a
-fork, where secrets are not available, it fails at its first step, and the chain stops there.
+token-shaped body, and it cannot read the places a token lives. A pull request from a fork gets
+no secrets, so the review is skipped and the rest of the chain runs without it (§2.3).
 
 **The diff is read from the workspace.** A long `gh pr diff` is saved by Claude Code under `~/.claude`,
 which the review may not read, so it would stop at "the saved diff cannot be read" without having
