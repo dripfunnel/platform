@@ -3,7 +3,9 @@ import { handleStoreAuth, type StoreAuthDeps } from '#apis/store/auth'
 import { createRiderAuth } from '#auth/riderAuth'
 import { secretBox } from '#auth/secretBox'
 import { mintStoreInvitationToken } from '#auth/storeTokens'
+import { activeRider } from '#db/scoped/dispatch'
 import { withSystemScope } from '#db/scoped/index'
+import { selectOwnDeliveryParts } from '#db/scoped/shipping'
 import { activityLog } from '#saas/activity/index'
 import { keepWithinPlan } from '#saas/storeBilling/index'
 import { testCodeChannels } from './support/codeChannels'
@@ -177,6 +179,11 @@ describe('when the smaller plan takes effect', () => {
     expect(await paused('rider', t.storeA1)).toEqual([ids.ravi, ids.sunil].sort())
     expect(await db.sql`select 1 from membership where store_id = ${t.storeA1} and status <> 'active'`).toHaveLength(0)
     expect(await db.sql`select 1 from rider_session where rider_id = ${ids.ravi} and ended_at is null`).toHaveLength(0)
+    await withSystemScope(db.sql, async (tx) => {
+      expect(await activeRider(tx, t.storeA1, ids.ravi)).toBeNull()
+      expect(await activeRider(tx, t.storeA1, ids.meena)).not.toBeNull()
+      expect((await selectOwnDeliveryParts(tx, t.storeA1)).riders).toBe(1)
+    })
     expect(await db.sql`select keep_staff from store_subscription where store_id = ${t.storeA1} and keep_staff is not null`).toHaveLength(0)
     for (const action of ['member.plan_paused', 'supplier.plan_paused', 'rider.plan_paused']) {
       expect(new Set((await logged(t.storeA1, action)).map((e) => `${e.actor_kind}:${e.actor_label}:${e.reason}`))).toEqual(new Set(['job:Billing:Basic']))

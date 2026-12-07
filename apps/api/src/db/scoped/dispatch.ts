@@ -79,7 +79,7 @@ export const assignRider = async (tx: ScopedSql, d: DeliveryRow, riderId: string
     where id = ${d.id} and store_id = ${d.store_id} and state = ${manual ? 'unassigned' : 'searching'} returning id`).length === 1
 
 export const activeRider = async (tx: ScopedSql, storeId: string, riderId: string) =>
-  (await tx<{ id: string; online_at: Date | null }[]>`select id, online_at from rider where store_id = ${storeId} and id = ${riderId} and status = 'active' for update`)[0] ?? null
+  (await tx<{ id: string; online_at: Date | null }[]>`select id, online_at from rider where store_id = ${storeId} and id = ${riderId} and status = 'active' and paused_by is null for update`)[0] ?? null
 
 export const freshPosition = async (tx: ScopedSql, storeId: string, riderId: string, now: Date): Promise<boolean> =>
   (await tx`select 1 from rider_position where store_id = ${storeId} and rider_id = ${riderId}
