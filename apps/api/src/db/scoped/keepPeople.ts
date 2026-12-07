@@ -121,10 +121,13 @@ export const selectKeepPeoplePicks = async (tx: ScopedSql, storeId: string): Pro
 export const selectKeepPeopleIds = async (tx: ScopedSql, area: KeepArea, storeId: string, ids: readonly string[]): Promise<string[]> =>
   ids.length === 0 ? [] : (await tx<{ id: string }[]>`with r as (${ranking(tx, area, storeId, [], 0)}) select id from r where id = any(${pgArray([...ids])}::uuid[])`).map((r) => r.id)
 
-/** Whether one more fits the area's limit on the plan the store is on, with its overrides; none set holds everyone. */
+/** Whether an invitee joining fits the area's limit on the plan the store is on; none set holds everyone. An invited
+ * rider or supplier already holds a place in the count (the plan counts them); a staff invitation does not. */
 export const roomFor = async (tx: ScopedSql, area: KeepArea, storeId: string, at: Date): Promise<boolean> => {
   const { amount } = await selectStoreEntitlement(tx, storeId, area, at)
-  return amount === null || (await countHeldPlaces(tx, area, storeId)) < amount
+  if (amount === null) return true
+  const held = await countHeldPlaces(tx, area, storeId)
+  return area === 'staff' ? held < amount : held <= amount
 }
 
 /** Those who hold a place now, for a join, resume or restore to check against the limit (SAAS §6.2). */
@@ -132,6 +135,6 @@ export const countHeldPlaces = async (tx: ScopedSql, area: KeepArea, storeId: st
   const held =
     area === 'staff'
       ? tx`select count(*)::int as n from membership where store_id = ${storeId} and seller_id is null and status = 'active' and role_key <> 'owner' and paused_by is null`
-      : tx`select count(*)::int as n from ${tx(table[area])} where store_id = ${storeId} and status = 'active' and paused_by is null`
+      : tx`select count(*)::int as n from ${tx(table[area])} where store_id = ${storeId} and status in ('invited', 'active') and paused_by is null`
   return (await tx<{ n: number }[]>`${held}`)[0]?.n ?? 0
 }

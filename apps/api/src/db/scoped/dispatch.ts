@@ -81,6 +81,10 @@ export const assignRider = async (tx: ScopedSql, d: DeliveryRow, riderId: string
 export const activeRider = async (tx: ScopedSql, storeId: string, riderId: string) =>
   (await tx<{ id: string; online_at: Date | null }[]>`select id, online_at from rider where store_id = ${storeId} and id = ${riderId} and status = 'active' and paused_by is null for update`)[0] ?? null
 
+/** An active rider, paused or not, for the step that takes a rider off: a plan's pause still logs them offline. */
+export const lockActiveRider = async (tx: ScopedSql, storeId: string, riderId: string) =>
+  (await tx<{ id: string; online_at: Date | null }[]>`select id, online_at from rider where store_id = ${storeId} and id = ${riderId} and status = 'active' for update`)[0] ?? null
+
 export const freshPosition = async (tx: ScopedSql, storeId: string, riderId: string, now: Date): Promise<boolean> =>
   (await tx`select 1 from rider_position where store_id = ${storeId} and rider_id = ${riderId}
     and received_at > ${new Date(now.getTime() - 600_000)} and reported_at > ${new Date(now.getTime() - 600_000)}`).length > 0

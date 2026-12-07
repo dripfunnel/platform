@@ -120,7 +120,7 @@ const sweep = async (tx: ScopedSql, activity: ActivityLog, now: Date, measured: 
 
 export const releaseRiderDeliveries = async (tx: ScopedSql, f: DispatchFacts, riderId: string, reason: string): Promise<void> => {
   await serialise(tx, `dispatch:${f.storeId}:${riderId}`)
-  const rider = await queries.activeRider(tx, f.storeId, riderId)
+  const rider = await queries.lockActiveRider(tx, f.storeId, riderId)
   const deliveries = await queries.riderDeliveries(tx, f.storeId, riderId)
   if (deliveries.some((d) => d.state === 'picked_up')) throw new DispatchRefused('RIDER_HAS_PARCEL')
   for (const d of deliveries) {

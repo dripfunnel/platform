@@ -524,8 +524,8 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
   delivery on the way first (always kept, even past the limit), then the earliest added; **suppliers**,
   those with an order waiting to ship, then the most recent sale. Their products follow the product
   rule above. Only active people are ranked: invitations and invited people pause nothing, but
-  accepting an invitation, resuming a supplier and restoring a rider each check the limit
-  (`PLAN_LIMIT`); an Owner's Suspend clears the plan's pause, so Resume and Restore check afresh. Each
+  accepting an invitation, resuming a supplier and restoring a rider each check the limit,
+  counting invited riders and suppliers as the plan does (`PLAN_LIMIT`); an Owner's Suspend clears the plan's pause, so Resume and Restore check afresh. Each
   area lists its first 100 with every kept id (`kept`, `always`); `planKeepPeople(area, after)` reads on. A paused person keeps their account and session: the seat stops, so the store
   drops out of their stores (ACCESS §4) and a rider's sessions end (DELIVERY §9). Each pause and
   return is an activity entry with actor `Billing` and the plan's name as reason (LOGGING §3).

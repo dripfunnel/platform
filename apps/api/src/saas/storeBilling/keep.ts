@@ -72,7 +72,7 @@ export const keepWithinPlan = async (tx: ScopedSql, activity: ActivityLog, store
   for (const area of keepAreas) await keepPeopleIn(tx, activity, sub, storeId, area, picks[area], at)
 }
 
-/** One area kept within the plan the store is on now: an Owner's save touches only what they chose (#1941). */
+/** One area kept within the plan the store is on now: an Owner's save touches only what they chose (#1841). */
 export const keepAreaWithinPlan = async (tx: ScopedSql, activity: ActivityLog, storeId: string, area: KeepArea | 'products', at: Date): Promise<void> => {
   const sub = await selectBillingSubscription(tx, storeId)
   if (!sub) return

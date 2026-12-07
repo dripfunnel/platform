@@ -120,6 +120,7 @@ beforeAll(async () => {
   ids.invitedRider = await rider('Lata', '+919811100005', 'invited')
   await db.sql`insert into delivery (store_id, order_id, warehouse_id, state, rider_id, currency, offer_round) values (${t.storeA1}, ${await order(null)}, ${warehouse}, 'assigned', ${ids.meena}, 'INR', 1)`
   await db.sql`insert into rider_session (id_hash, store_id, rider_id, expires_at) values (${'a'.repeat(64)}, ${t.storeA1}, ${ids.ravi}, ${later})`
+  await db.sql`update rider set online_at = now() where id = ${ids.ravi}`
 
   // B1, another partner's store, over its own staff limit, so its Owner has a list to pick from.
   const [b1] = await db.sql<{ plan_id: string }[]>`select plan_id from store where id = ${t.storeB1}`
@@ -180,6 +181,7 @@ describe('when the smaller plan takes effect', () => {
     expect(await paused('rider', t.storeA1)).toEqual([ids.ravi, ids.sunil].sort())
     expect(await db.sql`select 1 from membership where store_id = ${t.storeA1} and status <> 'active'`).toHaveLength(0)
     expect(await db.sql`select 1 from rider_session where rider_id = ${ids.ravi} and ended_at is null`).toHaveLength(0)
+    expect(await db.sql`select reason from activity_log where action = 'rider.went_offline' and target_id = ${ids.ravi}`).toEqual([{ reason: 'plan' }])
     await withSystemScope(db.sql, async (tx) => {
       expect(await activeRider(tx, t.storeA1, ids.ravi)).toBeNull()
       expect(await activeRider(tx, t.storeA1, ids.meena)).not.toBeNull()
@@ -243,6 +245,18 @@ describe('when the smaller plan takes effect', () => {
     // Back as the plan left them, for the upgrade below.
     await db.sql`update rider set status = 'active', paused_by = 'plan' where id = ${ids.ravi}`
     await db.sql`update seller set status = 'active', suspended_at = null, hide_products_while_suspended = null, paused_by = 'plan' where id = ${t.sellerA1First}`
+  })
+
+  it('counts an invited rider or supplier as holding a place, as the plan does, so Restore and Resume stop at it', async () => {
+    // Two places each: Meena and the invited Lata fill the riders'; A1Second and an invited supplier the suppliers'.
+    await entitle(plans.basic, t.partnerA, { riders: 2, suppliers: 2 })
+    const invited = await one(db.sql`insert into seller (store_id, name, access_level, status) values (${t.storeA1}, 'Invited Weavers', 'vendor-stock', 'invited') returning id`)
+    expect((await w.gql('owner', 'mutation R($id: ID!) { restoreRider(id: $id) { id } }', { id: ids.suspendedRider })).code).toBe('PLAN_LIMIT')
+    expect((await w.gql('owner', 'mutation R($id: ID!) { resumeSupplier(id: $id) }', { id: ids.third })).code).toBe('PLAN_LIMIT')
+    // Lata's own place was counted already, so her first sign-in fits.
+    expect(await riderSignIn('+919811100005')).toMatchObject({ ok: true, riderId: ids.invitedRider })
+    await db.sql`delete from seller where id = ${invited}`
+    await entitle(plans.basic, t.partnerA, { riders: 1, suppliers: 1 })
   })
 
   it('applies a save on the current plan to its own area only, leaving the riders and their picks as they are', async () => {
