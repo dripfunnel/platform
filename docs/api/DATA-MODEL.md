@@ -387,7 +387,7 @@ partner_session  (id_hash, partner_user_id, created_at, last_seen_at,
 `role_key` ∈ `partner-owner`, `partner-admin`, `partner-support`, `partner-finance`,
 `partner-read-only` (ACCESS.md §5.3, decided on #109). A partner's first user is its Owner.
 **Built on #32**: `partner_user` (with `status`, `last_sign_in_at`) and `partner_invitation`
-(token hash, expiry, `sent_at` null while held, who invited: `invited_by_kind` `staff`, `partner_user`, or `self` for the Owner of a partner that signed up itself (0445, SAAS §3.2), accepted, revoked); a signed-up Owner's `phone` and `phone_verified_at`, written by `app_system` only, and `partner_signup`, the form held at its number's code for a day, `app_system` only (0446); PAPI 2 fills
+(token hash, expiry, `sent_at` null while held, who invited: `invited_by_kind` `staff`, `partner_user`, or `self` for the Owner of a partner that signed up itself (0445, SAAS §3.2), accepted, revoked); a signed-up Owner's `phone` and `phone_verified_at`, written by `app_system` only, and `partner_signup`, the form held at its number's code for a day, `app_system` only (0446); `app_system` also inserts `plan_price` and `plan_entitlement`, for the copy of DripFunnel's default plan a signed-up partner starts with (0446); PAPI 2 fills
 the password and 2-factor columns (**built on #156**, with `two_factor_enrolled_at`,
 `failed_code_count`, `locked_until`, `last_code_step` beside them, granted to no request role,
 `partner.second_factor_required` for the Owner's switch, and `partner_session.stage` and

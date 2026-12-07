@@ -40,7 +40,7 @@ const errorOf = (state: SignUpState | null): string | null => {
   }
 }
 
-const refusalWords = (refusal: AuthRefusal): string => {
+export const refusalWords = (refusal: AuthRefusal): string => {
   switch (refusal.code) {
     case 'WRONG_CODE':
       return fill(words.code.wrong, { tries: refusal.triesLeft === 1 ? messages.signIn.code.tryOne : fill(messages.signIn.code.tries, { count: String(refusal.triesLeft ?? 0) }) })

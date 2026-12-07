@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { handlePlatformAuth, type PlatformAuthDeps } from '#apis/platform/auth'
 import { mintInvitationToken } from '#auth/partnerTokens'
+import { maxSmsCodeAttempts, smsCodeMs } from '#auth/storeCodes'
 import { withScope, withSystemScope } from '#db/scoped/index'
 import { partnerSignUpDeliverer } from '#jobs/queues/deliverers/partnerSignUp'
 import { defaultRelayOptions, relayDue } from '#jobs/queues/outbox-relay'
@@ -55,11 +56,24 @@ const later = () => {
 const form = (over: Record<string, string> = {}) => ({ company: 'Lumen Partners', name: 'Asha Rao', email: 'asha@lumen.example', country: 'IN', phone: '+919812345678', ...over })
 
 let housePlanId = ''
+let houseId = ''
+
+// A held sign-up's token and the code its number was sent.
+const heldWithCode = async (n: string, phone: string) => {
+  later()
+  const { token } = (await (await signUp(form({ company: `Held ${n}`, email: `held${n}@example.test`, phone }))).json()) as { token: string }
+  await post('sign-up/send-code', { token })
+  const [text] = await db.sql<{ payload: { code: string } }[]>`select payload from outbox where kind = 'whatsapp' and payload->>'to' = ${phone} order by created_at desc limit 1`
+  return { token, code: text?.payload.code ?? '' }
+}
+
+const wrongFor = (code: string) => (code === '000000' ? '111111' : '000000')
 
 beforeAll(async () => {
   db = await createTestDatabase()
   // DripFunnel's default plan, which may remove "Powered by" under the house partner's contract; a copy may not.
   const house = await withSystemScope(db.sql, (tx) => insertPartner(tx, { name: 'DripFunnel', isHouse: true, state: 'live' }))
+  houseId = house
   await db.sql`insert into partner_contract (partner_id, fee_currency, powered_by_removable) values (${house}, 'USD', true)`
   housePlanId = await withSystemScope(db.sql, (tx) =>
     insertPlan(tx, {
@@ -209,6 +223,39 @@ describe('partner sign-up', () => {
       const sent = await post('sign-up/send-code', { token })
       expect(sent.status).toBe(n <= 3 ? 200 : 429)
     }
+    whatsapp = false
+  })
+
+  it('refuses a code past its ten minutes or its tries, and a sign-up past its day', async () => {
+    whatsapp = true
+    const late = await heldWithCode('late', '+14155550201')
+    now = new Date(now.getTime() + smsCodeMs)
+    const tooLate = await post('sign-up/verify', { token: late.token, code: late.code })
+    expect([tooLate.status, await tooLate.json()]).toEqual([401, { ok: false, code: 'CODE_EXPIRED' }])
+
+    const tried = await heldWithCode('tried', '+14155550202')
+    for (let n = 0; n < maxSmsCodeAttempts; n++) await post('sign-up/verify', { token: tried.token, code: wrongFor(tried.code) })
+    const spentTries = await post('sign-up/verify', { token: tried.token, code: tried.code })
+    expect([spentTries.status, await spentTries.json()]).toEqual([401, { ok: false, code: 'CODE_EXPIRED' }])
+
+    const old = await heldWithCode('old', '+14155550203')
+    now = new Date(now.getTime() + 24 * 60 * 60 * 1000)
+    for (const [path, body] of [['sign-up/send-code', { token: old.token }], ['sign-up/verify', { token: old.token, code: old.code }]] as const) {
+      const expired = await post(path, body)
+      expect([expired.status, await expired.json()]).toEqual([400, { ok: false, code: 'SIGN_UP_EXPIRED' }])
+    }
+    expect(await db.sql`select 1 from outbox where payload->'input'->>'email' in ('heldlate@example.test', 'heldtried@example.test', 'heldold@example.test')`).toHaveLength(0)
+    whatsapp = false
+  })
+
+  it('sends 200 sign-up codes an hour at most, every number together', async () => {
+    whatsapp = true
+    later()
+    await db.sql`insert into signup_text (partner_id, signup_id, phone, channel, sent_at)
+      select ${houseId}, null, '+1415555' || lpad(n::text, 4, '0'), 'whatsapp', ${now} from generate_series(1, 200) n`
+    const { token } = (await (await signUp(form({ company: 'Capped Co', email: 'capped@example.test', phone: '+14155550299' }))).json()) as { token: string }
+    const capped = await post('sign-up/send-code', { token })
+    expect([capped.status, await capped.json()]).toEqual([429, { ok: false, code: 'RATE_LIMITED' }])
     whatsapp = false
   })
 

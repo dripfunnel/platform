@@ -4,6 +4,9 @@ alter table partner_user
   add column phone text,
   add column phone_verified_at timestamptz(3);
 
+-- The sign-up job copies DripFunnel's default plan into the new partner (0013 gave app_system select only).
+grant insert on plan_price, plan_entitlement to app_system;
+
 create table partner_signup (
   id uuid primary key default gen_random_uuid(),
   token_hash text not null unique,
