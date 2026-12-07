@@ -124,21 +124,31 @@ describe('adding a number', () => {
     expect(logged?.n).toBe(1)
   })
 
-  it('makes the oldest of those orders’ addresses the default once the number is proved', async () => {
+  const order = (no: string, who: { id: string | null; email: string }, phone: string, line1: string, daysAgo: number) =>
+    db.sql`insert into "order" (store_id, state, currency, number, placed_at, subtotal_amount, shipping_amount, tax_amount, total_amount, tax_inclusive, email, phone, customer_id, shipping_address)
+      values (${stores.india}, 'placed', 'INR', ${no}, now() - ${`${daysAgo} days`}::interval, 99900, 0, 0, 99900, true, ${who.email}, ${phone}, ${who.id},
+        ${db.sql.json({ name: 'Shopper', line1, line2: null, city: 'Jaipur', region: null, postalCode: '302001', country: 'IN', phone })})`
+
+  it('saves only the oldest of those orders’ addresses, as the default, once the number is proved', async () => {
     const number = '+919844400015'
     const zara = await shopper(stores.india, 'Zara', { email: 'zara@example.com' })
-    const linked = (no: string, line1: string, daysAgo: number) =>
-      db.sql`insert into "order" (store_id, state, currency, number, placed_at, subtotal_amount, shipping_amount, tax_amount, total_amount, tax_inclusive, email, phone, customer_id, shipping_address)
-        values (${stores.india}, 'placed', 'INR', ${no}, now() - ${`${daysAgo} days`}::interval, 99900, 0, 0, 99900, true, 'zara@example.com', ${number}, ${zara.id},
-          ${db.sql.json({ name: 'Zara', line1, line2: null, city: 'Jaipur', region: null, postalCode: '302001', country: 'IN', phone: number })})`
-    await linked('JP-1601', '2 Newer Lane', 1)
-    await linked('JP-1602', '1 Older Lane', 3)
+    // The newer is a guest order the proved number links now; the older was linked earlier by email.
+    await order('JP-1601', { id: null, email: 'zara@example.com' }, number, '2 Newer Lane', 1)
+    await order('JP-1602', { id: zara.id, email: 'zara@example.com' }, number, '1 Older Lane', 3)
     await request(number, zara.token)
     await confirm(number, await textedCode(number), zara.token)
-    expect(await db.sql`select line1, is_default_shipping from customer_address where customer_id = ${zara.id} order by line1`).toEqual([
-      { line1: '1 Older Lane', is_default_shipping: true },
-      { line1: '2 Newer Lane', is_default_shipping: false },
-    ])
+    expect(await db.sql`select customer_id from "order" where number = 'JP-1601'`).toEqual([{ customer_id: zara.id }])
+    expect(await db.sql`select line1, is_default_shipping from customer_address where customer_id = ${zara.id} order by line1`).toEqual([{ line1: '1 Older Lane', is_default_shipping: true }])
+  })
+
+  it('saves no order’s address to an account that has a default once the number is proved', async () => {
+    const number = '+919844400016'
+    const omar = await shopper(stores.india, 'Omar', { email: 'omar@example.com' })
+    await db.sql`insert into customer_address (customer_id, store_id, name, line1, city, country, is_default_shipping) values (${omar.id}, ${stores.india}, 'Omar', '1 Home Lane', 'Jaipur', 'IN', true)`
+    await order('JP-1603', { id: omar.id, email: 'omar@example.com' }, number, '3 Order Lane', 2)
+    await request(number, omar.token)
+    await confirm(number, await textedCode(number), omar.token)
+    expect(await db.sql`select line1, is_default_shipping from customer_address where customer_id = ${omar.id}`).toEqual([{ line1: '1 Home Lane', is_default_shipping: true }])
   })
 })
 
