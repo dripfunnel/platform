@@ -2,7 +2,7 @@
   "auth": {
     "logoAlt": "DripFunnel",
     "productLabel": "Partners",
-    "footer": "New to the console? Use the link in your invitation email.",
+    "footer": "Joining a partner’s team? Use the link in your invitation email.",
     "notConnected": "We couldn’t reach the partner service. Nothing was changed. Try again in a moment.",
     "codeLabel": "6-digit code",
     "codePlaceholder": "000000",
@@ -10,6 +10,58 @@
     "rateLimited": "Too many attempts in a short time. Wait a few minutes, then try again.",
     "enrolStale": "This step timed out. Sign in again to set up 2-factor.",
     "retry": "Try again"
+  },
+  "signUp": {
+    "title": "Become a DripFunnel partner",
+    "body": "Sell DripFunnel stores under your own brand. Tell us who you are; we’ll email you a link to choose your password.",
+    "company": "Company name",
+    "name": "Your name",
+    "email": "Work email",
+    "country": "Country",
+    "countryPlaceholder": "Choose a country",
+    "phone": "Mobile number",
+    "phoneHelp": "With your country code, like +91 98123 45678.",
+    "submit": "Create account",
+    "missing": "Fill in every field, with a valid work email and a mobile number that starts with +.",
+    "invalid": "Something in the form isn’t right. Check each field and try again.",
+    "haveAccount": "Already a partner? Sign in",
+    "code": {
+      "title": "Confirm your number",
+      "body": "Enter the 6-digit code we’re sending to your phone.",
+      "label": "Code",
+      "submit": "Confirm",
+      "incomplete": "Enter the 6-digit code.",
+      "wrong": "That code isn’t right. {tries} left.",
+      "expired": "That code has expired. Ask for a new one below.",
+      "rateLimited": "Too many codes went to this number today. Try again tomorrow.",
+      "signUpExpired": "This sign-up has expired. Start again.",
+      "startAgain": "Start again"
+    },
+    "codeResend": {
+      "sentWhatsapp": "We sent a code to WhatsApp on {hint}.",
+      "sentSms": "Sent by SMS to {hint}.",
+      "wait": "Didn’t get it? You can ask again in {seconds}s.",
+      "waiting": "You can ask for another code in a few seconds.",
+      "ready": "Didn’t get it?",
+      "readyAnnounced": "You can ask for another code now.",
+      "againWhatsapp": "Send again on WhatsApp",
+      "insteadWhatsapp": "Send on WhatsApp instead",
+      "againSms": "Send again by SMS",
+      "insteadSms": "Send by SMS instead",
+      "sendWhatsapp": "Send a code on WhatsApp",
+      "sendSms": "Send a code by SMS",
+      "tooSoon": "Wait {seconds}s, then ask again.",
+      "off": {
+        "whatsapp": "WhatsApp codes are off right now. Ask for one by SMS instead.",
+        "sms": "SMS codes are off right now. Ask for one on WhatsApp instead."
+      },
+      "none": "Codes can’t reach your phone right now. Try again later."
+    },
+    "sent": {
+      "title": "Check your email",
+      "body": "We’ve sent a link to {email} to choose your password. It works for 7 days. Then set up your branding, portal address and plans, and go live.",
+      "fallback": "your work email"
+    }
   },
   "signIn": {
     "credentials": {
@@ -20,7 +72,8 @@
       "continue": "Continue",
       "forgot": "Forgot password?",
       "missing": "Enter your work email and password.",
-      "refused": "That email or password isn’t right."
+      "refused": "That email or password isn’t right.",
+      "signUp": "New partner? Create an account"
     },
     "code": {
       "title": "Enter your 2-factor code",
@@ -56,6 +109,7 @@
     "title": "Join {partner}",
     "bodyOwner": "DripFunnel invited you to be the Owner of {partner}’s partner console. Set your name and password to accept.",
     "bodyMember": "{inviter} invited you to {partner}’s partner console. Set your name and password to accept.",
+    "bodySignedUp": "Thanks for signing up. Set your name and password to open {partner}’s partner console; you’re its Owner.",
     "loading": {
       "title": "Checking your invitation…",
       "body": "One moment."
@@ -64,6 +118,7 @@
     "role": "Role",
     "email": "Email",
     "invitedBy": "Invited by {inviter}. The email can’t be changed.",
+    "emailFixed": "The email you signed up with can’t be changed here.",
     "name": "Your name",
     "password": "Password",
     "passwordHint": "At least 10 characters.",
@@ -200,7 +255,7 @@
     },
     "partnerState": {
       "draft": {
-        "text": "Draft: merchants can’t sign up yet. Finish the setup checklist and submit it for approval.",
+        "text": "Draft: merchants can’t sign up yet. Finish the setup checklist and go live.",
         "link": "Open checklist"
       },
       "awaiting": {
@@ -217,7 +272,7 @@
     "notLive": {
       "title": "{what} appear once {product} is live",
       "awaiting": "DripFunnel is reviewing your setup. This fills in when merchants start signing up.",
-      "draft": "Finish your setup checklist and submit it for approval. Merchants can’t sign up until DripFunnel approves you.",
+      "draft": "Finish your setup checklist and go live. Merchants can sign up once you’re live.",
       "link": "Open the setup checklist"
     },
     "loadError": {
@@ -1219,7 +1274,7 @@
     },
     "sentBack": {
       "title": "Sent back by DripFunnel",
-      "lede": "Fix the item below and submit again.",
+      "lede": "Fix the item below, then go live.",
       "reason": "DripFunnel’s reason"
     },
     "live": {
@@ -1283,9 +1338,9 @@
         "hint": "The bank account DripFunnel pays you into, verified"
       }
     },
-    "submit": "Submit for approval",
-    "submitAgain": "Submit again",
-    "submitDetail": "DripFunnel reviews your contract and KYC.",
+    "submit": "Go live",
+    "submitAgain": "Go live",
+    "submitDetail": "Merchants can sign up at your portal as soon as you’re live.",
     "finishFirst": "Finish the {count} {items} above first. Payment method and payout details can come later.",
     "itemOne": "item",
     "itemMany": "items",
@@ -1296,15 +1351,15 @@
       "legalPages": "the legal pages are set"
     },
     "refused": {
-      "OWNERS_AND_ADMINS_ONLY": "Your role can’t submit for approval. Owners and Admins can.",
-      "GO_LIVE_CHECK_FAILED": "Not yet: DripFunnel checks that {check}. Fix it above and try again.",
+      "OWNERS_AND_ADMINS_ONLY": "Your role can’t take the console live. Owners and Admins can.",
+      "GO_LIVE_CHECK_FAILED": "Not yet: going live needs {check}. Fix it above and try again.",
       "ALREADY_SUBMITTED": "Already submitted. DripFunnel is reviewing it.",
       "NOT_CONNECTED": "We couldn’t reach the partner service. Nothing was changed. Try again in a moment.",
-      "ALREADY_APPROVED": "Already approved. There’s nothing to submit."
+      "ALREADY_APPROVED": "Already live. There’s nothing to do here."
     },
     "confirm": {
-      "title": "Submit for approval?",
-      "consequence": "DripFunnel reviews your contract, KYC and setup. That usually takes 2 business days. You can keep editing, but merchants can’t sign up until you’re approved.",
+      "title": "Go live?",
+      "consequence": "Merchants can sign up at your portal straight away, on your plans and in your branding. You can keep editing everything afterwards.",
       "note": "Payment method and payout details can come later.",
       "cancel": "Cancel"
     },
@@ -2321,7 +2376,7 @@
       "termsUrl": "Terms of service",
       "privacyUrl": "Privacy policy",
       "dpaUrl": "Data-processing agreement",
-      "dpaNeeded": "Needed before DripFunnel can approve you.",
+      "dpaNeeded": "Needed before you can go live.",
       "impressum": "Impressum",
       "impressumRequired": "Required in Germany.",
       "poweredBy": "Show “Powered by DripFunnel”",
@@ -2720,6 +2775,7 @@
       "partner_user.reauthenticated": "{actor} confirmed it was them",
       "partner.created": "{actor} created the account",
       "partner.submitted": "{actor} submitted the setup for approval",
+      "partner.went_live": "{actor} took the console live",
       "partner.approved": "{actor} approved the account to go live",
       "partner.approval_recorded": "{actor} recorded an approval",
       "partner.sent_back": "{actor} sent the setup back for changes",
@@ -2782,6 +2838,7 @@
       "partner_user.reauthenticated": "Identity confirmed",
       "partner.created": "Account created",
       "partner.submitted": "Setup submitted",
+      "partner.went_live": "Went live",
       "partner.approved": "Account approved",
       "partner.approval_recorded": "Approval recorded",
       "partner.sent_back": "Setup sent back",

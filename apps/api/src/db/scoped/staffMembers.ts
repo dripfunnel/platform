@@ -1,5 +1,5 @@
 import type { KeysetPage } from './activity'
-import type { ScopedSql } from './index'
+import { pgArray, type ScopedSql } from './index'
 
 // Staff on the Admin API (ui/admin/FIRST-RELEASE.md §10; card #39). Requests run in platform
 // scope; accepting an invitation and the sign-in stamp are sign-in's, in system scope.
@@ -178,3 +178,7 @@ export const selectStaffStanding = async <Role extends string>(tx: ScopedSql, w:
   `
   return rows[0] ?? null
 }
+
+/** Active staff in these roles, for DripFunnel's own notices (a partner going Live, SAAS.md §3.2). */
+export const selectActiveStaffEmails = async (tx: ScopedSql, roles: readonly string[], limit: number): Promise<string[]> =>
+  (await tx<{ email: string }[]>`select email from staff_user where status = 'active' and role_key = any(${pgArray(roles)}::text[]) order by created_at limit ${limit}`).map((r) => r.email)

@@ -10,6 +10,7 @@ import { defaultRelayOptions, relayDue } from '#jobs/queues/outbox-relay'
 import { activityLog } from '#saas/activity/index'
 import { createTestDatabase, type TestDatabase } from './support/database'
 import { seedTenants, type Tenants } from './support/fixtures'
+import { noCodeChannels } from '#saas/portalCodes/index'
 
 // Card #208: accepting a partner invitation, skipping 2-factor, and resetting a password.
 
@@ -26,6 +27,8 @@ const deps = (): PlatformAuthDeps => ({
   sql: db.sql,
   activity: activityLog,
   platformHost: host,
+  codeChannels: noCodeChannels,
+  codeCheck: undefined,
   secrets,
   now: () => now,
   allowStaffRead: async () => true,
@@ -79,7 +82,7 @@ describe('invitations', () => {
     const owner = await invite(t.partnerA, 'petra@northstar.example')
     expect(await (await post('invitation', { token: owner.token })).json()).toEqual({
       ok: true,
-      invitation: { partner: 'Northstar Commerce', role: 'partner-admin', email: 'petra@northstar.example', invitedBy: 'Jonas Weber', secondFactorRequired: false },
+      invitation: { partner: 'Northstar Commerce', role: 'partner-admin', email: 'petra@northstar.example', invitedBy: 'Jonas Weber', signedUp: false, secondFactorRequired: false },
     })
     const fromStaff = await invite(t.partnerA, 'olaf@northstar.example', { kind: 'staff', label: 'Maya Ortiz' })
     expect(((await (await post('invitation', { token: fromStaff.token })).json()) as { invitation: { invitedBy: string } }).invitation.invitedBy).toBe('DripFunnel')

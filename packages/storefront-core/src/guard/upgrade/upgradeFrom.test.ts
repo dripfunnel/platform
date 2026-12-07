@@ -59,7 +59,7 @@ describe('an order view of every live version, upgraded to 4.0.0, offers the inv
   )
 
   it.each(cases)('$theme from $version', async ({ version, files, media }) => {
-    const codemods = notesBetween(version, '4.0.0').flatMap((n) => n.codemods)
+    const codemods = notesBetween(version, current).flatMap((n) => n.codemods)
     const once = applyCodemods(new Map(Object.entries(files)), codemods)
     expect((once.get(orderView) ?? '').split('{order.invoice ? (')).toHaveLength(2)
     expect((once.get('content/en/shop.json') ?? '').split('"invoice": "')).toHaveLength(2)

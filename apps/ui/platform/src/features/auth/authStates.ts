@@ -17,6 +17,10 @@ export const acceptInviteStates = ['expired', 'used', 'replaced', 'invalid', 'me
 
 export type AcceptInviteState = (typeof acceptInviteStates)[number]
 
+export const signUpStates = ['code', 'sent', 'invalid', 'notConnected', 'rateLimited'] as const
+
+export type SignUpState = (typeof signUpStates)[number]
+
 // The reset link's page, built from the invitation page's password step (FIRST-RELEASE.md §3).
 export const resetPasswordStates = ['invalid', 'done'] as const
 
@@ -30,8 +34,8 @@ export const sampleLockMinutes = 15
 const samples =
   import.meta.env.DEV || import.meta.env.VITE_STATE_HARNESS === '1'
     ? {
-        owner: { partner: 'Kaufladen Digital', role: 'partner-owner', email: 'jonas@kaufladen.de', invitedBy: 'DripFunnel', secondFactorRequired: false } satisfies Invitation,
-        member: { partner: 'Kaufladen Digital', role: 'partner-admin', email: 'petra@kaufladen.de', invitedBy: 'Jonas Weber, the Owner', secondFactorRequired: false } satisfies Invitation,
+        owner: { partner: 'Kaufladen Digital', role: 'partner-owner', email: 'jonas@kaufladen.de', invitedBy: 'DripFunnel', signedUp: false, secondFactorRequired: false } satisfies Invitation,
+        member: { partner: 'Kaufladen Digital', role: 'partner-admin', email: 'petra@kaufladen.de', invitedBy: 'Jonas Weber, the Owner', signedUp: false, secondFactorRequired: false } satisfies Invitation,
         secret: 'JBSWY3DPEHPK3PXP',
         uri: 'otpauth://totp/DripFunnel%20Partners%3Ajonas%40kaufladen.de?secret=JBSWY3DPEHPK3PXP&issuer=DripFunnel%20Partners',
       }

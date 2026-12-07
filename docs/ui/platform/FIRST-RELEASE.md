@@ -10,7 +10,7 @@ depend on Stripe Connect, the Store API and the support-session handoff, none of
 so their API cards come after the others' (§16). The screens are specified here so the
 fixtures they are built on are honest about the contract.
 
-Last updated: 2026-12-04 (#1902: AI design prompts only on a Monthly allowance, with no Unlimited; no Planned tag on AI for descriptions, §7.2). Before: 2026-12-03 (#1879: a plan name another Live plan holds is refused, `NAME_TAKEN`, §7.2). Before: 2026-12-03 (#1880: the Plans list in tabs Live · Draft · Retired, §7.1). Before: 2026-12-01 (#1837: the Plans list's **Default** tag and **Make default**, §7.1; retiring the default refused, §7.3; the default plan moves out of §7.5). Before: 2026-11-30 (the Look tab's colours are a choice of themes listed in `brandPresets.ts`, each tested against the contrast check; the contrast panel gone, §8.1). Before: 2026-11-30 (#1789: the SMS panel's AWS Notify account, codes only). Before: 2026-11-26 (#1744: Billing's Razorpay account, §11.4). Before: 2026-11-26 (#1743: Billing no longer offers "Who bills your merchants": every partner bills its own, §11.4). Before: 2026-11-24 (#1579: the Email sender's line says its emails reach shoppers too, and a live Email sender is the address every email for the partner's stores comes from, §9). Before: 2026-11-20 (#1657: a store's Domain cell shows its domain's own status, §6.1). Before: 2026-11-19 (#1614: the Google Maps panel built, §14.5). Before: 2026-11-19 (#1612: the API behind Integrations › Google Maps, a partner's own key and its choice of whose key its stores use, §14.5; the panel is #1614's). Before: 2026-11-17 (#1544: DripFunnel's SMS per route and WhatsApp's whose-account choice where Admin enabled them, and what turning them off does, §14.5). Before: 2026-11-16 (#1018: the SMS panel built, with AWS SNS and the choice per route, §14.5). Before: 2026-11-16 (with Gaurav: the SMS panel's Turn off says people on phone codes sign in without 2-factor while WhatsApp is off too, in the WhatsApp panel's own sentence, §14.5). Before: 2026-11-16 (#1505: the WhatsApp panel built, §14.5). Before: 2026-11-16 (#1504: the WhatsApp panel's API built, §14.5). Before: 2026-11-16 (#1017: the SMS panel's API built, AWS SNS and the routes included, §14.5). Before: 2026-11-16 (with Gaurav, not built yet: the WhatsApp and SMS panels in Settings › Integrations). Before: 2026-11-16 (a partner's OpenAI key is tested on Add and Test, like the store's). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`, its hosts without `dev-`). Before: 2026-11-08 (#1340: changes without asking until a store's own domain connects, shoppers' details hidden, §12). Before: 2026-11-06 (#1328: a support session lasts 90 minutes, extendable once by 30, §12). Before: 2026-11-05 (#1293: support on a new store's invited Owner, §12.1). Before: 2026-10-30 (#811: the help-centre link is what every Help link in the merchant portal opens; empty hides Help, §8.2). Before: 2026-10-23 (#890: the house partner may add a DripFunnel domain, §9.2). Before: 2026-10-15 (with Gaurav: no shop address, stores on `my-store.one`; checklist item 4 retired, §4, §9, §19; built on #744, #745). Before: 2026-10-15 (#720: Remove address in a setup session, §9.1). Before: 2026-10-11 (#518: the preview address gone from Domains, the checklist and a store's Storefront tab). Before: 2026-10-09 (the preview wildcard retired).
+Last updated: 2026-12-07 (sign-up asks for a mobile number and, while DripFunnel's WhatsApp sends codes, its code, §3). Before: 2026-12-07 (partner sign-up at `/sign-up`, §3; Go live replaces Submit for approval, §2.3, §4, §17). Before: 2026-12-04 (#1902: AI design prompts only on a Monthly allowance, with no Unlimited; no Planned tag on AI for descriptions, §7.2). Before: 2026-12-03 (#1879: a plan name another Live plan holds is refused, `NAME_TAKEN`, §7.2). Before: 2026-12-03 (#1880: the Plans list in tabs Live · Draft · Retired, §7.1). Before: 2026-12-01 (#1837: the Plans list's **Default** tag and **Make default**, §7.1; retiring the default refused, §7.3; the default plan moves out of §7.5). Before: 2026-11-30 (the Look tab's colours are a choice of themes listed in `brandPresets.ts`, each tested against the contrast check; the contrast panel gone, §8.1). Before: 2026-11-30 (#1789: the SMS panel's AWS Notify account, codes only). Before: 2026-11-26 (#1744: Billing's Razorpay account, §11.4). Before: 2026-11-26 (#1743: Billing no longer offers "Who bills your merchants": every partner bills its own, §11.4). Before: 2026-11-24 (#1579: the Email sender's line says its emails reach shoppers too, and a live Email sender is the address every email for the partner's stores comes from, §9). Before: 2026-11-20 (#1657: a store's Domain cell shows its domain's own status, §6.1). Before: 2026-11-19 (#1614: the Google Maps panel built, §14.5). Before: 2026-11-19 (#1612: the API behind Integrations › Google Maps, a partner's own key and its choice of whose key its stores use, §14.5; the panel is #1614's). Before: 2026-11-17 (#1544: DripFunnel's SMS per route and WhatsApp's whose-account choice where Admin enabled them, and what turning them off does, §14.5). Before: 2026-11-16 (#1018: the SMS panel built, with AWS SNS and the choice per route, §14.5). Before: 2026-11-16 (with Gaurav: the SMS panel's Turn off says people on phone codes sign in without 2-factor while WhatsApp is off too, in the WhatsApp panel's own sentence, §14.5). Before: 2026-11-16 (#1505: the WhatsApp panel built, §14.5). Before: 2026-11-16 (#1504: the WhatsApp panel's API built, §14.5). Before: 2026-11-16 (#1017: the SMS panel's API built, AWS SNS and the routes included, §14.5). Before: 2026-11-16 (with Gaurav, not built yet: the WhatsApp and SMS panels in Settings › Integrations). Before: 2026-11-16 (a partner's OpenAI key is tested on Add and Test, like the store's). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`, its hosts without `dev-`). Before: 2026-11-08 (#1340: changes without asking until a store's own domain connects, shoppers' details hidden, §12). Before: 2026-11-06 (#1328: a support session lasts 90 minutes, extendable once by 30, §12). Before: 2026-11-05 (#1293: support on a new store's invited Owner, §12.1). Before: 2026-10-30 (#811: the help-centre link is what every Help link in the merchant portal opens; empty hides Help, §8.2). Before: 2026-10-23 (#890: the house partner may add a DripFunnel domain, §9.2). Before: 2026-10-15 (with Gaurav: no shop address, stores on `my-store.one`; checklist item 4 retired, §4, §9, §19; built on #744, #745). Before: 2026-10-15 (#720: Remove address in a setup session, §9.1). Before: 2026-10-11 (#518: the preview address gone from Domains, the checklist and a store's Storefront tab). Before: 2026-10-09 (the preview wildcard retired).
 
 Rules that still apply in full: [README.md](README.md) (what the console is, roles, never-do
 list), [../README.md](../README.md) (how every SPA is built),
@@ -85,7 +85,7 @@ drawer behind a menu button and the search collapses to an icon.
 
 | What | When | Says |
 |---|---|---|
-| **Partner-state strip** | Draft · Awaiting approval · Sent back | "Draft: merchants can't sign up yet. Finish the setup checklist…" → Open checklist · "Awaiting approval: DripFunnel is reviewing your contract, KYC and setup…" → What happens next · "Sent back: DripFunnel needs a change before approving you." → See what to fix |
+| **Partner-state strip** | Draft · Awaiting approval · Sent back (the last two only for partners submitted before 2026-12-07) | "Draft: merchants can't sign up yet. Finish the setup checklist and go live." → Open checklist · "Awaiting approval: DripFunnel is reviewing your contract, KYC and setup…" → What happens next · "Sent back: DripFunnel needs a change before approving you." → See what to fix |
 | **Setup-session bar** (staff) | A DripFunnel staff member is in a setup session | "Setting up {partner} · 1 h 12 min left" with **End** (ACCESS §8.2; `StaffSessionLayer`, #46) |
 | **Setup-session notice** (partner side) | Same session, seen by the partner's team | "DripFunnel is setting up your console: Priya, until 16:30" → See their changes (Activity log filtered to DripFunnel setup) |
 | **Paused** | SAAS §3.1 Paused | "DripFunnel paused {product}. New merchants can't sign up at {host} and you can't create stores. Your N stores keep running. Reason: …" → Contact your partner manager |
@@ -115,10 +115,17 @@ or Local strip as the admin console, from one shared `environmentFor` (#65, #111
 
 ## 3. Accept invitation and sign in
 
-There is **no sign-up** anywhere on `platform.dripfunnel.ai` (USERS-AND-DOMAINS §3): the
-Owner is invited when Admin creates the partner; everyone else by the Owner or an Admin
-(§14.2). No "create an account" link; no Google button (decided 2026-10-01: Google sign-in is
-not in this release, ACCESS §2).
+**Sign up** (`/sign-up`, decided 2026-12-07; the prototype has no screen for it, so it is the
+sign-in card): "Become a DripFunnel partner", with company name, your name, work email, mobile
+number (with its country code) and country (one DripFunnel sells in). While DripFunnel's WhatsApp
+sends codes, "Confirm your number" comes next: the 6-digit code, the merchant portal's resend
+panel (Send again on WhatsApp, Send by SMS instead after 20 seconds) and "Start again". Then
+"Check your email": the invitation link to choose a password, which works for 7 days. Every
+valid form gets that same answer (SAAS §3.2). Sign-in
+links to it ("New partner? Create an account"); someone already signed in goes to their
+console. The Owner of a partner Admin creates is invited instead; everyone else by the Owner
+or an Admin (§14.2). No Google button (decided 2026-10-01: Google sign-in is not in this
+release, ACCESS §2).
 
 **Accept invitation** (`/accept-invite?token=`), "Join {partner}": the partner, the role, the
 invited email ("The email can't be changed") and who invited them (DripFunnel, or the Owner
@@ -188,14 +195,15 @@ most of {product} for you. Check what's done and finish the rest." — or, when 
 submitted, "…and submitted it for approval. While they review it, add the two things only you
 can." with "N steps left, plus payment method and payout details, which only you can add."
 
-**Submit for approval** (Owner, Admin) runs the **go-live checks** first (SAAS §3.2 step 3):
-portal host live, email domain verified or the fallback sender accepted, at least one priced
-plan, legal pages set (the test signup was dropped on #421). The button is disabled with "Finish the N
-items above first" until they pass. Confirmation: "DripFunnel reviews your contract, KYC and
-setup. That usually takes 2 business days. You can keep editing, but merchants can't sign up
-until you're approved."
+**Go live** (Owner, Admin; it replaced Submit for approval on 2026-12-07) runs the **go-live
+checks** first (SAAS §3.2 step 3): portal host live, email domain verified or the fallback
+sender accepted, at least one priced plan, legal pages set (the test signup was dropped on
+#421). The button is disabled with "Finish the N items above first" until they pass.
+Confirmation: "Merchants can sign up at your portal straight away, on your plans and in your
+branding. You can keep editing everything afterwards." Then Home is the Dashboard with the
+Live moment ("{product} is live at {host}", `?moment=live`).
 
-**Awaiting approval**: "Submitted (by DripFunnel) on {date}"; **What happens next** in three
+**Awaiting approval** (only partners submitted before 2026-12-07): "Submitted (by DripFunnel) on {date}"; **What happens next** in three
 numbered steps — Contract and KYC check → Setup review ("We sign up as a test merchant and
 check your branding, plans and legal pages") → Decision ("Usually within 2 business days.
 You'll get an email either way."); "Merchants can't sign up at your portal until you're
@@ -959,8 +967,9 @@ api/README.md §2.1); a partner id in a request is not authority.
   name) and `to` (its screen). A payment or payout item a staff session marked done reads as
   missing. `fixes` lists the items behind the failing go-live checks, as `{ item, to }`
   keys the console words itself. `canSubmit` is the action's permission block.
-- `submitForApproval` returns `GO_LIVE_CHECK_FAILED` with `check`, `ALREADY_SUBMITTED` (Awaiting
-  approval) or `ALREADY_APPROVED` (Live, Paused, Offboarding; the console adds this code). A
+- `submitForApproval` takes the partner Live (SAAS §3.2), or returns `GO_LIVE_CHECK_FAILED` with
+  `check`, `ALREADY_SUBMITTED` (Awaiting approval) or `ALREADY_APPROVED` (Live, Paused,
+  Offboarding; the console adds this code). A
   role without `onboarding.submit` gets `FORBIDDEN` from the policy;
   `canSubmit.reason = OWNERS_AND_ADMINS_ONLY` is what disables the button first.
 - "Priced" in the go-live checks now means a Live plan whose current version has a monthly

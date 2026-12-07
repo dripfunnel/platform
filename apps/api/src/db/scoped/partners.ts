@@ -61,6 +61,16 @@ export const insertNamedPartner = async (tx: ScopedSql, p: NewPartner): Promise<
   }
 }
 
+/** A partner a sign-up already made: its Owner's email, created at the request's time (saas/partners/signUp.ts). */
+export const selectSignedUpPartner = async (tx: ScopedSql, email: string, createdAt: Date): Promise<string | null> =>
+  (
+    await tx<{ id: string }[]>`
+      select p.id from partner p join partner_user u on u.partner_id = p.id
+      where p.created_at = ${createdAt} and u.role_key = 'partner-owner' and lower(u.email) = lower(${email})
+      limit 1
+    `
+  )[0]?.id ?? null
+
 /** The columns a state change writes (saas/partners/states.ts decides which). */
 export interface PartnerStatePatch {
   state: PartnerState
@@ -97,13 +107,15 @@ export interface NewPartnerUser {
   role: PartnerRole
   status: PartnerUserRow['status']
   lastSignInAt?: Date | null
+  /** Sign-up's number (SAAS.md §3.2), verified when its code was typed; only app_system writes these columns. */
+  phone?: { number: string; verifiedAt: Date | null }
 }
 
 export const insertPartnerUser = async (tx: ScopedSql, u: NewPartnerUser): Promise<string> =>
   one(
     await tx<{ id: string }[]>`
-      insert into partner_user (partner_id, email, name, role_key, status, last_sign_in_at)
-      values (${u.partnerId}, ${u.email}, ${u.name}, ${u.role}, ${u.status}, ${u.lastSignInAt ?? null})
+      insert into partner_user (partner_id, email, name, role_key, status, last_sign_in_at${u.phone ? tx`, phone, phone_verified_at` : tx``})
+      values (${u.partnerId}, ${u.email}, ${u.name}, ${u.role}, ${u.status}, ${u.lastSignInAt ?? null}${u.phone ? tx`, ${u.phone.number}, ${u.phone.verifiedAt}` : tx``})
       returning id
     `,
     'partner_user',
@@ -116,7 +128,7 @@ export interface NewPartnerInvitation {
   expiresAt?: Date | null
   /** Null holds the invitation (FIRST-RELEASE §4.3). */
   sentAt: Date | null
-  invitedByKind: AgentKind
+  invitedByKind: AgentKind | 'self'
   invitedByLabel: string
   acceptedAt?: Date | null
 }

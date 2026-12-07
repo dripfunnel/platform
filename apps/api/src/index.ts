@@ -124,9 +124,11 @@ import { cloudflareClient } from '#integrations/cloudflare/api'
 import { domainRemoveDeliverer } from '#jobs/queues/deliverers/domainRemove'
 import { domainRecheckDeliverer } from '#jobs/queues/deliverers/domainRecheck'
 import { partnerPasswordResetDeliverer } from '#jobs/queues/deliverers/partnerPasswordReset'
+import { partnerSignUpDeliverer } from '#jobs/queues/deliverers/partnerSignUp'
 import { userPasswordResetDeliverer } from '#jobs/queues/deliverers/userPasswordReset'
 import { deleteExpiredExports, failDeadExports } from '#db/scoped/exportJobs'
 import { withSystemScope } from '#db/scoped/index'
+import { deleteExpiredPartnerSignups } from '#db/scoped/partnerSignups'
 import { deleteExpiredSignups } from '#db/scoped/signup'
 import { rankBestSellers } from '#db/scoped/productRank'
 import { queueDueDomainChecks } from '#jobs/queues/domainSchedule'
@@ -198,7 +200,7 @@ import { endTrials, planFollowKind, queueRenewalReminders, queueSubscriptionFoll
 import { planFollowDeliverer } from '#jobs/queues/deliverers/planFollow'
 import { createStaffActivityService } from '#saas/staffActivity/index'
 import { createDashboardService } from '#saas/dashboard/index'
-import { createPartnersService } from '#saas/partners/index'
+import { createPartnersService, partnerSignUpRequestKind } from '#saas/partners/index'
 import { exportLifetimeMs } from '#saas/partnerActivity/index'
 import { createDeliveryApp } from '#saas/deliveryApp/index'
 import { createStoresService } from '#saas/stores/index'
@@ -406,6 +408,7 @@ const deliverersFor = (sql: postgres.Sql, config: Config, assets: R2Bucket | nul
     ...(templateDemo ? { [demoTemplateKind]: templateDemoDeliverer(templateDemo) } : {}),
     'export.staff_activity': staffActivityExportDeliverer(sql),
     [passwordResetRequestKind]: partnerPasswordResetDeliverer(sql),
+    [partnerSignUpRequestKind]: partnerSignUpDeliverer(sql),
     [userPasswordResetRequestKind]: userPasswordResetDeliverer(sql),
     [ratesRefreshKind]: ratesRefreshDeliverer(sql, ecbRates()),
     [storeEventKind]: webhookEventDeliverer(sql),
@@ -685,6 +688,8 @@ const handlePlatform = async (request: Request, url: URL, config: Config, env: E
         now: () => new Date(),
         allowAttempt: async (key) => (await limiter.limit({ key })).success,
         allowStaffRead: async (key) => (await staffLimiter.limit({ key })).success,
+        codeChannels: codeChannelsOf(config, secrets),
+        codeCheck: config.CODE_CHECK,
       }),
     )
   }
@@ -1396,9 +1401,9 @@ const purgeRiderCodes: CronJob = async (sql) => {
   })
 }
 
-// Sign-ups nobody finished go after their day, with their password hashes (SAAS §4.1).
+// Sign-ups nobody finished go after their day, with their password hashes (SAAS §4.1), and partner ones (§3.2).
 const purgeSignups: CronJob = async (sql) => {
-  await drained(() => withSystemScope(sql, (tx) => deleteExpiredSignups(tx, new Date(), purgeBatch)), runsPerHour).catch((error: unknown) => {
+  await drained(() => withSystemScope(sql, async (tx) => (await deleteExpiredSignups(tx, new Date(), purgeBatch)) + (await deleteExpiredPartnerSignups(tx, new Date(), purgeBatch))), runsPerHour).catch((error: unknown) => {
     logEvent({ event: 'signup_purge_failed', api: 'system', code: error instanceof Error ? error.name : 'unknown' })
   })
 }

@@ -21,3 +21,4 @@ jobs:
       - uses: ./.github/actions/naming
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          fork: ${{ github.event.pull_request.head.repo.fork }}

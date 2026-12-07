@@ -1,5 +1,5 @@
 import { createAuthClient, type AuthRefusal as SharedAuthRefusal } from '@dripfunnel/shared/auth'
-import { identityChanged, safeNext as sharedSafeNext } from '@dripfunnel/shared/ui'
+import { identityChanged, safeNext as sharedSafeNext, type CodeChannel } from '@dripfunnel/shared/ui'
 import { z } from 'zod'
 import { partnerRoles } from '../features/shell/partnerRoles'
 
@@ -20,6 +20,10 @@ export const authCodes = [
   'INVITATION_USED',
   'INVITATION_REPLACED',
   'INVITATION_INVALID',
+  'SIGN_UP_INVALID',
+  'SIGN_UP_EXPIRED',
+  'CHANNEL_OFF',
+  'TOO_SOON',
   'NOT_CONNECTED',
 ] as const
 
@@ -33,6 +37,8 @@ const invitationSchema = z.object({
   email: z.string(),
   // DripFunnel for the Owner's invitation, the inviter by name otherwise.
   invitedBy: z.string(),
+  // The Owner of a partner that signed up itself: nobody invited them (SAAS.md §3.2).
+  signedUp: z.boolean(),
   secondFactorRequired: z.boolean(),
 })
 
@@ -54,6 +60,21 @@ export const verifySecondFactor = (code: string): Promise<{ ok: true } | AuthRef
 
 // Identical whether or not the email has an account (FIRST-RELEASE §3); only RATE_LIMITED differs.
 export const requestPasswordReset = (email: string): Promise<{ ok: true } | AuthRefusal> => post('request-password-reset', { email }, ok)
+
+export type SignUpForm = Record<'company' | 'name' | 'email' | 'country' | 'phone', string>
+
+const codeChannels = z.object({ whatsapp: z.boolean(), sms: z.boolean() })
+const done = z.object({ ok: z.literal(true), step: z.literal('done') })
+
+// Identical whether or not the company or email is known (SAAS.md §3.2); the invitation email follows. While
+// DripFunnel's WhatsApp sends codes, the number's code comes first, and the token carries the sign-up to it.
+export const signUp = (form: SignUpForm): Promise<{ ok: true; step: 'done' } | { ok: true; step: 'phone'; token: string } | AuthRefusal> =>
+  post('sign-up', form, z.union([done, z.object({ ok: z.literal(true), step: z.literal('phone'), token: z.string() })]))
+
+export const sendSignUpCode = (token: string, channel?: CodeChannel): Promise<{ ok: true; hint: string; channel: CodeChannel; codeChannels: z.infer<typeof codeChannels> } | AuthRefusal> =>
+  post('sign-up/send-code', channel ? { token, channel } : { token }, z.object({ ok: z.literal(true), hint: z.string(), channel: z.enum(['whatsapp', 'sms']), codeChannels }))
+
+export const verifySignUpCode = (token: string, code: string): Promise<{ ok: true; step: 'done' } | AuthRefusal> => post('sign-up/verify', { token, code }, done)
 
 // The emailed link's token and a new password; the API signs no one in, so sign-in follows.
 export const resetPassword = (token: string | undefined, password: string): Promise<{ ok: true } | AuthRefusal> =>

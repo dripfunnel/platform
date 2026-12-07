@@ -9,6 +9,7 @@ import { codeAt, newTotpSecret, stepAt } from '#auth/totp'
 import { activityLog } from '#saas/activity/index'
 import { createTestDatabase, type TestDatabase } from './support/database'
 import { seedTenants, type Tenants } from './support/fixtures'
+import { noCodeChannels } from '#saas/portalCodes/index'
 
 // Card #156: partner sign-in, the second factor, enrolment and the lock.
 
@@ -27,6 +28,8 @@ const deps = (): PlatformAuthDeps => ({
   sql: db.sql,
   activity: activityLog,
   platformHost: host,
+  codeChannels: noCodeChannels,
+  codeCheck: undefined,
   secrets,
   now: () => now,
   allowStaffRead: async () => true,

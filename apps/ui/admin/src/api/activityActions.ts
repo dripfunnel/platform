@@ -39,6 +39,7 @@ export const activityActions = {
   'plan.price_changed': { level: 'partner', category: 'write' },
   'merchant.plan_changed': { level: 'partner', category: 'write' },
   'partner.submitted': { level: 'partner', category: 'write' },
+  'partner.went_live': { level: 'partner', category: 'write' },
   'support_session.started': { level: 'partner', category: 'support' },
   'person.signed_in': { level: 'store', category: 'auth' },
   'product.updated': { level: 'store', category: 'write' },

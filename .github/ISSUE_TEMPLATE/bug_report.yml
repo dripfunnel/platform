@@ -1,0 +1,65 @@
+name: Bug report
+description: Something doesn't work the way the docs or the screen say it should.
+title: "Bug: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Security problems go to contact@dripfunnel.com, not here ([SECURITY.md](https://github.com/dripfunnel/platform/blob/main/SECURITY.md)).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Storefront or AI studio
+        - Merchant portal (apps/ui/store)
+        - Partner console (apps/ui/platform)
+        - Admin console (apps/ui/admin)
+        - API (apps/api)
+        - Shop or delivery app
+        - Merchant mobile app
+        - Local setup or docs
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps from a fresh `pnpm setup:local` if you can. Name the seeded user you signed in as.
+      placeholder: |
+        1. Sign in to https://store.northstar.localhost as ...
+        2. Open ...
+        3. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happened instead. Paste errors or logs as text, with any secrets or personal data removed.
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or version
+      description: "`git rev-parse --short HEAD`, or the storefront-core version."
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node and Postgres versions, browser or device.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues and this isn't one of them.
+          required: true
