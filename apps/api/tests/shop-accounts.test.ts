@@ -242,7 +242,7 @@ describe('signing in by email', () => {
       expect(logged?.count).toBe(1)
     })
 
-    it('makes the oldest linked order’s address the default, the newer ones saved beside it', async () => {
+    it('saves only the oldest linked order’s address, as the default', async () => {
       await ravisPhone('+919845099001', true)
       const both = { email: 'ravi@example.com', phone: '+919845099001' }
       // Inserted newest first, so the oldest isn't simply the first row.
@@ -253,7 +253,6 @@ describe('signing in by email', () => {
       await gql('mutation { signIn(email: "ravi@example.com", password: "a-long-passphrase") { sessionToken } }')
       expect(await db.sql`select line1, is_default_shipping from customer_address where line1 like '% Guest Lane' and deleted_at is null order by line1`).toEqual([
         { line1: '5 Guest Lane', is_default_shipping: true },
-        { line1: '6 Guest Lane', is_default_shipping: false },
       ])
     })
 
@@ -265,34 +264,43 @@ describe('signing in by email', () => {
     }
     const signIn = () => gql('mutation { signIn(email: "ravi@example.com", password: "a-long-passphrase") { sessionToken } }')
 
-    it('adds no place the account holds, keeps its default, and takes nothing from a number alone or someone else’s number', async () => {
+    const guestLanes = () => db.sql`select line1, is_default_shipping from customer_address where line1 like '% Guest Lane' and deleted_at is null order by line1`
+
+    it('gives an account that has a default no address', async () => {
       await ravisPhone('+919845099001', true)
       await keep(['1 Guest Lane'], true)
-      const both = { email: 'ravi@example.com', phone: '+919845099001' }
-      await guest(stores.india, 'JP-9010', both, undefined, '1 guest lane')
-      await guest(stores.india, 'JP-9011', both, undefined, '2 Guest Lane')
+      await guest(stores.india, 'JP-9011', { email: 'ravi@example.com', phone: '+919845099001' }, undefined, '2 Guest Lane')
+      await signIn()
+      expect(await guestLanes()).toEqual([{ line1: '1 Guest Lane', is_default_shipping: true }])
+    })
+
+    it('adds no place the account already holds', async () => {
+      await ravisPhone('+919845099001', true)
+      await keep(['1 Guest Lane'])
+      await guest(stores.india, 'JP-9010', { email: 'ravi@example.com', phone: '+919845099001' }, undefined, '1 guest lane')
+      await signIn()
+      expect(await guestLanes()).toEqual([{ line1: '1 Guest Lane', is_default_shipping: false }])
+    })
+
+    it('takes nothing from an order with the email alone, the number alone or someone else’s number, though each is linked', async () => {
+      await ravisPhone('+919845099001', true)
+      await guest(stores.india, 'JP-9018', { email: 'ravi@example.com' }, undefined, '9 Guest Lane')
       await guest(stores.india, 'JP-9012', { phone: '+919845099001' }, undefined, '3 Guest Lane')
       await guest(stores.india, 'JP-9013', { email: 'ravi@example.com', phone: '+919845099999' }, undefined, '4 Guest Lane')
       await signIn()
-      expect(await db.sql`select line1, is_default_shipping from customer_address where line1 like '% Guest Lane' and deleted_at is null order by line1`).toEqual([
-        { line1: '1 Guest Lane', is_default_shipping: true },
-        { line1: '2 Guest Lane', is_default_shipping: false },
-      ])
+      const [linked] = await db.sql<{ n: number }[]>`select count(*)::int as n from "order" where number in ('JP-9012', 'JP-9013', 'JP-9018') and customer_id = ${await ravisId()}`
+      expect(linked?.n).toBe(3)
+      expect(await guestLanes()).toEqual([])
     })
 
-    it('stops at the account’s 20 addresses', async () => {
+    it('adds nothing to an account at its 20 addresses', async () => {
       await ravisPhone('+919845099001', true)
       const [held] = await db.sql<{ n: number }[]>`select count(*)::int as n from customer_address where customer_id = ${await ravisId()} and deleted_at is null`
-      await keep(Array.from({ length: 19 - (held?.n ?? 0) }, (_, i) => `${100 + i} Guest Lane`))
-      const both = { email: 'ravi@example.com', phone: '+919845099001' }
-      await guest(stores.india, 'JP-9014', both, undefined, '7 Guest Lane')
-      await guest(stores.india, 'JP-9015', both, undefined, '8 Guest Lane')
+      await keep(Array.from({ length: 20 - (held?.n ?? 0) }, (_, i) => `${100 + i} Guest Lane`))
+      await guest(stores.india, 'JP-9014', { email: 'ravi@example.com', phone: '+919845099001' }, undefined, '7 Guest Lane')
       await signIn()
-      const [after] = await db.sql<{ total: number; added: number }[]>`
-        select count(*)::int as total, count(*) filter (where line1 in ('7 Guest Lane', '8 Guest Lane'))::int as added, bool_or(line1 = '7 Guest Lane') as oldest
-        from customer_address where customer_id = ${await ravisId()} and deleted_at is null`
-      // The oldest order's place is the one kept.
-      expect(after).toEqual({ total: 20, added: 1, oldest: true })
+      const [after] = await db.sql<{ total: number }[]>`select count(*)::int as total from customer_address where customer_id = ${await ravisId()} and deleted_at is null`
+      expect(after).toEqual({ total: 20 })
     })
 
     it('links them at a sign-in by code too, the one that makes the account', async () => {

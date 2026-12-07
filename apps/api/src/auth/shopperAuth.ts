@@ -133,35 +133,22 @@ export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, al
     })()
 
   // How many orders, never the email or number they matched (LOGGING §3).
-  const linkOrders = async (tx: ScopedSql, customerId: string) => {
+  const linkOrders = async (tx: ScopedSql, customerId: string): Promise<string[]> => {
     const linked = await linkGuestOrders(tx, storeId, customerId)
-    if (linked.length === 0) return
-    await activity.record(tx, { ...entry('customer.orders_linked', customerId), changes: [{ field: 'orders', before: null, after: String(linked.length) }] })
-    await keepOrderAddresses(tx, customerId, linked)
+    if (linked.length > 0) await activity.record(tx, { ...entry('customer.orders_linked', customerId), changes: [{ field: 'orders', before: null, after: String(linked.length) }] })
+    return linked
   }
 
-  // Only from orders with both the verified email and number, so a stranger's checkout brings no address (ACCESS §2.1).
+  // At most one: the oldest order's with both the verified email and number, as the default of an account with none (ACCESS §2.1).
   const keepOrderAddresses = async (tx: ScopedSql, customerId: string, orderIds: string[]) => {
-    const proven = await selectProvenOrderAddresses(tx, storeId, customerId, orderIds)
-    if (proven.length === 0) return
+    const [oldest] = await selectProvenOrderAddresses(tx, storeId, customerId, orderIds)
+    if (!oldest) return
     await serialise(tx, `customer_address:${customerId}`)
     const saved = await selectAddresses(tx, customerId)
-    const kept = new Set(saved.map((a) => placeKey({ ...a, postalCode: a.postal_code })))
-    const fresh = proven
-      .filter((a) => {
-        const key = placeKey(a)
-        if (kept.has(key)) return false
-        kept.add(key)
-        return true
-      })
-      .slice(0, maxAddresses - saved.length)
-    const hasDefault = saved.some((a) => a.is_default_shipping)
-    const entries: ActivityEntry[] = []
-    for (const [i, address] of fresh.entries()) {
-      const id = await saveAddress(tx, storeId, customerId, null, { ...address, latitude: address.latitude ?? null, longitude: address.longitude ?? null, isDefault: !hasDefault && i === 0 })
-      if (id) entries.push({ ...entry('customer.address_saved', customerId), target: { type: 'customer_address', id, label: 'Address' } })
-    }
-    await activity.recordAll(tx, entries)
+    const place = placeKey(oldest)
+    if (saved.length >= maxAddresses || saved.some((a) => a.is_default_shipping || placeKey({ ...a, postalCode: a.postal_code }) === place)) return
+    const id = await saveAddress(tx, storeId, customerId, null, { ...oldest, latitude: oldest.latitude ?? null, longitude: oldest.longitude ?? null, isDefault: true })
+    if (id) await activity.record(tx, { ...entry('customer.address_saved', customerId), target: { type: 'customer_address', id, label: 'Address' } })
   }
 
   const startSession = async (tx: ScopedSql, customerId: string): Promise<string> => {
@@ -216,7 +203,7 @@ export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, al
         customerId = await insertShopper(tx, { storeId, channel, target, name, passwordHash, now: now() })
         await activity.record(tx, entry('customer.signed_up', customerId))
       }
-      await linkOrders(tx, customerId)
+      await keepOrderAddresses(tx, customerId, await linkOrders(tx, customerId))
       await activity.record(tx, entry('customer.signed_in', customerId))
       return { ok: true, token: await startSession(tx, customerId), customerId, created: !found }
     })
@@ -242,7 +229,7 @@ export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, al
       const holder = await selectShopperBy(tx, storeId, 'phone', target)
       if ((holder && holder.id !== customerId) || !(await setShopperPhone(tx, storeId, customerId, target, now()))) return refused()
       await linkOrders(tx, customerId)
-      // Orders linked earlier by email alone may now match both, so their addresses come too (ACCESS §2.1).
+      // After linking, so the oldest order with both may be one linked earlier by email alone (ACCESS §2.1).
       await keepOrderAddresses(tx, customerId, await selectAccountOrderIdsWithPhone(tx, storeId, customerId, target))
       await activity.record(tx, updated('success'))
       return { ok: true }
@@ -261,7 +248,7 @@ export const createShopperAuth = ({ sql, storeId, partnerId, activity, facts, al
         await activity.record(tx, entry('customer.sign_in_failed', found?.id ?? null, 'failed'))
         return { ok: false, reason: 'SIGN_IN_REFUSED' }
       }
-      await linkOrders(tx, found.id)
+      await keepOrderAddresses(tx, found.id, await linkOrders(tx, found.id))
       await activity.record(tx, entry('customer.signed_in', found.id))
       return { ok: true, token: await startSession(tx, found.id), customerId: found.id, created: false }
     })
