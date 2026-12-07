@@ -1092,6 +1092,7 @@ another vendor holds (DESIGN-BRIEF fact 10).
   merchant resumes it. Each product keeps its `seller_id`. Resuming checks the plan's `suppliers` limit
   (`PLAN_LIMIT`; #1841). **Paused by the plan** is apart from Suspend (`seller.paused_by = 'plan'`, SAAS §6.2):
   its logins stop the same way, its products follow the product keep rule, and a bigger plan brings it back.
+  Suspending a supplier the plan paused clears that pause, so Resume checks the limit afresh.
 - **Remove** (decided 2026-10-02): its users lose access at once; its products are **hidden
   and kept**, still marked as the removed supplier's, for the merchant to publish (they then
   become the merchant's to maintain) or delete. The portal says the count and offers the

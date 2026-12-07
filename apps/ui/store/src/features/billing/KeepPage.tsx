@@ -2,7 +2,7 @@ import { EmptyState, ErrorState, LoadingState, Toast, useScreenState } from '@dr
 import '@dripfunnel/shared/ui/states.css'
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { type KeepArea, keepAreas, type KeepAreaView, keepPeople, keepProducts, loadPlanKeep, type PlanKeep } from '../../api/billing'
+import { type KeepArea, keepAreas, type KeepAreaView, keepPeople, type KeepPeoplePage, keepProducts, loadKeepPeople, loadPlanKeep, type PlanKeep } from '../../api/billing'
 import { loadProducts, type ProductRow } from '../../api/products'
 import { harnessEnabled, harnessSearch } from '../../harness'
 import { fill, formatCount, messages, plural } from '../../messages'
@@ -19,18 +19,22 @@ const listQuery = { filter: 'all', search: '', supplier: '', sort: 'name' } as c
 
 type View = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; keep: PlanKeep | null; rows: ProductRow[]; next: string | null }
 type PeoplePicks = Record<KeepArea, Set<string>>
+type PeoplePages = Record<KeepArea, KeepPeoplePage>
 
 const productsText = (count: number) => fill(plural(words.products, count), { count: formatCount(count) })
 const productsOver = (keep: PlanKeep) => keep.products > keep.limit
 
 /** The Owner's picks as the API kept them: what has an order waiting to ship stays whatever is ticked. */
 const picksOf = (keep: PlanKeep | null) => new Set(keep ? keep.kept.filter((id) => !keep.waiting.includes(id)) : [])
-/** Who the API keeps in each area, less those who always stay (a rider with a delivery on the way). */
-const peoplePicksOf = (keep: PlanKeep | null): PeoplePicks => {
-  const of = (area: KeepAreaView | null | undefined) => new Set(area ? area.people.filter((p) => p.kept && !p.always).map((p) => p.id) : [])
-  return { staff: of(keep?.staff), suppliers: of(keep?.suppliers), riders: of(keep?.riders) }
-}
-const keptIn = (area: KeepAreaView, picks: Set<string>) => area.people.filter((p) => p.always || picks.has(p.id)).length
+const perArea = <T,>(keep: PlanKeep | null, of: (area: KeepAreaView | null) => T): Record<KeepArea, T> => ({
+  staff: of(keep?.staff ?? null),
+  suppliers: of(keep?.suppliers ?? null),
+  riders: of(keep?.riders ?? null),
+})
+/** Who the API keeps in each area, on every page, less those who always stay (a rider with a delivery on the way). */
+const peoplePicksOf = (keep: PlanKeep | null): PeoplePicks => perArea(keep, (area) => new Set(area ? area.kept.filter((id) => !area.always.includes(id)) : []))
+const pagesOf = (keep: PlanKeep | null): PeoplePages => perArea(keep, (area) => ({ people: area?.people ?? [], next: area?.next ?? null }))
+const keptIn = (area: KeepAreaView, picks: Set<string>) => new Set([...area.always, ...picks]).size
 
 /** Choose what to keep (PortalKeep, SAAS §6.2): which products and people stay on a smaller plan; the rest pause, never deleted. */
 export const KeepPage = () => {
@@ -43,6 +47,7 @@ export const KeepPage = () => {
   const [view, setView] = useState<View>({ kind: 'loading' })
   const [picks, setPicks] = useState<Set<string>>(new Set())
   const [people, setPeople] = useState<PeoplePicks>(() => peoplePicksOf(null))
+  const [pages, setPages] = useState<PeoplePages>(() => pagesOf(null))
   const [notice, setNotice] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -51,6 +56,7 @@ export const KeepPage = () => {
   const take = useCallback((keep: PlanKeep | null) => {
     setPicks(picksOf(keep))
     setPeople(peoplePicksOf(keep))
+    setPages(pagesOf(keep))
   }, [])
 
   const load = useCallback(() => {
@@ -127,6 +133,16 @@ export const KeepPage = () => {
     setBusy(true)
     loadProducts(listQuery, { after: next })
       .then((page) => setView((v) => (v.kind === 'ready' ? { ...v, rows: [...v.rows, ...page.rows], next: page.next } : v)))
+      .catch((error: unknown) => setNotice(refused(error)))
+      .finally(() => setBusy(false))
+  }
+
+  const morePeople = (area: KeepArea) => {
+    const after = pages[area].next
+    if (after === null) return
+    setBusy(true)
+    loadKeepPeople(area, after)
+      .then((page) => setPages((p) => ({ ...p, [area]: { people: [...p[area].people, ...page.people], next: page.next } })))
       .catch((error: unknown) => setNotice(refused(error)))
       .finally(() => setBusy(false))
   }
@@ -211,6 +227,7 @@ export const KeepPage = () => {
         const shown = keep[area]
         if (!shown) return null
         const text = words.areas[area]
+        const always = new Set(shown.always)
         return (
           <section key={area} className="df-keep-list" aria-labelledby={`df-keep-${area}`}>
             <div className="df-keep-head">
@@ -218,8 +235,8 @@ export const KeepPage = () => {
               <p className="df-billing-note">{text.note}</p>
             </div>
             <ul>
-              {shown.people.map((p) => {
-                const on = p.always || people[area].has(p.id)
+              {pages[area].people.map((p) => {
+                const on = always.has(p.id) || people[area].has(p.id)
                 return (
                   <li key={p.id} className={on ? 'df-keep-row df-keep-row--on' : 'df-keep-row'}>
                     <label>
@@ -234,6 +251,11 @@ export const KeepPage = () => {
                 )
               })}
             </ul>
+            {pages[area].next !== null && (
+              <button type="button" className="df-button df-keep-more" disabled={busy} onClick={() => morePeople(area)}>
+                {words.more}
+              </button>
+            )}
           </section>
         )
       })}

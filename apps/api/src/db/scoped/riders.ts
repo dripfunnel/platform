@@ -58,7 +58,9 @@ export const insertRider = async (tx: ScopedSql, r: { storeId: string; name: str
 
 export const setRiderStatus = async (tx: ScopedSql, storeId: string, id: string, status: 'active' | 'suspended', now: Date): Promise<RiderRow> => {
   const [row] = await tx<RiderRow[]>`
-    update rider r set status = ${status}, online_at = null, updated_at = ${now} where r.id = ${id} and r.store_id = ${storeId}
+    update rider r set status = ${status}, online_at = null, updated_at = ${now},
+      paused_by = case when ${status} = 'suspended' then null else r.paused_by end
+    where r.id = ${id} and r.store_id = ${storeId}
     returning ${columns(tx)}
   `
   if (!row) throw new Error('riders: the update returned no row')

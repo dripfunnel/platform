@@ -47,7 +47,7 @@ import { taxIdOf } from '#engine/modules/storeInfo/index'
 import { transitionStore } from '#saas/stores/index'
 import { queueSideEffect } from '#saas/outbox/index'
 import { keepWithinPlan } from './keep'
-import { countKeepPeople, keepAreas, saveKeepPeoplePicks, selectKeepPeople, selectKeepPeopleIds, selectKeepPeoplePicks, type KeepArea } from '#db/scoped/keepPeople'
+import { countKeepPeople, keepAreas, saveKeepPeoplePicks, selectKeepPeople, selectKeepPeopleIds, selectKeepPeoplePicks, selectKeptPeople, type KeepArea } from '#db/scoped/keepPeople'
 import { addInterval, offeredWays, quoteChange, type CurrentPlan, type Interval, type When } from './quote'
 import { cancelSubscription, confirmSubscription, savedMethodOf, startSubscription, type CheckoutAnswer, type PlanBillingDeps, type PlanChange, type SubscriptionCheckout } from './razorpay'
 
@@ -581,15 +581,37 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
   const capped = (limit: number | null) => Math.min(limit ?? UNLIMITED, UNLIMITED)
 
   const keepListMax = 200
-  const keepPeopleMax = 1000
+  const keepPeoplePage = 100
+  const keepPeopleKeptMax = 10_000
+
+  // A page of the area from `offset`, and the offset of the next one, or null on the last.
+  const pageOf = async (tx: ScopedSql, area: KeepArea, picks: readonly string[], limit: number, offset: number) => {
+    const rows = await selectKeepPeople(tx, area, storeId, picks, limit, offset, keepPeoplePage + 1)
+    return { people: rows.slice(0, keepPeoplePage), next: rows.length > keepPeoplePage ? offset + keepPeoplePage : null }
+  }
 
   const peopleArea = async (tx: ScopedSql, area: KeepArea, limitOf: (key: KeepKey) => Promise<number | null>, picks: readonly string[]) => {
     const limit = capped(await limitOf(area))
     const total = await countKeepPeople(tx, area, storeId)
     if (total <= limit) return null
-    const people = await selectKeepPeople(tx, area, storeId, picks, limit, keepPeopleMax)
-    return { limit, total, paused: people.filter((p) => !p.kept).length, people }
+    const kept = await selectKeptPeople(tx, area, storeId, picks, limit, keepPeopleKeptMax)
+    const page = await pageOf(tx, area, picks, limit, 0)
+    return { limit, total, paused: total - kept.length, kept: kept.map((p) => p.id), always: kept.filter((p) => p.always).map((p) => p.id), ...page }
   }
+
+  /** The next page of one area of Choose what to keep, after the first `planKeep` gives; null when it fits. */
+  const planKeepPeople = (rawArea: unknown, rawAfter: unknown) =>
+    system(async (tx) => {
+      const area = z.enum(keepAreas).safeParse(rawArea)
+      const after = z.number().int().min(0).max(1_000_000).safeParse(rawAfter)
+      if (!area.success || !after.success) return null
+      const sub = await selectBillingSubscription(tx, storeId)
+      const target = sub ? await keepTarget(tx, sub) : null
+      if (!target) return null
+      const limit = capped(await target.limitOf(area.data))
+      if ((await countKeepPeople(tx, area.data, storeId)) <= limit) return null
+      return pageOf(tx, area.data, (await selectKeepPeoplePicks(tx, storeId))[area.data], limit, after.data)
+    })
 
   const planKeep = () =>
     system(async (tx) => {
@@ -757,7 +779,7 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
     })
   }
 
-  return { subscription, planPayments, planCatalogue, usage, billingDetails, invoices, quotePlanChange, changePlan, setPaymentMethod, startPlanPayment, confirmPlanPayment, saveBillingDetails, downloadInvoice, planKeep, keepProducts, keepStaff: keepPeopleOf('staff'), keepSuppliers: keepPeopleOf('suppliers'), keepRiders: keepPeopleOf('riders'), cancelStore }
+  return { subscription, planPayments, planCatalogue, usage, billingDetails, invoices, quotePlanChange, changePlan, setPaymentMethod, startPlanPayment, confirmPlanPayment, saveBillingDetails, downloadInvoice, planKeep, planKeepPeople, keepProducts, keepStaff: keepPeopleOf('staff'), keepSuppliers: keepPeopleOf('suppliers'), keepRiders: keepPeopleOf('riders'), cancelStore }
 }
 
 export type StoreBillingService = ReturnType<typeof createStoreBillingService>

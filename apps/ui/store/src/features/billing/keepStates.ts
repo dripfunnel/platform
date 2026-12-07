@@ -31,7 +31,8 @@ const row = (name: string, i: number): ProductRow => ({
 
 const area = (limit: number, people: [string, boolean?][]): KeepAreaView => {
   const listed = people.map(([name, always = false], i) => ({ id: `${name}-${i}`, name, always, paused: false, kept: always || i < limit }))
-  return { limit, total: listed.length, paused: listed.filter((p) => !p.kept).length, people: listed }
+  const kept = listed.filter((p) => p.kept)
+  return { limit, total: listed.length, paused: listed.length - kept.length, kept: kept.map((p) => p.id), always: kept.filter((p) => p.always).map((p) => p.id), people: listed, next: null }
 }
 const team = harness ? area(1, [['Aarav Mehta'], ['Diya Kapoor'], ['Kabir Singh']]) : null
 const crew = harness ? area(1, [['Ravi Kumar', true], ['Sunil Das']]) : null

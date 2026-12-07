@@ -1,5 +1,6 @@
 import { selectStoreEntitlement } from './entitlements'
-import { pgArray, type ScopedSql } from './index'
+import { pgArray, serialise, type ScopedSql } from './index'
+import { lockStorePeople } from './people'
 
 // Choose what to keep for people (SAAS §6.2, #1841): staff seats, suppliers and riders over a smaller plan's limit are
 // paused (`paused_by = 'plan'`), never deleted. Only those who joined are ranked; invitations stay and are checked on
@@ -70,9 +71,13 @@ const ranking = (tx: ScopedSql, area: KeepArea, storeId: string, picks: readonly
   }
 }
 
-/** Everyone the area ranks, in order, with whether keeping within `limit` keeps them; at most `listMax`. */
-export const selectKeepPeople = (tx: ScopedSql, area: KeepArea, storeId: string, picks: readonly string[], limit: number, listMax: number): Promise<KeepPersonRow[]> =>
-  tx<KeepPersonRow[]>`with r as (${ranking(tx, area, storeId, picks, limit)}) select id, name, always, paused, kept from r order by rank limit ${listMax}`
+/** One page of everyone the area ranks, in order from `offset`, with whether keeping within `limit` keeps them. */
+export const selectKeepPeople = (tx: ScopedSql, area: KeepArea, storeId: string, picks: readonly string[], limit: number, offset: number, pageSize: number): Promise<KeepPersonRow[]> =>
+  tx<KeepPersonRow[]>`with r as (${ranking(tx, area, storeId, picks, limit)}) select id, name, always, paused, kept from r order by rank offset ${offset} limit ${pageSize}`
+
+/** Every id keeping within `limit` keeps, at most `listMax`, and which of them always stay: the ticks on every page. */
+export const selectKeptPeople = (tx: ScopedSql, area: KeepArea, storeId: string, picks: readonly string[], limit: number, listMax: number): Promise<{ id: string; always: boolean }[]> =>
+  tx<{ id: string; always: boolean }[]>`with r as (${ranking(tx, area, storeId, picks, limit)}) select id, always from r where kept order by rank limit ${listMax}`
 
 /** How many the area ranks: over the limit when more than it. */
 export const countKeepPeople = async (tx: ScopedSql, area: KeepArea, storeId: string): Promise<number> =>
@@ -81,8 +86,11 @@ export const countKeepPeople = async (tx: ScopedSql, area: KeepArea, storeId: st
 const table = { staff: 'membership', suppliers: 'seller', riders: 'rider' } as const
 
 /** Pauses who is over `limit` and brings back who is kept; answers each change, for the activity log. */
-export const applyPeopleKeep = (tx: ScopedSql, area: KeepArea, storeId: string, picks: readonly string[], limit: number): Promise<KeepChange[]> =>
-  tx<KeepChange[]>`
+export const applyPeopleKeep = async (tx: ScopedSql, area: KeepArea, storeId: string, picks: readonly string[], limit: number): Promise<KeepChange[]> => {
+  // The lock a join, resume or restore takes, so none counts a place while this ranks them.
+  if (area === 'riders') await serialise(tx, `riders:${storeId}`)
+  else await lockStorePeople(tx, storeId)
+  return tx<KeepChange[]>`
     with r as (${ranking(tx, area, storeId, picks, limit)}),
     paused as (
       update ${tx(table[area])} t set paused_by = 'plan' from r
@@ -94,6 +102,7 @@ export const applyPeopleKeep = (tx: ScopedSql, area: KeepArea, storeId: string, 
     )
     select 'paused' as change, id, name from paused union all select 'back' as change, id, name from back
   `
+}
 
 const pickColumn = { staff: 'keep_staff', suppliers: 'keep_suppliers', riders: 'keep_riders' } as const
 

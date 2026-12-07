@@ -13,7 +13,7 @@ import { messages } from '../../messages'
 
 const words = messages.keep
 
-const billing = vi.hoisted(() => ({ loadPlanKeep: vi.fn(), keepProducts: vi.fn(), keepPeople: { staff: vi.fn(), suppliers: vi.fn(), riders: vi.fn() } }))
+const billing = vi.hoisted(() => ({ loadPlanKeep: vi.fn(), loadKeepPeople: vi.fn(), keepProducts: vi.fn(), keepPeople: { staff: vi.fn(), suppliers: vi.fn(), riders: vi.fn() } }))
 vi.mock('../../api/billing', async (actual) => ({ ...(await actual<typeof import('../../api/billing')>()), ...billing }))
 const products = vi.hoisted(() => ({ loadProducts: vi.fn() }))
 vi.mock('../../api/products', async (actual) => ({ ...(await actual<typeof import('../../api/products')>()), ...products }))
@@ -146,8 +146,18 @@ describe('Choose what to keep', () => {
 
 // Free has room for 1 staff and 1 rider (#1841): Mo joined first; Ravi has a delivery on the way, so he always stays.
 const person = (id: string, name: string, kept: boolean, always = false) => ({ id, name, always, paused: false, kept })
-const staff = { limit: 1, total: 2, paused: 1, people: [person('m1', 'Mo', true), person('m2', 'Nia', false)] }
-const riders = { limit: 1, total: 2, paused: 1, people: [person('r1', 'Ravi', true, true), person('r2', 'Sunil', false)] }
+type Person = ReturnType<typeof person>
+const area = (limit: number, listed: Person[], kept = listed.filter((p) => p.kept), next: number | null = null) => ({
+  limit,
+  total: listed.length,
+  paused: listed.length - kept.length,
+  kept: kept.map((p) => p.id),
+  always: kept.filter((p) => p.always).map((p) => p.id),
+  people: listed,
+  next,
+})
+const staff = area(1, [person('m1', 'Mo', true), person('m2', 'Nia', false)])
+const riders = area(1, [person('r1', 'Ravi', true, true), person('r2', 'Sunil', false)])
 const people: PlanKeep = { ...keep, products: 2, paused: 0, staff, riders }
 
 describe('people over the plan', () => {
@@ -170,8 +180,8 @@ describe('people over the plan', () => {
 
   it('saves each area over its limit, only the picks, and never the products when they fit', async () => {
     billing.loadPlanKeep.mockResolvedValue(people)
-    billing.keepPeople.staff.mockResolvedValue({ ...people, staff: { ...staff, people: [person('m1', 'Mo', false), person('m2', 'Nia', true)] } })
-    billing.keepPeople.riders.mockImplementation(async () => ({ ...people, staff: { ...staff, people: [person('m1', 'Mo', false), person('m2', 'Nia', true)] } }))
+    billing.keepPeople.staff.mockResolvedValue({ ...people, staff: area(1, [person('m1', 'Mo', false), person('m2', 'Nia', true)]) })
+    billing.keepPeople.riders.mockImplementation(async () => ({ ...people, staff: area(1, [person('m1', 'Mo', false), person('m2', 'Nia', true)]) }))
     await show(owner)
     fireEvent.click(box('Mo'))
     fireEvent.click(box('Nia'))
@@ -183,6 +193,25 @@ describe('people over the plan', () => {
     expect(billing.keepPeople.suppliers).not.toHaveBeenCalled()
     expect(screen.getByRole('status').textContent).toContain('Saved — who stays is set from Oct 11, 2026.')
     expect(box('Nia').checked).toBe(true)
+  })
+
+  it('shows more people on asking, ticked as the API keeps them, and saves picks from every page', async () => {
+    const zoe = person('m3', 'Zoe', true)
+    billing.loadPlanKeep.mockResolvedValue({ ...people, staff: area(2, [person('m1', 'Mo', true), person('m2', 'Nia', false)], [person('m1', 'Mo', true), zoe], 2), riders: null })
+    billing.loadKeepPeople.mockResolvedValue({ people: [zoe], next: null })
+    billing.keepPeople.staff.mockResolvedValue(people)
+    await show(owner)
+    expect(screen.getByRole('heading', { name: 'Team · 2 of 2 can sign in' })).toBeTruthy()
+    fireEvent.click(box('Nia'))
+    expect(screen.getByRole('alert').textContent).toBe('Free has room for 2 here — untick one first.')
+    fireEvent.click(screen.getByRole('button', { name: words.more }))
+    await settle()
+    expect(billing.loadKeepPeople).toHaveBeenCalledWith('staff', 2)
+    expect(box('Zoe').checked).toBe(true)
+    expect(screen.queryByRole('button', { name: words.more })).toBeNull()
+    fireEvent.click(saveButton())
+    await settle()
+    expect(billing.keepPeople.staff).toHaveBeenCalledWith(['m1', 'm3'])
   })
 
   it('stops at the first refusal and says it', async () => {

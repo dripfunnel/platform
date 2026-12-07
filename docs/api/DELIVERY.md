@@ -513,7 +513,8 @@ Three plan keys (SAAS.md §6.1), added on #838 (migration 0359), off and 0 in ev
   rider with a delivery assigned or on the way always stays; the Owner ticks who else stays, else the earliest added. A
   paused rider is offered nothing, their sessions end and their phones are forgotten; signing in is refused `PLAN_LIMIT`
   ("The store’s plan has no room for you right now. Ask the store’s owner."), as is an invited rider's first sign-in
-  while active riders fill the limit, and `restoreRider` checks it too. A bigger plan brings them back.
+  while active riders fill the limit, and `restoreRider` checks it too. A bigger plan brings them back. Suspending a
+  rider the plan paused clears that pause, so Restore checks the limit afresh.
 
 **Enterprise only, set up by hand** (decided 2026-10-22): both are off in every listed plan, and
 DripFunnel staff turn them on for one store, with its riders limit, as that store's override in the

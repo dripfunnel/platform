@@ -201,7 +201,16 @@ export const keepAreas = ['staff', 'suppliers', 'riders'] as const
 export type KeepArea = (typeof keepAreas)[number]
 const keepPersonSchema = z.object({ id: z.string(), name: z.string(), always: z.boolean(), paused: z.boolean(), kept: z.boolean() })
 export type KeepPerson = z.infer<typeof keepPersonSchema>
-const keepAreaSchema = z.object({ limit: z.number().int(), total: z.number().int(), paused: z.number().int(), people: z.array(keepPersonSchema) })
+// `people` is the first page; `kept` and `always` are every kept id, so the ticks hold on pages not yet shown.
+const keepAreaSchema = z.object({
+  limit: z.number().int(),
+  total: z.number().int(),
+  paused: z.number().int(),
+  kept: z.array(z.string()),
+  always: z.array(z.string()),
+  people: z.array(keepPersonSchema),
+  next: z.number().int().nullable(),
+})
 export type KeepAreaView = z.infer<typeof keepAreaSchema>
 const keepSchema = z.object({
   plan: named,
@@ -216,11 +225,27 @@ const keepSchema = z.object({
   riders: keepAreaSchema.nullable(),
 })
 export type PlanKeep = z.infer<typeof keepSchema>
-const areaFields = '{ limit total paused people { id name always paused kept } }'
+const personFields = 'people { id name always paused kept } next'
+const areaFields = `{ limit total paused kept always ${personFields} }`
 const keepFields = `plan { id name } limit from products paused kept waiting staff ${areaFields} suppliers ${areaFields} riders ${areaFields}`
 
 /** What a smaller plan keeps (SAAS §6.2); null when nothing is over its limit, so nothing pauses. */
 export const loadPlanKeep = async (): Promise<PlanKeep | null> => (await query(`{ planKeep { ${keepFields} } }`, z.object({ planKeep: keepSchema.nullable() }))).planKeep
+
+export interface KeepPeoplePage {
+  people: KeepPerson[]
+  next: number | null
+}
+
+/** The area's people after the first `after`, for "Show more". */
+export const loadKeepPeople = async (area: KeepArea, after: number): Promise<KeepPeoplePage> => {
+  const { planKeepPeople: page } = await query(
+    `query P($area: String!, $after: Int!) { planKeepPeople(area: $area, after: $after) { ${personFields} } }`,
+    z.object({ planKeepPeople: z.object({ people: z.array(keepPersonSchema), next: z.number().int().nullable() }).nullable() }),
+    { area, after },
+  )
+  return page ?? { people: [], next: null }
+}
 
 const keepMutation = (field: string) => async (ids: readonly string[]): Promise<PlanKeep> => {
   const answer = await query(`mutation K($ids: [ID!]!) { ${field}(ids: $ids) { ${keepFields} } }`, z.object({ [field]: keepSchema.nullable() }), { ids })

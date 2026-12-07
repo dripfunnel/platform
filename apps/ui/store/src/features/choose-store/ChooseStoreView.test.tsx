@@ -30,7 +30,6 @@ const serveInvitation = () => {
   auth.lookUpInvitation.mockResolvedValue({ ok: true, invitation })
   auth.joinStoreOnce.mockResolvedValue({ ok: true, step: 'done' })
 }
-const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
 
 beforeEach(() => {
   shell.readShell.mockRejectedValue(new Error('not in this test'))
@@ -92,9 +91,8 @@ describe('the store chooser for a person in no store (#1356)', () => {
     shell.loadMe.mockResolvedValue(me)
     shell.loadMyStores.mockResolvedValue([])
     const router = await openChooser(`/stores?next=${encodeURIComponent(join)}`)
-    await settle()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/join'))
     expect(screen.queryByRole('heading', { name: words.none.title })).toBeNull()
-    expect(router.state.location.pathname).toBe('/join')
     expect(router.state.location.search).toMatchObject({ token: 'tok-1' })
   })
 

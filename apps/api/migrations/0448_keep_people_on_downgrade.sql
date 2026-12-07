@@ -4,6 +4,8 @@
 alter table membership add column paused_by text check (paused_by = 'plan');
 alter table seller add column paused_by text check (paused_by = 'plan');
 alter table rider add column paused_by text check (paused_by = 'plan');
+-- An Owner's Suspend clears the plan's pause, so Restore checks the limit afresh (#1841).
+grant update (paused_by) on rider to app_request;
 
 -- The Owner's picks for a smaller plan, held until it takes effect, as keep_products (0170): membership, seller, rider ids.
 alter table store_subscription

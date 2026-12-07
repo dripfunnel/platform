@@ -1178,7 +1178,7 @@ a page with Show more, ticked as the API keeps them; what has an order waiting t
 the plan keeps is refused on the page; Save sends the Owner's picks to `keepProducts`, not while read-only. Reached from
 the trial-ending strip, a scheduled change's strip and, in the trial, "Or choose what to keep on {free plan}".
 **On #1841** the page also lists Team, Suppliers and Riders, each only when over its limit (`planKeep`'s areas), ticked
-as the API keeps them and capped at the limit; a rider with a delivery on the way can't be unticked. Save sends each
+as the API keeps them and capped at the limit, 100 at a time with Show more (`planKeepPeople`); a rider with a delivery on the way can't be unticked. Save sends each
 area over its limit in turn (`keepProducts`, then `keepStaff`, `keepSuppliers`, `keepRiders`), stopping at a refusal.
 Settings › People, Supplier and Riders say "Paused — over your plan" on whoever the plan paused; the store chooser
 says a store's plan has no room for them (`myPausedStores`), and accepting an invitation words `PLAN_LIMIT` the same way.

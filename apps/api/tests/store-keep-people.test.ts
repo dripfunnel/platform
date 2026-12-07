@@ -48,9 +48,9 @@ const paused = async (table: 'membership' | 'seller' | 'rider', storeId: string)
 const logged = (storeId: string, action: string) =>
   db.sql<{ actor_kind: string; actor_label: string; reason: string }[]>`select actor_kind, actor_label, reason from activity_log where store_id = ${storeId} and action = ${action}`
 
-const AREA = 'limit total paused people { id name always paused kept }'
+const AREA = 'limit total paused kept always next people { id name always paused kept }'
 const KEEP = `plan { name } from staff { ${AREA} } suppliers { ${AREA} } riders { ${AREA} }`
-type Area = { limit: number; total: number; paused: number; people: { id: string; name: string; always: boolean; paused: boolean; kept: boolean }[] } | null
+type Area = { limit: number; total: number; paused: number; kept: string[]; always: string[]; next: number | null; people: { id: string; name: string; always: boolean; paused: boolean; kept: boolean }[] } | null
 type Keep = { plan: { name: string }; from: string | null; staff: Area; suppliers: Area; riders: Area }
 const keptIn = (area: Area) => (area?.people ?? []).filter((p) => p.kept).map((p) => p.id).sort()
 
@@ -144,6 +144,7 @@ describe('choose who stays before a smaller plan (SAAS §6.2, #1841)', () => {
     expect(keptIn(keep.suppliers)).toEqual([t.sellerA1Second])
     expect(keptIn(keep.riders)).toEqual([ids.meena])
     expect(keep.riders?.people.find((p) => p.id === ids.meena)?.always).toBe(true)
+    expect(keep.riders).toMatchObject({ kept: [ids.meena], always: [ids.meena], next: null })
     // The Owner is never listed: Owners take no seat.
     expect(keep.staff?.people.map((p) => p.id)).not.toContain(await one(db.sql`select id from membership where user_id = ${w.people.owner}`))
     expect(await paused('membership', t.storeA1)).toEqual([])
@@ -230,6 +231,19 @@ describe('when the smaller plan takes effect', () => {
     expect((await w.gql('owner', 'mutation R($id: ID!) { resumeSupplier(id: $id) }', { id: ids.third })).code).toBe('PLAN_LIMIT')
     expect((await w.gql('owner', 'mutation R($id: ID!) { restoreRider(id: $id) { id } }', { id: ids.suspendedRider })).code).toBe('PLAN_LIMIT')
   })
+
+  it('lifts the plan’s pause on a Suspend, so Restore and Resume check the limit afresh', async () => {
+    expect((await w.gql('owner', 'mutation S($id: ID!) { suspendRider(id: $id) { id } }', { id: ids.ravi })).code).toBeUndefined()
+    expect((await w.gql('owner', 'mutation S($id: ID!) { suspendSupplier(id: $id, hideProducts: false) }', { id: t.sellerA1First })).code).toBeUndefined()
+    expect(await paused('rider', t.storeA1)).toEqual([ids.sunil])
+    expect(await paused('seller', t.storeA1)).toEqual([])
+    // Meena and A1Second hold Basic's one place each, so neither comes back as if it worked.
+    expect((await w.gql('owner', 'mutation R($id: ID!) { restoreRider(id: $id) { id } }', { id: ids.ravi })).code).toBe('PLAN_LIMIT')
+    expect((await w.gql('owner', 'mutation R($id: ID!) { resumeSupplier(id: $id) }', { id: t.sellerA1First })).code).toBe('PLAN_LIMIT')
+    // Back as the plan left them, for the upgrade below.
+    await db.sql`update rider set status = 'active', paused_by = 'plan' where id = ${ids.ravi}`
+    await db.sql`update seller set status = 'active', suspended_at = null, hide_products_while_suspended = null, paused_by = 'plan' where id = ${t.sellerA1First}`
+  })
 })
 
 describe('back on a bigger plan', () => {
@@ -276,5 +290,24 @@ describe('isolation (caller kind × store × seller)', () => {
     expect((await w.gql('a2Owner', `mutation K($ids: [ID!]!) { keepStaff(ids: $ids) { plan { name } } }`, { ids: [ids.nia] })).code).toBe('NOTHING_TO_KEEP')
     expect((await w.gql('bOwner', `mutation K($ids: [ID!]!) { keepStaff(ids: $ids) { plan { name } } }`, { ids: [ids.mo] })).code).toBe('NOT_FOUND')
     expect((await w.gql('bOwner', '{ myPausedStores }')).data?.['myPausedStores']).toEqual([])
+  })
+})
+
+describe('a long list', () => {
+  it('pages an area 100 at a time, with every kept id on the first answer', async () => {
+    for (let i = 0; i < 101; i++) {
+      const user = await one(db.sql`insert into "user" (partner_id, email, name, status) values (${t.partnerB}, ${`many${i}@b.example`}, ${`Many ${i}`}, 'active') returning id`)
+      await db.sql`insert into membership (user_id, store_id, role_key, status) values (${user}, ${t.storeB1}, 'staff', 'active')`
+    }
+    const first = (await w.gql('bOwner', `{ planKeep { ${KEEP} } }`)).data?.['planKeep'] as Keep
+    expect(first.staff).toMatchObject({ total: 103, paused: 102, next: 100 })
+    expect(first.staff?.people).toHaveLength(100)
+    expect(first.staff?.kept).toHaveLength(1)
+    const page = 'query P($after: Int!) { planKeepPeople(area: "staff", after: $after) { next people { id kept } } }'
+    const rest = (await w.gql('bOwner', page, { after: 100 })).data?.['planKeepPeople'] as { next: number | null; people: { id: string }[] }
+    expect(rest).toMatchObject({ next: null })
+    expect(rest.people).toHaveLength(3)
+    expect(new Set([...(first.staff?.people ?? []), ...rest.people].map((p) => p.id)).size).toBe(103)
+    expect((await w.gql('owner', page, { after: 0 })).data?.['planKeepPeople']).toBeNull()
   })
 })

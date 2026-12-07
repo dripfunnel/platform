@@ -290,7 +290,19 @@ export const registerBilling = (builder: StoreBuilder) => {
       limit: t.exposeInt('limit'),
       total: t.exposeInt('total'),
       paused: t.exposeInt('paused'),
+      // Every id kept, and those of them who always stay, so ticks hold on pages not read yet.
+      kept: t.exposeIDList('kept'),
+      always: t.exposeIDList('always'),
       people: t.field({ type: [KeepPerson], resolve: (a) => a.people }),
+      // The offset `planKeepPeople` takes for the next page; null on the last.
+      next: t.exposeInt('next', { nullable: true }),
+    }),
+  })
+  type KeepPageDto = NonNullable<Awaited<ReturnType<ReturnType<typeof createStoreBillingService>['planKeepPeople']>>>
+  const KeepPeoplePage = builder.objectRef<KeepPageDto>('PlanKeepPeoplePage').implement({
+    fields: (t) => ({
+      people: t.field({ type: [KeepPerson], resolve: (p) => p.people }),
+      next: t.exposeInt('next', { nullable: true }),
     }),
   })
   const Keep = builder.objectRef<NonNullable<KeepDto>>('PlanKeep').implement({
@@ -336,6 +348,13 @@ export const registerBilling = (builder: StoreBuilder) => {
 
   builder.queryFields((t) => ({
     planKeep: t.field({ type: Keep, nullable: true, extensions: { access: read }, resolve: (_, __, ctx) => service(ctx).planKeep() }),
+    planKeepPeople: t.field({
+      type: KeepPeoplePage,
+      nullable: true,
+      args: { area: t.arg.string({ required: true }), after: t.arg.int({ required: true }) },
+      extensions: { access: read },
+      resolve: (_, { area, after }, ctx) => service(ctx).planKeepPeople(area, after),
+    }),
     storeDataExport: t.field({ type: [DataPart], args: { id: t.arg.id({ required: true }) }, extensions: { access: exportAccess }, resolve: (_, { id }, ctx) => dataExport(ctx).read(String(id)) }),
   }))
 

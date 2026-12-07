@@ -102,7 +102,7 @@ export const setSupplierShipping = async (tx: ScopedSql, id: string, mode: Shipp
 }
 
 export const markSupplierSuspended = async (tx: ScopedSql, id: string, hide: boolean, now: Date): Promise<void> => {
-  await tx`update seller set status = 'suspended', suspended_at = ${now}, hide_products_while_suspended = ${hide} where id = ${id}`
+  await tx`update seller set status = 'suspended', suspended_at = ${now}, hide_products_while_suspended = ${hide}, paused_by = null where id = ${id}`
 }
 
 /** Back to active, or to invited when nobody has joined yet. */
