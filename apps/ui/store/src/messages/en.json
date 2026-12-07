@@ -644,6 +644,7 @@
       "body": "Your account isn’t a member of any store on this site. If you were invited, open the link in the invitation email.",
       "signOut": "Sign out"
     },
+    "paused": "{store}’s plan has no room for you right now. Ask the store’s owner.",
     "error": {
       "title": "We couldn’t load your stores",
       "body": "The store service didn’t answer. Try again in a moment.",
@@ -672,6 +673,7 @@
     "show": "Show",
     "hide": "Hide",
     "notConnected": "We couldn’t reach the store service. Nothing was changed. Try again in a moment.",
+    "planLimit": "This store’s plan has no room for you right now. Ask the store’s owner.",
     "rateLimited": "Too many tries in a short time. Wait a few minutes, then try again.",
     "google": {
       "button": "Continue with Google",
@@ -3537,6 +3539,7 @@
         "active": "Active",
         "suspended": "Suspended"
       },
+      "pausedByPlan": "Paused — over your plan",
       "online": "Online",
       "offline": "Offline",
       "none": "—",
@@ -3771,6 +3774,7 @@
         "one": "1 product",
         "other": "{count} products"
       },
+      "pausedByPlan": "Paused — over your plan",
       "supplierStatus": {
         "invited": "Invite sent",
         "active": "Active",
@@ -7444,13 +7448,39 @@
     "stays": "Stays on sale",
     "paused": "Paused",
     "full": "{plan} keeps {limit} — untick one first.",
+    "fromPeople": "From {date} you’re on {plan}, which has room for fewer people. Pick who stays — or choose a plan and keep everyone.",
+    "nowPeople": "You’re on {plan}, which has room for fewer people. Swap who stays any time.",
+    "areas": {
+      "staff": {
+        "title": "Team · {kept} of {limit} can sign in",
+        "note": "The owner never takes a seat. Any room left goes to whoever joined first.",
+        "stays": "Can sign in",
+        "paused": "Can’t sign in"
+      },
+      "suppliers": {
+        "title": "Suppliers · {kept} of {limit} stay",
+        "note": "A supplier with an order waiting to ship comes first, then the one who sold most recently. Their products follow the products list.",
+        "stays": "Stays",
+        "paused": "Logins paused"
+      },
+      "riders": {
+        "title": "Riders · {kept} of {limit} stay",
+        "note": "A rider with a delivery on the way always stays. Any room left goes to whoever joined first.",
+        "stays": "Stays",
+        "paused": "Can’t sign in"
+      }
+    },
+    "onDelivery": "Has a delivery on the way — always stays",
+    "fullArea": "{plan} has room for {limit} here — untick one first.",
     "more": "Show more",
-    "note": "Nothing is deleted. Paused products are hidden from shoppers and kept as they are. Choose a bigger plan any time and they come back exactly as they were.",
+    "note": "Nothing is deleted. Paused products are hidden from shoppers and kept as they are; paused people show “Paused — over your plan” and can’t sign in. Choose a bigger plan any time and everything comes back exactly as it was.",
     "back": "Back",
     "saveFrom": "Keep these from {date}",
     "save": "Save what’s kept",
     "saved": "Saved — {kept} stay on sale.",
     "savedFrom": "Saved — from {date}, {kept} stay on sale.",
+    "savedPeople": "Saved — who stays is set.",
+    "savedPeopleFrom": "Saved — who stays is set from {date}.",
     "readOnly": "View only: what’s kept can’t change right now.",
     "loading": "Loading your products",
     "error": {
@@ -7460,7 +7490,7 @@
     },
     "nothing": {
       "title": "Nothing to choose",
-      "body": "Your plan holds all your products, so everything stays on sale.",
+      "body": "Your plan has room for all your products and people, so everything stays.",
       "action": "Back to Billing"
     },
     "denied": {
@@ -7547,6 +7577,8 @@
       "person.password_changed": "changed their password",
       "member.invited": "invited {target}",
       "member.removed": "removed {target}",
+      "member.plan_paused": "paused {target} — over the plan",
+      "member.plan_restored": "brought back {target} — the plan has room",
       "member.role_changed": "changed {target}’s role",
       "member.invitation_resent": "sent {target}’s invitation again",
       "member.invitation_revoked": "withdrew {target}’s invitation",
@@ -7554,6 +7586,8 @@
       "supplier.access_changed": "changed what {target} can do",
       "supplier.shipping_mode_changed": "changed how {target} ships",
       "supplier.suspended": "suspended {target}",
+      "supplier.plan_paused": "paused supplier {target} — over the plan",
+      "supplier.plan_restored": "brought back supplier {target} — the plan has room",
       "supplier.resumed": "reactivated {target}",
       "supplier.removed": "removed {target}",
       "supplier.person_added": "added a person to {target}",
@@ -7598,6 +7632,8 @@
       "rider.invited": "invited rider {target}",
       "rider.invitation_resent": "texted rider {target} the invitation again",
       "rider.suspended": "suspended rider {target}",
+      "rider.plan_paused": "paused rider {target} — over the plan",
+      "rider.plan_restored": "brought back rider {target} — the plan has room",
       "rider.restored": "restored rider {target}",
       "rider.removed": "removed rider {target}",
       "mobile_app.assets_saved": "saved the mobile apps’ icon, splash and text ({target})",
@@ -7811,6 +7847,9 @@
       "billing.change_scheduled": "scheduled a plan change",
       "billing.change_cancelled": "cancelled a scheduled plan change",
       "billing.products_kept": "chose the products to keep on the new plan",
+      "billing.staff_kept": "chose who on the team stays on the new plan",
+      "billing.suppliers_kept": "chose the suppliers who stay on the new plan",
+      "billing.riders_kept": "chose the riders who stay on the new plan",
       "store.cancelled": "cancelled the store’s plan",
       "billing.payment_method_set": "changed the payment method for the plan",
       "billing.details_saved": "saved the billing details",

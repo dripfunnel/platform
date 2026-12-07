@@ -38,13 +38,13 @@ const { SettingsPage } = await import('./SettingsPage')
 
 const owner: Acting = { store: { id: 's1', name: 'Kesari' }, role: 'owner', tier: null, seller: null, plan: null, permissions: ['catalog.read', 'settings'] }
 
-const person = (p: Partial<Person> & Pick<Person, 'id' | 'email'>): Person => ({ kind: 'member', name: null, role: 'staff', you: false, since: '2026-08-01T09:00:00Z', expiresAt: null, expired: false, ...p })
+const person = (p: Partial<Person> & Pick<Person, 'id' | 'email'>): Person => ({ kind: 'member', name: null, role: 'staff', you: false, since: '2026-08-01T09:00:00Z', expiresAt: null, expired: false, pausedByPlan: false, ...p })
 const people = [
   person({ id: 'm1', email: 'farhan@k.in', name: 'Farhan Ali', role: 'owner', you: true }),
   person({ id: 'm2', email: 'meera@k.in', name: 'Meera Joshi', role: 'manager' }),
   person({ id: 'i1', email: 'asha@example.com', kind: 'invitation', expiresAt: '2026-10-11T09:00:00Z' }),
 ]
-const supplier = (s: Partial<Supplier> & Pick<Supplier, 'id' | 'name'>): Supplier => ({ accessLevel: 'vendor-catalogue', shippingMode: 'to-store', labelAccount: 'store', status: 'active', users: 1, products: 4, ...s })
+const supplier = (s: Partial<Supplier> & Pick<Supplier, 'id' | 'name'>): Supplier => ({ accessLevel: 'vendor-catalogue', shippingMode: 'to-store', labelAccount: 'store', status: 'active', users: 1, products: 4, pausedByPlan: false, ...s })
 const suppliers = [supplier({ id: 'v1', name: 'Northwind Textiles', users: 2, products: 14, labelAccount: 'own' }), supplier({ id: 'v3', name: 'Moradabad Brass', status: 'suspended', accessLevel: 'vendor-stock', products: 3 })]
 
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
@@ -86,6 +86,17 @@ describe('people', () => {
     expect(row('asha@example.com').getByText(w.waitingStatus)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: `${w.waiting} · 1` }))
     expect(within(screen.getByRole('list', { name: w.peopleTitle })).getAllByRole('listitem').map((li) => li.querySelector('strong')?.textContent)).toEqual(['asha@example.com'])
+  })
+
+  it('says who the plan paused, in People and Suppliers (#1841)', async () => {
+    api.loadPeople.mockResolvedValue([...people, person({ id: 'm9', email: 'nia@k.in', name: 'Nia Rao', pausedByPlan: true })])
+    api.loadSuppliers.mockResolvedValue([...suppliers, supplier({ id: 'v9', name: 'Jaipur Blue', pausedByPlan: true })])
+    await show('people')
+    expect(row('Nia Rao').getByText(w.pausedByPlan)).toBeTruthy()
+    expect(row('Meera Joshi').queryByText(w.pausedByPlan)).toBeNull()
+    cleanup()
+    await show('supplier')
+    expect(row('Jaipur Blue').getByText(w.pausedByPlan)).toBeTruthy()
   })
 
   it('invites someone in two steps: their email, then their role', async () => {

@@ -25,8 +25,8 @@ export const selectMyMemberships = async (tx: ScopedSql, userId: string, partner
     from membership m
     join store s on s.id = m.store_id
     left join seller se on se.id = m.seller_id
-    where m.user_id = ${userId} and m.status = 'active' and s.partner_id = ${partnerId} and s.status <> 'closed'
-      and (m.seller_id is null or se.status = 'active')
+    where m.user_id = ${userId} and m.status = 'active' and m.paused_by is null and s.partner_id = ${partnerId} and s.status <> 'closed'
+      and (m.seller_id is null or (se.status = 'active' and se.paused_by is null))
       and ${window.after ? tx`(m.created_at, m.id) < (${window.after.occurredAt}, ${window.after.id})` : tx`true`}
       and ${window.before ? tx`(m.created_at, m.id) > (${window.before.occurredAt}, ${window.before.id})` : tx`true`}
     order by m.created_at ${window.before && !window.after ? tx`asc` : tx`desc`}, m.id ${window.before && !window.after ? tx`asc` : tx`desc`}
@@ -63,3 +63,14 @@ export const selectOpenSupportSession = async (tx: ScopedSql, now: Date): Promis
   const rows = await tx<OpenSupportRow[]>`select partner_name, agent_name, expires_at from open_support_banner(${now})`
   return rows[0] ?? null
 }
+
+/** The person's seats this partner's stores have paused for their plan (SAAS §6.2, #1841), by store name; `system` scope, as `selectMyMemberships`. */
+export const selectMyPausedStores = async (tx: ScopedSql, userId: string, partnerId: string): Promise<string[]> =>
+  (
+    await tx<{ name: string }[]>`
+      select distinct s.name from membership m join store s on s.id = m.store_id left join seller se on se.id = m.seller_id
+      where m.user_id = ${userId} and m.status = 'active' and s.partner_id = ${partnerId} and s.status <> 'closed'
+        and (m.paused_by is not null or (se.status = 'active' and se.paused_by is not null))
+      order by s.name limit 20
+    `
+  ).map((r) => r.name)

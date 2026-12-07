@@ -183,4 +183,4 @@ export const selectOfferDistance = async (tx: ScopedSql, storeId: string, delive
 
 export const roundHasOffers = async (tx: ScopedSql, d: DeliveryRow): Promise<boolean> => (await tx`select 1 from delivery_offer where delivery_id = ${d.id} and offer_round = ${d.offer_round} limit 1`).length > 0
 
-export const dispatchRecipients = async (tx: ScopedSql, storeId: string, roles: readonly string[]): Promise<string[]> => (await tx<{ email: string }[]>`select distinct u.email from membership m join "user" u on u.id = m.user_id where m.store_id = ${storeId} and m.seller_id is null and m.status = 'active' and u.status = 'active' and m.role_key = any(${pgArray(roles)}::text[]) order by u.email limit 50`).map((r) => r.email)
+export const dispatchRecipients = async (tx: ScopedSql, storeId: string, roles: readonly string[]): Promise<string[]> => (await tx<{ email: string }[]>`select distinct u.email from membership m join "user" u on u.id = m.user_id where m.store_id = ${storeId} and m.seller_id is null and m.status = 'active' and m.paused_by is null and u.status = 'active' and m.role_key = any(${pgArray(roles)}::text[]) order by u.email limit 50`).map((r) => r.email)

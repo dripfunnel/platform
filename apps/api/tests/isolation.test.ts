@@ -914,7 +914,6 @@ describe('the backstop itself', () => {
       'partner_domain_record_owner',
       'partner_end_subscription',
       'partner_host_claimed',
-      'partner_keep_within_plan',
       'partner_may_add_owner',
       'partner_move_subscription',
       'partner_user_email_limit',

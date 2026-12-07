@@ -23,6 +23,8 @@ export interface SupplierRow {
   created_at: Date
   /** Its people, joined or invited. */
   users: number
+  /** Paused by the store's plan (SAAS §6.2, #1841). */
+  paused_by_plan: boolean
   /** Its products in the catalogue, hidden ones included. */
   products: number
 }
@@ -39,7 +41,7 @@ const filterOf = (tx: ScopedSql, filter: SupplierFilter) => {
 }
 
 const columns = (tx: ScopedSql) => tx`
-  s.id, s.name, s.access_level, s.shipping_mode, s.label_account, s.status, s.hide_products_while_suspended, s.suspended_at, s.created_at,
+  s.id, s.name, s.access_level, s.shipping_mode, s.label_account, s.status, s.hide_products_while_suspended, s.suspended_at, s.created_at, s.paused_by is not null as paused_by_plan,
   (select count(*)::int from membership m where m.seller_id = s.id and m.status in ('active', 'invited')) as users,
   (select count(*)::int from product p where p.seller_id = s.id and p.deleted_at is null) as products
 `
@@ -70,7 +72,7 @@ export const countSuppliers = async (tx: ScopedSql, storeId: string): Promise<{ 
 
 /** Suppliers the plan counts (SAAS §6.2): every one not removed. */
 export const countLiveSuppliers = async (tx: ScopedSql, storeId: string): Promise<number> =>
-  (await tx<{ n: number }[]>`select count(*)::int as n from seller where store_id = ${storeId} and status <> 'removed'`)[0]?.n ?? 0
+  (await tx<{ n: number }[]>`select count(*)::int as n from seller where store_id = ${storeId} and status <> 'removed' and paused_by is null`)[0]?.n ?? 0
 
 export const supplierNameTaken = async (tx: ScopedSql, storeId: string, name: string): Promise<boolean> =>
   (await tx`select 1 from seller where store_id = ${storeId} and lower(name) = lower(${name}) and status <> 'removed'`).length > 0

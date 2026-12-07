@@ -13,7 +13,7 @@ import { messages } from '../../messages'
 
 const words = messages.keep
 
-const billing = vi.hoisted(() => ({ loadPlanKeep: vi.fn(), keepProducts: vi.fn() }))
+const billing = vi.hoisted(() => ({ loadPlanKeep: vi.fn(), keepProducts: vi.fn(), keepPeople: { staff: vi.fn(), suppliers: vi.fn(), riders: vi.fn() } }))
 vi.mock('../../api/billing', async (actual) => ({ ...(await actual<typeof import('../../api/billing')>()), ...billing }))
 const products = vi.hoisted(() => ({ loadProducts: vi.fn() }))
 vi.mock('../../api/products', async (actual) => ({ ...(await actual<typeof import('../../api/products')>()), ...products }))
@@ -25,7 +25,7 @@ const rows = [row('p1', 'Saree'), row('p2', 'Kurta'), row('p3', 'Dupatta'), row(
 const page = (r: ProductRow[], next: string | null = null): ProductPage => ({ rows: r, next, previous: null })
 
 // Free keeps 2: the dupatta has an order waiting, the saree is the Owner's pick or a best seller.
-const keep: PlanKeep = { plan: { id: 'free', name: 'Free' }, limit: 2, from: '2026-10-11T00:00:00.000Z', products: 5, paused: 3, kept: ['p3', 'p1'], waiting: ['p3'] }
+const keep: PlanKeep = { plan: { id: 'free', name: 'Free' }, limit: 2, from: '2026-10-11T00:00:00.000Z', products: 5, paused: 3, kept: ['p3', 'p1'], waiting: ['p3'], staff: null, suppliers: null, riders: null }
 
 const owner: Acting = { store: { id: 's1', name: 'Kesari' }, role: 'owner', tier: null, seller: null, plan: null, permissions: ['billing'] }
 const manager: Acting = { ...owner, role: 'manager', permissions: ['reports.read'] }
@@ -141,6 +141,58 @@ describe('Choose what to keep', () => {
     fireEvent.click(screen.getByRole('button', { name: words.error.retry }))
     await settle()
     expect(box('Saree').checked).toBe(true)
+  })
+})
+
+// Free has room for 1 staff and 1 rider (#1841): Mo joined first; Ravi has a delivery on the way, so he always stays.
+const person = (id: string, name: string, kept: boolean, always = false) => ({ id, name, always, paused: false, kept })
+const staff = { limit: 1, total: 2, paused: 1, people: [person('m1', 'Mo', true), person('m2', 'Nia', false)] }
+const riders = { limit: 1, total: 2, paused: 1, people: [person('r1', 'Ravi', true, true), person('r2', 'Sunil', false)] }
+const people: PlanKeep = { ...keep, products: 2, paused: 0, staff, riders }
+
+describe('people over the plan', () => {
+  it('lists each area over its limit, holds a rider on a delivery, and caps the ticks', async () => {
+    billing.loadPlanKeep.mockResolvedValue(people)
+    await show(owner)
+    expect(screen.queryByRole('heading', { name: /Products ·/ })).toBeNull()
+    expect(screen.getByText(/From Oct 11, 2026 you’re on Free, which has room for fewer people/)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Team · 1 of 1 can sign in' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Riders · 1 of 1 stay' })).toBeTruthy()
+    expect(box('Mo').checked).toBe(true)
+    expect(box('Ravi')).toMatchObject({ checked: true, disabled: true })
+    expect(screen.getByText(words.onDelivery)).toBeTruthy()
+    fireEvent.click(box('Nia'))
+    expect(screen.getByRole('alert').textContent).toBe('Free has room for 1 here — untick one first.')
+    expect(box('Nia').checked).toBe(false)
+    fireEvent.click(box('Sunil'))
+    expect(box('Sunil').checked).toBe(false)
+  })
+
+  it('saves each area over its limit, only the picks, and never the products when they fit', async () => {
+    billing.loadPlanKeep.mockResolvedValue(people)
+    billing.keepPeople.staff.mockResolvedValue({ ...people, staff: { ...staff, people: [person('m1', 'Mo', false), person('m2', 'Nia', true)] } })
+    billing.keepPeople.riders.mockImplementation(async () => ({ ...people, staff: { ...staff, people: [person('m1', 'Mo', false), person('m2', 'Nia', true)] } }))
+    await show(owner)
+    fireEvent.click(box('Mo'))
+    fireEvent.click(box('Nia'))
+    fireEvent.click(saveButton())
+    await settle()
+    expect(billing.keepProducts).not.toHaveBeenCalled()
+    expect(billing.keepPeople.staff).toHaveBeenCalledWith(['m2'])
+    expect(billing.keepPeople.riders).toHaveBeenCalledWith([])
+    expect(billing.keepPeople.suppliers).not.toHaveBeenCalled()
+    expect(screen.getByRole('status').textContent).toContain('Saved — who stays is set from Oct 11, 2026.')
+    expect(box('Nia').checked).toBe(true)
+  })
+
+  it('stops at the first refusal and says it', async () => {
+    billing.loadPlanKeep.mockResolvedValue(people)
+    billing.keepPeople.staff.mockRejectedValue(new ApiError('TOO_MANY', 'no'))
+    await show(owner)
+    fireEvent.click(saveButton())
+    await settle()
+    expect(screen.getByRole('alert').textContent).toBe(messages.billing.refused.TOO_MANY)
+    expect(billing.keepPeople.riders).not.toHaveBeenCalled()
   })
 })
 

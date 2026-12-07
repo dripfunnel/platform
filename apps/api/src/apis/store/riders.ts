@@ -82,6 +82,8 @@ export const registerRiders = (builder: StoreBuilder) => {
       // invited (hasn't signed in yet) | active | suspended.
       status: t.exposeString('status'),
       online: t.exposeBoolean('online'),
+      // Paused by the store's plan: can't sign in or go online (SAAS §6.2).
+      pausedByPlan: t.exposeBoolean('paused_by_plan'),
       vehicleType: t.exposeString('vehicle_type', { nullable: true }),
       vehicleNumber: t.exposeString('vehicle_number', { nullable: true }),
       // Deliveries come with DL 5 and DL 6 (#842, #843).

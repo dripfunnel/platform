@@ -1248,6 +1248,9 @@ type Mutation {
   issueGiftCard(issueKey: ID!, productId: ID!, recipientEmail: String!, recipientName: String, versionId: ID!): ID
   issueSupportWriteCode(sessionId: ID!): SupportWriteCode
   keepProducts(ids: [ID!]!): PlanKeep
+  keepRiders(ids: [ID!]!): PlanKeep
+  keepStaff(ids: [ID!]!): PlanKeep
+  keepSuppliers(ids: [ID!]!): PlanKeep
   makeDomainPrimary(id: ID): Boolean
   markDeliveryDelivered(cashReceived: Boolean, deliveryId: ID!, reason: String!): Boolean
   markOrderPaid(orderId: ID!): Boolean
@@ -1962,7 +1965,25 @@ type PlanKeep {
   paused: Int
   plan: BillingPlanName
   products: Int
+  riders: PlanKeepArea
+  staff: PlanKeepArea
+  suppliers: PlanKeepArea
   waiting: [ID!]
+}
+
+type PlanKeepArea {
+  limit: Int
+  paused: Int
+  people: [PlanKeepPerson!]
+  total: Int
+}
+
+type PlanKeepPerson {
+  always: Boolean
+  id: ID
+  kept: Boolean
+  name: String
+  paused: Boolean
 }
 
 type PlanPaymentConfirmed {
@@ -2472,6 +2493,7 @@ type Query {
   menu: Menu
   mobileApps: MobileApps
   myActivity(after: String, before: String, first: Int): MyActivity
+  myPausedStores: [String!]
   mySales(after: String, before: String, first: Int): SupplierSalePage
   mySessions: [SignedInSession!]
   myStores(after: String, before: String, first: Int): StoreChoices
@@ -2726,6 +2748,7 @@ type Rider {
   id: ID
   name: String
   online: Boolean
+  pausedByPlan: Boolean
   phone: String
   status: String
   vehicleNumber: String
@@ -3299,6 +3322,7 @@ type StorePerson {
   id: ID
   kind: String
   name: String
+  pausedByPlan: Boolean
   role: String
   since: String
   you: Boolean
@@ -3627,6 +3651,7 @@ type Supplier {
   id: ID
   labelAccount: String
   name: String
+  pausedByPlan: Boolean
   products: Int
   shippingMode: String
   status: String

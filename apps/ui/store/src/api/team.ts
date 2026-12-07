@@ -19,6 +19,7 @@ const personSchema = z.object({
   since: z.string(),
   expiresAt: z.string().nullable(),
   expired: z.boolean(),
+  pausedByPlan: z.boolean(),
 })
 export type Person = z.infer<typeof personSchema>
 
@@ -28,7 +29,7 @@ export const loadPeople = (): Promise<Person[]> =>
     async (after) =>
       (
         await query(
-          'query P($after: String) { people(first: 50, after: $after) { nodes { id kind name email role you since expiresAt expired } pageInfo { hasNextPage endCursor } } }',
+          'query P($after: String) { people(first: 50, after: $after) { nodes { id kind name email role you since expiresAt expired pausedByPlan } pageInfo { hasNextPage endCursor } } }',
           z.object({ people: z.object({ nodes: z.array(personSchema), pageInfo: pageInfoSchema }) }),
           { after },
         )
@@ -70,6 +71,7 @@ const supplierSchema = z.object({
   status: z.enum(['invited', 'active', 'suspended']),
   users: z.number().int(),
   products: z.number().int(),
+  pausedByPlan: z.boolean(),
 })
 export type Supplier = z.infer<typeof supplierSchema>
 
@@ -79,7 +81,7 @@ export const loadSuppliers = (): Promise<Supplier[]> =>
     async (after) =>
       (
         await query(
-          'query S($after: String) { suppliers(first: 50, after: $after) { nodes { id name accessLevel shippingMode labelAccount status users products } pageInfo { hasNextPage endCursor } } }',
+          'query S($after: String) { suppliers(first: 50, after: $after) { nodes { id name accessLevel shippingMode labelAccount status users products pausedByPlan } pageInfo { hasNextPage endCursor } } }',
           z.object({ suppliers: z.object({ nodes: z.array(supplierSchema), pageInfo: pageInfoSchema }) }),
           { after },
         )

@@ -5,6 +5,7 @@ import { supplierTiers, type SupplierTier } from '#auth/storePermissions'
 import type { PageWindow } from '#core/paging'
 import { withScope, type ScopedSql } from '#db/scoped/index'
 import { lockStorePeople } from '#db/scoped/people'
+import { countHeldPlaces } from '#db/scoped/keepPeople'
 import {
   countLiveSuppliers,
   countSuppliers,
@@ -206,16 +207,25 @@ export const createStoreSuppliersService = ({ sql, caller, activity, facts, now 
       return hidden
     })
 
-  /** Hidden products come back as they were. Answers how many it showed again. */
-  const resume = (id: string) =>
-    run(async (tx) => {
+  /** Hidden products come back as they were, with room on the plan (SAAS §6.2, #1841). Answers how many it showed again. */
+  const resume = async (id: string): Promise<SuppliersResult<number>> => {
+    const allowance = await allowanceFor(sql, caller.context, 'suppliers', now())
+    const result = await run(async (tx): Promise<{ restored: number } | { over: number }> => {
+      await lockStorePeople(tx, storeId)
       const supplier = await locked(tx, id)
       if (supplier.status !== 'suspended') throw new Refused({ reason: 'NOT_SUSPENDED' })
+      const wanted = (await countHeldPlaces(tx, 'suppliers', storeId)) + 1
+      if (wanted > allowance) return { over: wanted }
       await markSupplierResumed(tx, id)
       const restored = await restoreSupplierProducts(tx, storeId, id, now())
       await activity.record(tx, entry(suppliersAudit.resumed, { id, label: supplier.name }, `products back: ${restored}`))
-      return restored
+      return { restored }
     })
+    if (!result.ok) return result
+    if ('restored' in result.value) return { ok: true, value: result.value.restored }
+    const limit = await planLimitFor(sql, caller.context, { key: 'suppliers', total: result.value.over }, now())
+    return { ok: false, reason: 'PLAN_LIMIT', limit: limit ?? { key: 'suppliers', limit: allowance, unlockedBy: null } }
+  }
 
   /** Its people lose access at once; its products are hidden and kept, still marked as its own (ACCESS §7.5). Answers how many it hid. */
   const remove = (id: string) =>

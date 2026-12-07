@@ -16,9 +16,11 @@ export interface RiderRow {
   current_delivery_id: string | null
   online: boolean
   created_at: Date
+  /** Paused by the store's plan (SAAS §6.2, #1841). */
+  paused_by_plan: boolean
 }
 
-const columns = (tx: ScopedSql) => tx`r.id, r.name, r.phone, r.status, r.vehicle_type, r.vehicle_number, r.online_at is not null as online, r.created_at,
+const columns = (tx: ScopedSql) => tx`r.id, r.name, r.phone, r.status, r.vehicle_type, r.vehicle_number, r.online_at is not null as online, r.created_at, r.paused_by is not null as paused_by_plan,
   (select d.id from delivery d where d.rider_id = r.id and d.store_id = r.store_id and d.state in ('assigned','picked_up') order by (d.state = 'picked_up') desc, d.assigned_at, d.id limit 1) as current_delivery_id`
 
 /** Newest first; a removed rider leaves the list, its row kept for past deliveries. */
@@ -39,7 +41,7 @@ export const lockRider = async (tx: ScopedSql, storeId: string, id: string): Pro
 
 /** Riders the plan counts (DELIVERY §9): those invited or active. */
 export const countCountedRiders = async (tx: ScopedSql, storeId: string): Promise<number> =>
-  (await tx<{ n: number }[]>`select count(*)::int as n from rider where store_id = ${storeId} and status in ('invited', 'active')`)[0]?.n ?? 0
+  (await tx<{ n: number }[]>`select count(*)::int as n from rider where store_id = ${storeId} and status in ('invited', 'active') and paused_by is null`)[0]?.n ?? 0
 
 /** The number belongs to a rider here already, suspended ones included (the unique index's rule). */
 export const riderPhoneTaken = async (tx: ScopedSql, storeId: string, phone: string): Promise<boolean> =>

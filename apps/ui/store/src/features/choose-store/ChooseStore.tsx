@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { actingStore } from '../../acting'
 import { shellSample } from '../../api/sample'
-import { loadMe, loadMyStores, openStore, signOut, type Me, type StoreChoice } from '../../api/shell'
+import { loadMe, loadMyPausedStores, loadMyStores, openStore, signOut, type Me, type StoreChoice } from '../../api/shell'
 import { fill, formatCount, messages, plural } from '../../messages'
 import { AuthFrame } from '../auth/AuthFrame'
 import { Foot, Secondary } from '../auth/fields'
@@ -13,7 +13,7 @@ import './chooseStore.css'
 
 const words = messages.chooseStore
 
-type View = { kind: 'loading' } | { kind: 'error' } | { kind: 'none'; me: Me } | { kind: 'pick'; me: Me; stores: StoreChoice[] }
+type View = { kind: 'loading' } | { kind: 'error' } | { kind: 'none'; me: Me; paused: string[] } | { kind: 'pick'; me: Me; stores: StoreChoice[]; paused: string[] }
 
 /** None is refused, one goes straight in, several are listed: the portal never picks between them. */
 export const chooserStep = (stores: readonly StoreChoice[]): { kind: 'none' } | { kind: 'open'; choice: StoreChoice } | { kind: 'pick' } => {
@@ -31,6 +31,9 @@ export const joinDestination = (next: unknown, origin: string): string | null =>
   const url = new URL(destination, origin)
   return url.pathname === '/join' && url.searchParams.get('token') ? destination : null
 }
+
+/** Stores whose plan paused this person's seat, never naming the plan (SAAS §6.2). */
+const pausedText = (stores: readonly string[]) => stores.map((store) => fill(words.paused, { store })).join(' ')
 
 /** Signed out on the chooser: sign-in comes back here with the same landing, as loadShell's redirect does. */
 export const signInSearch = (next: unknown, origin: string): { next: string } => ({ next: chooserDestination(next, origin) })
@@ -65,7 +68,7 @@ export const ChooseStore = ({ next, as }: { next: string | undefined; as?: strin
   const load = useCallback(async () => {
     setView({ kind: 'loading' })
     if (sample) {
-      setView({ kind: 'pick', me: sample.me, stores: sample.stores })
+      setView({ kind: 'pick', me: sample.me, stores: sample.stores, paused: [] })
       return
     }
     try {
@@ -74,14 +77,14 @@ export const ChooseStore = ({ next, as }: { next: string | undefined; as?: strin
         await navigate({ to: '/sign-in', search: signInSearch(next, window.location.origin) })
         return
       }
-      const stores = await loadMyStores()
+      const [stores, paused] = await Promise.all([loadMyStores(), loadMyPausedStores().catch((): string[] => [])])
       const step = chooserStep(stores)
       if (step.kind === 'none') {
         const join = joinDestination(next, window.location.origin)
         if (join) await navigate({ href: join })
-        else setView({ kind: 'none', me })
+        else setView({ kind: 'none', me, paused })
       } else if (step.kind === 'open') await open(step.choice)
-      else setView({ kind: 'pick', me, stores })
+      else setView({ kind: 'pick', me, stores, paused })
     } catch {
       setView({ kind: 'error' })
     }
@@ -98,7 +101,7 @@ export const ChooseStore = ({ next, as }: { next: string | undefined; as?: strin
   if (view.kind === 'error') return <AuthFrame panel="in" title={words.error.title}><ErrorState title={words.error.title} body={words.error.body} retry={{ label: words.error.retry, onRetry: () => void load() }} /></AuthFrame>
   if (view.kind === 'none')
     return (
-      <AuthFrame panel="in" title={words.none.title} sub={words.none.body} icon={{ name: 'alert', tone: 'warning' }}>
+      <AuthFrame panel="in" title={words.none.title} sub={view.paused.length ? pausedText(view.paused) : words.none.body} icon={{ name: 'alert', tone: 'warning' }}>
         <Secondary onClick={() => void navigate({ to: '/stores/new' })}>{words.create.action}</Secondary>
         <Foot text={words.notYou} link={words.none.signOut} onClick={leave} />
       </AuthFrame>
@@ -128,6 +131,7 @@ export const ChooseStore = ({ next, as }: { next: string | undefined; as?: strin
           )
         })}
       </ul>
+      {view.paused.length > 0 && <p className="df-store-choices-paused">{pausedText(view.paused)}</p>}
       {!sample && <Secondary onClick={() => void navigate({ to: '/stores/new' })}>{words.create.action}</Secondary>}
       <Foot text={words.notYou} link={words.signOut} onClick={leave} />
     </AuthFrame>

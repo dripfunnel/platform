@@ -213,9 +213,9 @@ export const RidersTab = ({ first, canEdit, onChanged }: RidersTabProps) => {
                     <span>{r.phone ?? ''}</span>
                   </span>
                 </span>
-                <span className={`df-team-status df-team-status--${tones[r.status]}`}>
+                <span className={`df-team-status df-team-status--${r.pausedByPlan ? 'off' : tones[r.status]}`}>
                   <span className="df-visually-hidden">{words.columns.status}: </span>
-                  {words.statuses[r.status]}
+                  {r.pausedByPlan ? words.pausedByPlan : words.statuses[r.status]}
                 </span>
                 {r.status === 'active' ? (
                   <span className="df-riders-online" data-on={r.online}>

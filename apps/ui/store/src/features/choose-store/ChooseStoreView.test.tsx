@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { messages } from '../../messages'
 
-const shell = vi.hoisted(() => ({ loadMe: vi.fn(), loadMyStores: vi.fn(), openStore: vi.fn(), readShell: vi.fn() }))
+const shell = vi.hoisted(() => ({ loadMe: vi.fn(), loadMyStores: vi.fn(), loadMyPausedStores: vi.fn(), openStore: vi.fn(), readShell: vi.fn() }))
 vi.mock('../../api/shell', async (actual) => ({ ...(await actual<typeof import('../../api/shell')>()), ...shell }))
 const auth = vi.hoisted(() => ({ lookUpInvitation: vi.fn(), joinStoreOnce: vi.fn() }))
 vi.mock('../../api/auth', async (actual) => ({ ...(await actual<typeof import('../../api/auth')>()), ...auth }))
@@ -34,6 +34,7 @@ const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve
 
 beforeEach(() => {
   shell.readShell.mockRejectedValue(new Error('not in this test'))
+  shell.loadMyPausedStores.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -69,6 +70,14 @@ describe('the store chooser for a person in no store (#1356)', () => {
       expect(router.state.location.pathname).toBe('/stores')
       cleanup()
     }
+  })
+
+  it('says a store’s plan has no room for them, without naming the plan (#1841)', async () => {
+    shell.loadMe.mockResolvedValue(me)
+    shell.loadMyStores.mockResolvedValue([])
+    shell.loadMyPausedStores.mockResolvedValue(['Kesari'])
+    await openChooser()
+    expect(await screen.findByText('Kesari’s plan has no room for you right now. Ask the store’s owner.')).toBeTruthy()
   })
 
   it('lets them create a store, as a person whose only store was archived needs', async () => {
