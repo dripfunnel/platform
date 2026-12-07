@@ -61,6 +61,9 @@ const keepPeople = async (tx: ScopedSql, activity: ActivityLog, sub: { partner_i
   }
 }
 
+/** The outbox kind that runs `keepWithinPlan` for a store, queued with a partner's plan change so the relay retries it. */
+export const planKeepKind = 'plan.keep'
+
 /** Keeps the catalogue and the store's people within the plan the store is on now, with the Owner's picks, which it then forgets. */
 export const keepWithinPlan = async (tx: ScopedSql, activity: ActivityLog, storeId: string, at: Date): Promise<void> => {
   const sub = await selectBillingSubscription(tx, storeId)

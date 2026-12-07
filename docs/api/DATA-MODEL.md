@@ -958,7 +958,8 @@ first is ui/store/FIRST-RELEASE.md's (written on #184: all of it is in the relea
   `product.hidden_by = 'plan'`, `payment_provider_account.paused_by_plan`, and on #1841 (0448) the
   three `paused_by` columns, apart from the Owner's Suspend, with the picks in
   `store_subscription.keep_staff`, `keep_suppliers` and `keep_riders` (as `keep_products`). A paused
-  membership holds no seat (ACCESS §4). Market and `store_courier` have no paused state yet (the card that
+  membership holds no seat (ACCESS §4). Only `app_request` and `app_system` read `paused_by`: seat, sign-in and rider
+  checks run in system scope, so `app_rider`, `app_shop` and `app_definer` need no grant. Market and `store_courier` have no paused state yet (the card that
   enforces their limit adds it).
 
 ### 7.2 Store settings

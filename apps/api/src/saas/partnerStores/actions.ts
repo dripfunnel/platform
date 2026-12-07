@@ -6,7 +6,7 @@ import type { StoreRow, StoreStatus } from '#db/schema/saas'
 import { partnerEntry } from '#saas/activity/index'
 import { withScope, withSystemScope, type ScopedSql } from '#db/scoped/index'
 import { logEvent } from '#core/log'
-import { keepWithinPlan } from '#saas/storeBilling/index'
+import { keepWithinPlan, planKeepKind } from '#saas/storeBilling/index'
 import { selectCurrentVersions, selectLivePlanChoices } from '#db/scoped/partnerPlans'
 import { amountKeys } from '#db/scoped/plans'
 import {
@@ -180,7 +180,10 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
         if (sub) await moveSubscriptionNow(tx, store.id, planId, signed(proration), at)
         await updateStorePlan(tx, store.id, planId)
         // Without a subscription there is no plan limit to read, so nothing pauses (SAAS §6.2).
-        if (sub) keepAt = at
+        if (sub) {
+          keepAt = at
+          await queueSideEffect(tx, { kind: planKeepKind, idempotencyKey: `plan-keep:${store.id}:${at.toISOString()}`, payload: { storeId: store.id }, partnerId, storeId: store.id })
+        }
       }
       await activity.record(
         tx,
@@ -200,7 +203,8 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
       })
       return { ok: true, proration, currency: option.price.currency }
     })
-    // The merchant's own keep step, in system scope once the change committed (#1841); one that fails is retried by the next.
+    // The merchant's own keep step, in system scope once the change committed (#1841); if this attempt fails, the
+    // `plan.keep` row queued with the change runs it again through the relay.
     const at = keepAt
     if (done.ok && at) {
       await withSystemScope(sql, (tx) => keepWithinPlan(tx, activity, storeId, at)).catch((error: unknown) =>

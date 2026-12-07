@@ -4,6 +4,7 @@ import { platformSchema } from '#apis/platform/schema'
 import type { PartnerCaller } from '#auth/partnerCaller'
 import { withScope } from '#db/scoped/index'
 import { partnerRoleHas, partnerRoles, type PartnerRole } from '#auth/partnerPermissions'
+import { planKeepDeliverer } from '#jobs/queues/deliverers/planKeep'
 import { activityLog } from '#saas/activity/index'
 import { createPartnerStoreActions } from '#saas/partnerStores/actions'
 import { createPartnerStoresService, storeActionPermission } from '#saas/partnerStores/index'
@@ -164,6 +165,14 @@ describe('change plan', () => {
     expect(await pausedStaff()).toEqual([...late].sort())
     expect(await db.sql`select 1 from product where store_id = ${store} and deleted_at is not null`).toHaveLength(0)
     expect(await db.sql`select actor_kind, actor_label from activity_log where store_id = ${store} and action = 'member.plan_paused'`).toEqual(late.map(() => ({ actor_kind: 'job', actor_label: 'Billing' })))
+
+    // Had the keep step after the commit failed, the plan.keep row queued with the change runs it again.
+    const [queued] = await db.sql<{ kind: string; payload: unknown; partner_id: string; store_id: string }[]>`select kind, payload, partner_id, store_id from outbox where store_id = ${store} and kind = 'plan.keep'`
+    expect(queued?.payload).toEqual({ storeId: store })
+    await db.sql`update membership set paused_by = null where id in ${db.sql(late)}`
+    const effect = { id: 'x', kind: 'plan.keep', idempotencyKey: 'x', payload: queued?.payload, partnerId: queued?.partner_id ?? null, storeId: queued?.store_id ?? null, attempt: 1 }
+    await planKeepDeliverer(db.sql, activityLog).deliver(effect, AbortSignal.timeout(5000))
+    expect(await pausedStaff()).toEqual([...late].sort())
 
     expect(await act('changePlan', owner(), { id: store, planId: from?.plan_id, when: 'now', reason: 'Back to the bigger plan' })).toMatchObject({ ok: true })
     expect(await paused()).toBe(0)

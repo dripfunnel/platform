@@ -532,7 +532,8 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
   another area's save) never undoes the Owner's choice.
 - **A partner's Change plan pauses the same way** (#1840, #1841). A move made **now** runs the
   merchant's own keep step (`keepWithinPlan`, every area above) in system scope once the partner's
-  change commits; a failure is logged (`partner_plan_keep_failed`) and never undoes the plan change.
+  change commits, and a `plan.keep` outbox row queued with the change runs it again through the relay, so a failure
+  (logged `partner_plan_keep_failed`) never undoes the plan change and is retried until it applies.
   0447's `partner_keep_within_plan` is no longer called; it is dropped by a later migration once this code is live,
   since the Worker before it still calls it (ARCHITECTURE §6). A move at the **next billing date** is not
   applied yet, so nothing pauses for it (#1939).

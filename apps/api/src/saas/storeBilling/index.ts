@@ -54,7 +54,7 @@ import { cancelSubscription, confirmSubscription, savedMethodOf, startSubscripti
 export { addInterval, offeredWays, quoteChange } from './quote'
 export type { Interval, Quote, When } from './quote'
 export { applyStoreSubscription, dunningLabel, suspendOverdueStores, suspendAfterDays } from './dunning'
-export { endTrials, keepWithinPlan } from './keep'
+export { endTrials, keepWithinPlan, planKeepKind } from './keep'
 export { createStoreDataExport, storeDataAudit, storeDataParts } from './exportData'
 export { followStoreSubscription, planFollowKind, queueRenewalReminders, queueSubscriptionFollows, settleFromRazorpayWebhook } from './razorpay'
 export type { PlanBillingDeps } from './razorpay'
