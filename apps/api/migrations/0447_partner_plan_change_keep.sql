@@ -8,7 +8,6 @@ as $$
 declare
   sub store_subscription;
   lim integer;
-  done integer;
 begin
   if app_setting_text('app.scope') <> 'partner' then
     raise exception 'partner_keep_within_plan: partner scope only' using errcode = 'insufficient_privilege';
@@ -41,13 +40,10 @@ begin
   r as (select id, (waiting or rank <= lim) as kept from ranked),
   paused as (
     update product p set hidden_by = 'plan', updated_at = p_at, revision = p.revision + 1 from r
-    where p.id = r.id and p.store_id = p_store and not r.kept and p.hidden_by is null returning p.id
-  ),
-  back as (
-    update product p set hidden_by = null, updated_at = p_at, revision = p.revision + 1 from r
-    where p.id = r.id and p.store_id = p_store and r.kept and p.hidden_by = 'plan' returning p.id
+    where p.id = r.id and p.store_id = p_store and not r.kept and p.hidden_by is null
   )
-  select (select count(*) from paused) + (select count(*) from back) into done;
+  update product p set hidden_by = null, updated_at = p_at, revision = p.revision + 1 from r
+  where p.id = r.id and p.store_id = p_store and r.kept and p.hidden_by = 'plan';
   update store_subscription set keep_products = null where store_id = p_store;
 end
 $$;

@@ -517,8 +517,7 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
 - **A partner's Change plan pauses the same way** (#1840). A move made **now** keeps the catalogue
   within the new plan in the partner's own transaction, through `partner_keep_within_plan`
   (migration 0447), a database function that repeats the rule above for the partner's own store
-  only. A move at the **next billing date** keeps where billing applies a scheduled move, as a
-  merchant's does (the Stripe renewal, `applyStoreSubscription`).
+  only. A move at the **next billing date** is not applied yet, so nothing pauses for it (#1939).
 
 ### 6.3 Changing and retiring plans
 
