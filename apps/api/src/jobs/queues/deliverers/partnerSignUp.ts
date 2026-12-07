@@ -7,6 +7,7 @@ import type { Deliverer } from '../outbox-relay'
 
 const payload = z.strictObject({
   input: partnerSignUpInput,
+  phoneVerifiedAt: z.iso.datetime().nullable(),
   requestedAt: z.iso.datetime(),
   requestId: z.string().nullable(),
   ip: z.string().nullable(),
@@ -21,7 +22,7 @@ export const partnerSignUpDeliverer = (sql: postgres.Sql): Deliverer => ({
   deliver: async (effect) => {
     const parsed = payload.safeParse(effect.payload)
     if (!parsed.success) throw new Error('partner_signup.request: bad payload')
-    const { input, requestedAt, ...facts } = parsed.data
-    await withSystemScope(sql, (tx) => createSignedUpPartner(tx, input, facts, activityLog, new Date(requestedAt)))
+    const { input, phoneVerifiedAt, requestedAt, ...facts } = parsed.data
+    await withSystemScope(sql, (tx) => createSignedUpPartner(tx, input, phoneVerifiedAt ? new Date(phoneVerifiedAt) : null, facts, activityLog, new Date(requestedAt)))
   },
 })

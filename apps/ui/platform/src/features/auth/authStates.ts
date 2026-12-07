@@ -17,7 +17,7 @@ export const acceptInviteStates = ['expired', 'used', 'replaced', 'invalid', 'me
 
 export type AcceptInviteState = (typeof acceptInviteStates)[number]
 
-export const signUpStates = ['sent', 'invalid', 'notConnected', 'rateLimited'] as const
+export const signUpStates = ['code', 'sent', 'invalid', 'notConnected', 'rateLimited'] as const
 
 export type SignUpState = (typeof signUpStates)[number]
 

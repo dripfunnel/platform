@@ -10,6 +10,7 @@ import { defaultRelayOptions, relayDue } from '#jobs/queues/outbox-relay'
 import { activityLog } from '#saas/activity/index'
 import { createTestDatabase, type TestDatabase } from './support/database'
 import { seedTenants, type Tenants } from './support/fixtures'
+import { noCodeChannels } from '#saas/portalCodes/index'
 
 // Card #208: accepting a partner invitation, skipping 2-factor, and resetting a password.
 
@@ -26,6 +27,8 @@ const deps = (): PlatformAuthDeps => ({
   sql: db.sql,
   activity: activityLog,
   platformHost: host,
+  codeChannels: noCodeChannels,
+  codeCheck: undefined,
   secrets,
   now: () => now,
   allowStaffRead: async () => true,
