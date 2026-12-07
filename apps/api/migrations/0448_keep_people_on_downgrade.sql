@@ -12,5 +12,5 @@ alter table store_subscription
   add column keep_riders uuid[] check (cardinality(keep_riders) <= 10000);
 grant select (keep_staff, keep_suppliers, keep_riders) on store_subscription to app_request;
 
--- A partner's plan change now runs the merchant's keep step in system scope once it commits (#1841), so 0447's copy goes.
-drop function partner_keep_within_plan(uuid, timestamptz);
+-- A partner's plan change now runs the merchant's keep step in system scope (#1841). 0447's
+-- partner_keep_within_plan stays until this code is live, because the Worker before it still calls it (docs/ARCHITECTURE.md §6).

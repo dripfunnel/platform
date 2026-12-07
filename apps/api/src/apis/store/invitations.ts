@@ -6,6 +6,7 @@ import { readUserSession } from '#auth/storeSession'
 import { userPasswordResetRequestKind } from '#auth/storeTokens'
 import { withSystemScope } from '#db/scoped/index'
 import { insertOutbox } from '#db/scoped/outbox'
+import { lockStorePeople } from '#db/scoped/people'
 import {
   acceptAsExistingPerson,
   acceptAsNewPerson,
@@ -47,6 +48,8 @@ const isRefusal = (value: Refusal | StoreInvitationByToken): value is Refusal =>
 
 /** A seat the store's plan has no room for is refused, and the invitation stays (SAAS §6.2, #1841). */
 const noRoom = async (tx: Parameters<typeof roomFor>[0], i: StoreInvitationByToken, now: Date): Promise<Refusal | null> => {
+  // Held to the transaction's end, so the seat counted is still free when it is taken, as resume does.
+  await lockStorePeople(tx, i.store_id)
   const full = i.seller_id
     ? i.seller_paused === true || (i.seller_status === 'invited' && !(await roomFor(tx, 'suppliers', i.store_id, now)))
     : i.role_key !== 'owner' && !(await roomFor(tx, 'staff', i.store_id, now))

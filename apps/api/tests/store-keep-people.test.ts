@@ -236,6 +236,24 @@ describe('back on a bigger plan', () => {
     expect((await logged(t.storeA1, 'rider.plan_restored')).length).toBe(2)
     expect(((await w.gql('staff', '{ me { acting { store { id } } } }')).data?.['me'] as { acting: unknown }).acting).not.toBeNull()
   })
+
+  it('lets only one of two invitees accepting at once take the last seat', async () => {
+    const held = await one(db.sql`select count(*)::int as id from membership where store_id = ${t.storeA1} and seller_id is null and role_key <> 'owner' and status = 'active' and paused_by is null`)
+    const tight = await one(db.sql`insert into plan (partner_id, name, status) values (${t.partnerA}, 'Tight', 'live') returning id`)
+    await entitle(tight, t.partnerA, { own_delivery: true, suppliers_enabled: true, products: 100, staff: Number(held) + 1, suppliers: 10, riders: 10 })
+    await onPlan(t.storeA1, tight)
+    const tokens = await Promise.all(
+      ['race1@a.example', 'race2@a.example'].map(async (email) => {
+        const userId = await one(db.sql`insert into "user" (partner_id, email, name, status) values (${t.partnerA}, ${email}, 'Racer', 'invited') returning id`)
+        await db.sql`insert into membership (user_id, store_id, role_key, status) values (${userId}, ${t.storeA1}, 'staff', 'invited')`
+        const invitation = await one(db.sql`insert into invitation (store_id, email, role_key, expires_at, invited_by_label) values (${t.storeA1}, ${email}, 'staff', ${later}, 'Olivia') returning id`)
+        return withSystemScope(db.sql, (tx) => mintStoreInvitationToken(tx, invitation, now))
+      }),
+    )
+    const answers = await Promise.all(tokens.map((token) => post('/api/auth/accept-invitation', { token, name: 'Racer', password: 'correct horse battery' })))
+    expect(answers.map((a) => a['code'] ?? 'ok').sort()).toEqual(['PLAN_LIMIT', 'ok'])
+    await onPlan(t.storeA1, plans.full)
+  })
 })
 
 describe('isolation (caller kind × store × seller)', () => {

@@ -373,10 +373,10 @@ describe('isolation', () => {
     await expect(withScope(db.sql, scope, (tx) => tx`update store_subscription set plan_id = ${live?.id ?? ''} where store_id = ${mine}`)).rejects.toThrow(/permission denied/i)
   })
 
-  it('keeps no definer copy of the keep step: 0448 dropped 0447’s, and a partner can’t pause another partner’s products', async () => {
+  it('keeps within the plan only through 0447’s function, and only on its own store', async () => {
     const scope = { caller: { kind: 'partner-user' as const, partnerUserId: 'pu' }, partnerId: ids.ns }
     const theirs = await storeWith(`exists (select 1 from store_subscription x where x.store_id = s.id)`, ids.bz)
-    await expect(withScope(db.sql, scope, (tx) => tx`select partner_keep_within_plan(${theirs}, ${now})`)).rejects.toThrow(/does not exist/)
+    await expect(withScope(db.sql, scope, (tx) => tx`select partner_keep_within_plan(${theirs}, ${now})`)).rejects.toThrow(/no such store/)
     await expect(withScope(db.sql, scope, (tx) => tx`update product set hidden_by = 'plan' where store_id = ${theirs}`)).rejects.toThrow(/permission denied/i)
   })
 })
