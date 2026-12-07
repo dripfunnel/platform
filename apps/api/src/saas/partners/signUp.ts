@@ -1,9 +1,12 @@
 import { z } from 'zod'
 import type { ActivityLog, RequestFacts } from '#auth/activity'
 import { countryOf } from '#core/countries'
+import { isE164 } from '#core/sms'
 import type { ScopedSql } from '#db/scoped/index'
 import { insertNamedPartner, insertPartnerInvitation, insertPartnerUser, selectSignedUpPartner, upsertSetupItem } from '#db/scoped/partners'
+import { copyPlanAsDefault, selectHousePlanToCopy } from '#db/scoped/plans'
 import { queueSideEffect } from '#saas/outbox/index'
+import { planAudit } from '#saas/partnerPlans/index'
 import { invitationDays, partnerAudit } from './service'
 
 // Partner sign-up on the platform host (SAAS.md §3.2): the request only queues this kind, and its
@@ -15,6 +18,7 @@ export const partnerSignUpInput = z.strictObject({
   name: z.string().trim().min(1).max(120),
   email: z.string().trim().pipe(z.email().max(254)),
   country: z.string().refine((code) => countryOf(code) !== null),
+  phone: z.string().trim().refine(isE164),
 })
 
 export type PartnerSignUpInput = z.infer<typeof partnerSignUpInput>
@@ -23,14 +27,16 @@ export type PartnerSignUpInput = z.infer<typeof partnerSignUpInput>
 const nameTries = 5
 const candidateName = (company: string, attempt: number) => (attempt === 1 ? company : `${company} (${attempt})`)
 
-const emailLimitReached = (error: unknown) => typeof error === 'object' && error !== null && 'code' in error && error.code === '23514'
+const emailLimitReached = (error: unknown) =>
+  typeof error === 'object' && error !== null && 'code' in error && error.code === '23514' && 'message' in error && error.message === 'partner_user: email not accepted'
 
 /**
- * The Draft partner, its Owner and the Owner's invitation email, or null when nothing was made:
+ * The Draft partner, its Owner with sign-up's number, DripFunnel's default plan as its own and the Owner's invitation
+ * email, or null when nothing was made:
  * no free name, or the email already on three partners' teams (0011's limit). Runs as app_system;
  * a redelivered request finds the partner it made, stamped with the request's time.
  */
-export const createSignedUpPartner = async (tx: ScopedSql, input: PartnerSignUpInput, facts: RequestFacts, activity: ActivityLog, at: Date): Promise<{ partnerId: string } | null> => {
+export const createSignedUpPartner = async (tx: ScopedSql, input: PartnerSignUpInput, phoneVerifiedAt: Date | null, facts: RequestFacts, activity: ActivityLog, at: Date): Promise<{ partnerId: string } | null> => {
   const made = await selectSignedUpPartner(tx, input.email, at)
   if (made) return { partnerId: made }
   try {
@@ -42,7 +48,7 @@ export const createSignedUpPartner = async (tx: ScopedSql, input: PartnerSignUpI
         partnerId = await insertNamedPartner(sp, { name, country: input.country, createdAt: at })
       }
       if (!partnerId) return null
-      const ownerId = await insertPartnerUser(sp, { partnerId, email: input.email, name: input.name, role: 'partner-owner', status: 'invited' })
+      const ownerId = await insertPartnerUser(sp, { partnerId, email: input.email, name: input.name, role: 'partner-owner', status: 'invited', phone: { number: input.phone, verifiedAt: phoneVerifiedAt } })
       const invitationId = await insertPartnerInvitation(sp, {
         partnerId,
         partnerUserId: ownerId,
@@ -75,6 +81,26 @@ export const createSignedUpPartner = async (tx: ScopedSql, input: PartnerSignUpI
         visibility: 'partner',
         ...facts,
       })
+      const housePlan = await selectHousePlanToCopy(sp)
+      if (housePlan) {
+        const plan = await copyPlanAsDefault(sp, housePlan, partnerId)
+        await activity.record(sp, {
+          occurredAt: at,
+          category: 'write',
+          action: planAudit.createPlan,
+          result: 'success',
+          actorKind: 'job',
+          actorId: null,
+          actorLabel: null,
+          partnerId,
+          target: { type: 'plan', id: plan.id, label: plan.name },
+          changes: [],
+          reason: null,
+          api: 'platform',
+          visibility: 'partner',
+          ...facts,
+        })
+      }
       return { partnerId }
     })
   } catch (error) {

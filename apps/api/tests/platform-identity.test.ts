@@ -8,6 +8,7 @@ import { withScope, withSystemScope } from '#db/scoped/index'
 import { activityLog } from '#saas/activity/index'
 import { createTestDatabase, type TestDatabase } from './support/database'
 import { seedTenants, type Tenants } from './support/fixtures'
+import { noCodeChannels } from '#saas/portalCodes/index'
 
 // Card #155: the partner caller from its cookie, `me`, sign-out, and app_partner's reach.
 
@@ -91,7 +92,7 @@ describe('sign-out', () => {
   const signOut = (cookie: string, init: RequestInit = {}) =>
     handlePlatformAuth(
       new Request(`https://${host}/api/auth/sign-out`, { method: 'POST', ...init, headers: { cookie: `${partnerCookieName}=${cookie}`, origin: `https://${host}`, ...init.headers } }),
-      { sql: db.sql, activity: activityLog, platformHost: host, secrets: null, now: () => now, allowAttempt: async () => true, allowStaffRead: async () => true },
+      { sql: db.sql, activity: activityLog, platformHost: host, secrets: null, now: () => now, allowAttempt: async () => true, allowStaffRead: async () => true, codeChannels: noCodeChannels, codeCheck: undefined },
     )
 
   it('ends the session, clears the cookie and logs it against the partner', async () => {
