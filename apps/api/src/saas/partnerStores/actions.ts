@@ -12,6 +12,7 @@ import {
   insertLimitOverride,
   insertTrialExtension,
   moveSubscriptionNow,
+  partnerKeepWithinPlan,
   removeLimitOverride,
   scheduleSubscriptionMove,
   selectStoreAccount,
@@ -176,6 +177,7 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
       } else {
         if (sub) await moveSubscriptionNow(tx, store.id, planId, signed(proration), at)
         await updateStorePlan(tx, store.id, planId)
+        await partnerKeepWithinPlan(tx, store.id, at)
       }
       await activity.record(
         tx,

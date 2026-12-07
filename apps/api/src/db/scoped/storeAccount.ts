@@ -75,6 +75,11 @@ export const moveSubscriptionNow = async (tx: ScopedSql, storeId: string, planId
   await tx`select partner_move_subscription(${storeId}, ${planId}, ${proration}, ${at})`
 }
 
+/** Pauses the products over the plan the store is on now and brings back what fits (0447's function, SAAS §6.2). */
+export const partnerKeepWithinPlan = async (tx: ScopedSql, storeId: string, at: Date): Promise<void> => {
+  await tx`select partner_keep_within_plan(${storeId}, ${at})`
+}
+
 /** The move happens at `changeAt` (SAAS §6.3); billing (#201) applies it there. */
 export const scheduleSubscriptionMove = async (tx: ScopedSql, storeId: string, planId: string, version: number, changeAt: Date): Promise<void> => {
   await tx`update store_subscription set next_plan_id = ${planId}, next_plan_version = ${version}, change_at = ${changeAt} where store_id = ${storeId}`
