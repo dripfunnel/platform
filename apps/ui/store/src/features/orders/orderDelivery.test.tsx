@@ -89,7 +89,7 @@ const confirm = async (name: string) => {
   fireEvent.click(dialog().getByRole('button', { name }))
   await settle()
 }
-const riderOf = (r: Partial<Rider> & Pick<Rider, 'id' | 'name'>): Rider => ({ phone: null, status: 'active', online: false, currentDeliveryId: null, deliveriesDone: 0, ...r })
+const riderOf = (r: Partial<Rider> & Pick<Rider, 'id' | 'name'>): Rider => ({ phone: null, status: 'active', online: false, currentDeliveryId: null, deliveriesDone: 0, pausedByPlan: false, ...r })
 
 beforeEach(() => {
   for (const fn of Object.values(api)) fn.mockResolvedValue(undefined)

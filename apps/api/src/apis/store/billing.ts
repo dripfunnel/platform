@@ -272,6 +272,39 @@ export const registerBilling = (builder: StoreBuilder) => {
   // ---- Part 2: Choose what to keep, close the store, take the store's data (FIRST-RELEASE §16) ----
 
   type KeepDto = Awaited<ReturnType<ReturnType<typeof createStoreBillingService>['planKeep']>>
+  type KeepAreaDto = NonNullable<NonNullable<KeepDto>['staff']>
+  const KeepPerson = builder.objectRef<KeepAreaDto['people'][number]>('PlanKeepPerson').implement({
+    fields: (t) => ({
+      id: t.exposeID('id'),
+      name: t.exposeString('name'),
+      // Stays whatever is ticked: a rider with a delivery on the way.
+      always: t.exposeBoolean('always'),
+      // Paused by the plan now.
+      paused: t.exposeBoolean('paused'),
+      // Kept by the Owner's picks, else by the default (SAAS §6.2).
+      kept: t.exposeBoolean('kept'),
+    }),
+  })
+  const KeepArea = builder.objectRef<KeepAreaDto>('PlanKeepArea').implement({
+    fields: (t) => ({
+      limit: t.exposeInt('limit'),
+      total: t.exposeInt('total'),
+      paused: t.exposeInt('paused'),
+      // Every id kept, and those of them who always stay, so ticks hold on pages not read yet.
+      kept: t.exposeIDList('kept'),
+      always: t.exposeIDList('always'),
+      people: t.field({ type: [KeepPerson], resolve: (a) => a.people }),
+      // The offset `planKeepPeople` takes for the next page; null on the last.
+      next: t.exposeInt('next', { nullable: true }),
+    }),
+  })
+  type KeepPageDto = NonNullable<Awaited<ReturnType<ReturnType<typeof createStoreBillingService>['planKeepPeople']>>>
+  const KeepPeoplePage = builder.objectRef<KeepPageDto>('PlanKeepPeoplePage').implement({
+    fields: (t) => ({
+      people: t.field({ type: [KeepPerson], resolve: (p) => p.people }),
+      next: t.exposeInt('next', { nullable: true }),
+    }),
+  })
   const Keep = builder.objectRef<NonNullable<KeepDto>>('PlanKeep').implement({
     fields: (t) => ({
       // The plan the picks are for: a scheduled smaller one, the free plan a trial ends on, or the plan it is on.
@@ -285,6 +318,10 @@ export const registerBilling = (builder: StoreBuilder) => {
       // The products kept (at most 200): those with an order waiting to ship, the Owner's picks, then the best sellers.
       kept: t.exposeIDList('kept'),
       waiting: t.exposeIDList('waiting'),
+      // Each people area over the plan's limit, null when it fits (#1841).
+      staff: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.staff }),
+      suppliers: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.suppliers }),
+      riders: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.riders }),
     }),
   })
   const DataPart = builder.objectRef<CatalogExportDto>('StoreDataPart').implement({
@@ -311,6 +348,13 @@ export const registerBilling = (builder: StoreBuilder) => {
 
   builder.queryFields((t) => ({
     planKeep: t.field({ type: Keep, nullable: true, extensions: { access: read }, resolve: (_, __, ctx) => service(ctx).planKeep() }),
+    planKeepPeople: t.field({
+      type: KeepPeoplePage,
+      nullable: true,
+      args: { area: t.arg.string({ required: true }), after: t.arg.int({ required: true }) },
+      extensions: { access: read },
+      resolve: (_, { area, after }, ctx) => service(ctx).planKeepPeople(area, after),
+    }),
     storeDataExport: t.field({ type: [DataPart], args: { id: t.arg.id({ required: true }) }, extensions: { access: exportAccess }, resolve: (_, { id }, ctx) => dataExport(ctx).read(String(id)) }),
   }))
 
@@ -320,6 +364,25 @@ export const registerBilling = (builder: StoreBuilder) => {
       args: { ids: t.arg.idList({ required: true }) },
       extensions: { access: { ...read, audit: storeBillingAudit.keepProducts } },
       resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepProducts(ids.map(String))),
+    }),
+    // Who stays on a smaller plan, by membership, supplier or rider id, like keepProducts (#1841).
+    keepStaff: t.field({
+      type: Keep,
+      args: { ids: t.arg.idList({ required: true }) },
+      extensions: { access: { ...read, audit: storeBillingAudit.keepStaff } },
+      resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepStaff(ids.map(String))),
+    }),
+    keepSuppliers: t.field({
+      type: Keep,
+      args: { ids: t.arg.idList({ required: true }) },
+      extensions: { access: { ...read, audit: storeBillingAudit.keepSuppliers } },
+      resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepSuppliers(ids.map(String))),
+    }),
+    keepRiders: t.field({
+      type: Keep,
+      args: { ids: t.arg.idList({ required: true }) },
+      extensions: { access: { ...read, audit: storeBillingAudit.keepRiders } },
+      resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepRiders(ids.map(String))),
     }),
     // Close my store: read-only now, the storefront selling until the paid period ends (SAAS §4.2); paying works while read-only.
     cancelStore: t.field({

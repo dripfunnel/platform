@@ -41,9 +41,9 @@ const membershipJoins = (tx: ScopedSql) => tx`
 
 // One rule for both readers of a seat (#1124): an active membership, a store of this partner not closed, an active supplier.
 const heldMembership = (tx: ScopedSql, user: ReturnType<ScopedSql>, partnerId: string, storeId: string | null) => tx`
-  m.user_id = ${user} and m.store_id = ${storeId} and m.status = 'active'
+  m.user_id = ${user} and m.store_id = ${storeId} and m.status = 'active' and m.paused_by is null
   and s.partner_id = ${partnerId} and s.status <> 'closed'
-  and (m.seller_id is null or se.status = 'active')
+  and (m.seller_id is null or (se.status = 'active' and se.paused_by is null))
 `
 
 /**
@@ -110,7 +110,7 @@ export const selectStanding = async (tx: ScopedSql, w: UserSessionWindow, storeI
 export const selectHeldStoreIds = async (tx: ScopedSql, userId: string, partnerId: string, limit: number): Promise<string[]> => {
   const rows = await tx<{ store_id: string }[]>`
     select distinct m.store_id from membership m join store s on s.id = m.store_id
-    where m.user_id = ${userId} and m.status = 'active' and s.partner_id = ${partnerId} and s.status <> 'closed'
+    where m.user_id = ${userId} and m.status = 'active' and m.paused_by is null and s.partner_id = ${partnerId} and s.status <> 'closed'
     order by m.store_id limit ${limit}
   `
   return rows.map((r) => r.store_id)

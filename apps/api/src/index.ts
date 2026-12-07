@@ -196,8 +196,9 @@ import { localActionsKeys, localStorefrontR2 } from '#integrations/local/builds'
 import type { BuildDeps } from '#saas/storefronts/index'
 import { storefrontCreateKind, storefrontUndoKind, type CreateStorefrontParams, type UndoStorefrontParams } from '#saas/storefronts/index'
 import { activityLog } from '#saas/activity/index'
-import { endTrials, planFollowKind, queueRenewalReminders, queueSubscriptionFollows, suspendOverdueStores } from '#saas/storeBilling/index'
+import { endTrials, planFollowKind, planKeepKind, queueRenewalReminders, queueSubscriptionFollows, suspendOverdueStores } from '#saas/storeBilling/index'
 import { planFollowDeliverer } from '#jobs/queues/deliverers/planFollow'
+import { planKeepDeliverer } from '#jobs/queues/deliverers/planKeep'
 import { createStaffActivityService } from '#saas/staffActivity/index'
 import { createDashboardService } from '#saas/dashboard/index'
 import { createPartnersService, partnerSignUpRequestKind } from '#saas/partners/index'
@@ -391,6 +392,7 @@ const deliverersFor = (sql: postgres.Sql, config: Config, assets: R2Bucket | nul
     ...(sms ? { [smsKind]: smsDeliverer(sql, sms.accounts, sms.senders) } : {}),
     ...(push ? { [pushKind]: pushDeliverer(sql, push), [pushReceiptsKind]: pushReceiptsDeliverer(sql, push) } : {}),
     'domain.recheck': domainRecheckDeliverer(sql, lookup, () => new Date(), cloudflare),
+    [planKeepKind]: planKeepDeliverer(sql, activityLog),
     ...(secrets ? { [planFollowKind]: planFollowDeliverer({ sql, api: razorpayBilling(), secrets, activity: activityLog, now: () => new Date() }) } : {}),
     ...(cloudflare ? { 'domain.remove': domainRemoveDeliverer(sql, cloudflare) } : {}),
     'custom_domain.recheck': customDomainRecheckDeliverer(sql, lookup, () => new Date(), cloudflare),

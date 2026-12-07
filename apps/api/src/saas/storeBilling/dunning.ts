@@ -81,7 +81,7 @@ export const applyStoreSubscription = async (tx: ScopedSql, sub: StripeSubscript
         { field: 'interval', before: row.interval, after: interval },
       ]),
     )
-    await keepWithinPlan(tx, storeId, at)
+    await keepWithinPlan(tx, activity, storeId, at)
   }
   const status = statusOf(sub.status, row.status)
   await syncSubscription(tx, storeId, { status, periodStart, periodEnd, cancelAt: sub.cancel_at_period_end ? periodEnd : null })

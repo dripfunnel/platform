@@ -26,7 +26,7 @@ export const holdsMerchantRole = async (tx: ScopedSql, userId: string, storeId: 
   (
     await tx`
       select 1 from membership m join "user" u on u.id = m.user_id
-      where m.user_id = ${userId} and m.store_id = ${storeId} and m.seller_id is null and m.status = 'active'
+      where m.user_id = ${userId} and m.store_id = ${storeId} and m.seller_id is null and m.status = 'active' and m.paused_by is null
         and m.role_key = any(${pgArray(roles)}::text[]) and u.status = 'active'`
   ).length > 0
 

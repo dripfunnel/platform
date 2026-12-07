@@ -4,9 +4,9 @@ import type { RiderStatus } from './riders'
 // Riders signing in (DELIVERY §4, §5; DATA-MODEL §3.6): codes and sessions, in system scope, every query naming the store.
 
 /** The store's rider holding a number, removed ones aside: only these are ever texted a code. */
-export const selectRiderByPhone = async (tx: ScopedSql, storeId: string, phone: string): Promise<{ id: string; name: string; status: RiderStatus } | null> =>
-  (await tx<{ id: string; name: string; status: RiderStatus }[]>`
-    select id, name, status from rider where store_id = ${storeId} and phone = ${phone} and status <> 'removed' limit 1
+export const selectRiderByPhone = async (tx: ScopedSql, storeId: string, phone: string): Promise<{ id: string; name: string; status: RiderStatus; paused: boolean } | null> =>
+  (await tx<{ id: string; name: string; status: RiderStatus; paused: boolean }[]>`
+    select id, name, status, paused_by is not null as paused from rider where store_id = ${storeId} and phone = ${phone} and status <> 'removed' limit 1
   `)[0] ?? null
 
 export const countRecentRiderCodes = async (tx: ScopedSql, storeId: string, phone: string, since: Date): Promise<number> =>
@@ -57,7 +57,7 @@ export const touchRiderSession = async (tx: ScopedSql, idHash: string, storeId: 
   (
     await tx<{ rider_id: string }[]>`
       with live as (
-        select s.id_hash, s.rider_id, s.last_seen_at from rider_session s join rider r on r.id = s.rider_id and r.store_id = ${storeId} and r.status = 'active'
+        select s.id_hash, s.rider_id, s.last_seen_at from rider_session s join rider r on r.id = s.rider_id and r.store_id = ${storeId} and r.status = 'active' and r.paused_by is null
         where s.id_hash = ${idHash} and s.store_id = ${storeId} and s.ended_at is null and s.expires_at > ${now}
       ), moved as (
         update rider_session set last_seen_at = ${now}, expires_at = ${expiresAt}

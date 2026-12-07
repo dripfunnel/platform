@@ -12,6 +12,7 @@ export interface StoreInvitationByToken {
   seller_name: string | null
   /** The supplier's, for a supplier's invitation: only an invited or active one takes people in. */
   seller_status: string | null
+  seller_paused: boolean | null
   email: string
   role_key: string
   invited_by_label: string
@@ -27,7 +28,7 @@ export interface StoreInvitationByToken {
 export const selectStoreInvitationByToken = async (tx: ScopedSql, partnerId: string, tokenHash: string): Promise<StoreInvitationByToken | null> =>
   (
     await tx<StoreInvitationByToken[]>`
-      select i.id, i.store_id, s.name as store_name, s.status as store_status, i.seller_id, sel.name as seller_name, sel.status as seller_status,
+      select i.id, i.store_id, s.name as store_name, s.status as store_status, i.seller_id, sel.name as seller_name, sel.status as seller_status, sel.paused_by is not null as seller_paused,
         i.email, i.role_key, i.invited_by_label, i.expires_at, i.accepted_at, i.revoked_at,
         exists (
           select 1 from invitation n

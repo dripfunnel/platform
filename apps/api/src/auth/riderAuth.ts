@@ -1,6 +1,7 @@
 import type postgres from 'postgres'
 import { selectStoreEntitlement } from '#db/scoped/entitlements'
-import { withSystemScope, type ScopedSql } from '#db/scoped/index'
+import { serialise, withSystemScope, type ScopedSql } from '#db/scoped/index'
+import { roomFor } from '#db/scoped/keepPeople'
 import {
   activateRider,
   countRecentRiderCodes,
@@ -33,7 +34,7 @@ export const maxStoreRiderCodesPer10Min = 50
 const tenMinutes = 10 * 60 * 1000
 
 export type RiderCodeAsked = { ok: true; send: { codeId: string; phone: string; code: string } | null } | { ok: false; reason: 'INVALID_INPUT' | 'RATE_LIMITED' }
-export type RiderSignedIn = { ok: true; token: string; riderId: string } | { ok: false; reason: 'INVALID_INPUT' | 'RATE_LIMITED' | 'CODE_REFUSED' | 'RIDER_SUSPENDED' }
+export type RiderSignedIn = { ok: true; token: string; riderId: string } | { ok: false; reason: 'INVALID_INPUT' | 'RATE_LIMITED' | 'CODE_REFUSED' | 'RIDER_SUSPENDED' | 'PLAN_LIMIT' }
 
 export interface RiderAuthDeps {
   sql: postgres.Sql
@@ -125,6 +126,12 @@ export const createRiderAuth = ({ sql, storeId, partnerId, activity, facts, allo
       if (rider.status === 'suspended') {
         await activity.record(tx, entry('rider.sign_in_failed', rider, 'failed'))
         return { ok: false, reason: 'RIDER_SUSPENDED' }
+      }
+      // Paused by the plan, or joining with no room on it: the invitation stays (SAAS §6.2, #1841).
+      if (rider.status === 'invited') await serialise(tx, `riders:${storeId}`)
+      if (rider.paused || (rider.status === 'invited' && !(await roomFor(tx, 'riders', storeId, now())))) {
+        await activity.record(tx, { ...entry('rider.sign_in_failed', rider, 'failed'), reason: 'plan_limit' })
+        return { ok: false, reason: 'PLAN_LIMIT' }
       }
       if (rider.status === 'invited') {
         await activateRider(tx, storeId, rider.id, now())

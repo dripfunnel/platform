@@ -55,6 +55,9 @@ const storesPage = async (after: string | null): Promise<PageOf<StoreChoice>> =>
 /** Every store the person holds under this partner: the switcher and the chooser need the whole list. */
 export const loadMyStores = (): Promise<StoreChoice[]> => allPages(storesPage)
 
+/** The stores whose plan has no room for this person now (SAAS §6.2), by name; the chooser says so. */
+export const loadMyPausedStores = async (): Promise<string[]> => (await query('{ myPausedStores }', z.object({ myPausedStores: z.array(z.string()) }))).myPausedStores
+
 /** Every store from a first page already read (the shell's), the later pages fetched as `loadMyStores` does. */
 export const storesFrom = (first: PageOf<StoreChoice>): Promise<StoreChoice[]> => allPages((after) => (after === null ? Promise.resolve(first) : storesPage(after)))
 

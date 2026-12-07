@@ -20,10 +20,12 @@ export type Refusal =
   // Create another store in a support session, or past a person's limit, which the portal states (#1136).
   | { code: 'FORBIDDEN' }
   | { code: 'STORE_LIMIT'; limit: number }
+  // The store's plan has no room for the seat an invitation offers; the invitation stays (SAAS §6.2, #1841).
+  | { code: 'PLAN_LIMIT' }
 
 const badRequest = new Set<Refusal['code']>(['INVALID_PHONE', 'CHANNEL_OFF', 'STEP_SKIPPED', 'INVALID_INPUT', 'INVALID_EMAIL', 'INVALID_SUBDOMAIN', 'COUNTRY_UNAVAILABLE', 'SIGNUP_CLOSED', 'SIGNUP_EXPIRED', 'NAME_REQUIRED', 'WEAK_PASSWORD', 'RESET_INVALID', 'INVITATION_EXPIRED', 'INVITATION_USED', 'INVITATION_REPLACED', 'INVITATION_INVALID', 'EMAIL_CHANGE_INVALID'])
 
-const ownStatus: Partial<Record<Refusal['code'], number>> = { FORBIDDEN: 403, STORE_LIMIT: 403, TOO_SOON: 429 }
+const ownStatus: Partial<Record<Refusal['code'], number>> = { FORBIDDEN: 403, STORE_LIMIT: 403, PLAN_LIMIT: 403, TOO_SOON: 429 }
 
 export const refuse = (refusal: Refusal): Response => {
   const status = ownStatus[refusal.code]

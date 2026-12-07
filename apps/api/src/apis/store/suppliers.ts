@@ -51,6 +51,8 @@ export const registerSuppliers = (builder: StoreBuilder) => {
       status: t.exposeString('status'),
       hideProductsWhileSuspended: t.exposeBoolean('hide_products_while_suspended', { nullable: true }),
       suspendedAt: t.string({ nullable: true, resolve: (s) => s.suspended_at?.toISOString() ?? null }),
+      // Paused by the store's plan, apart from the Owner's Suspend (SAAS §6.2).
+      pausedByPlan: t.exposeBoolean('paused_by_plan'),
       users: t.exposeInt('users'),
       products: t.exposeInt('products'),
       createdAt: t.string({ resolve: (s) => s.created_at.toISOString() }),

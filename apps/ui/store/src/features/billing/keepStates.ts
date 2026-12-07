@@ -1,4 +1,4 @@
-import type { PlanKeep } from '../../api/billing'
+import type { KeepAreaView, PlanKeep } from '../../api/billing'
 import type { ProductRow } from '../../api/products'
 
 // Choose what to keep's states under ?state= (ui/README.md §6): loading, error, trial, current, nothing, readOnly, denied.
@@ -29,6 +29,14 @@ const row = (name: string, i: number): ProductRow => ({
   readiness: null,
 })
 
+const area = (limit: number, people: [string, boolean?][]): KeepAreaView => {
+  const listed = people.map(([name, always = false], i) => ({ id: `${name}-${i}`, name, always, paused: false, kept: always || i < limit }))
+  const kept = listed.filter((p) => p.kept)
+  return { limit, total: listed.length, paused: listed.length - kept.length, kept: kept.map((p) => p.id), always: kept.filter((p) => p.always).map((p) => p.id), people: listed, next: null }
+}
+const team = harness ? area(1, [['Aarav Mehta'], ['Diya Kapoor'], ['Kabir Singh']]) : null
+const crew = harness ? area(1, [['Ravi Kumar', true], ['Sunil Das']]) : null
+
 export interface KeepSample {
   keep: PlanKeep | null
   rows: ProductRow[]
@@ -38,7 +46,7 @@ export interface KeepSample {
 export const keepSample = (state: KeepState | null): KeepSample | null => {
   if (!harness || !state) return null
   const rows = names.map(row)
-  const keep: PlanKeep = { plan: { id: 'free', name: 'Free' }, limit: 10, from: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), products: rows.length, paused: 2, kept: rows.slice(0, 10).map((r) => r.id), waiting: ['p3'] }
+  const keep: PlanKeep = { plan: { id: 'free', name: 'Free' }, limit: 10, from: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), products: rows.length, paused: 2, kept: rows.slice(0, 10).map((r) => r.id), waiting: ['p3'], staff: team, suppliers: null, riders: crew }
   switch (state) {
     case 'trial':
     case 'readOnly':

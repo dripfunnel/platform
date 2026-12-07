@@ -31,6 +31,7 @@ export const authCodes = [
   'CHANNEL_OFF',
   'TOO_SOON',
   'STEP_SKIPPED',
+  'PLAN_LIMIT',
 ] as const
 
 export type AuthCode = (typeof authCodes)[number]

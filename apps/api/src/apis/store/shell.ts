@@ -5,7 +5,7 @@ import { selectMemberships } from '#db/scoped/storeCaller'
 import { pageOf } from '#core/paging'
 import { withScope, withSystemScope } from '#db/scoped/index'
 import { selectPortalBrand } from '#db/scoped/portalBrand'
-import { selectMyMemberships, selectOpenSupportSession, selectStoreState, type MembershipChoiceRow } from '#db/scoped/storeShell'
+import { selectMyMemberships, selectMyPausedStores, selectOpenSupportSession, selectStoreState, type MembershipChoiceRow } from '#db/scoped/storeShell'
 import { selectOpenStoreImpersonation } from '#db/scoped/storeStaff'
 import { selectOpenStoreSupportSession, type StoreSupportRow } from '#db/scoped/storeSupport'
 import { noCodeChannels } from '#saas/portalCodes/index'
@@ -310,6 +310,17 @@ export const registerShell = (builder: StoreBuilder) => {
         const rows = await withSystemScope(sqlOf(ctx), (tx) => selectMyMemberships(tx, person.id, person.partnerId, window))
         const page = pageOf(rows, window, (r) => ({ occurredAt: r.created_at, id: r.membership_id }))
         return { nodes: page.nodes.map(choiceOf).filter((c): c is Choice => c !== null), pageInfo: page.pageInfo }
+      },
+    }),
+    // The stores whose plan has paused this person's seat, for the chooser to say so without naming the plan (#1841).
+    myPausedStores: t.field({
+      type: ['String'],
+      extensions: { access: { api: 'store', scope: 'session', permission: null } },
+      resolve: async (_, __, ctx) => {
+        const person = standingPerson(ctx.standing)
+        if (!person) throw forbidden()
+        if (ctx.standing.kind === 'acting' && ctx.standing.caller.staff) return []
+        return withSystemScope(sqlOf(ctx), (tx) => selectMyPausedStores(tx, person.id, person.partnerId))
       },
     }),
     storeState: t.field({

@@ -142,7 +142,7 @@ export const selectDeliveringWarehouse = async (
 export const selectOwnDeliveryParts = async (tx: ScopedSql, storeId: string): Promise<{ riders: number; warehouses: number }> =>
   (
     await tx<{ riders: number; warehouses: number }[]>`
-      select (select count(*)::int from rider where store_id = ${storeId} and status = 'active') as riders,
+      select (select count(*)::int from rider where store_id = ${storeId} and status = 'active' and paused_by is null) as riders,
         (select count(*)::int from warehouse where store_id = ${storeId} and seller_id is null and deleted_at is null and own_delivery) as warehouses
     `
   )[0] ?? { riders: 0, warehouses: 0 }

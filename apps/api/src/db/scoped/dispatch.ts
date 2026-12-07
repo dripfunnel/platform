@@ -79,6 +79,10 @@ export const assignRider = async (tx: ScopedSql, d: DeliveryRow, riderId: string
     where id = ${d.id} and store_id = ${d.store_id} and state = ${manual ? 'unassigned' : 'searching'} returning id`).length === 1
 
 export const activeRider = async (tx: ScopedSql, storeId: string, riderId: string) =>
+  (await tx<{ id: string; online_at: Date | null }[]>`select id, online_at from rider where store_id = ${storeId} and id = ${riderId} and status = 'active' and paused_by is null for update`)[0] ?? null
+
+/** An active rider, paused or not, for the step that takes a rider off: a plan's pause still logs them offline. */
+export const lockActiveRider = async (tx: ScopedSql, storeId: string, riderId: string) =>
   (await tx<{ id: string; online_at: Date | null }[]>`select id, online_at from rider where store_id = ${storeId} and id = ${riderId} and status = 'active' for update`)[0] ?? null
 
 export const freshPosition = async (tx: ScopedSql, storeId: string, riderId: string, now: Date): Promise<boolean> =>
@@ -183,4 +187,4 @@ export const selectOfferDistance = async (tx: ScopedSql, storeId: string, delive
 
 export const roundHasOffers = async (tx: ScopedSql, d: DeliveryRow): Promise<boolean> => (await tx`select 1 from delivery_offer where delivery_id = ${d.id} and offer_round = ${d.offer_round} limit 1`).length > 0
 
-export const dispatchRecipients = async (tx: ScopedSql, storeId: string, roles: readonly string[]): Promise<string[]> => (await tx<{ email: string }[]>`select distinct u.email from membership m join "user" u on u.id = m.user_id where m.store_id = ${storeId} and m.seller_id is null and m.status = 'active' and u.status = 'active' and m.role_key = any(${pgArray(roles)}::text[]) order by u.email limit 50`).map((r) => r.email)
+export const dispatchRecipients = async (tx: ScopedSql, storeId: string, roles: readonly string[]): Promise<string[]> => (await tx<{ email: string }[]>`select distinct u.email from membership m join "user" u on u.id = m.user_id where m.store_id = ${storeId} and m.seller_id is null and m.status = 'active' and m.paused_by is null and u.status = 'active' and m.role_key = any(${pgArray(roles)}::text[]) order by u.email limit 50`).map((r) => r.email)

@@ -38,6 +38,7 @@ interface PersonView {
   since: string
   expiresAt: string | null
   expired: boolean
+  pausedByPlan: boolean
 }
 
 export const registerPeople = (builder: StoreBuilder) => {
@@ -55,6 +56,8 @@ export const registerPeople = (builder: StoreBuilder) => {
       since: t.exposeString('since'),
       expiresAt: t.exposeString('expiresAt', { nullable: true }),
       expired: t.exposeBoolean('expired'),
+      // Paused by the store's plan: can't sign in until an upgrade or the Owner's pick brings them back (SAAS §6.2).
+      pausedByPlan: t.exposeBoolean('pausedByPlan'),
     }),
   })
   const PeoplePage = builder.objectRef<{ nodes: PersonView[]; pageInfo: { startCursor: string | null; endCursor: string | null; hasPreviousPage: boolean; hasNextPage: boolean } }>('StorePeople').implement({
@@ -82,6 +85,7 @@ export const registerPeople = (builder: StoreBuilder) => {
     since: r.sort_at.toISOString(),
     expiresAt: r.expires_at?.toISOString() ?? null,
     expired: r.expires_at !== null && r.expires_at <= now,
+    pausedByPlan: r.paused_by_plan,
   })
 
   builder.queryFields((t) => ({

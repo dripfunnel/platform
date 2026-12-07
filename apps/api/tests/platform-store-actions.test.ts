@@ -4,6 +4,7 @@ import { platformSchema } from '#apis/platform/schema'
 import type { PartnerCaller } from '#auth/partnerCaller'
 import { withScope } from '#db/scoped/index'
 import { partnerRoleHas, partnerRoles, type PartnerRole } from '#auth/partnerPermissions'
+import { planKeepDeliverer } from '#jobs/queues/deliverers/planKeep'
 import { activityLog } from '#saas/activity/index'
 import { createPartnerStoreActions } from '#saas/partnerStores/actions'
 import { createPartnerStoresService, storeActionPermission } from '#saas/partnerStores/index'
@@ -141,15 +142,42 @@ describe('change plan', () => {
     }
     await limitProducts(from?.plan_id ?? '', 20_000)
     await limitProducts(target?.id ?? '', n - 2)
+    // Two staff added last, over a staff limit that holds those already here: the earliest added stay (#1841).
+    const [{ staff } = { staff: 0 }] = await db.sql<{ staff: number }[]>`select count(*)::int as staff from membership where store_id = ${store} and seller_id is null and status = 'active' and role_key <> 'owner'`
+    const late: string[] = []
+    for (const email of ['late-one@keep.example', 'late-two@keep.example']) {
+      const [u] = await db.sql<{ id: string }[]>`insert into "user" (partner_id, email, name, status) select partner_id, ${email}, ${email}, 'active' from store where id = ${store} returning id`
+      const [m] = await db.sql<{ id: string }[]>`insert into membership (user_id, store_id, role_key, status, created_at) values (${u?.id ?? ''}, ${store}, 'staff', 'active', now() + interval '1 day') returning id`
+      late.push(m?.id ?? '')
+    }
+    const limitStaff = async (planId: string, amount: number) => {
+      await db.sql`delete from plan_entitlement where plan_id = ${planId} and key = 'staff'`
+      await db.sql`insert into plan_entitlement (plan_id, partner_id, version, key, amount) select id, partner_id, version, 'staff', ${amount} from plan where id = ${planId}`
+    }
+    await limitStaff(from?.plan_id ?? '', 25)
+    await limitStaff(target?.id ?? '', staff)
     const paused = async () => (await db.sql`select 1 from product where store_id = ${store} and hidden_by = 'plan'`).length
+    const pausedStaff = async () => (await db.sql<{ id: string }[]>`select id from membership where store_id = ${store} and paused_by = 'plan' order by id`).map((r) => r.id)
     expect(await paused()).toBe(0)
 
     expect(await act('changePlan', owner(), { id: store, planId: target?.id, when: 'now', reason: 'Smaller plan' })).toMatchObject({ ok: true })
     expect(await paused()).toBe(2)
+    expect(await pausedStaff()).toEqual([...late].sort())
     expect(await db.sql`select 1 from product where store_id = ${store} and deleted_at is not null`).toHaveLength(0)
+    expect(await db.sql`select actor_kind, actor_label from activity_log where store_id = ${store} and action = 'member.plan_paused'`).toEqual(late.map(() => ({ actor_kind: 'job', actor_label: 'Billing' })))
+
+    // Had the keep step after the commit failed, the plan.keep row queued with the change runs it again.
+    const [queued] = await db.sql<{ kind: string; payload: unknown; partner_id: string; store_id: string }[]>`select kind, payload, partner_id, store_id from outbox where store_id = ${store} and kind = 'plan.keep'`
+    expect(queued?.payload).toEqual({ storeId: store })
+    await db.sql`update membership set paused_by = null where id in ${db.sql(late)}`
+    const effect = { id: 'x', kind: 'plan.keep', idempotencyKey: 'x', payload: queued?.payload, partnerId: queued?.partner_id ?? null, storeId: queued?.store_id ?? null, attempt: 1 }
+    await planKeepDeliverer(db.sql, activityLog).deliver(effect, AbortSignal.timeout(5000))
+    expect(await pausedStaff()).toEqual([...late].sort())
 
     expect(await act('changePlan', owner(), { id: store, planId: from?.plan_id, when: 'now', reason: 'Back to the bigger plan' })).toMatchObject({ ok: true })
     expect(await paused()).toBe(0)
+    expect(await pausedStaff()).toEqual([])
+    expect(await entries(store, 'member.plan_restored')).toBe(2)
   })
 })
 

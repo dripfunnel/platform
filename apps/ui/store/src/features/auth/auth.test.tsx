@@ -32,6 +32,7 @@ describe('refusal words', () => {
 
   it('words anything it does not know as not connected', () => {
     expect(refusalText({ ok: false, code: 'NOT_CONNECTED' })).toBe(words.notConnected)
+    expect(refusalText({ ok: false, code: 'PLAN_LIMIT' })).toBe(words.planLimit)
     expect(refusalText({ ok: false, code: 'INVITATION_USED' })).toBe(words.notConnected)
   })
 

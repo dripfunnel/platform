@@ -29,6 +29,7 @@ import {
   type RiderRow,
 } from '#db/scoped/riders'
 import { deleteRiderDevices } from '#db/scoped/pushDevices'
+import { countHeldPlaces } from '#db/scoped/keepPeople'
 import { selectStoreSlug } from '#db/scoped/storefrontSettings'
 
 // Settings › Riders (DELIVERY §5, §8; SetRiders): the store's own delivery people, the Owner's (`riders.manage`). The
@@ -186,14 +187,20 @@ export const createRiders = ({ sql, context, actor, activity, facts, plan, shopD
       return changed
     })
 
-  const restore = (id: string): Promise<RidersResult<RiderRow>> =>
-    run(async (tx) => {
+  /** Back to active only with room on the plan beside those who hold a place (SAAS §6.2, #1841). */
+  const restore = async (id: string): Promise<RidersResult<RiderRow>> => {
+    const allowance = await plan.allowance()
+    return run(async (tx) => {
+      await serialise(tx, `riders:${storeId}`)
       const rider = await locked(tx, id)
       if (rider.status !== 'suspended') throw new Refused({ reason: 'NOT_SUSPENDED' })
+      const wanted = (await countHeldPlaces(tx, 'riders', storeId)) + 1
+      if (wanted > allowance) throw new Refused({ reason: 'PLAN_LIMIT', key: 'riders', wanted })
       const changed = await setRiderStatus(tx, storeId, rider.id, 'active', now())
       await activity.record(tx, entry(ridersAudit.restored, rider))
       return changed
     })
+  }
 
   /** An invited rider's invitation is cancelled the same way: the number goes, the name stays (DELIVERY §5). */
   const remove = (id: string): Promise<RidersResult<true>> =>

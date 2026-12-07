@@ -166,7 +166,7 @@ const toActive = async (deps: PlanBillingDeps, tx: ScopedSql, storeId: string, a
     const restored = await selectStoreForUpdate(tx, storeId)
     if (restored) await transitionStore(tx, restored, { to: 'active' }, at)
   }
-  await keepWithinPlan(tx, storeId, at)
+  await keepWithinPlan(tx, deps.activity, storeId, at)
 }
 
 const toPastDue = async (deps: PlanBillingDeps, tx: ScopedSql, storeId: string, reason: string, at: Date): Promise<void> => {

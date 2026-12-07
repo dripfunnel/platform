@@ -4,7 +4,9 @@ import type { ActivityEntry, ActivityLog, RequestFacts } from '#auth/activity'
 import { agentOf, type PartnerCaller, partnerContextOf } from '#auth/partnerCaller'
 import type { StoreRow, StoreStatus } from '#db/schema/saas'
 import { partnerEntry } from '#saas/activity/index'
-import { withScope, type ScopedSql } from '#db/scoped/index'
+import { withScope, withSystemScope, type ScopedSql } from '#db/scoped/index'
+import { logEvent } from '#core/log'
+import { keepWithinPlan, planKeepKind } from '#saas/storeBilling/index'
 import { selectCurrentVersions, selectLivePlanChoices } from '#db/scoped/partnerPlans'
 import { amountKeys } from '#db/scoped/plans'
 import {
@@ -12,7 +14,6 @@ import {
   insertLimitOverride,
   insertTrialExtension,
   moveSubscriptionNow,
-  partnerKeepWithinPlan,
   removeLimitOverride,
   scheduleSubscriptionMove,
   selectStoreAccount,
@@ -157,11 +158,12 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
   const changePlanOptions = (storeId: string): Promise<StoreActionResult<Options>> =>
     act(storeId, 'changePlan', async (tx, store, _row, at) => ({ ok: true, ...(await planOptions(tx, store, (await selectStoreAccount(tx, store.id)).subscription, at)) }))
 
-  const changeStorePlan = (storeId: string, raw: unknown): Promise<StoreActionResult<{ proration: Proration; currency: string }>> => {
+  const changeStorePlan = async (storeId: string, raw: unknown): Promise<StoreActionResult<{ proration: Proration; currency: string }>> => {
     const parsed = planChange.safeParse(raw)
-    if (!parsed.success) return Promise.resolve({ ok: false, reason: 'INVALID_INPUT' })
+    if (!parsed.success) return { ok: false, reason: 'INVALID_INPUT' }
     const { planId, when, reason } = parsed.data
-    return act<{ proration: Proration; currency: string }>(storeId, 'changePlan', async (tx, store, _row, at) => {
+    let keepAt: Date | null = null
+    const done = await act<{ proration: Proration; currency: string }>(storeId, 'changePlan', async (tx, store, _row, at) => {
       if (planId === store.plan_id) return { ok: false, reason: 'SAME_PLAN' }
       const sub = await selectSubscriptionForUpdate(tx, store.id)
       const live = (await selectLivePlanChoices(tx, partnerId, null)).find((p) => p.id === planId)
@@ -178,7 +180,10 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
         if (sub) await moveSubscriptionNow(tx, store.id, planId, signed(proration), at)
         await updateStorePlan(tx, store.id, planId)
         // Without a subscription there is no plan limit to read, so nothing pauses (SAAS §6.2).
-        if (sub) await partnerKeepWithinPlan(tx, store.id, at)
+        if (sub) {
+          keepAt = at
+          await queueSideEffect(tx, { kind: planKeepKind, idempotencyKey: `plan-keep:${store.id}:${at.toISOString()}`, payload: { storeId: store.id }, partnerId, storeId: store.id })
+        }
       }
       await activity.record(
         tx,
@@ -198,6 +203,15 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
       })
       return { ok: true, proration, currency: option.price.currency }
     })
+    // The merchant's own keep step, in system scope once the change committed (#1841); if this attempt fails, the
+    // `plan.keep` row queued with the change runs it again through the relay.
+    const at = keepAt
+    if (done.ok && at) {
+      await withSystemScope(sql, (tx) => keepWithinPlan(tx, activity, storeId, at)).catch((error: unknown) =>
+        logEvent({ event: 'partner_plan_keep_failed', api: 'platform', partnerId, storeId, code: error instanceof Error ? error.name : 'unknown' }),
+      )
+    }
+    return done
   }
 
   const extendTrial = (storeId: string, raw: unknown): Promise<StoreActionResult<{ trialEndsAt: Date }>> => {

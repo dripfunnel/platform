@@ -15,6 +15,7 @@ const words: Record<string, string> = {
   RATE_LIMITED: 'Too many tries. Wait a few minutes and try again.',
   CODE_REFUSED: 'That code didn’t work. Check it, or ask for a new one.',
   RIDER_SUSPENDED: 'The shop has paused your account. Ask the shop to restore it.',
+  PLAN_LIMIT: 'The store’s plan has no room for you right now. Ask the store’s owner.',
   PHOTO_NOT_FOUND: 'Upload the photo again, then save.',
 }
 

@@ -91,3 +91,9 @@
   color: var(--df-color-muted);
   font-size: 18px;
 }
+
+.df-store-choices-paused {
+  margin: 0;
+  color: var(--df-color-muted);
+  font-size: 13px;
+}
