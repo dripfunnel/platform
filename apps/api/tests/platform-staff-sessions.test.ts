@@ -15,6 +15,7 @@ import { createPartnersService } from '#saas/partners/index'
 import { createStaffSessionsService } from '#saas/staffSessions/index'
 import { seed } from '../scripts/seed/seed'
 import { createTestDatabase, type TestDatabase } from './support/database'
+import { noCodeChannels } from '#saas/portalCodes/index'
 
 // Card #243: staff sessions in the partner console. Most of these prove a refusal or an end.
 
@@ -75,7 +76,7 @@ const setUp = async (partnerId: string): Promise<{ id: string; token: string }> 
 const endFromAdmin = (id: string) => adminRun(`mutation($id: ID!) { endStaffSession(id: $id) { ok code } }`, as('staff-super-admin'), { id })
 
 let allow = true
-const authDeps = (): PlatformAuthDeps => ({ sql: db.sql, activity: activityLog, platformHost: host, secrets: null, now: () => clock, allowAttempt: async () => true, allowStaffRead: async () => allow })
+const authDeps = (): PlatformAuthDeps => ({ sql: db.sql, activity: activityLog, platformHost: host, secrets: null, now: () => clock, allowAttempt: async () => true, allowStaffRead: async () => allow, codeChannels: noCodeChannels, codeCheck: undefined })
 
 const post = (path: string, body: unknown, cookie?: string) =>
   handlePlatformAuth(

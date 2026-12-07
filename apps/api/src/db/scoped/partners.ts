@@ -107,13 +107,15 @@ export interface NewPartnerUser {
   role: PartnerRole
   status: PartnerUserRow['status']
   lastSignInAt?: Date | null
+  /** Sign-up's number (SAAS.md §3.2), verified when its code was typed; only app_system writes these columns. */
+  phone?: { number: string; verifiedAt: Date | null }
 }
 
 export const insertPartnerUser = async (tx: ScopedSql, u: NewPartnerUser): Promise<string> =>
   one(
     await tx<{ id: string }[]>`
-      insert into partner_user (partner_id, email, name, role_key, status, last_sign_in_at)
-      values (${u.partnerId}, ${u.email}, ${u.name}, ${u.role}, ${u.status}, ${u.lastSignInAt ?? null})
+      insert into partner_user (partner_id, email, name, role_key, status, last_sign_in_at${u.phone ? tx`, phone, phone_verified_at` : tx``})
+      values (${u.partnerId}, ${u.email}, ${u.name}, ${u.role}, ${u.status}, ${u.lastSignInAt ?? null}${u.phone ? tx`, ${u.phone.number}, ${u.phone.verifiedAt}` : tx``})
       returning id
     `,
     'partner_user',

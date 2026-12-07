@@ -95,6 +95,19 @@ export const setSignupPhoneCode = async (tx: ScopedSql, s: { id: string; partner
 export const selectLastSignupText = async (tx: ScopedSql, signupId: string): Promise<{ channel: 'whatsapp' | 'sms'; sentAt: Date } | null> =>
   (await tx<{ channel: 'whatsapp' | 'sms'; sentAt: Date }[]>`select channel, sent_at as "sentAt" from signup_text where signup_id = ${signupId} order by sent_at desc limit 1`)[0] ?? null
 
+/** A code texted outside a merchant sign-up, logged for the same per-number limits: partner sign-up's, under the house partner (SAAS.md §3.2). */
+export const insertSignupText = async (tx: ScopedSql, t: { partnerId: string; phone: string; channel: 'whatsapp' | 'sms'; sentAt: Date }): Promise<void> => {
+  await tx`insert into signup_text (partner_id, signup_id, phone, channel, sent_at) values (${t.partnerId}, null, ${t.phone}, ${t.channel}, ${t.sentAt})`
+}
+
+/** The newest code texted to a number under the partner, and when each SMS code went since a moment. */
+export const selectTextsTo = async (tx: ScopedSql, partnerId: string, phone: string, since: Date): Promise<{ last: { channel: 'whatsapp' | 'sms'; sentAt: Date } | null; smsTimes: Date[] }> => {
+  const rows = await tx<{ channel: 'whatsapp' | 'sms'; sentAt: Date }[]>`
+    select channel, sent_at as "sentAt" from signup_text where partner_id = ${partnerId} and phone = ${phone} and sent_at > ${since} order by sent_at desc
+  `
+  return { last: rows[0] ?? null, smsTimes: rows.filter((r) => r.channel === 'sms').map((r) => r.sentAt) }
+}
+
 /** When each of a sign-up's SMS codes went since a moment: the Notify resend wait reads them (ACCESS.md §4). */
 export const selectSignupSmsTimesSince = async (tx: ScopedSql, signupId: string, since: Date): Promise<Date[]> =>
   (await tx<{ at: Date }[]>`select sent_at as at from signup_text where signup_id = ${signupId} and channel = 'sms' and sent_at > ${since}`).map((r) => r.at)

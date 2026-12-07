@@ -189,17 +189,19 @@ describe('partner sign-up (SAAS.md §3.2)', () => {
     expect(signedOut).not.toMatch(/google/i)
   })
 
-  it('asks for company, name, work email and a country DripFunnel sells in, with a way back to sign in', async () => {
+  it('asks for company, name, work email, a mobile number and a country DripFunnel sells in, with a way back to sign in', async () => {
     const html = await render(<SignUp />)
     const text = textOf(html)
-    for (const label of [words.company, words.name, words.email, words.country]) expect(text).toContain(label)
+    for (const label of [words.company, words.name, words.email, words.phone, words.phoneHelp, words.country]) expect(text).toContain(label)
     expect(html).toMatch(/autocomplete="email"/i)
+    expect(html).toMatch(/type="tel"[^>]*autocomplete="tel"/i)
     expect(html).toContain('<option value="IN">India</option>')
     expect(html).not.toContain('value="XX"')
     expect(html).toContain('href="/sign-in"')
   })
 
   const expected: Record<(typeof signUpStates)[number], string> = {
+    code: fill(words.codeResend.sentWhatsapp, { hint: '•••• 5678' }),
     sent: words.sent.title,
     invalid: words.invalid,
     notConnected: messages.auth.notConnected,
@@ -207,6 +209,13 @@ describe('partner sign-up (SAAS.md §3.2)', () => {
   }
   it.each(signUpStates)('renders the %s state through ?state=', async (state) => {
     expect(textOf(await render(<SignUp />, `?state=${state}`))).toContain(expected[state])
+  })
+
+  it('asks for the number’s code with the one-time-code field and a way to start again', async () => {
+    const html = await render(<SignUp />, '?state=code')
+    expect(textOf(html)).toContain(words.code.title)
+    expect(html).toMatch(/autocomplete="one-time-code"/i)
+    expect(textOf(html)).toContain(words.code.startAgain)
   })
 
   it('words the invitation page as the person’s own sign-up, with no inviter', async () => {

@@ -133,3 +133,43 @@ export const selectPlanVersion = async (tx: ScopedSql, planId: string, version: 
     entitlements: Object.fromEntries(rows.map((r) => [r.key, r.enabled ?? r.amount])),
   }
 }
+
+/**
+ * The house partner's plan a signed-up partner starts with (SAAS.md §3.2): its default, else its cheapest live plan,
+ * as merchant sign-up picks a trial's plan (§4.1). Null with no live house plan. Called in system scope.
+ */
+export const selectHousePlanToCopy = async (tx: ScopedSql): Promise<string | null> =>
+  (
+    await tx<{ id: string }[]>`
+      select p.id from partner h join plan p on p.partner_id = h.id and p.status = 'live'
+      where h.is_house and h.state <> 'closed'
+      order by p.id is not distinct from h.default_plan_id desc,
+        (select min(pp.monthly_amount) from plan_price pp where pp.plan_id = p.id and pp.version = p.version) nulls last, p.id
+      limit 1
+    `
+  )[0]?.id ?? null
+
+/**
+ * A copy of a plan's current version as the partner's Live default plan: its text, trial, prices and values, with
+ * "Powered by" removal off, which only a contract allows (0013). Called in system scope.
+ */
+export const copyPlanAsDefault = async (tx: ScopedSql, fromPlanId: string, partnerId: string): Promise<{ id: string; name: string }> => {
+  const [plan] = await tx<{ id: string; name: string }[]>`
+    insert into plan (partner_id, name, description, status, trial_days, max_products, max_staff)
+    select ${partnerId}, name, description, 'live', trial_days, max_products, max_staff from plan where id = ${fromPlanId}
+    returning id, name
+  `
+  if (!plan) throw new Error('plan copy: no such plan')
+  await tx`
+    insert into plan_price (plan_id, partner_id, version, currency, monthly_amount, yearly_amount)
+    select ${plan.id}, ${partnerId}, 1, pp.currency, pp.monthly_amount, pp.yearly_amount
+    from plan_price pp join plan p on p.id = pp.plan_id and pp.version = p.version where p.id = ${fromPlanId}
+  `
+  await tx`
+    insert into plan_entitlement (plan_id, partner_id, version, key, enabled, amount)
+    select ${plan.id}, ${partnerId}, 1, e.key, case when e.key = 'powered_by_removal' then false else e.enabled end, e.amount
+    from plan_entitlement e join plan p on p.id = e.plan_id and e.version = p.version where p.id = ${fromPlanId}
+  `
+  await tx`update partner set default_plan_id = ${plan.id} where id = ${partnerId}`
+  return plan
+}
