@@ -320,7 +320,7 @@ export const selectStoreProductIds = async (tx: ScopedSql, storeId: string, ids:
   ids.length === 0 ? [] : (await tx<{ id: string }[]>`select id from product where store_id = ${storeId} and id = any(${pgArray([...ids])}::uuid[]) and deleted_at is null and not is_sample`).map((r) => r.id)
 
 // What stays within `limit`: a product with an order waiting to ship always (PortalKeep), then the Owner's picks,
-// then the best sellers and the newest; the rest is paused. Unlimited keeps everything.
+// then the best sellers and the newest; the rest is paused. Unlimited keeps everything. 0447's partner_keep_within_plan repeats it.
 const keepRanking = (tx: ScopedSql, storeId: string, picks: readonly string[], limit: number) => tx`
   with live as (select p.id, p.updated_at from product p where p.store_id = ${storeId} and p.deleted_at is null and not p.is_sample),
   waiting as (

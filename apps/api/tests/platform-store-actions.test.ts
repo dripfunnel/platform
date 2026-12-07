@@ -118,6 +118,38 @@ describe('change plan', () => {
     await db.sql`delete from store_subscription where store_id = ${store}`
     expect(await act('changePlan', owner(), { id: store, planId: target?.id, when: 'next', reason: 'x' })).toMatchObject({ ok: false, reason: 'NO_BILLING_DATE' })
     expect(await db.sql`select plan_id from store where id = ${store}`).toEqual([{ plan_id: sub?.plan_id }])
+    // "Now" still takes the plan, with no keep step to run (#1840).
+    expect(await act('changePlan', owner(), { id: store, planId: target?.id, when: 'now', reason: 'x' })).toMatchObject({ ok: true })
+    expect(await db.sql`select plan_id from store where id = ${store}`).toEqual([{ plan_id: target?.id }])
+  })
+
+  it('pauses the products over a smaller plan it moves to now, and brings them back on a bigger one (SAAS §6.2, #1840)', async () => {
+    const store = await storeWith(
+      `s.status = 'active' and exists (select 1 from store_subscription x where x.store_id = s.id) and exists (select 1 from plan p where p.id = s.plan_id and p.status = 'live')
+       and s.id not in (select store_id from activity_log where action = 'store.plan_changed' and store_id is not null)`,
+    )
+    const [from] = await db.sql<{ plan_id: string }[]>`select plan_id from store where id = ${store}`
+    const target = (await run<Options>(optionsQuery, owner(), { id: store })).data?.changePlanOptions.plans[0]
+    for (const name of ['Keep One', 'Keep Two', 'Keep Three']) {
+      const [p] = await db.sql<{ id: string }[]>`insert into product (store_id, name, slug, visibility) values (${store}, ${name}, ${name.toLowerCase().replaceAll(' ', '-')}, 'visible') returning id`
+      await db.sql`insert into product_version (store_id, product_id, sku, position) values (${store}, ${p?.id ?? ''}, ${name.replaceAll(' ', '-')}, 0)`
+    }
+    const [{ n } = { n: 0 }] = await db.sql<{ n: number }[]>`select count(*)::int as n from product where store_id = ${store} and deleted_at is null and not is_sample`
+    const limitProducts = async (planId: string, amount: number) => {
+      await db.sql`delete from plan_entitlement where plan_id = ${planId} and key = 'products'`
+      await db.sql`insert into plan_entitlement (plan_id, partner_id, version, key, amount) select id, partner_id, version, 'products', ${amount} from plan where id = ${planId}`
+    }
+    await limitProducts(from?.plan_id ?? '', 20_000)
+    await limitProducts(target?.id ?? '', n - 2)
+    const paused = async () => (await db.sql`select 1 from product where store_id = ${store} and hidden_by = 'plan'`).length
+    expect(await paused()).toBe(0)
+
+    expect(await act('changePlan', owner(), { id: store, planId: target?.id, when: 'now', reason: 'Smaller plan' })).toMatchObject({ ok: true })
+    expect(await paused()).toBe(2)
+    expect(await db.sql`select 1 from product where store_id = ${store} and deleted_at is not null`).toHaveLength(0)
+
+    expect(await act('changePlan', owner(), { id: store, planId: from?.plan_id, when: 'now', reason: 'Back to the bigger plan' })).toMatchObject({ ok: true })
+    expect(await paused()).toBe(0)
   })
 })
 
@@ -320,5 +352,12 @@ describe('isolation', () => {
     const outside = ((price?.monthly ?? 0) - (sub?.amount ?? 0)) * 2 + 1
     await expect(withScope(db.sql, scope, (tx) => tx`select partner_move_subscription(${mine}, ${live?.id ?? ''}, ${outside}, ${now})`)).rejects.toThrow(/proration outside/)
     await expect(withScope(db.sql, scope, (tx) => tx`update store_subscription set plan_id = ${live?.id ?? ''} where store_id = ${mine}`)).rejects.toThrow(/permission denied/i)
+  })
+
+  it('keeps within the plan only through 0447’s function, and only on its own store', async () => {
+    const scope = { caller: { kind: 'partner-user' as const, partnerUserId: 'pu' }, partnerId: ids.ns }
+    const theirs = await storeWith(`exists (select 1 from store_subscription x where x.store_id = s.id)`, ids.bz)
+    await expect(withScope(db.sql, scope, (tx) => tx`select partner_keep_within_plan(${theirs}, ${now})`)).rejects.toThrow(/no such store/)
+    await expect(withScope(db.sql, scope, (tx) => tx`update product set hidden_by = 'plan' where store_id = ${theirs}`)).rejects.toThrow(/permission denied/i)
   })
 })

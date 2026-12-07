@@ -12,6 +12,7 @@ import {
   insertLimitOverride,
   insertTrialExtension,
   moveSubscriptionNow,
+  partnerKeepWithinPlan,
   removeLimitOverride,
   scheduleSubscriptionMove,
   selectStoreAccount,
@@ -176,6 +177,8 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
       } else {
         if (sub) await moveSubscriptionNow(tx, store.id, planId, signed(proration), at)
         await updateStorePlan(tx, store.id, planId)
+        // Without a subscription there is no plan limit to read, so nothing pauses (SAAS §6.2).
+        if (sub) await partnerKeepWithinPlan(tx, store.id, at)
       }
       await activity.record(
         tx,
