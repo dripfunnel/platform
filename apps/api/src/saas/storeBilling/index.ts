@@ -46,7 +46,7 @@ import { StripeRefused, StripeUnavailable, type StoreBillingStripe, type StripeA
 import { taxIdOf } from '#engine/modules/storeInfo/index'
 import { transitionStore } from '#saas/stores/index'
 import { queueSideEffect } from '#saas/outbox/index'
-import { keepWithinPlan } from './keep'
+import { keepAreaWithinPlan, keepWithinPlan } from './keep'
 import { countKeepPeople, keepAreas, saveKeepPeoplePicks, selectKeepPeople, selectKeepPeopleIds, selectKeepPeoplePicks, selectKeptPeople, type KeepArea } from '#db/scoped/keepPeople'
 import { addInterval, offeredWays, quoteChange, type CurrentPlan, type Interval, type When } from './quote'
 import { cancelSubscription, confirmSubscription, savedMethodOf, startSubscription, type CheckoutAnswer, type PlanBillingDeps, type PlanChange, type SubscriptionCheckout } from './razorpay'
@@ -649,7 +649,7 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
       if (refusal) return refused(refusal)
       await save(tx, picks)
       // On the plan it is on, the picks apply now; a smaller plan to come applies them when it takes effect.
-      if (target.from === null) await keepWithinPlan(tx, activity, storeId, now())
+      if (target.from === null) await keepAreaWithinPlan(tx, activity, storeId, area, now())
       await activity.record(tx, entry(storeBillingAudit[keptAudit[area]], [{ field: 'kept', before: null, after: String(picks.length) }]))
       return { ok: true, value: null }
     })

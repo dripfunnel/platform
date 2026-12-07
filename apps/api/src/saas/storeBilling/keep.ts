@@ -39,26 +39,23 @@ const peopleAudit = {
   riders: { type: 'rider', paused: 'rider.plan_paused', back: 'rider.plan_restored' },
 } as const
 
-const keepPeople = async (tx: ScopedSql, activity: ActivityLog, sub: { partner_id: string; plan_name: string }, storeId: string, at: Date): Promise<void> => {
-  const picks = await selectKeepPeoplePicks(tx, storeId)
-  for (const area of keepAreas) {
-    const changes = await applyPeopleKeep(tx, area, storeId, picks[area], await peopleLimitOf(tx, storeId, area, at))
-    for (const c of changes) {
-      // A paused rider is offline and signed out (DELIVERY §5); a rider on the way is never paused.
-      if (area === 'riders' && c.change === 'paused') {
-        await releaseRiderDeliveries(tx, { storeId, partnerId: sub.partner_id, activity, now: at }, c.id, 'plan')
-        await endRiderSessions(tx, storeId, c.id, at)
-        await deleteRiderDevices(tx, storeId, c.id)
-      }
-      await activity.record(tx, {
-        ...billingJob(sub.partner_id, storeId),
-        action: peopleAudit[area][c.change],
-        target: { type: peopleAudit[area].type, id: c.id, label: c.name },
-        reason: sub.plan_name,
-      })
+const keepPeopleIn = async (tx: ScopedSql, activity: ActivityLog, sub: { partner_id: string; plan_name: string }, storeId: string, area: KeepArea, picks: readonly string[], at: Date): Promise<void> => {
+  const changes = await applyPeopleKeep(tx, area, storeId, picks, await peopleLimitOf(tx, storeId, area, at))
+  for (const c of changes) {
+    // A paused rider is offline and signed out (DELIVERY §5); a rider on the way is never paused.
+    if (area === 'riders' && c.change === 'paused') {
+      await releaseRiderDeliveries(tx, { storeId, partnerId: sub.partner_id, activity, now: at }, c.id, 'plan')
+      await endRiderSessions(tx, storeId, c.id, at)
+      await deleteRiderDevices(tx, storeId, c.id)
     }
-    await saveKeepPeoplePicks(tx, area, storeId, null)
+    await activity.record(tx, {
+      ...billingJob(sub.partner_id, storeId),
+      action: peopleAudit[area][c.change],
+      target: { type: peopleAudit[area].type, id: c.id, label: c.name },
+      reason: sub.plan_name,
+    })
   }
+  await saveKeepPeoplePicks(tx, area, storeId, null)
 }
 
 /** The outbox kind that runs `keepWithinPlan` for a store, queued with a partner's plan change so the relay retries it. */
@@ -71,7 +68,18 @@ export const keepWithinPlan = async (tx: ScopedSql, activity: ActivityLog, store
   const limit = await productLimitOf(tx, storeId, at)
   if (limit !== null) await applyProductKeep(tx, storeId, sub.keep_products ?? [], limit, at)
   await saveKeepPicks(tx, storeId, null)
-  await keepPeople(tx, activity, sub, storeId, at)
+  const picks = await selectKeepPeoplePicks(tx, storeId)
+  for (const area of keepAreas) await keepPeopleIn(tx, activity, sub, storeId, area, picks[area], at)
+}
+
+/** One area kept within the plan the store is on now: an Owner's save touches only what they chose (#1941). */
+export const keepAreaWithinPlan = async (tx: ScopedSql, activity: ActivityLog, storeId: string, area: KeepArea | 'products', at: Date): Promise<void> => {
+  const sub = await selectBillingSubscription(tx, storeId)
+  if (!sub) return
+  if (area !== 'products') return keepPeopleIn(tx, activity, sub, storeId, area, (await selectKeepPeoplePicks(tx, storeId))[area], at)
+  const limit = await productLimitOf(tx, storeId, at)
+  if (limit !== null) await applyProductKeep(tx, storeId, sub.keep_products ?? [], limit, at)
+  await saveKeepPicks(tx, storeId, null)
 }
 
 const sweepSize = 100

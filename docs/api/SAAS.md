@@ -509,7 +509,7 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
   override adds.
 - **Built on #329, part 2, for products** (`planKeep`, `keepProducts(ids)`): the picks are for a
   scheduled smaller plan, the free plan a trial ends on, or else the plan the store is on, where
-  they apply at once. What stays is every product with an order waiting to ship, then the Owner's
+  they apply at once, to that area only (each area's save leaves the others as they are). What stays is every product with an order waiting to ship, then the Owner's
   picks, then the best sellers and the most recently changed. The rest gets `hidden_by = 'plan'` when
   the plan takes effect, and a bigger plan brings it back. `NOTHING_TO_KEEP` answers when the
   catalogue already fits. Gateways, couriers and markets get their keep rule with the card that

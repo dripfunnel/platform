@@ -244,6 +244,16 @@ describe('when the smaller plan takes effect', () => {
     await db.sql`update rider set status = 'active', paused_by = 'plan' where id = ${ids.ravi}`
     await db.sql`update seller set status = 'active', suspended_at = null, hide_products_while_suspended = null, paused_by = 'plan' where id = ${t.sellerA1First}`
   })
+
+  it('applies a save on the current plan to its own area only, leaving the riders and their picks as they are', async () => {
+    await db.sql`update store_subscription set keep_riders = ${`{${ids.sunil}}`}::uuid[] where store_id = ${t.storeA1}`
+    const ridersLogged = (await logged(t.storeA1, 'rider.plan_paused')).length + (await logged(t.storeA1, 'rider.plan_restored')).length
+    expect((await w.gql('owner', `mutation K($ids: [ID!]!) { keepStaff(ids: $ids) { plan { name } } }`, { ids: [ids.nia] })).code).toBeUndefined()
+    expect(await paused('rider', t.storeA1)).toEqual([ids.ravi, ids.sunil].sort())
+    expect((await logged(t.storeA1, 'rider.plan_paused')).length + (await logged(t.storeA1, 'rider.plan_restored')).length).toBe(ridersLogged)
+    expect(await db.sql`select 1 from store_subscription where store_id = ${t.storeA1} and keep_riders = ${`{${ids.sunil}}`}::uuid[]`).toHaveLength(1)
+    await db.sql`update store_subscription set keep_riders = null where store_id = ${t.storeA1}`
+  })
 })
 
 describe('back on a bigger plan', () => {
