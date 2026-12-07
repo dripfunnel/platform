@@ -118,6 +118,9 @@ describe('change plan', () => {
     await db.sql`delete from store_subscription where store_id = ${store}`
     expect(await act('changePlan', owner(), { id: store, planId: target?.id, when: 'next', reason: 'x' })).toMatchObject({ ok: false, reason: 'NO_BILLING_DATE' })
     expect(await db.sql`select plan_id from store where id = ${store}`).toEqual([{ plan_id: sub?.plan_id }])
+    // "Now" still takes the plan, with no keep step to run (#1840).
+    expect(await act('changePlan', owner(), { id: store, planId: target?.id, when: 'now', reason: 'x' })).toMatchObject({ ok: true })
+    expect(await db.sql`select plan_id from store where id = ${store}`).toEqual([{ plan_id: target?.id }])
   })
 
   it('pauses the products over a smaller plan it moves to now, and brings them back on a bigger one (SAAS §6.2, #1840)', async () => {
