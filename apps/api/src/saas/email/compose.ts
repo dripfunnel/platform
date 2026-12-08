@@ -25,6 +25,7 @@ import type { ScopedSql } from '#db/scoped/index'
 import { selectOrderEmail, selectShipmentToTell, type OrderEmailRow } from '#db/scoped/orderUpdates'
 import { selectBillingAccount } from '#db/scoped/partnerBilling'
 import { selectCataloguePlan } from '#db/scoped/partnerPlans'
+import { selectPlanNotice } from '#db/scoped/planNotice'
 import { selectActivePartnerEmails, selectInvitedPartnerRole, selectLivePortalHost, selectPartner, selectPartnerDomainById, selectPartnerHosts, selectRecordPartner } from '#db/scoped/partners'
 import { selectActiveStoreOwnerEmails, selectStore } from '#db/scoped/stores'
 import { selectActiveStaffEmails } from '#db/scoped/staffMembers'
@@ -105,6 +106,7 @@ const payloads = {
   'plan-change-at-renewal': z.object({ storeId: id, planId: id, changeAt: z.iso.datetime() }),
   'plan-retired-move': z.object({ storeId: id, planId: id, changeAt: z.iso.datetime() }),
   'store-plan-changed': z.object({ storeId: id, planId: id, when: z.enum(['next', 'now']) }),
+  'store-plan-notice': z.object({ storeId: id, changedAt: z.iso.datetime() }),
   'store-suspended': z.object({ storeId: id, reason: z.string().max(500) }),
   'store-restored': z.object({ storeId: id }),
   'store-archived': z.object({ storeId: id }),
@@ -424,6 +426,31 @@ export const prepareEmail = async (tx: ScopedSql, row: { payload: unknown; partn
       if (!m || !plan || m.to.length === 0) return { send: false, reason: 'no_recipient' }
       const w = en.storePlanChanged
       return { send: true, accountSecurity: false, to: m.to, voice: m.voice, brand: m.brand, content: { subject: w.subject(m.store.name), heading: w.heading, paragraphs: [w[p.when](m.store.name, plan.name)] } }
+    }
+    case 'store-plan-notice': {
+      const p = parse(t)
+      const m = await merchant(tx, p.storeId, row.partnerId)
+      if (m === 'mismatch') return { send: false, reason: 'tenant_mismatch' }
+      // A newer change replaced it before it went: that one's email tells the Owners instead.
+      const notice = m && (await selectPlanNotice(tx, p.storeId))
+      if (!m || !notice || notice.changed_at.getTime() !== new Date(p.changedAt).getTime()) return { send: false, reason: 'link_closed' }
+      if (m.to.length === 0) return { send: false, reason: 'no_recipient' }
+      const w = en.storePlanNotice
+      // A key with no words is left out, as the portal's Billing does; planNoticeSettings.test.ts keeps the enforced ones named.
+      const names = (keys: string[]) => keys.flatMap((k) => (w.settings[k] ? [w.settings[k]] : []))
+      const included = names(notice.included)
+      const lowered = names(notice.lowered)
+      const paused = ([['products', notice.paused_products], ['staff', notice.paused_staff], ['suppliers', notice.paused_suppliers], ['riders', notice.paused_riders]] as const).filter(([, n]) => n > 0)
+      const paragraphs = [
+        w.body(m.store.name, notice.plan_name),
+        ...(included.length > 0 ? [w.included(new Intl.ListFormat('en-GB').format(included))] : []),
+        ...(lowered.length > 0 ? [w.lowered(new Intl.ListFormat('en-GB').format(lowered))] : []),
+        ...(paused.length > 0 ? [w.paused(new Intl.ListFormat('en-GB').format(paused.map(([area, n]) => w.areas[area](n))))] : []),
+      ]
+      const host = paused.length > 0 ? await selectLivePortalHost(tx, m.store.partner_id) : null
+      if (paused.length > 0 && !host) throw new NoPortalHost()
+      const action = host ? { label: w.action, url: `https://${host}/billing/keep` } : undefined
+      return { send: true, accountSecurity: false, to: m.to, voice: m.voice, brand: m.brand, content: { subject: w.subject(m.store.name), heading: w.heading, paragraphs, ...(action ? { action } : {}) } }
     }
     case 'store-suspended': {
       const p = parse(t)

@@ -6,9 +6,10 @@ import type { StoreRow, StoreStatus } from '#db/schema/saas'
 import { partnerEntry } from '#saas/activity/index'
 import { withScope, withSystemScope, type ScopedSql } from '#db/scoped/index'
 import { logEvent } from '#core/log'
-import { keepWithinPlan, planKeepKind } from '#saas/storeBilling/index'
+import { keepAfterPartnerChange, planKeepKind, type PlanChangeMade } from '#saas/storeBilling/index'
 import { selectCurrentVersions, selectLivePlanChoices } from '#db/scoped/partnerPlans'
 import { amountKeys } from '#db/scoped/plans'
+import { selectPlanVersion } from '#db/scoped/planNotice'
 import {
   extendSubscriptionTrial,
   insertLimitOverride,
@@ -162,7 +163,7 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
     const parsed = planChange.safeParse(raw)
     if (!parsed.success) return { ok: false, reason: 'INVALID_INPUT' }
     const { planId, when, reason } = parsed.data
-    let keepAt: Date | null = null
+    const told: { change: PlanChangeMade | null } = { change: null }
     const done = await act<{ proration: Proration; currency: string }>(storeId, 'changePlan', async (tx, store, _row, at) => {
       if (planId === store.plan_id) return { ok: false, reason: 'SAME_PLAN' }
       const sub = await selectSubscriptionForUpdate(tx, store.id)
@@ -179,11 +180,10 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
       } else {
         if (sub) await moveSubscriptionNow(tx, store.id, planId, signed(proration), at)
         await updateStorePlan(tx, store.id, planId)
-        // Without a subscription there is no plan limit to read, so nothing pauses (SAAS §6.2).
-        if (sub) {
-          keepAt = at
-          await queueSideEffect(tx, { kind: planKeepKind, idempotencyKey: `plan-keep:${store.id}:${at.toISOString()}`, payload: { storeId: store.id }, partnerId, storeId: store.id })
-        }
+        // Without a subscription there is no plan limit to read, so nothing pauses (SAAS §6.2); the Owners are still told (#1942).
+        const from = sub ? { plan: sub.plan_id, version: sub.plan_version } : store.plan_id ? { plan: store.plan_id, version: await selectPlanVersion(tx, store.plan_id) } : null
+        told.change = { fromPlanId: from?.plan ?? null, fromVersion: from?.version ?? null, toPlanId: planId, toVersion: option.version, at: at.toISOString() }
+        await queueSideEffect(tx, { kind: planKeepKind, idempotencyKey: `plan-keep:${store.id}:${at.toISOString()}`, payload: { storeId: store.id, change: told.change }, partnerId, storeId: store.id })
       }
       await activity.record(
         tx,
@@ -194,20 +194,23 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
           ],
         }),
       )
-      await queueSideEffect(tx, {
-        kind: 'email',
-        idempotencyKey: `store-plan-changed:${store.id}:${at.toISOString()}`,
-        payload: { template: 'store-plan-changed', storeId: store.id, planId, when, contact: 'partner-support' },
-        partnerId,
-        storeId: store.id,
-      })
+      // A move made now is told once its keep step has run, with what it paused (#1942).
+      if (when === 'next') {
+        await queueSideEffect(tx, {
+          kind: 'email',
+          idempotencyKey: `store-plan-changed:${store.id}:${at.toISOString()}`,
+          payload: { template: 'store-plan-changed', storeId: store.id, planId, when, contact: 'partner-support' },
+          partnerId,
+          storeId: store.id,
+        })
+      }
       return { ok: true, proration, currency: option.price.currency }
     })
     // The merchant's own keep step, in system scope once the change committed (#1841); if this attempt fails, the
     // `plan.keep` row queued with the change runs it again through the relay.
-    const at = keepAt
-    if (done.ok && at) {
-      await withSystemScope(sql, (tx) => keepWithinPlan(tx, activity, storeId, at)).catch((error: unknown) =>
+    const change = told.change
+    if (done.ok && change) {
+      await withSystemScope(sql, (tx) => keepAfterPartnerChange(tx, activity, storeId, new Date(change.at), { partnerId, change })).catch((error: unknown) =>
         logEvent({ event: 'partner_plan_keep_failed', api: 'platform', partnerId, storeId, code: error instanceof Error ? error.name : 'unknown' }),
       )
     }

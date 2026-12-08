@@ -1223,6 +1223,7 @@ type Mutation {
   disconnectCourier(provider: String!): String
   disconnectGateway(provider: String!): Boolean
   disconnectShopify: Boolean
+  dismissPlanNotice: Boolean
   duplicateOffer(id: ID!): ID
   duplicateProduct(id: ID!): SavedProduct
   endOffer(id: ID!): Boolean
@@ -1994,6 +1995,21 @@ type PlanKeepPerson {
   kept: Boolean
   name: String
   paused: Boolean
+}
+
+type PlanNotice {
+  changedAt: String
+  included: [String!]
+  lowered: [String!]
+  paused: PlanNoticePaused
+  plan: Named
+}
+
+type PlanNoticePaused {
+  products: Int
+  riders: Int
+  staff: Int
+  suppliers: Int
 }
 
 type PlanPaymentConfirmed {
@@ -3358,6 +3374,7 @@ type StoreReport {
 
 type StoreState {
   pastDueSince: String
+  planNotice: PlanNotice
   provisioning: Provisioning
   readOnly: Boolean
   status: String

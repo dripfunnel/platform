@@ -531,6 +531,33 @@
         "body": "Choose a plan to keep everything, or pick what to keep on the free plan.",
         "action": "Choose what to keep"
       },
+      "planNotice": {
+        "title": "Your store is now on the {plan} plan.",
+        "included": "Now included or raised: {settings}.",
+        "lowered": "Now lower or not included: {settings}.",
+        "paused": "Paused to fit it: {what}. Nothing is deleted.",
+        "areas": {
+          "products": {
+            "one": "{count} product",
+            "other": "{count} products"
+          },
+          "staff": {
+            "one": "{count} staff account",
+            "other": "{count} staff accounts"
+          },
+          "suppliers": {
+            "one": "{count} supplier",
+            "other": "{count} suppliers"
+          },
+          "riders": {
+            "one": "{count} rider",
+            "other": "{count} riders"
+          }
+        },
+        "action": "Choose what to keep",
+        "dismiss": "Dismiss",
+        "failed": "Couldn’t dismiss this. Try again."
+      },
       "suspended": {
         "title": "This store is suspended.",
         "body": "Nothing can be changed and the shop shows a notice. {contact}",
@@ -7858,6 +7885,7 @@
       "billing.staff_kept": "chose who on the team stays on the new plan",
       "billing.suppliers_kept": "chose the suppliers who stay on the new plan",
       "billing.riders_kept": "chose the riders who stay on the new plan",
+      "billing.plan_notice_dismissed": "dismissed the notice of the partner’s plan change",
       "store.cancelled": "cancelled the store’s plan",
       "billing.payment_method_set": "changed the payment method for the plan",
       "billing.details_saved": "saved the billing details",

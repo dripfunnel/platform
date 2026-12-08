@@ -10,7 +10,7 @@ import type { Me, StoreChoice, StoreState } from './shell'
 
 export const sampleSeats = ['owner', 'manager', 'staff', 'supplier-stock', 'supplier-catalogue', 'supplier-orders', 'supplier-admin'] as const
 export type SampleSeat = (typeof sampleSeats)[number]
-export const sampleStandings = ['active', 'trial', 'trial-ending', 'pastdue', 'suspended', 'cancelled', 'provisioning', 'support'] as const
+export const sampleStandings = ['active', 'trial', 'trial-ending', 'plan-changed', 'pastdue', 'suspended', 'cancelled', 'provisioning', 'support'] as const
 export type SampleStanding = (typeof sampleStandings)[number]
 
 export interface ShellSample {
@@ -37,11 +37,16 @@ const seatFacts: Record<SampleSeat, { name: string; email: string; role: string;
 
 const stateFor = (standing: SampleStanding, now: Date): StoreState => ({
   readOnly: standing === 'pastdue' || standing === 'cancelled',
-  status: standing === 'trial' || standing === 'trial-ending' ? 'trial' : standing === 'pastdue' ? 'past_due' : standing === 'suspended' ? 'suspended' : standing === 'cancelled' ? 'cancelled' : 'active',
-  trialEndsAt: standing === 'trial' ? new Date(now.getTime() + 7 * day).toISOString() : standing === 'trial-ending' ? new Date(now.getTime() + day).toISOString() : null,
+  status: standing === 'trial' || standing === 'trial-ending' || standing === 'plan-changed' ? 'trial' : standing === 'pastdue' ? 'past_due' : standing === 'suspended' ? 'suspended' : standing === 'cancelled' ? 'cancelled' : 'active',
+  trialEndsAt: standing === 'trial' ? new Date(now.getTime() + 7 * day).toISOString() : standing === 'trial-ending' || standing === 'plan-changed' ? new Date(now.getTime() + day).toISOString() : null,
   pastDueSince: standing === 'pastdue' ? new Date(now.getTime() - 3 * day).toISOString() : null,
   provisioning: standing === 'provisioning' ? { state: 'running', step: 'firstBuild' } : null,
   support: standing === 'support' ? { partnerName: 'Northstar Commerce', agentFirstName: 'Priya', endsAt: new Date(now.getTime() + 28 * 60_000).toISOString(), sessionId: null, access: 'read', allowedBy: null, writeRequest: null, extendable: null } : null,
+  // A partner's downgrade on the trial's last day, so the strip shows beside trial ending (#1942).
+  planNotice:
+    standing === 'plan-changed'
+      ? { plan: { id: 'plan-starter', name: 'Starter' }, changedAt: now.toISOString(), included: [], lowered: ['offers', 'staff', 'custom_domain'], paused: { products: 12, staff: 2, suppliers: 0, riders: 1 } }
+      : null,
 })
 
 /** The sample shell for `?as=`, or null outside the harness or without it. */
