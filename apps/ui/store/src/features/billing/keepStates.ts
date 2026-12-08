@@ -49,7 +49,7 @@ export interface KeepSample {
 export const keepSample = (state: KeepState | null): KeepSample | null => {
   if (!harness || !state) return null
   const rows = names.map(row)
-  const keep: PlanKeep = { plan: { id: 'free', name: 'Free' }, limit: 10, from: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), products: rows.length, paused: 2, kept: rows.slice(0, 10).map((r) => r.id), waiting: ['p3'], staff: team, suppliers: null, riders: crew, offers, currencies, languages }
+  const keep: PlanKeep = { plan: { id: 'free', name: 'Free' }, limit: 10, from: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), products: rows.length, paused: 2, kept: rows.slice(0, 10).map((r) => r.id), waiting: ['p3'], staff: team, suppliers: null, riders: crew, offers, currencies, languages, features: harness ? ['aplus', 'custom_domain', 'powered_by_removal'] : [] }
   switch (state) {
     case 'trial':
     case 'readOnly':

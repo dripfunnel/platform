@@ -23,6 +23,7 @@ const sub: Subscription = {
   collectedBy: 'partner',
   partnerName: 'Kesari Commerce',
   asOf: null,
+  ownDomain: null,
 }
 
 afterEach(cleanup)

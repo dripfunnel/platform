@@ -4,9 +4,12 @@ import type { RiderStatus } from './riders'
 // Riders signing in (DELIVERY §4, §5; DATA-MODEL §3.6): codes and sessions, in system scope, every query naming the store.
 
 /** The store's rider holding a number, removed ones aside: only these are ever texted a code. */
-export const selectRiderByPhone = async (tx: ScopedSql, storeId: string, phone: string): Promise<{ id: string; name: string; status: RiderStatus; paused: boolean } | null> =>
-  (await tx<{ id: string; name: string; status: RiderStatus; paused: boolean }[]>`
-    select id, name, status, paused_by is not null as paused from rider where store_id = ${storeId} and phone = ${phone} and status <> 'removed' limit 1
+/** `on_delivery`: a delivery assigned to them or picked up, which they finish whatever the plan (#1843). */
+export const selectRiderByPhone = async (tx: ScopedSql, storeId: string, phone: string): Promise<{ id: string; name: string; status: RiderStatus; paused: boolean; on_delivery: boolean } | null> =>
+  (await tx<{ id: string; name: string; status: RiderStatus; paused: boolean; on_delivery: boolean }[]>`
+    select r.id, r.name, r.status, r.paused_by is not null as paused,
+      exists (select 1 from delivery d where d.store_id = r.store_id and d.rider_id = r.id and d.state in ('assigned', 'picked_up')) as on_delivery
+    from rider r where r.store_id = ${storeId} and r.phone = ${phone} and r.status <> 'removed' limit 1
   `)[0] ?? null
 
 export const countRecentRiderCodes = async (tx: ScopedSql, storeId: string, phone: string, since: Date): Promise<number> =>

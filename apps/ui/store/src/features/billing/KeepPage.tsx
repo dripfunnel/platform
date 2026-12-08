@@ -14,6 +14,7 @@ import { keepSample, keepStates } from './keepStates'
 import './billing.css'
 
 const words = messages.keep
+const settingNames: Record<string, string> = messages.billing.includes.rows
 const shellRoute = getRouteApi('/_app')
 const refused = refusalIn(messages.billing.refused)
 const listQuery = { filter: 'all', search: '', supplier: '', sort: 'name' } as const
@@ -107,7 +108,7 @@ export const KeepPage = () => {
 
   const { keep, rows, next } = view
   const areas = keep ? keepAreas.filter((a) => keep[a] !== null) : []
-  if (!keep || (!productsOver(keep) && areas.length === 0))
+  if (!keep || (!productsOver(keep) && areas.length === 0 && keep.features.length === 0))
     return (
       <div className="df-keep">
         <EmptyState title={words.nothing.title} body={words.nothing.body} />
@@ -120,7 +121,8 @@ export const KeepPage = () => {
   const withProducts = productsOver(keep)
   const waiting = new Set(keep.waiting)
   const kept = new Set([...picks, ...waiting]).size
-  const canSave = seat.canWrite && !seat.readOnly
+  // On/off settings have nothing to pick, so a plan that only turns some off has nothing to save.
+  const canSave = seat.canWrite && !seat.readOnly && (withProducts || areas.length > 0)
   const limit = productsText(keep.limit)
 
   const toggle = (id: string) => {
@@ -269,6 +271,24 @@ export const KeepPage = () => {
           </section>
         )
       })}
+      {keep.features.length > 0 && (
+        <section className="df-keep-list" aria-labelledby="df-keep-features">
+          <div className="df-keep-head">
+            <h2 id="df-keep-features">{fill(words.features.title, { plan: keep.plan.name })}</h2>
+            <p className="df-billing-note">{fill(words.features.note, { plan: keep.plan.name })}</p>
+          </div>
+          <ul>
+            {keep.features.map((key) => (
+              <li key={key} className="df-keep-row">
+                <span className="df-keep-name">
+                  <strong>{settingNames[key] ?? key}</strong>
+                  <span>{words.features.effects[key as keyof typeof words.features.effects] ?? words.features.effects.other}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p className="df-keep-note">{words.note}</p>
       {notice && (
         <p className="df-billing-refusal" role="alert">

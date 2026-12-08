@@ -66,8 +66,8 @@ beforeAll(async () => {
   plans.fullName = (await db.sql<{ name: string }[]>`select name from plan where id = ${plans.full}`)[0]?.name ?? ''
   plans.basic = await one(db.sql`insert into plan (partner_id, name, status) values (${t.partnerA}, 'Basic', 'live') returning id`)
   for (const planId of [plans.full, plans.basic]) await db.sql`insert into plan_price (plan_id, partner_id, version, currency, monthly_amount) values (${planId}, ${t.partnerA}, 1, 'INR', 0) on conflict do nothing`
-  await entitle(plans.full, { products: 100, staff: 10, offers: true })
-  await entitle(plans.basic, { products: 100, staff: 1, offers: false })
+  await entitle(plans.full, { products: 100, staff: 10, offers: true, suppliers_enabled: true })
+  await entitle(plans.basic, { products: 100, staff: 1, offers: false, suppliers_enabled: true })
   // A second Owner, who is told too; an invited one is not.
   const second = await one(db.sql`insert into "user" (partner_id, email, name, status) values (${t.partnerA}, 'owner2@a.example', 'Omar', 'active') returning id`)
   await db.sql`insert into membership (user_id, store_id, role_key, status) values (${second}, ${t.storeA1}, 'owner', 'active')`

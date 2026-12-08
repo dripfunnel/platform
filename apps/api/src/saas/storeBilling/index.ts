@@ -50,6 +50,8 @@ import { keepAreaWithinPlan, keepWithinPlan } from './keep'
 import { dismissPlanNotice as dismissNoticeRow } from '#db/scoped/planNotice'
 import { countKeepPeople, keepAreas, saveKeepPeoplePicks, selectKeepPeople, selectKeepPeopleIds, selectKeepPeoplePicks, selectKeptPeople, type KeepArea } from '#db/scoped/keepPeople'
 import { countKeepSelling, planKeyOf, saveKeepSellingPicks, selectKeepSelling, selectKeepSellingIds, selectKeepSellingPicks, selectKeptSelling, sellingAreas, type SellingArea } from '#db/scoped/keepSelling'
+import { selectPlanDomain, selectSwitchesOnNow, selectVersionSwitchesOn } from '#db/scoped/planFeatures'
+import { enforcedSwitches } from './features'
 import { addInterval, offeredWays, quoteChange, type CurrentPlan, type Interval, type When } from './quote'
 import { cancelSubscription, confirmSubscription, savedMethodOf, startSubscription, type CheckoutAnswer, type PlanBillingDeps, type PlanChange, type SubscriptionCheckout } from './razorpay'
 import { confirmStripeCheckout, onPartnerStripe, openStripeGateway, planProviderOf, startStripeCheckout } from './stripe'
@@ -58,6 +60,7 @@ export { addInterval, offeredWays, quoteChange } from './quote'
 export type { Interval, Quote, When } from './quote'
 export { applyStoreSubscription, dunningLabel, suspendOverdueStores, suspendAfterDays } from './dunning'
 export { endTrials, keepWithinPlan, planKeepKind } from './keep'
+export { domainGraceDays, pauseEndedDomainGrace } from './features'
 export { keepAfterPartnerChange, openPlanNotice, planChangeSchema, type PlanChangeMade, type PlanNoticeDto } from './planNotice'
 export { createStoreDataExport, storeDataAudit, storeDataParts } from './exportData'
 export { followStoreSubscription, planFollowKind, queueRenewalReminders, queueSubscriptionFollows, settleFromRazorpayWebhook } from './razorpay'
@@ -225,6 +228,12 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
   const subscription = async (): Promise<BillingSubscriptionDto | null> => {
     const row = await subscriptionRow()
     return row ? subscriptionDto(row) : null
+  }
+
+  /** The store's own domain the plan counts down or has paused (SAAS §8). */
+  const planDomain = async () => {
+    const row = await system((tx) => selectPlanDomain(tx, storeId))
+    return row ? { host: row.host, servesUntil: row.paused ? null : row.plan_ends_at, paused: row.paused } : null
   }
 
   // Whether the partner takes the plan through Razorpay (#1744) or Stripe (#1943), by the store's currency, and whether
@@ -600,15 +609,41 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
   const isSelling = (area: ListArea): area is SellingArea => (sellingAreas as readonly string[]).includes(area)
   const planKey = (key: KeepKey) => (key !== 'products' && isSelling(key) ? planKeyOf[key] : key)
   const keptAudit = { products: 'keepProducts', staff: 'keepStaff', suppliers: 'keepSuppliers', riders: 'keepRiders', offers: 'keepOffers', currencies: 'keepCurrencies', languages: 'keepLanguages' } as const
-  const keepTarget = async (tx: ScopedSql, sub: BillingSubscriptionRow): Promise<{ plan: { id: string; name: string }; from: Date | null; limitOf: (key: KeepKey) => Promise<number | null> } | null> => {
-    const version = (planId: string, v: number) => async (key: KeepKey) => selectPlanVersionAmount(tx, planId, v, planKey(key))
-    if (sub.next_plan_id && sub.next_plan_version !== null && sub.change_at) return { plan: { id: sub.next_plan_id, name: sub.next_plan_name ?? '' }, from: sub.change_at, limitOf: version(sub.next_plan_id, sub.next_plan_version) }
+  interface KeepTarget {
+    plan: { id: string; name: string }
+    from: Date | null
+    limitOf: (key: KeepKey) => Promise<number | null>
+    /** The enforced switches the plan has on (#1843). */
+    switchesOn: () => Promise<string[]>
+  }
+  const keepTarget = async (tx: ScopedSql, sub: BillingSubscriptionRow): Promise<KeepTarget | null> => {
+    const version = (planId: string, v: number) => ({
+      limitOf: async (key: KeepKey) => selectPlanVersionAmount(tx, planId, v, planKey(key)),
+      switchesOn: () => selectVersionSwitchesOn(tx, planId, v, enforcedSwitches),
+    })
+    if (sub.next_plan_id && sub.next_plan_version !== null && sub.change_at) return { plan: { id: sub.next_plan_id, name: sub.next_plan_name ?? '' }, from: sub.change_at, ...version(sub.next_plan_id, sub.next_plan_version) }
     if (sub.status === 'trial') {
       const free = await selectFreePlan(tx, partnerId, sub.currency)
-      return free ? { plan: { id: free.id, name: free.name }, from: sub.trial_ends_at, limitOf: version(free.id, free.version) } : null
+      return free ? { plan: { id: free.id, name: free.name }, from: sub.trial_ends_at, ...version(free.id, free.version) } : null
     }
-    return { plan: { id: sub.plan_id, name: sub.plan_name }, from: null, limitOf: async (key) => (await selectStoreEntitlement(tx, storeId, planKey(key), now())).amount }
+    return {
+      plan: { id: sub.plan_id, name: sub.plan_name },
+      from: null,
+      limitOf: async (key) => (await selectStoreEntitlement(tx, storeId, planKey(key), now())).amount,
+      switchesOn: () => selectSwitchesOnNow(tx, storeId, enforcedSwitches),
+    }
   }
+  /** A plan without offers or suppliers at all pauses every one, with nothing to choose; without `group_offers`, group offers aren't listed. */
+  interface KeepScope {
+    off: ListArea[]
+    groupOffers: boolean
+  }
+  const scopeOf = async (target: KeepTarget): Promise<KeepScope> => {
+    const on = await target.switchesOn()
+    const off: ListArea[] = [...(on.includes('offers') ? [] : ['offers' as const]), ...(on.includes('suppliers_enabled') ? [] : ['suppliers' as const])]
+    return { off, groupOffers: on.includes('group_offers') }
+  }
+  const groupOf = (scope: KeepScope, area: ListArea) => area !== 'offers' || scope.groupOffers
   const capped = (limit: number | null) => Math.min(limit ?? UNLIMITED, UNLIMITED)
 
   const keepListMax = 200
@@ -616,25 +651,27 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
   const keepPeopleKeptMax = 10_000
 
   // Each listed area's reads: people (#1841), or live offers, currencies and languages (#1842).
-  const countIn = (tx: ScopedSql, area: ListArea) => (isSelling(area) ? countKeepSelling(tx, area, storeId, now()) : countKeepPeople(tx, area, storeId))
-  const keptOf = (tx: ScopedSql, area: ListArea, picks: readonly string[], limit: number, max: number) =>
-    isSelling(area) ? selectKeptSelling(tx, area, storeId, picks, limit, now(), max) : selectKeptPeople(tx, area, storeId, picks, limit, max)
+  const countIn = (tx: ScopedSql, area: ListArea, groupOffers = true) => (isSelling(area) ? countKeepSelling(tx, area, storeId, now(), groupOffers) : countKeepPeople(tx, area, storeId))
+  const keptOf = (tx: ScopedSql, area: ListArea, picks: readonly string[], limit: number, max: number, groupOffers = true) =>
+    isSelling(area) ? selectKeptSelling(tx, area, storeId, picks, limit, now(), max, groupOffers) : selectKeptPeople(tx, area, storeId, picks, limit, max)
   const picksOf = async (tx: ScopedSql): Promise<Record<ListArea, string[]>> => ({ ...(await selectKeepPeoplePicks(tx, storeId)), ...(await selectKeepSellingPicks(tx, storeId)) })
 
   // A page of the area from `offset`, and the offset of the next one, or null on the last.
-  const pageOf = async (tx: ScopedSql, area: ListArea, picks: readonly string[], limit: number, offset: number) => {
+  const pageOf = async (tx: ScopedSql, area: ListArea, picks: readonly string[], limit: number, offset: number, groupOffers = true) => {
     const rows = isSelling(area)
-      ? await selectKeepSelling(tx, area, storeId, picks, limit, now(), offset, keepPeoplePage + 1)
+      ? await selectKeepSelling(tx, area, storeId, picks, limit, now(), offset, keepPeoplePage + 1, groupOffers)
       : await selectKeepPeople(tx, area, storeId, picks, limit, offset, keepPeoplePage + 1)
     return { people: rows.slice(0, keepPeoplePage), next: rows.length > keepPeoplePage ? offset + keepPeoplePage : null }
   }
 
-  const listArea = async (tx: ScopedSql, area: ListArea, limitOf: (key: KeepKey) => Promise<number | null>, picks: readonly string[]) => {
+  const listArea = async (tx: ScopedSql, area: ListArea, limitOf: (key: KeepKey) => Promise<number | null>, picks: readonly string[], scope: KeepScope) => {
+    if (scope.off.includes(area)) return null
+    const group = groupOf(scope, area)
     const limit = capped(await limitOf(area))
-    const total = await countIn(tx, area)
+    const total = await countIn(tx, area, group)
     if (total <= limit) return null
-    const kept = await keptOf(tx, area, picks, limit, keepPeopleKeptMax)
-    const page = await pageOf(tx, area, picks, limit, 0)
+    const kept = await keptOf(tx, area, picks, limit, keepPeopleKeptMax, group)
+    const page = await pageOf(tx, area, picks, limit, 0, group)
     return { limit, total, paused: total - kept.length, kept: kept.map((p) => p.id), always: kept.filter((p) => p.always).map((p) => p.id), ...page }
   }
 
@@ -647,9 +684,11 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
       const sub = await selectBillingSubscription(tx, storeId)
       const target = sub ? await keepTarget(tx, sub) : null
       if (!target) return null
+      const scope = await scopeOf(target)
+      const group = groupOf(scope, area.data)
       const limit = capped(await target.limitOf(area.data))
-      if ((await countIn(tx, area.data)) <= limit) return null
-      return pageOf(tx, area.data, (await picksOf(tx))[area.data], limit, after.data)
+      if (scope.off.includes(area.data) || (await countIn(tx, area.data, group)) <= limit) return null
+      return pageOf(tx, area.data, (await picksOf(tx))[area.data], limit, after.data, group)
     })
 
   const planKeep = () =>
@@ -659,12 +698,16 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
       if (!sub || !target) return null
       const productLimit = await target.limitOf('products')
       const picks = await picksOf(tx)
-      const [staff, suppliers, riders, offers, currencies, languages] = await Promise.all(listAreas.map((a) => listArea(tx, a, target.limitOf, picks[a])))
+      const scope = await scopeOf(target)
+      const [staff, suppliers, riders, offers, currencies, languages] = await Promise.all(listAreas.map((a) => listArea(tx, a, target.limitOf, picks[a], scope)))
       const areas = { staff: staff ?? null, suppliers: suppliers ?? null, riders: riders ?? null, offers: offers ?? null, currencies: currencies ?? null, languages: languages ?? null }
-      if (productLimit === null && Object.values(areas).every((a) => a === null)) return null
+      // The on/off features a plan to come turns off, each paused when it takes effect (#1843); one already on applied them.
+      const targetOn = target.from === null ? null : await target.switchesOn()
+      const features = targetOn ? (await selectSwitchesOnNow(tx, storeId, enforcedSwitches)).filter((k) => !targetOn.includes(k)) : []
+      if (productLimit === null && features.length === 0 && Object.values(areas).every((a) => a === null)) return null
       const limit = capped(productLimit)
       const summary = await selectKeepSummary(tx, storeId, sub.keep_products ?? [], limit, keepListMax)
-      return { plan: target.plan, from: target.from, limit, products: summary.products, paused: summary.over, kept: summary.kept, waiting: summary.waiting, ...areas }
+      return { plan: target.plan, from: target.from, limit, products: summary.products, paused: summary.over, kept: summary.kept, waiting: summary.waiting, features, ...areas }
     })
 
   const keepInput = z.array(z.guid().transform((id) => id.toLowerCase())).max(10_000)
@@ -674,7 +717,7 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
   const keepIn = async (
     raw: unknown,
     area: KeepKey,
-    check: (tx: ScopedSql, picks: string[], limit: number) => Promise<StoreBillingRefusal | null>,
+    check: (tx: ScopedSql, picks: string[], limit: number, groupOffers: boolean) => Promise<StoreBillingRefusal | null>,
     save: (tx: ScopedSql, picks: string[]) => Promise<void>,
     input: z.ZodType<string[], unknown> = keepInput,
   ): Promise<StoreBillingResult<NonNullable<Awaited<ReturnType<typeof planKeep>>>>> => {
@@ -687,7 +730,9 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
       const target = await keepTarget(tx, sub)
       const limit = target ? capped(await target.limitOf(area)) : UNLIMITED
       if (!target || limit >= UNLIMITED) return refused('NOTHING_TO_KEEP')
-      const refusal = await check(tx, picks, limit)
+      const scope = area === 'products' ? null : await scopeOf(target)
+      if (scope && area !== 'products' && scope.off.includes(area)) return refused('NOTHING_TO_KEEP')
+      const refusal = await check(tx, picks, limit, scope === null || area === 'products' || groupOf(scope, area))
       if (refusal) return refused(refusal)
       await save(tx, picks)
       // On the plan it is on, the picks apply now; a smaller plan to come applies them when it takes effect.
@@ -729,10 +774,10 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
     keepIn(
       raw,
       area,
-      async (tx, picks, limit) => {
-        if ((await countKeepSelling(tx, area, storeId, now())) <= limit) return 'NOTHING_TO_KEEP'
-        if ((await selectKeepSellingIds(tx, area, storeId, picks, now())).length !== picks.length) return 'NOT_FOUND'
-        const always = await selectKeptSelling(tx, area, storeId, [], 0, now(), keepListMax)
+      async (tx, picks, limit, group) => {
+        if ((await countKeepSelling(tx, area, storeId, now(), group)) <= limit) return 'NOTHING_TO_KEEP'
+        if ((await selectKeepSellingIds(tx, area, storeId, picks, now(), group)).length !== picks.length) return 'NOT_FOUND'
+        const always = await selectKeptSelling(tx, area, storeId, [], 0, now(), keepListMax, group)
         return new Set([...always.map((a) => a.id), ...picks]).size > limit ? 'TOO_MANY' : null
       },
       (tx, picks) => saveKeepSellingPicks(tx, area, storeId, picks),
@@ -887,7 +932,7 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
     })
   }
 
-  return { subscription, planPayments, planCatalogue, usage, billingDetails, invoices, quotePlanChange, changePlan, setPaymentMethod, startPlanPayment, confirmPlanPayment, startStripePayment, confirmStripePayment, saveBillingDetails, downloadInvoice, planKeep, planKeepPeople, keepProducts, keepStaff: keepPeopleOf('staff'), keepSuppliers: keepPeopleOf('suppliers'), keepRiders: keepPeopleOf('riders'), keepOffers: keepSellingOf('offers'), keepCurrencies: keepSellingOf('currencies'), keepLanguages: keepSellingOf('languages'), cancelStore, dismissPlanNotice }
+  return { subscription, planDomain, planPayments, planCatalogue, usage, billingDetails, invoices, quotePlanChange, changePlan, setPaymentMethod, startPlanPayment, confirmPlanPayment, startStripePayment, confirmStripePayment, saveBillingDetails, downloadInvoice, planKeep, planKeepPeople, keepProducts, keepStaff: keepPeopleOf('staff'), keepSuppliers: keepPeopleOf('suppliers'), keepRiders: keepPeopleOf('riders'), keepOffers: keepSellingOf('offers'), keepCurrencies: keepSellingOf('currencies'), keepLanguages: keepSellingOf('languages'), cancelStore, dismissPlanNotice }
 }
 
 export type StoreBillingService = ReturnType<typeof createStoreBillingService>

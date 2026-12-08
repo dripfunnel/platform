@@ -253,7 +253,7 @@ describe('back on a bigger plan', () => {
 describe('isolation (caller kind × store × seller)', () => {
   it('never shows a store another store’s offers, currencies or languages, nor a supplier anything', async () => {
     const [b1] = await db.sql<{ plan_id: string }[]>`select plan_id from store where id = ${t.storeB1}`
-    await entitle(b1?.plan_id ?? '', t.partnerB, { live_offers: 0, currencies: 1 })
+    await entitle(b1?.plan_id ?? '', t.partnerB, { offers: true, live_offers: 0, currencies: 1 })
     await schedule(t.storeB1, b1?.plan_id ?? '')
     const keep = (await w.gql('bOwner', `{ planKeep { ${KEEP} } }`)).data?.['planKeep'] as Keep
     expect(keep.offers?.people.map((p) => p.id)).toEqual([offers.b1])

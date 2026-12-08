@@ -73,6 +73,7 @@ const sub: Subscription = {
   collectedBy: 'dripfunnel',
   partnerName: 'Kesari Commerce',
   asOf: '2026-10-10T09:00:00.000Z',
+  ownDomain: null,
 }
 
 const invoice = (id: string, number: string): Invoice => ({ id, number, kind: 'subscription', status: 'paid', amount: inr('83300'), tax: inr('14994'), issuedAt: '2026-10-01T00:00:00.000Z', paidAt: null, lines: [{ label: 'Growth plan', kind: 'plan' }] })
@@ -362,6 +363,16 @@ describe('the Billing screen', () => {
     expect(dialog().getByText('It starts today. Charged today: ₹833.00, then ₹833.00 a month.')).toBeTruthy()
     expect(dialog().getByText(words.change.noCard)).toBeTruthy()
     expect((dialog().getByRole('button', { name: 'Switch to Growth' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('says until when the own domain works without it in the plan, and once it is paused', async () => {
+    api.loadBilling.mockResolvedValue(read({ subscription: { ...sub, ownDomain: { host: 'shop.kesari.in', servesUntil: '2026-11-10T00:00:00.000Z', paused: false } } }))
+    await show(owner)
+    expect(screen.getByText('shop.kesari.in works until Nov 10, 2026.')).toBeTruthy()
+    cleanup()
+    api.loadBilling.mockResolvedValue(read({ subscription: { ...sub, ownDomain: { host: 'shop.kesari.in', servesUntil: null, paused: true } } }))
+    await show(owner)
+    expect(screen.getByText('shop.kesari.in is paused.')).toBeTruthy()
   })
 
   it('keeps the plan it is on when a smaller one is scheduled', async () => {
