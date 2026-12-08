@@ -368,9 +368,11 @@ type Mutation {
   changeStorePlan(id: ID!, planId: ID!, reason: String!, when: String!): StoreActionResult
   changeTeamRole(id: ID!, role: String!): TeamResult
   connectRazorpay(keyId: String!, keySecret: String!, mode: String!, webhookSecret: String!): BillingResult
+  connectStripeBilling(mode: String!, secretKey: String!, webhookSecret: String!): BillingResult
   createPlan(input: PlanInput!): PlanResult
   createStore(input: CreateStoreInput!): CreateStoreResult
   disconnectRazorpay(mode: String!): BillingResult
+  disconnectStripeBilling(mode: String!): BillingResult
   endSupportSession(id: ID!): SupportSessionResult
   exportActivity(filter: PartnerActivityFilterInput): ActivityExportResult
   exportReport(filter: ReportFilterInput, tab: String!): ReportExportResult
@@ -1022,6 +1024,7 @@ type Query {
   store(id: ID!): PartnerStore
   stores(after: String, before: String, filter: StoreFilterInput, first: Int): StorePage
   storesExport(id: ID!): StoresExportJob
+  stripeBillingAccount: StripeBillingAccount
   supportSessions(after: String, before: String, first: Int, open: Boolean!): SupportSessionPage
   supportTargets(after: String, before: String, first: Int, search: String): SupportTargetPage
   team(after: String, before: String, first: Int): TeamPage
@@ -1407,6 +1410,11 @@ type StoresExportResult {
   jobId: String
   ok: Boolean
   reason: String
+}
+
+type StripeBillingAccount {
+  modes: [RazorpayMode!]
+  webhookUrl: String
 }
 
 type SubmitForApprovalResult {

@@ -7107,7 +7107,12 @@
     "collected": {
       "dripfunnel": "DripFunnel collects it on {partner}’s behalf.",
       "partner": "{partner} bills you directly, so plan changes go through them.",
-      "razorpay": "{partner} bills you through Razorpay: choose or change your plan here."
+      "razorpay": "{partner} bills you through Razorpay: choose or change your plan here.",
+      "stripe": "{partner} bills you through Stripe: choose or change your plan here."
+    },
+    "stripeReturn": {
+      "confirming": "Checking your payment with Stripe…",
+      "done": "Payment received. You’re on {plan}."
     },
     "asOf": "Payment status as of {time}. It can be a few minutes behind.",
     "loading": "Loading your plan",
@@ -7302,6 +7307,8 @@
       "unavailable": "{partner} hasn’t set up card payments yet. Your shop keeps working; {partner} will tell you how to pay.",
       "testMode": "Test mode: no real money moves.",
       "savedWithPlan": "Your card or UPI AutoPay is saved when you pay for your plan, and renewals are charged to it.",
+      "paidToStripe": "Paid to {partner} through Stripe. Never used for your shoppers’ payments.",
+      "savedWithPlanStripe": "Your card is saved when you pay for your plan on Stripe, and renewals are charged to it.",
       "upi": "UPI AutoPay · {handle}"
     },
     "details": {
@@ -7387,6 +7394,7 @@
       },
       "tax": "Tax is added where it applies.",
       "payNote": "Razorpay opens to take today’s payment and turn on AutoPay with your card or UPI. Razorpay then charges each renewal automatically, and you get an email the day before.",
+      "payNoteStripe": "You go to Stripe to pay today and save your card, then come back here. Stripe charges each renewal to that card automatically.",
       "checkoutLine": "{plan} plan, with AutoPay for renewals",
       "changeNote": "Razorpay opens for you to approve AutoPay on the new plan, as it does for every plan change. It takes what is due today, or only checks your card or UPI when nothing is, and ends your current AutoPay.",
       "noCard": "You’ll need the card that pays for your plan first.",

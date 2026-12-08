@@ -3,6 +3,8 @@ import type { ScopedSql } from './index'
 // Plan billing through Razorpay Subscriptions on the partner's own account (#1744; SAAS §7.4, DATA-MODEL §7.9).
 
 export type GatewayMode = 'live' | 'test'
+/** Whose keys: Razorpay bills plans in INR, Stripe in any other currency (#1943; SAAS §7.5). */
+export type BillingProvider = 'razorpay' | 'stripe'
 
 export interface BillingGatewayRow {
   id: string
@@ -13,11 +15,11 @@ export interface BillingGatewayRow {
 
 const gatewayColumns = `id, settings->>'mode' as mode, key_prefix, last_tested_at`
 
-export const selectBillingGateways = (tx: ScopedSql, partnerId: string): Promise<BillingGatewayRow[]> =>
-  tx<BillingGatewayRow[]>`select ${tx.unsafe(gatewayColumns)} from partner_credential where partner_id = ${partnerId} and kind = 'billing' and provider = 'razorpay' order by name`
+export const selectBillingGateways = (tx: ScopedSql, partnerId: string, provider: BillingProvider = 'razorpay'): Promise<BillingGatewayRow[]> =>
+  tx<BillingGatewayRow[]>`select ${tx.unsafe(gatewayColumns)} from partner_credential where partner_id = ${partnerId} and kind = 'billing' and provider = ${provider} order by name`
 
-export const selectBillingGateway = async (tx: ScopedSql, partnerId: string, mode: GatewayMode): Promise<BillingGatewayRow | null> =>
-  (await tx<BillingGatewayRow[]>`select ${tx.unsafe(gatewayColumns)} from partner_credential where partner_id = ${partnerId} and kind = 'billing' and provider = 'razorpay' and settings->>'mode' = ${mode} for update`)[0] ?? null
+export const selectBillingGateway = async (tx: ScopedSql, partnerId: string, mode: GatewayMode, provider: BillingProvider = 'razorpay'): Promise<BillingGatewayRow | null> =>
+  (await tx<BillingGatewayRow[]>`select ${tx.unsafe(gatewayColumns)} from partner_credential where partner_id = ${partnerId} and kind = 'billing' and provider = ${provider} and settings->>'mode' = ${mode} for update`)[0] ?? null
 
 export interface GatewayWrite {
   keyEnc: string
@@ -25,10 +27,11 @@ export interface GatewayWrite {
   at: Date
 }
 
-export const insertBillingGateway = async (tx: ScopedSql, input: GatewayWrite & { partnerId: string; mode: GatewayMode; createdBy: string }): Promise<void> => {
+export const insertBillingGateway = async (tx: ScopedSql, input: GatewayWrite & { partnerId: string; mode: GatewayMode; createdBy: string; provider?: BillingProvider }): Promise<void> => {
+  const provider = input.provider ?? 'razorpay'
   await tx`
     insert into partner_credential (partner_id, kind, provider, name, key_enc, key_prefix, settings, status, last_tested_at, created_by, created_at, updated_at)
-    values (${input.partnerId}, 'billing', 'razorpay', ${`Razorpay ${input.mode}`}, ${input.keyEnc}, ${input.keyPrefix}, ${JSON.stringify({ mode: input.mode })}::text::jsonb, 'ok', ${input.at}, ${input.createdBy}, ${input.at}, ${input.at})`
+    values (${input.partnerId}, 'billing', ${provider}, ${`${provider === 'stripe' ? 'Stripe' : 'Razorpay'} ${input.mode}`}, ${input.keyEnc}, ${input.keyPrefix}, ${JSON.stringify({ mode: input.mode })}::text::jsonb, 'ok', ${input.at}, ${input.createdBy}, ${input.at}, ${input.at})`
 }
 
 export const updateBillingGateway = async (tx: ScopedSql, id: string, input: GatewayWrite): Promise<void> => {
@@ -40,20 +43,20 @@ export const deleteBillingGateway = async (tx: ScopedSql, id: string): Promise<v
 }
 
 /** System scope only: the keys plan billing uses, live where the partner has connected them, else test. */
-export const selectSealedBillingGateway = async (tx: ScopedSql, partnerId: string, mode?: GatewayMode): Promise<{ mode: GatewayMode; key_enc: string } | null> =>
+export const selectSealedBillingGateway = async (tx: ScopedSql, partnerId: string, mode?: GatewayMode, provider: BillingProvider = 'razorpay'): Promise<{ mode: GatewayMode; key_enc: string } | null> =>
   (
     await tx<{ mode: GatewayMode; key_enc: string }[]>`
       select settings->>'mode' as mode, key_enc from partner_credential
-      where partner_id = ${partnerId} and kind = 'billing' and provider = 'razorpay' ${mode ? tx`and settings->>'mode' = ${mode}` : tx``}
+      where partner_id = ${partnerId} and kind = 'billing' and provider = ${provider} ${mode ? tx`and settings->>'mode' = ${mode}` : tx``}
       order by (settings->>'mode') = 'live' desc limit 1`
   )[0] ?? null
 
-/** Whether the partner has Razorpay keys connected for plan billing, in either mode. */
-export const hasBillingGateway = async (tx: ScopedSql, partnerId: string): Promise<boolean> => (await billingGatewayMode(tx, partnerId)) !== null
+/** Whether the partner has the provider's keys connected for plan billing, in either mode. */
+export const hasBillingGateway = async (tx: ScopedSql, partnerId: string, provider: BillingProvider = 'razorpay'): Promise<boolean> => (await billingGatewayMode(tx, partnerId, provider)) !== null
 
 /** The mode a new plan payment uses: live where connected, else test (selectSealedBillingGateway's order); null with none. */
-export const billingGatewayMode = async (tx: ScopedSql, partnerId: string): Promise<GatewayMode | null> =>
-  (await tx<{ mode: GatewayMode }[]>`select settings->>'mode' as mode from partner_credential where partner_id = ${partnerId} and kind = 'billing' and provider = 'razorpay' order by (settings->>'mode') = 'live' desc limit 1`)[0]?.mode ?? null
+export const billingGatewayMode = async (tx: ScopedSql, partnerId: string, provider: BillingProvider = 'razorpay'): Promise<GatewayMode | null> =>
+  (await tx<{ mode: GatewayMode }[]>`select settings->>'mode' as mode from partner_credential where partner_id = ${partnerId} and kind = 'billing' and provider = ${provider} order by (settings->>'mode') = 'live' desc limit 1`)[0]?.mode ?? null
 
 // ---- The partner's plans as Razorpay plans ----
 

@@ -1192,6 +1192,7 @@ type Mutation {
   chooseTemplate(keepWords: Boolean!, key: String!): String
   confirmCatalogImport(id: ID!, locations: [CatalogImportLocationInput!], matching: CatalogImportMatching!, warehouseId: ID): Boolean
   confirmPlanPayment(paymentId: String!, signature: String!, subscriptionId: String!): PlanPaymentConfirmed
+  confirmStripePlanPayment(sessionId: String!): PlanPaymentConfirmed
   connectCourier(channelId: String, email: String, password: String, provider: String!, webhookToken: String): String
   connectDomain(host: String!): StorefrontDomain
   connectGateway(bankDetails: String, keys: PaymentGatewayKeysInput, mode: PaymentMode, provider: String!): Boolean
@@ -1365,6 +1366,7 @@ type Mutation {
   startPlanPayment(interval: BillingInterval!, planId: ID!, when: PlanChangeWhen): PlanCheckout
   startReturn(lines: [ShipLineInput!]!, note: String, orderId: ID!, reason: ReturnReason!): ID
   startShopifyImport(all: Boolean, productIds: [ID!]): ID
+  startStripePlanPayment(interval: BillingInterval!, planId: ID!): StripePlanCheckout
   stopCartReminders(cartId: ID!, note: String): Boolean
   stopWishlistReminders(customerId: ID!, note: String): Boolean
   studioActivity: Boolean
@@ -2018,6 +2020,7 @@ type PlanPaymentConfirmed {
 type PlanPayments {
   available: Boolean
   mode: String
+  provider: String
   subscribed: Boolean
 }
 
@@ -3657,6 +3660,11 @@ type StoryVideo {
 
 input StoryVideoInput {
   assetId: ID
+  url: String
+}
+
+type StripePlanCheckout {
+  mode: String
   url: String
 }
 
