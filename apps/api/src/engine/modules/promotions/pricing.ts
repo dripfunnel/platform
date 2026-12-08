@@ -1,5 +1,5 @@
 import { allocate, applyBps } from '#core/money'
-import { classOf, inWindow, type Action, type Amounts, type Combines, type Condition, type LeafCondition, type LocalTime, type OfferClass, type Targets } from './definition'
+import { classOf, inWindow, type Action, type Amounts, type Combines, type Condition, type LeafCondition, type LocalTime, type OfferClass, type Targets, type Tier } from './definition'
 
 // Pricing a cart's offers, pure: the stage order, ranking and combining are OFFERS-DESIGN §3.1 (facts 4–11, PLATFORM-PROMPT §5.4).
 
@@ -48,6 +48,8 @@ export interface PricingInput {
   shopper: PricingShopper
   local: LocalTime
   offers: readonly PricingOffer[]
+  /** The shopper's language, for a step's name (OFFERS-DESIGN S2). */
+  language: string
 }
 
 export interface AppliedOffer {
@@ -138,6 +140,22 @@ const capped = (effect: bigint[], cap: Amounts | null, currency: string): bigint
   return total <= most ? effect : allocate(most, effect)
 }
 
+/** The highest step the order total reaches in the cart's currency, if any. */
+const reachedTier = (tiers: readonly Tier[], currency: string, subtotal: bigint): Tier | undefined =>
+  tiers
+    .filter((t) => {
+      const minimum = t.minimum[currency]
+      return minimum !== undefined && subtotal >= minimum
+    })
+    .sort((a, b) => ((a.minimum[currency] ?? 0n) < (b.minimum[currency] ?? 0n) ? 1 : -1))[0]
+
+/** The name the shopper sees: a step offer's reached step, in their language, else its main name, else the offer's (#1948). */
+const nameOf = (o: PricingOffer, language: string, currency: string, subtotal: bigint): string => {
+  if (o.action.operation !== 'tiered_discount') return o.name
+  const top = reachedTier(o.action.tiers, currency, subtotal)
+  return top?.names?.[language] ?? top?.name ?? o.name
+}
+
 /** What one action takes off now, line by line; none when an amount it needs isn't set in the cart's currency (fact 10). */
 const effectOf = (action: Action, lines: readonly PricingLine[], state: State, currency: string, subtotal: bigint): Effect => {
   const empty = none(lines.length)
@@ -154,11 +172,7 @@ const effectOf = (action: Action, lines: readonly PricingLine[], state: State, c
       return amount === undefined ? empty : orderWide(amount)
     }
     case 'tiered_discount': {
-      const reached = action.tiers.filter((t) => {
-        const minimum = t.minimum[currency]
-        return minimum !== undefined && subtotal >= minimum
-      })
-      const top = reached.sort((a, b) => ((a.minimum[currency] ?? 0n) < (b.minimum[currency] ?? 0n) ? 1 : -1))[0]
+      const top = reachedTier(action.tiers, currency, subtotal)
       if (!top) return empty
       if (action.kind === 'percent') return orderWide(pct(subtotal, top.percent ?? 0))
       const amount = top.amounts?.[currency]
@@ -254,7 +268,7 @@ export const priceOffers = (input: PricingInput): PricingResult => {
       })
       if (state.shippingLeft !== null) state.shippingLeft -= effect.shipping
       taken.push(o)
-      applied.push({ offerId: o.id, codeId: o.codeId, name: o.name, class: stage, amount, lines: new Map(lines.flatMap((l, i) => ((effect.lines[i] ?? 0n) > 0n ? [[l.id, effect.lines[i] ?? 0n] as const] : []))) })
+      applied.push({ offerId: o.id, codeId: o.codeId, name: nameOf(o, input.language, currency, total(seen)), class: stage, amount, lines: new Map(lines.flatMap((l, i) => ((effect.lines[i] ?? 0n) > 0n ? [[l.id, effect.lines[i] ?? 0n] as const] : []))) })
     }
   }
   const lineDiscounts = new Map(lines.map((l, i) => [l.id, l.amount - (state.left[i] ?? 0n)]))

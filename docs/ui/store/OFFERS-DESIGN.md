@@ -10,7 +10,7 @@ The vocabulary, principles, parts, scenarios, states, "never do" rules and open 
 carry over. Where this document disagrees with [docs/ARCHITECTURE.md](../../ARCHITECTURE.md)
 or [docs/USERS-AND-DOMAINS.md](../../USERS-AND-DOMAINS.md), those two win.
 
-Last updated: 2026-12-08 (#1842: a downgrade pauses the live offers over the plan, under Off as "Paused — over your plan", U3). Before: 2026-12-02 (#1861: a plan without Offer results leaves the Results section out, U4). Before: 2026-11-26 (#1751: the steps' × is disabled at two steps, with a hint, E4). Before: 2026-11-25 (#1694: taking out the cart's last line takes its codes off, §3.1). Before: 2026-11-24 (#1644: a code whose conditions the cart does not meet when it is applied is not added). Before: 2026-11-20 (#1661: the save buttons stay disabled until something changes, C4). Before: 2026-11-09 (#1370: an edit without the switch keeps its stored value, §3.1). Before: 2026-11-09 (#1367: "Include customisation extras", §3.1, D7, E6, F7). Before: 2026-11-03 (#1186: "first order only" counts the guest orders a sign-in linked, §3 fact 8). Before: 2026-10-05.
+Last updated: 2026-12-08 (#1948: each step of a step offer has its own name shoppers see, per language; empty step rows are dropped, E4, S2). Before: 2026-12-08 (#1842: a downgrade pauses the live offers over the plan, under Off as "Paused — over your plan", U3). Before: 2026-12-02 (#1861: a plan without Offer results leaves the Results section out, U4). Before: 2026-11-26 (#1751: the steps' × is disabled at two steps, with a hint, E4). Before: 2026-11-25 (#1694: taking out the cart's last line takes its codes off, §3.1). Before: 2026-11-24 (#1644: a code whose conditions the cart does not meet when it is applied is not added). Before: 2026-11-20 (#1661: the save buttons stay disabled until something changes, C4). Before: 2026-11-09 (#1370: an edit without the switch keeps its stored value, §3.1). Before: 2026-11-09 (#1367: "Include customisation extras", §3.1, D7, E6, F7). Before: 2026-11-03 (#1186: "first order only" counts the guest orders a sign-in linked, §3 fact 8). Before: 2026-10-05.
 
 It is written for stores anywhere in the world, with region-driven tax, currency and pricing
 law (PLATFORM-PROMPT §2 item 9). It expands [DESIGN-BRIEF.md](DESIGN-BRIEF.md) §1 fact 11 and
@@ -369,7 +369,7 @@ minor units per currency (`{ "INR": "50000", "USD": "600" }`); ids are the store
 | | `products_percentage_discount` · `line_fixed_discount` (per unit) | `percent` and optional `cap` · `amounts`; both `targets` and `exclude` (`giftCards`, `onSale`) |
 | | `free_shipping` · `shipping_fixed_discount` | none · `amounts` |
 | | `buy_x_get_y` | `buy` and `get` (`quantity`, `targets`; `get.targets` null is "the same"), `percent` off (100 is free), `oncePerOrder` |
-| | `tiered_discount` | `kind` (`percent` or `fixed`), two to five `tiers` (`minimum`, then `percent` or `amounts`) |
+| | `tiered_discount` | `kind` (`percent` or `fixed`), two to five `tiers` (`minimum`, then `percent` or `amounts`, and `name` with optional `names` by language, #1948) |
 
 **Decided here** (#320), where the facts above left the engine a choice:
 - **One action per offer.** The four types of §5 are one action each; the tables hold more for later.
@@ -539,6 +539,12 @@ Items marked `(release: decide)` are engine requirements whose release is open (
   `(release: decide)`, and show the fallback (separate offers, whose stacking then depends on
   the combination rules, §3 fact 7). The editor keeps two to five steps: with two, each step's × is shown
   disabled with a hint that a step offer needs two and that unticking the steps box removes them all (#1751).
+  Each step has its own **Name shoppers see**, required, after its amount; while steps are on the offer's own name box
+  is hidden and the offer goes by its first step's name (the list, the summary, the activity log). The cart, checkout
+  and the order's discount line show the name of the step reached; a placed order keeps the name it was placed with.
+  On Save a step row left wholly empty is dropped; a half-filled one is marked, with its own message under the row
+  ("Add the % off for this step.", "Add the order total for this step.", "Add the name shoppers see for this step.")
+  (#1948). The phone app's editor does the same.
 - E5. A cap on a percentage ("20% off, up to $30"): `(release: decide)`.
 - E6. **Include customisation extras**, as D7; off, the summary says "Extras don't count towards the order total or the
   minimum".
@@ -693,7 +699,8 @@ Items marked `(release: decide)` are engine requirements whose release is open (
 
 - S1. Single-language, single-currency store: no language or currency controls at all.
 - S2. Name shoppers see and description per language (translatable), with the main language
-  as fallback, same pattern as [CATALOG-DESIGN.md](CATALOG-DESIGN.md) part N.
+  as fallback, same pattern as [CATALOG-DESIGN.md](CATALOG-DESIGN.md) part N. Built so far for a step's name only
+  (#1948): one box per other language under each step; the cart shows the shopper's language, else the main name.
 - S3. Coupon codes are the same in every language.
 - S4. Multi-currency: percentages work everywhere; fixed amounts and minimums carry one value
   per currency (engine provides, §3 fact 10). Entered as one value per currency, pre-filled by

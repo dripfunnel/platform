@@ -44,7 +44,9 @@ const actionSchema = z.object({
   get: z.object({ quantity: z.number().int(), targets: targetsSchema.nullable() }).nullable(),
   oncePerOrder: z.boolean(),
   kind: z.string().nullable(),
-  tiers: z.array(z.object({ minimum: z.array(moneySchema), percent: z.number().int().nullable(), amounts: z.array(moneySchema) })),
+  tiers: z.array(
+    z.object({ minimum: z.array(moneySchema), percent: z.number().int().nullable(), amounts: z.array(moneySchema), name: z.string().nullable(), names: z.array(z.object({ language: z.string(), name: z.string() })) }),
+  ),
 })
 export type OfferAction = z.infer<typeof actionSchema>
 
@@ -74,7 +76,7 @@ const offerFields = `id name internalName description trigger code status enable
   combines { product order shipping }
   conditions { ${leafFields} conditions { ${leafFields} } }
   action { operation percent amounts { amount currency } cap { amount currency } ${targetFields} exclude { giftCards onSale }
-    buy { quantity ${targetFields} } get { quantity ${targetFields} } oncePerOrder kind tiers { minimum { amount currency } percent amounts { amount currency } } }`
+    buy { quantity ${targetFields} } get { quantity ${targetFields} } oncePerOrder kind tiers { minimum { amount currency } percent amounts { amount currency } name names { language name } } }`
 
 export const offerTabs = ['live', 'scheduled', 'off', 'ended'] as const
 export type OfferTab = (typeof offerTabs)[number]
@@ -207,13 +209,19 @@ export const saveOffer = async (client: ApiClient, id: string | null, revision: 
 const factsSchema = z.object({
   storeInfo: placeSchema.nullable(),
   storeLocale: z
-    .object({ pricingCurrency: z.string().nullable(), currencies: z.array(z.object({ code: z.string(), status: z.string() })), rates: z.array(z.object({ currency: z.string(), perEuro: z.string() })) })
+    .object({
+      pricingCurrency: z.string().nullable(),
+      currencies: z.array(z.object({ code: z.string(), status: z.string() })),
+      rates: z.array(z.object({ currency: z.string(), perEuro: z.string() })),
+      mainLanguage: z.string().nullable(),
+      languages: z.array(z.object({ code: z.string(), status: z.string() })),
+    })
     .nullable(),
 })
 
 /** What the editor needs of the store: its time zone and country, the currencies it sells in, and today's reference rates. */
 export const loadOfferFacts = async (client: ApiClient) => {
-  const { storeInfo, storeLocale } = await typedQuery(client)('{ storeInfo { timeZone country } storeLocale { pricingCurrency currencies { code status } rates { currency perEuro } } }', factsSchema)
+  const { storeInfo, storeLocale } = await typedQuery(client)('{ storeInfo { timeZone country } storeLocale { pricingCurrency currencies { code status } rates { currency perEuro } mainLanguage languages { code status } } }', factsSchema)
   const main = storeLocale?.pricingCurrency
   // A guessed zone would schedule at the wrong moment while naming it as the store's; refuse instead (OFFERS-DESIGN fact 9).
   if (!main || !storeInfo) throw new Error('The store has no pricing currency or time zone yet.')
@@ -223,6 +231,8 @@ export const loadOfferFacts = async (client: ApiClient) => {
     main,
     others: (storeLocale?.currencies ?? []).filter((c) => c.status === 'active' && c.code !== main).map((c) => c.code),
     perEuro: Object.fromEntries((storeLocale?.rates ?? []).map((r) => [r.currency, Number(r.perEuro)] as const).filter(([, rate]) => rate > 0)),
+    mainLanguage: storeLocale?.mainLanguage ?? '',
+    otherLanguages: (storeLocale?.languages ?? []).filter((l) => l.status === 'active' && l.code !== storeLocale?.mainLanguage).map((l) => l.code),
   }
 }
 

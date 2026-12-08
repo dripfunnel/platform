@@ -41,7 +41,9 @@ const actionSchema = z.object({
   get: z.object({ quantity: z.number().int(), targets: targetsSchema.nullable() }).nullable(),
   oncePerOrder: z.boolean(),
   kind: z.string().nullable(),
-  tiers: z.array(z.object({ minimum: z.array(moneySchema), percent: z.number().int().nullable(), amounts: z.array(moneySchema) })),
+  tiers: z.array(
+    z.object({ minimum: z.array(moneySchema), percent: z.number().int().nullable(), amounts: z.array(moneySchema), name: z.string().nullable(), names: z.array(z.object({ language: z.string(), name: z.string() })) }),
+  ),
 })
 export type OfferAction = z.infer<typeof actionSchema>
 
@@ -75,7 +77,7 @@ const offerFields = `id name internalName description trigger code status enable
   combines { product order shipping }
   conditions { ${leafFields} conditions { ${leafFields} } }
   action { operation percent amounts { amount currency } cap { amount currency } ${targetFields} exclude { giftCards onSale }
-    buy { quantity ${targetFields} } get { quantity ${targetFields} } oncePerOrder kind tiers { minimum { amount currency } percent amounts { amount currency } } }`
+    buy { quantity ${targetFields} } get { quantity ${targetFields} } oncePerOrder kind tiers { minimum { amount currency } percent amounts { amount currency } name names { language name } } }`
 
 const pageInfoSchema = z.object({ hasNextPage: z.boolean(), hasPreviousPage: z.boolean(), startCursor: z.string().nullable(), endCursor: z.string().nullable() })
 
@@ -242,13 +244,21 @@ export const saveOffer = async (id: string | null, revision: number | null, inpu
 
 const factsSchema = z.object({
   storeInfo: z.object({ timeZone: z.string(), country: z.string().nullable() }).nullable(),
-  storeLocale: z.object({ pricingCurrency: z.string().nullable(), currencies: z.array(z.object({ code: z.string(), status: z.string() })), rates: z.array(z.object({ currency: z.string(), perEuro: z.string() })) }).nullable(),
+  storeLocale: z
+    .object({
+      pricingCurrency: z.string().nullable(),
+      currencies: z.array(z.object({ code: z.string(), status: z.string() })),
+      rates: z.array(z.object({ currency: z.string(), perEuro: z.string() })),
+      mainLanguage: z.string().nullable(),
+      languages: z.array(z.object({ code: z.string(), status: z.string() })),
+    })
+    .nullable(),
   hasCustomisation: z.boolean().nullable(),
 })
 
-/** What the editor needs of the store: its time zone and country, the currencies it sells in, and today's rates. */
+/** What the editor needs of the store: its time zone and country, the currencies it sells in, today's rates and its languages. */
 export const loadOfferFacts = async () => {
-  const { storeInfo, storeLocale, hasCustomisation } = await query('{ storeInfo { timeZone country } storeLocale { pricingCurrency currencies { code status } rates { currency perEuro } } hasCustomisation }', factsSchema)
+  const { storeInfo, storeLocale, hasCustomisation } = await query('{ storeInfo { timeZone country } storeLocale { pricingCurrency currencies { code status } rates { currency perEuro } mainLanguage languages { code status } } hasCustomisation }', factsSchema)
   const main = storeLocale?.pricingCurrency
   // A guessed zone would schedule at the wrong moment while naming it as the store's; refuse instead (fact 9).
   if (!main || !storeInfo) throw new Error('The store has no pricing currency or time zone yet.')
@@ -259,6 +269,8 @@ export const loadOfferFacts = async () => {
     others: (storeLocale?.currencies ?? []).filter((c) => c.status === 'active' && c.code !== main).map((c) => c.code),
     perEuro: Object.fromEntries((storeLocale?.rates ?? []).map((r) => [r.currency, Number(r.perEuro)]).filter(([, n]) => Number(n) > 0)),
     hasCustomisation: hasCustomisation ?? false,
+    mainLanguage: storeLocale?.mainLanguage ?? '',
+    otherLanguages: (storeLocale?.languages ?? []).filter((l) => l.status === 'active' && l.code !== storeLocale?.mainLanguage).map((l) => l.code),
   }
 }
 

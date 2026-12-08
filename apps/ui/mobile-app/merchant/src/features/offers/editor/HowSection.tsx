@@ -61,17 +61,22 @@ export function HowSection({ draft: d, set, errors: e, region, disabled, isNew, 
       {d.trigger === 'code' && !isNew && d.singleUse ? <Hint text={t('offers.editor.singleUseNote')} /> : null}
       {d.trigger === 'automatic' ? <Hint text={t('offers.editor.automaticNote')} /> : null}
 
-      <TextField
-        label={t('offers.editor.name')}
-        value={d.name}
-        onChangeText={(name) => set({ name })}
-        maxLength={offerLimits.name}
-        autoCapitalize="sentences"
-        editable={!disabled}
-        invalid={Boolean(e.name)}
-        help={e.name ?? `${t('offers.editor.nameHelp')} ${t('offers.editor.namePreview')} ${d.name.trim() || t('offers.editor.unnamed')}`}
-      />
-      {internal.test(d.name) ? <Notice text={t('offers.editor.nameWarn')} /> : null}
+      {/* With steps on, each step has its own name instead (#1948). */}
+      {d.type === 'order' && d.tiers.length > 0 ? null : (
+        <>
+          <TextField
+            label={t('offers.editor.name')}
+            value={d.name}
+            onChangeText={(name) => set({ name })}
+            maxLength={offerLimits.name}
+            autoCapitalize="sentences"
+            editable={!disabled}
+            invalid={Boolean(e.name)}
+            help={e.name ?? `${t('offers.editor.nameHelp')} ${t('offers.editor.namePreview')} ${d.name.trim() || t('offers.editor.unnamed')}`}
+          />
+          {internal.test(d.name) ? <Notice text={t('offers.editor.nameWarn')} /> : null}
+        </>
+      )}
       <TextField
         label={t('offers.editor.note')}
         value={d.note}

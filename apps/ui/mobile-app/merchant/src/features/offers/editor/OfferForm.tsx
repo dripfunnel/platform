@@ -261,7 +261,7 @@ export function OfferForm({ client, data, access, initialKind, onReload }: Props
       {ask === 'start' ? (
         <AskSheet
           title={startsLater ? t('offers.editor.ask.titleSchedule') : t('offers.editor.ask.title')}
-          body={`${draft.name}. ${outlook.loud ? `${outlook.loud} ` : ''}${said}`}
+          body={`${shaped.name}. ${outlook.loud ? `${outlook.loud} ` : ''}${said}`}
           choices={[
             { value: 'now', label: t('offers.editor.ask.now') },
             { value: 'schedule', label: startsLater && shaped.startsAt ? t('offers.editor.ask.schedule', { date: dateTimeText(shaped.startsAt, facts.timeZone) }) : t('offers.editor.ask.scheduleNeedsDate') },

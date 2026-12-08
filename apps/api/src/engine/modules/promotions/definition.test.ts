@@ -74,6 +74,21 @@ describe('an offer’s definition (OFFERS fact 1)', () => {
     expect(bxgy && namedIds({ conditions: [{ operation: 'customer_group', groupIds: [g1] }], action: bxgy })).toMatchObject({ products: [p1], groups: [g1] })
   })
 
+  it('needs a name on every step when saved, per language trimmed, and still reads a step saved without one (#1948)', () => {
+    const step = (name: string | undefined, names?: Record<string, string>) => ({ minimum: { INR: '500000' }, percent: 10, ...(name === undefined ? {} : { name }), ...(names ? { names } : {}) })
+    const steps = (...tiers: unknown[]) => ({ ...base, action: { operation: 'tiered_discount', kind: 'percent', tiers } })
+    const saved = offerSchema.parse(steps(step(' VIP 10% off ', { 'hi-IN': ' वीआईपी ', 'ta-IN': ' ' }), step('VIP 15% off')))
+    expect(saved.action.operation === 'tiered_discount' && saved.action.tiers.map((t) => [t.name, t.names])).toEqual([
+      ['VIP 10% off', { 'hi-IN': 'वीआईपी' }],
+      ['VIP 15% off', undefined],
+    ])
+    expect(offerSchema.safeParse(steps(step('VIP 10% off'), step(undefined))).success).toBe(false)
+    expect(offerSchema.safeParse(steps(step('VIP 10% off'), step('  '))).success).toBe(false)
+    expect(offerSchema.safeParse(steps(step('VIP 10% off'), step('x'.repeat(121)))).success).toBe(false)
+    expect(offerSchema.safeParse(steps(step('VIP 10% off', { hindi: 'x' }), step('VIP 15% off'))).success).toBe(false)
+    expect(parseAction({ operation: 'tiered_discount', kind: 'percent', tiers: [step(undefined), step(undefined)] })).not.toBeNull()
+  })
+
   it('normalises codes to uppercase and refuses anything else', () => {
     expect(normaliseCode(' diwali-15 ')).toBe('DIWALI-15')
     expect(normaliseCode('-NOPE')).toBeNull()

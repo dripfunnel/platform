@@ -1,11 +1,12 @@
 import type { Offer } from '../../api/offers'
-import { blankAction, blankCondition, blankDraft, convertedMinor, draftOf, endInstantOf, errorsOf, inputOf, instantOf, localOf, noTargets, type OfferDraft, type StoreFacts } from './offerDraft'
+import { blankAction, blankCondition, blankDraft, convertedMinor, draftOf, endInstantOf, errorsOf, inputOf, instantOf, localOf, newTier, noTargets, tierProblemsOf, type OfferDraft, type StoreFacts } from './offerDraft'
 
-const facts: StoreFacts = { timeZone: 'Asia/Kolkata', country: 'IN', main: 'INR', others: [], perEuro: {} }
+const facts: StoreFacts = { timeZone: 'Asia/Kolkata', country: 'IN', main: 'INR', others: [], perEuro: {}, mainLanguage: 'en-IN', otherLanguages: [] }
 const twoCurrencies: StoreFacts = { ...facts, others: ['USD'], perEuro: { INR: 90, USD: 1.1 } }
 
 const named = (draft: OfferDraft, patch: Partial<OfferDraft> = {}): OfferDraft => ({ ...draft, name: 'Test offer', ...patch })
 const inr = (amount: string) => ({ amount, currency: 'INR' })
+const step = (off: string, minimum: string, name = `${off} off`) => ({ ...newTier(off), minimum, name })
 
 describe('what each kind of form sends the API', () => {
   it('money off products by a filter value: a whole percent, only the targets it names, nothing left out by default', () => {
@@ -81,23 +82,23 @@ describe('what each kind of form sends the API', () => {
   })
 
   it('money off the order by steps: each step’s minimum, and its percent or its amounts, not both', () => {
-    const percent = named(blankDraft('order', 'delivery'), { tiers: [{ off: '10', minimum: '1000' }, { off: '15', minimum: '2000' }], code: 'BIGGER' })
-    const fixed = { ...percent, kind: 'fixed' as const, tiers: [{ off: '100', minimum: '1000' }, { off: '250', minimum: '2000' }] }
+    const percent = named(blankDraft('order', 'delivery'), { tiers: [step('10', '1000'), step('15', '2000')], code: 'BIGGER' })
+    const fixed = { ...percent, kind: 'fixed' as const, tiers: [step('100', '1000'), step('250', '2000')] }
 
     expect(inputOf(percent, facts, true).action).toEqual({
       operation: 'tiered_discount',
       kind: 'percent',
       tiers: [
-        { minimum: [inr('100000')], percent: 10 },
-        { minimum: [inr('200000')], percent: 15 },
+        { minimum: [inr('100000')], percent: 10, name: '10 off', names: [] },
+        { minimum: [inr('200000')], percent: 15, name: '15 off', names: [] },
       ],
     })
     expect(inputOf(fixed, facts, true).action).toEqual({
       operation: 'tiered_discount',
       kind: 'fixed',
       tiers: [
-        { minimum: [inr('100000')], amounts: [inr('10000')] },
-        { minimum: [inr('200000')], amounts: [inr('25000')] },
+        { minimum: [inr('100000')], amounts: [inr('10000')], name: '100 off', names: [] },
+        { minimum: [inr('200000')], amounts: [inr('25000')], name: '250 off', names: [] },
       ],
     })
   })
@@ -254,8 +255,8 @@ describe('what the form says is wrong before the API refuses', () => {
     const bxgy = named(blankDraft('bxgy', 'delivery'))
     expect(errorsOf(bxgy, facts).buy).toBe('Choose what the shopper must buy.')
     expect(errorsOf({ ...bxgy, buyIds: ['p'], getSame: false }, facts).get).toBe('Choose what the shopper gets.')
-    expect(errorsOf({ ...ok, tiers: [{ off: '10', minimum: '100' }] }, facts).tiers).toBe('Give between 2 and 5 steps.')
-    expect(errorsOf({ ...ok, tiers: [{ off: '10', minimum: '100' }, { off: '', minimum: '200' }] }, facts).tiers).toBe('Give every step a discount and an order total above zero.')
+    expect(errorsOf({ ...ok, tiers: [step('10', '100')] }, facts).tiers).toBe('Give between 2 and 5 steps.')
+    expect(errorsOf({ ...ok, tiers: [step('10', '100'), step('', '200')] }, facts).tiers).toBe('Step 2: Add the % off for this step.')
   })
 
   it('wants the batch of single-use codes within the API’s limits', () => {
@@ -280,5 +281,30 @@ describe('what the form says is wrong before the API refuses', () => {
     expect(errorsOf({ ...ok, who: 'customers' }, facts).who).toBe('Choose at least one customer.')
     expect(errorsOf({ ...ok, who: 'market' }, facts).who).toBe('Choose a market.')
     expect(errorsOf({ ...ok, minimum: 'items', minQuantity: '' }, facts).minimum).toContain('how many items')
+  })
+})
+
+describe('a step offer’s names and rows (#1948)', () => {
+  const bilingual: StoreFacts = { ...facts, otherLanguages: ['hi-IN'] }
+  const order = { ...blankDraft('order', 'delivery'), code: 'VIP', name: '' }
+  const vip10 = { ...step('10', '5000', ' VIP 10% off '), names: { 'hi-IN': ' वीआईपी 10% छूट ', 'ta-IN': 'gone' } }
+  const vip15 = step('15', '10000', 'VIP 15% off')
+
+  it('sends each step’s name, its names in the store’s other languages only, and names the offer by its first step', () => {
+    const sent = inputOf({ ...order, tiers: [vip10, vip15] }, bilingual, true)
+    expect(sent.name).toBe('VIP 10% off')
+    expect(sent.action).toMatchObject({ tiers: [{ name: 'VIP 10% off', names: [{ language: 'hi-IN', name: 'वीआईपी 10% छूट' }] }, { name: 'VIP 15% off', names: [] }] })
+    expect(errorsOf({ ...order, tiers: [vip10, vip15] }, bilingual)).toEqual({})
+    expect(errorsOf(order, bilingual).name).toBe('Add the name shoppers see.')
+  })
+
+  it('drops a wholly empty step, marks a half-filled one, and needs every step’s name', () => {
+    expect((inputOf({ ...order, tiers: [vip10, newTier(), vip15] }, bilingual, true).action as { tiers: unknown[] }).tiers).toHaveLength(2)
+    expect(errorsOf({ ...order, tiers: [vip10, newTier(), vip15] }, bilingual)).toEqual({})
+    expect(tierProblemsOf({ ...order, tiers: [vip10, { ...newTier('20'), name: 'x' }, step('25', '20000', '')] }, bilingual)).toEqual([
+      null,
+      { box: 'minimum', text: 'Add the order total for this step.' },
+      { box: 'name', text: 'Add the name shoppers see for this step.' },
+    ])
   })
 })

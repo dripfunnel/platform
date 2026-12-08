@@ -8,7 +8,12 @@ import { kindOf } from './offerView'
 
 export type Amounts = Record<string, string>
 /** A step typed in the main currency, with what it was saved as in every currency (kept while the main amount stands). */
-export type Tier = { off: string; minimum: string; savedOff?: ApiMoney[]; savedMinimum?: ApiMoney[] }
+/** `name` is what shoppers see for the step (#1948); `names` the same in the store's other languages, by language. */
+export type Tier = { off: string; minimum: string; name: string; names: Record<string, string>; savedOff?: ApiMoney[]; savedMinimum?: ApiMoney[] }
+export const newTier = (off = ''): Tier => ({ off, minimum: '', name: '', names: {} })
+const emptyTier = (tier: Tier) => !tier.off.trim() && !tier.minimum.trim() && !tier.name.trim() && Object.values(tier.names).every((n) => !n.trim())
+/** The steps Save sends: a row left wholly empty is dropped (#1948). */
+const stepsOf = (d: OfferDraft): Tier[] => d.tiers.filter((tier) => !emptyTier(tier))
 export type Target = 'products' | 'filter' | 'collection'
 export type Minimum = 'none' | 'amount' | 'these' | 'items'
 export type Who = 'all' | 'groups' | 'first' | 'customers' | 'market'
@@ -76,6 +81,9 @@ export type StoreFacts = {
   others: string[]
   /** Units of each currency per euro (storeLocale.rates); a currency without one isn't converted. */
   perEuro: Record<string, number>
+  /** The store's main language, and its other active ones: a step's name is given in each (OFFERS S2). */
+  mainLanguage: string
+  otherLanguages: string[]
 }
 
 export const noTargets: OfferTargets = { productIds: [], collectionIds: [], filterValueIds: [] }
@@ -283,7 +291,14 @@ export const draftOf = (offer: Offer, facts: StoreFacts): OfferDraft => {
     case 'tiered_discount':
       Object.assign(d, {
         kind: a.kind === 'fixed' ? 'fixed' : 'percent',
-        tiers: a.tiers.map((tier) => ({ off: a.kind === 'fixed' ? mainOf(tier.amounts, facts) : String(tier.percent ?? ''), minimum: mainOf(tier.minimum, facts), savedOff: tier.amounts, savedMinimum: tier.minimum })),
+        tiers: a.tiers.map((tier) => ({
+          off: a.kind === 'fixed' ? mainOf(tier.amounts, facts) : String(tier.percent ?? ''),
+          minimum: mainOf(tier.minimum, facts),
+          name: tier.name ?? '',
+          names: Object.fromEntries(tier.names.map((n) => [n.language, n.name])),
+          savedOff: tier.amounts,
+          savedMinimum: tier.minimum,
+        })),
       })
       break
     case 'buy_x_get_y':
@@ -358,7 +373,16 @@ const actionOf = (d: OfferDraft, facts: StoreFacts): OfferAction => {
         return blankAction({
           operation: 'tiered_discount',
           kind: d.kind,
-          tiers: d.tiers.map((tier) => ({ minimum: keptOr(tier.minimum, tier.savedMinimum ?? [], facts), percent: d.kind === 'percent' ? whole(tier.off) : null, amounts: d.kind === 'fixed' ? keptOr(tier.off, tier.savedOff ?? [], facts) : [] })),
+          tiers: stepsOf(d).map((tier) => ({
+            minimum: keptOr(tier.minimum, tier.savedMinimum ?? [], facts),
+            percent: d.kind === 'percent' ? whole(tier.off) : null,
+            amounts: d.kind === 'fixed' ? keptOr(tier.off, tier.savedOff ?? [], facts) : [],
+            name: tier.name.trim(),
+            names: facts.otherLanguages.flatMap((language) => {
+              const name = tier.names[language]?.trim()
+              return name ? [{ language, name }] : []
+            }),
+          })),
         })
       return d.kind === 'percent' ? blankAction({ operation: 'order_percentage_discount', percent: whole(d.percent), cap }) : blankAction({ operation: 'order_fixed_discount', amounts: amountsOf(d.amounts, facts) })
     case 'bxgy':
@@ -399,7 +423,8 @@ const conditionsOf = (d: OfferDraft, facts: StoreFacts): OfferCondition[] => {
 
 /** The offer as the form stands, in the API's own shape: what the summary words and what Save sends. */
 export const offerOf = (d: OfferDraft, facts: StoreFacts) => ({
-  name: d.name.trim(),
+  // With steps, the offer goes by its first step's name: the list, the summary and the activity log show it (#1948).
+  name: (d.type === 'order' && d.tiers.length ? (stepsOf(d)[0]?.name ?? '') : d.name).trim(),
   internalName: d.note.trim() || null,
   trigger: d.trigger,
   code: d.trigger === 'code' && !d.singleUse ? d.code.trim().toUpperCase() || null : null,
@@ -452,7 +477,7 @@ const actionInput = (a: OfferAction): Record<string, unknown> => {
     case 'order_percentage_discount':
       return { operation: a.operation, percent: a.percent, cap: some(a.cap) }
     case 'tiered_discount':
-      return { operation: a.operation, kind: a.kind, tiers: a.tiers.map((tier) => (a.kind === 'fixed' ? { minimum: tier.minimum, amounts: tier.amounts } : { minimum: tier.minimum, percent: tier.percent })) }
+      return { operation: a.operation, kind: a.kind, tiers: a.tiers.map((tier) => ({ minimum: tier.minimum, ...(a.kind === 'fixed' ? { amounts: tier.amounts } : { percent: tier.percent }), name: tier.name, names: tier.names })) }
     case 'buy_x_get_y':
       return {
         operation: a.operation,
@@ -491,7 +516,7 @@ const othersOk = (typed: Amounts, facts: StoreFacts) => facts.others.every((c) =
 const unrated = (typed: Amounts, facts: StoreFacts): string[] => facts.others.filter((c) => !(typed[c] ?? '').trim() && convertedMinor(1, facts, c) === null)
 const noRate = (currencies: readonly string[]) => t('offers.editor.errors.noRate', { currencies: currencies.join(', ') })
 const tiersUnrated = (d: OfferDraft, facts: StoreFacts): string[] => [
-  ...new Set(d.tiers.flatMap((tier) => [...unrated(keptTyped(tier.minimum, tier.savedMinimum ?? [], facts), facts), ...(d.kind === 'fixed' ? unrated(keptTyped(tier.off, tier.savedOff ?? [], facts), facts) : [])])),
+  ...new Set(stepsOf(d).flatMap((tier) => [...unrated(keptTyped(tier.minimum, tier.savedMinimum ?? [], facts), facts), ...(d.kind === 'fixed' ? unrated(keptTyped(tier.off, tier.savedOff ?? [], facts), facts) : [])])),
 ]
 const tooMany = () => t('offers.editor.errors.tooMany', { max: String(offerLimits.ids) })
 
@@ -499,6 +524,20 @@ const between = (text: string, low: number, high: number) => {
   const n = whole(text)
   return n !== null && n >= low && n <= high
 }
+
+/** Each step row's problem, the first one it has, and the box it's in; a row left wholly empty has none (it's dropped). */
+export const tierProblemsOf = (d: OfferDraft, facts: StoreFacts): ({ box: 'off' | 'minimum' | 'name'; text: string } | null)[] =>
+  d.tiers.map((tier) => {
+    const main = facts.main
+    if (emptyTier(tier)) return null
+    if (!tier.off.trim()) return { box: 'off', text: t(d.kind === 'percent' ? 'offers.editor.errors.tierOff' : 'offers.editor.errors.tierAmount') }
+    if (d.kind === 'percent' ? !between(tier.off, 1, 100) : !amountOk(tier.off, main)) return { box: 'off', text: t(d.kind === 'percent' ? 'offers.editor.errors.percent' : 'offers.editor.errors.amount') }
+    if (!tier.minimum.trim()) return { box: 'minimum', text: t('offers.editor.errors.tierMinimum') }
+    if (!amountOk(tier.minimum, main)) return { box: 'minimum', text: t('offers.editor.errors.minimumAmount') }
+    if (!tier.name.trim()) return { box: 'name', text: t('offers.editor.errors.tierName') }
+    if ([tier.name, ...Object.values(tier.names)].some((n) => n.trim().length > offerLimits.name)) return { box: 'name', text: t('offers.editor.errors.nameLong', { max: String(offerLimits.name) }) }
+    return null
+  })
 
 export const errorsOf = (d: OfferDraft, facts: StoreFacts): Partial<Record<Field, string>> => {
   const e: Partial<Record<Field, string>> = {}
@@ -523,8 +562,10 @@ export const errorsOf = (d: OfferDraft, facts: StoreFacts): Partial<Record<Field
   else if (d.capOn && d.kind === 'percent' && !d.tiers.length && unrated(keptTyped(d.cap, d.capSaved, facts), facts).length) e.cap = noRate(unrated(keptTyped(d.cap, d.capSaved, facts), facts))
   if (d.type === 'order' && d.tiers.length) {
     const [low, high] = offerLimits.tiers
-    if (d.tiers.length < low || d.tiers.length > high) e.tiers = t('offers.editor.errors.tierCount', { low: String(low), high: String(high) })
-    else if (d.tiers.some((tier) => !amountOk(tier.minimum, main) || (d.kind === 'percent' ? !between(tier.off, 1, 100) : !amountOk(tier.off, main)))) e.tiers = t('offers.editor.errors.tiers')
+    const problems = tierProblemsOf(d, facts)
+    const row = problems.findIndex((p) => p !== null)
+    if (row >= 0) e.tiers = t('offers.editor.errors.tierRow', { n: String(row + 1), problem: problems[row]?.text ?? '' })
+    else if (stepsOf(d).length < low || stepsOf(d).length > high) e.tiers = t('offers.editor.errors.tierCount', { low: String(low), high: String(high) })
     else if (tiersUnrated(d, facts).length) e.tiers = noRate(tiersUnrated(d, facts))
   }
   if (d.type === 'bxgy') {
@@ -545,8 +586,10 @@ export const errorsOf = (d: OfferDraft, facts: StoreFacts): Partial<Record<Field
     else if (!codePrefixPattern.test(d.batch.prefix.trim().toUpperCase())) e.batch = t('offers.editor.errors.batchPrefix', { max: String(offerLimits.prefix) })
     else if (!between(d.batch.length, ...offerLimits.codeLength)) e.batch = t('offers.editor.errors.batchLength', { low: String(offerLimits.codeLength[0]), high: String(offerLimits.codeLength[1]) })
   }
-  if (!d.name.trim()) e.name = t('offers.editor.errors.name')
-  else if (d.name.trim().length > offerLimits.name) e.name = t('offers.editor.errors.nameLong', { max: String(offerLimits.name) })
+  // With steps on, each step has its own name and the offer's is hidden (#1948).
+  const named = !(d.type === 'order' && d.tiers.length)
+  if (named && !d.name.trim()) e.name = t('offers.editor.errors.name')
+  else if (named && d.name.trim().length > offerLimits.name) e.name = t('offers.editor.errors.nameLong', { max: String(offerLimits.name) })
   if (d.note.trim().length > offerLimits.note) e.note = t('offers.editor.errors.noteLong', { max: String(offerLimits.note) })
   if (d.minimum === 'amount' && !amountOk(d.minAmounts[main] ?? '', main)) e.minimum = t('offers.editor.errors.minimumAmount')
   else if (d.minimum === 'amount' && !othersOk(d.minAmounts, facts)) e.minimum = t('offers.editor.errors.otherAmount')

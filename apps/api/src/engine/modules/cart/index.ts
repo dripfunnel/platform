@@ -334,6 +334,7 @@ export const createCartService = (deps: CartDeps) => {
       ),
       shipping: chosen?.amount.amount ?? null,
       now: loaded.offersAt,
+      language,
     }
     const facts = await loaded.offerFacts
     const offers = priceCartOffers(facts, offerInput)

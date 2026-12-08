@@ -1604,6 +1604,16 @@ type OfferResults {
   uses: Int
 }
 
+type OfferStepName {
+  language: String
+  name: String
+}
+
+input OfferStepNameInput {
+  language: String!
+  name: String!
+}
+
 type OfferTargets {
   collectionIds: [ID!]
   filterValueIds: [ID!]
@@ -1619,12 +1629,16 @@ input OfferTargetsInput {
 type OfferTier {
   amounts: [Money!]
   minimum: [Money!]
+  name: String
+  names: [OfferStepName!]
   percent: Int
 }
 
 input OfferTierInput {
   amounts: [MoneyInput!]
   minimum: [MoneyInput!]!
+  name: String
+  names: [OfferStepNameInput!]
   percent: Int
 }
 

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { Offer, OfferTargets } from '../../api/offers'
 import { messages } from '../../messages'
-import { blankAction, blankCondition, blankDraft, seasonCode, convertedMinor, convertedText, draftOf, endInstantOf, errorsOf, inputOf, instantOf, localOf, noTargets, type StoreFacts } from './offerDraft'
+import { blankAction, blankCondition, blankDraft, seasonCode, convertedMinor, convertedText, draftOf, endInstantOf, errorsOf, inputOf, instantOf, localOf, newTier, noTargets, tierProblemsOf, type StoreFacts } from './offerDraft'
 
 // The editor's form and the record it saves (OFFERS-DESIGN §3.1): the store's time zone, money per currency, what each
 // kind of offer sends, and what stops it saving.
 
 const words = messages.offers.editor.errors
-const india: StoreFacts = { timeZone: 'Asia/Kolkata', country: 'IN', main: 'INR', others: [], perEuro: {}, hasCustomisation: false }
-const multi: StoreFacts = { timeZone: 'America/New_York', country: 'US', main: 'USD', others: ['EUR', 'JPY'], perEuro: { USD: 1.1, EUR: 1, JPY: 160 }, hasCustomisation: false }
+const india: StoreFacts = { timeZone: 'Asia/Kolkata', country: 'IN', main: 'INR', others: [], perEuro: {}, hasCustomisation: false, mainLanguage: 'en-IN', otherLanguages: [] }
+const multi: StoreFacts = { timeZone: 'America/New_York', country: 'US', main: 'USD', others: ['EUR', 'JPY'], perEuro: { USD: 1.1, EUR: 1, JPY: 160 }, hasCustomisation: false, mainLanguage: 'en-US', otherLanguages: [] }
 const ctx = (facts: StoreFacts) => ({ facts, now: new Date('2026-10-10T06:30:00.000Z'), ship: 'delivery', season: { name: 'Diwali', on: new Date('2026-11-08T00:00:00.000Z') } })
 const base: Offer = { id: 'o1', name: 'Offer', internalName: null, description: null, trigger: 'automatic', code: null, status: 'off', enabled: false, startsAt: null, endsAt: null, totalUsesLimit: null, perCustomerLimit: null, usesCount: 0, combines: { product: false, order: false, shipping: false }, conditions: [], action: blankAction({ operation: 'free_shipping' }), pausedByPlan: false, revision: 1 }
 
@@ -86,8 +86,8 @@ describe('what Save sends', () => {
     const bxgy = inputOf({ ...blankDraft('bxgy', null, ctx(india)), buyIds: ['p11'], getPercent: '50', oncePerOrder: true }, india, false)
     expect(bxgy.action).toEqual({ operation: 'buy_x_get_y', buy: { quantity: 2, targets: { productIds: ['p11'], collectionIds: undefined, filterValueIds: undefined } }, get: { quantity: 1, targets: undefined }, percent: 50, oncePerOrder: true })
     expect(bxgy.code).toBeNull()
-    const tiers = inputOf({ ...blankDraft('order', null, ctx(india)), code: 'BIG', tiers: [{ off: '10', minimum: '500' }, { off: '15', minimum: '1000' }] }, india, true)
-    expect(tiers.action).toEqual({ operation: 'tiered_discount', kind: 'percent', tiers: [{ minimum: [{ currency: 'INR', amount: '50000' }], percent: 10 }, { minimum: [{ currency: 'INR', amount: '100000' }], percent: 15 }] })
+    const tiers = inputOf({ ...blankDraft('order', null, ctx(india)), code: 'BIG', tiers: [{ ...newTier('10'), minimum: '500', name: 'VIP 10% off' }, { ...newTier('15'), minimum: '1000', name: 'VIP 15% off' }] }, india, true)
+    expect(tiers.action).toEqual({ operation: 'tiered_discount', kind: 'percent', tiers: [{ minimum: [{ currency: 'INR', amount: '50000' }], percent: 10, name: 'VIP 10% off', names: [] }, { minimum: [{ currency: 'INR', amount: '100000' }], percent: 15, name: 'VIP 15% off', names: [] }] })
     const capped = inputOf({ ...blankDraft('order', null, ctx(india)), code: 'VIP', capOn: true, cap: '300', who: 'groups', groupIds: ['g1', 'g2'], repeat: { days: [6, 5], from: '17:00', to: '21:00' } }, india, true)
     expect(capped.action).toEqual({ operation: 'order_percentage_discount', percent: 10, cap: [{ currency: 'INR', amount: '30000' }] })
     expect(capped.conditions).toEqual([{ operation: 'customer_group', groupIds: ['g1', 'g2'] }, { operation: 'recurrence', days: [5, 6], from: '17:00', to: '21:00' }])
@@ -144,10 +144,10 @@ describe('money in other currencies', () => {
     const back = inputOf(d, multi, true)
     expect(back.action).toEqual({ operation: 'order_fixed_discount', amounts: fixed.action.amounts })
     expect(back.conditions).toEqual([{ operation: 'minimum_order_amount', amounts: fixed.conditions[0]?.amounts }])
-    const tiered: Offer = { ...base, action: blankAction({ operation: 'tiered_discount', kind: 'fixed', tiers: [{ minimum: [{ currency: 'INR', amount: '50000' }], percent: null, amounts: [{ currency: 'INR', amount: '5000' }] }, { minimum: [{ currency: 'INR', amount: '100000' }], percent: null, amounts: [{ currency: 'INR', amount: '15000' }] }] }) }
+    const tiered: Offer = { ...base, action: blankAction({ operation: 'tiered_discount', kind: 'fixed', tiers: [{ minimum: [{ currency: 'INR', amount: '50000' }], percent: null, amounts: [{ currency: 'INR', amount: '5000' }], name: '₹50 off', names: [] }, { minimum: [{ currency: 'INR', amount: '100000' }], percent: null, amounts: [{ currency: 'INR', amount: '15000' }], name: '₹150 off', names: [] }] }) }
     const t = draftOf(tiered, india)
     expect(t).toMatchObject({ type: 'order', kind: 'fixed', tiers: [{ off: '50.00', minimum: '500.00' }, { off: '150.00', minimum: '1000.00' }] })
-    expect(inputOf(t, india, true).action).toEqual({ operation: 'tiered_discount', kind: 'fixed', tiers: [{ minimum: [{ currency: 'INR', amount: '50000' }], amounts: [{ currency: 'INR', amount: '5000' }] }, { minimum: [{ currency: 'INR', amount: '100000' }], amounts: [{ currency: 'INR', amount: '15000' }] }] })
+    expect(inputOf(t, india, true).action).toEqual({ operation: 'tiered_discount', kind: 'fixed', tiers: [{ minimum: [{ currency: 'INR', amount: '50000' }], amounts: [{ currency: 'INR', amount: '5000' }], name: '₹50 off', names: [] }, { minimum: [{ currency: 'INR', amount: '100000' }], amounts: [{ currency: 'INR', amount: '15000' }], name: '₹150 off', names: [] }] })
   })
 
   it('keeps a cap’s and a step’s amounts in every currency while the main amount is unchanged', () => {
@@ -157,11 +157,11 @@ describe('money in other currencies', () => {
     expect(inputOf(d, multi, true).action).toEqual({ operation: 'order_percentage_discount', percent: 20, cap })
     expect(inputOf({ ...d, cap: '15' }, multi, true).action).toEqual({ operation: 'order_percentage_discount', percent: 20, cap: [{ currency: 'USD', amount: '1500' }, { currency: 'EUR', amount: '1364' }, { currency: 'JPY', amount: '2182' }] })
     const steps = [
-      { minimum: [{ currency: 'USD', amount: '5000' }, { currency: 'EUR', amount: '4000' }, { currency: 'JPY', amount: '9000' }], percent: 10, amounts: [] },
-      { minimum: [{ currency: 'USD', amount: '9000' }, { currency: 'EUR', amount: '8000' }, { currency: 'JPY', amount: '15000' }], percent: 20, amounts: [] },
+      { minimum: [{ currency: 'USD', amount: '5000' }, { currency: 'EUR', amount: '4000' }, { currency: 'JPY', amount: '9000' }], percent: 10, amounts: [], name: '10% off', names: [] },
+      { minimum: [{ currency: 'USD', amount: '9000' }, { currency: 'EUR', amount: '8000' }, { currency: 'JPY', amount: '15000' }], percent: 20, amounts: [], name: '20% off', names: [] },
     ]
     const tiered = draftOf({ ...base, action: blankAction({ operation: 'tiered_discount', kind: 'percent', tiers: steps }) }, multi)
-    expect(inputOf(tiered, multi, true).action).toEqual({ operation: 'tiered_discount', kind: 'percent', tiers: steps.map((t) => ({ minimum: t.minimum, percent: t.percent })) })
+    expect(inputOf(tiered, multi, true).action).toEqual({ operation: 'tiered_discount', kind: 'percent', tiers: steps.map((t) => ({ minimum: t.minimum, percent: t.percent, name: t.name, names: [] })) })
   })
 
   it('converts a kept amount into a currency added since it was saved, and leaves out one no longer sold', () => {
@@ -248,7 +248,7 @@ describe('what stops it saving (C5)', () => {
     for (const typed of ['', ' ', '0', '100000001', 'abc']) expect(errorsOf({ ...blank, totalLimited: true, totalUses: typed }, india)).toEqual({ total: words.total })
     for (const typed of ['1', '100', '100000000']) expect(errorsOf({ ...blank, totalLimited: true, totalUses: typed }, india)).toEqual({})
     expect(errorsOf({ ...blank, totalLimited: false, totalUses: '0' }, india)).toEqual({})
-    expect(errorsOf({ ...blankDraft('order', null, ctx(india)), code: 'OK1', tiers: [{ off: '10', minimum: '500' }] }, india)).toEqual({ tiers: 'Give between 2 and 5 steps.' })
+    expect(errorsOf({ ...blankDraft('order', null, ctx(india)), code: 'OK1', tiers: [{ ...newTier('10'), minimum: '500', name: 'VIP' }] }, india)).toEqual({ tiers: 'Give between 2 and 5 steps.' })
     const perCustomer = 'Uses per customer must be a whole number from 1 to 1,000, or Unlimited.'
     for (const typed of ['abc', '1.5', '-1', '0', '5000']) expect(errorsOf({ ...blankDraft('order', null, ctx(india)), code: 'OK1', perCustomer: typed }, india)).toEqual({ perCustomer })
     expect(errorsOf({ ...blankDraft('order', null, ctx(india)), code: 'OK1', perCustomer: '' }, india)).toEqual({})
@@ -272,7 +272,7 @@ describe('what stops it saving (C5)', () => {
     expect(errorsOf({ ...order, kind: 'fixed', amounts: { USD: '10', EUR: '9' } }, noEur)).toEqual({})
     expect(errorsOf({ ...order, minimum: 'amount', minAmounts: { USD: '50' } }, noEur)).toEqual({ minimum: noRate })
     expect(errorsOf({ ...order, capOn: true, cap: '30' }, noEur)).toEqual({ cap: noRate })
-    expect(errorsOf({ ...order, tiers: [{ off: '10', minimum: '50' }, { off: '15', minimum: '100' }] }, noEur)).toEqual({ tiers: noRate })
+    expect(errorsOf({ ...order, tiers: [{ ...newTier('10'), minimum: '50', name: 'A' }, { ...newTier('15'), minimum: '100', name: 'B' }] }, noEur)).toEqual({ tiers: noRate })
   })
 
   it('needs no rate for a cap’s or a step’s amount kept as saved, only for one it would convert', () => {
@@ -281,7 +281,7 @@ describe('what stops it saving (C5)', () => {
     const capped = draftOf({ ...base, code: 'OK1', trigger: 'code', action: blankAction({ operation: 'order_percentage_discount', percent: 20, cap: all('3000', '2700', '4800') }) }, noEur)
     expect(errorsOf(capped, noEur)).toEqual({})
     expect(errorsOf({ ...capped, cap: '35' }, noEur)).toEqual({ cap: 'There’s no exchange rate for EUR today, so it can’t be converted: type the amount in each of them.' })
-    const steps = [{ minimum: all('5000', '4500', '8000'), percent: null, amounts: all('500', '450', '800') }, { minimum: all('9000', '8000', '14000'), percent: null, amounts: all('1500', '1300', '2400') }]
+    const steps = [{ minimum: all('5000', '4500', '8000'), percent: null, amounts: all('500', '450', '800'), name: 'A', names: [] }, { minimum: all('9000', '8000', '14000'), percent: null, amounts: all('1500', '1300', '2400'), name: 'B', names: [] }]
     const tiered = draftOf({ ...base, code: 'OK1', trigger: 'code', action: blankAction({ operation: 'tiered_discount', kind: 'fixed', tiers: steps }) }, noEur)
     expect(errorsOf(tiered, noEur)).toEqual({})
   })
@@ -320,5 +320,44 @@ describe('Include customisation extras (OFFERS §3.1, #1367)', () => {
     const order: Offer = { ...base, action: blankAction({ operation: 'order_percentage_discount', percent: 10 }) }
     expect(draftOf({ ...order, includeCustomisation: false }, india).includeCustomisation).toBe(false)
     expect(draftOf(order, india).includeCustomisation).toBe(true)
+  })
+})
+
+describe('a step offer’s names and rows (#1948)', () => {
+  const bilingual: StoreFacts = { ...india, otherLanguages: ['hi-IN'] }
+  const order = { ...blankDraft('order', null, ctx(bilingual)), code: 'VIP', name: '' }
+  const vip10 = { ...newTier('10'), minimum: '5000', name: ' VIP 10% off ', names: { 'hi-IN': ' वीआईपी 10% छूट ', 'ta-IN': 'gone' } }
+  const vip15 = { ...newTier('15'), minimum: '10000', name: 'VIP 15% off' }
+
+  it('sends each step’s name, its names in the store’s other languages only, and names the offer by its first step', () => {
+    const sent = inputOf({ ...order, tiers: [vip10, vip15] }, bilingual, true)
+    expect(sent.name).toBe('VIP 10% off')
+    expect(sent.action).toMatchObject({ tiers: [{ name: 'VIP 10% off', names: [{ language: 'hi-IN', name: 'वीआईपी 10% छूट' }] }, { name: 'VIP 15% off', names: [] }] })
+    expect(errorsOf({ ...order, tiers: [vip10, vip15] }, bilingual)).toEqual({})
+  })
+
+  it('reads the names back, a step saved before names as empty', () => {
+    const d = draftOf({ ...base, action: blankAction({ operation: 'tiered_discount', kind: 'percent', tiers: [{ minimum: [{ currency: 'INR', amount: '500000' }], percent: 10, amounts: [], name: 'VIP 10% off', names: [{ language: 'hi-IN', name: 'वीआईपी' }] }, { minimum: [{ currency: 'INR', amount: '1000000' }], percent: 15, amounts: [], name: null, names: [] }] }) }, bilingual)
+    expect(d.tiers.map((t) => [t.name, t.names])).toEqual([['VIP 10% off', { 'hi-IN': 'वीआईपी' }], ['', {}]])
+    expect(errorsOf(d, bilingual)).toEqual({ tiers: 'Step 2: Add the name shoppers see for this step.' })
+  })
+
+  it('drops a wholly empty step and marks a half-filled one with its own message', () => {
+    const empty = newTier()
+    const sent = inputOf({ ...order, tiers: [vip10, empty, vip15] }, bilingual, true)
+    expect((sent.action as { tiers: unknown[] }).tiers).toHaveLength(2)
+    expect(errorsOf({ ...order, tiers: [vip10, empty, vip15] }, bilingual)).toEqual({})
+    const noTotal = { ...newTier('20'), name: 'VIP 20% off' }
+    const noOff = { ...newTier(), minimum: '20000' }
+    expect(tierProblemsOf({ ...order, tiers: [vip10, vip15, noTotal, noOff, empty] }, bilingual)).toEqual([null, null, { box: 'minimum', text: 'Add the order total for this step.' }, { box: 'off', text: 'Add the % off for this step.' }, null])
+    expect(errorsOf({ ...order, tiers: [vip10, vip15, noTotal] }, bilingual)).toEqual({ tiers: 'Step 3: Add the order total for this step.' })
+    expect(tierProblemsOf({ ...order, kind: 'fixed', tiers: [noOff] }, bilingual)).toEqual([{ box: 'off', text: 'Add the amount off for this step.' }])
+    // Dropping the empty rows can leave too few steps.
+    expect(errorsOf({ ...order, tiers: [vip10, empty] }, bilingual)).toEqual({ tiers: 'Give between 2 and 5 steps.' })
+  })
+
+  it('doesn’t ask for the offer’s own name while steps are on', () => {
+    expect(errorsOf({ ...order, tiers: [vip10, vip15] }, bilingual).name).toBeUndefined()
+    expect(errorsOf(order, bilingual).name).toBe(words.name)
   })
 })
