@@ -41,12 +41,19 @@ export interface PlanDomainRow {
   paused: boolean
 }
 
-/** Starts the 30 days of each of the store's domains not already counting down; answers those it started. */
+/** Starts the 30 days of each of the store's serving domains not already counting down; answers those it started. */
 export const startDomainGrace = (tx: ScopedSql, storeId: string, endsAt: Date): Promise<PlanDomainRow[]> =>
   tx<PlanDomainRow[]>`
     update custom_domain set plan_ends_at = ${endsAt}
-    where store_id = ${storeId} and plan_ends_at is null and paused_by is null
+    where store_id = ${storeId} and plan_ends_at is null and paused_by is null and status in ('live', 'expiring')
     returning id, host, plan_ends_at, false as paused`
+
+/** Pauses at once each of the store's domains not serving yet, so one going live later never serves on this plan. */
+export const pauseUnservedDomains = (tx: ScopedSql, storeId: string): Promise<PlanDomainRow[]> =>
+  tx<PlanDomainRow[]>`
+    update custom_domain set paused_by = 'plan'
+    where store_id = ${storeId} and plan_ends_at is null and paused_by is null and status not in ('live', 'expiring')
+    returning id, host, plan_ends_at, true as paused`
 
 /** Brings every domain the plan counted down or paused back; answers each, and whether it was paused. */
 export const endDomainGrace = (tx: ScopedSql, storeId: string): Promise<PlanDomainRow[]> =>

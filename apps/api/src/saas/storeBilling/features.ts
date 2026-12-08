@@ -1,7 +1,7 @@
 import type postgres from 'postgres'
 import type { ActivityLog } from '#auth/activity'
 import { withSystemScope, type ScopedSql } from '#db/scoped/index'
-import { endDomainGrace, markStorefrontWaiting, pauseEndedDomains, saveSwitchesOn, selectSwitchesOnBefore, selectSwitchesOnNow, startDomainGrace } from '#db/scoped/planFeatures'
+import { endDomainGrace, markStorefrontWaiting, pauseEndedDomains, pauseUnservedDomains, saveSwitchesOn, selectSwitchesOnBefore, selectSwitchesOnNow, startDomainGrace } from '#db/scoped/planFeatures'
 import { planKeyDefs } from '#db/scoped/planKeys'
 import { queueHostPurge } from '#saas/domains/hostnames'
 import { en } from '#saas/email/messages'
@@ -42,6 +42,9 @@ export const keepFeaturesWithinPlan = async (tx: ScopedSql, activity: ActivityLo
       if (d.paused) await queueHostPurge(tx, { id: d.id, storeId, partnerId: sub.partner_id, host: d.host }, 'live', at)
     }
     return
+  }
+  for (const d of await pauseUnservedDomains(tx, storeId)) {
+    await activity.record(tx, { ...billingJob(sub.partner_id, storeId), action: 'domain.plan_paused', target: domainTarget(d), reason: sub.plan_name })
   }
   const endsAt = new Date(at.getTime() + domainGraceDays * dayMs)
   for (const d of await startDomainGrace(tx, storeId, endsAt)) {

@@ -112,7 +112,7 @@ export const applyGroupOfferPause = (tx: ScopedSql, storeId: string, now: Date):
     where ${liveOffer(tx, storeId, now)} and p.paused_by is null and ${groupOffer(tx)}
     returning 'paused' as change, p.id::text as id, p.name`
 
-const pickColumn ={ offers: 'keep_offers', currencies: 'keep_currencies', languages: 'keep_languages' } as const
+const pickColumn = { offers: 'keep_offers', currencies: 'keep_currencies', languages: 'keep_languages' } as const
 
 export const saveKeepSellingPicks = async (tx: ScopedSql, area: SellingArea, storeId: string, ids: readonly string[] | null): Promise<void> => {
   const value = ids ? pgArray([...ids]) : null

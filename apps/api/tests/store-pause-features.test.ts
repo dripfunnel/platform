@@ -247,6 +247,26 @@ describe('the store’s own domain', () => {
     expect(await composed(email)).toEqual({ send: false, reason: 'link_closed' })
     expect((await logged(t.storeA1, 'domain.plan_restored')).slice(before.restored).map((e) => e.target_id)).toEqual([ids.domain])
   })
+
+  it('pauses a domain not serving yet at once, with no countdown or email, so going live later never serves it', async () => {
+    const count = async (action: string) => (await logged(t.storeA1, action)).length
+    const before = { ending: await count('domain.plan_ending'), paused: await count('domain.plan_paused') }
+    const emailsBefore = (await db.sql`select 1 from outbox where store_id = ${t.storeA1} and payload->>'template' = 'store-domain-ending'`).length
+    await db.sql`update custom_domain set status = 'verifying' where id = ${ids.domain}`
+    await onPlan(plans.basic, new Date(clock.getTime() + 40 * day))
+    expect(await db.sql`select plan_ends_at, paused_by from custom_domain where id = ${ids.domain}`).toEqual([{ plan_ends_at: null, paused_by: 'plan' }])
+    expect(await count('domain.plan_ending')).toBe(before.ending)
+    expect((await logged(t.storeA1, 'domain.plan_paused')).slice(before.paused).map((e) => [e.target_id, e.reason])).toEqual([[ids.domain, 'Basic']])
+    expect(await db.sql`select 1 from outbox where store_id = ${t.storeA1} and payload->>'template' = 'store-domain-ending'`).toHaveLength(emailsBefore)
+
+    await db.sql`update custom_domain set status = 'live' where id = ${ids.domain}`
+    expect(await shopOn(own)).not.toBe('found')
+    expect(await edge(own)).toMatchObject({ primaryHost: `a1shop.${shopDomain}`, temporary: true })
+
+    await onPlan(plans.full, new Date(clock.getTime() + 41 * day))
+    expect(await db.sql`select plan_ends_at, paused_by from custom_domain where id = ${ids.domain}`).toEqual([{ plan_ends_at: null, paused_by: null }])
+    expect(await shopOn(own)).toBe('found')
+  })
 })
 
 describe('Choose what to keep', () => {

@@ -563,7 +563,7 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
   again: the publish snapshot reads the plan as well as the partner's rule. A site switch that changes
   marks the storefront changed (`settings`), so the automatic publish carries it within its interval.
   **own_delivery** off: deliveries already assigned or picked up finish with their rider (DELIVERY §9).
-  **custom_domain** off: the domain serves 30 more days (`custom_domain.plan_ends_at`), the Owners get
+  **custom_domain** off: a domain not serving yet (not live or expiring) is paused at once, with no email; a live one serves 30 more days (`custom_domain.plan_ends_at`), the Owners get
   `store-domain-ending` through the outbox and Billing says until when; the daily cron then pauses it
   (`paused_by = 'plan'`, `domain.plan_paused`) and purges the edge's cache, and the edge answers a 302
   to the free address (§8). The row is kept; a plan with `custom_domain` clears both columns and the
