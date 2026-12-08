@@ -47,6 +47,7 @@ import { taxIdOf } from '#engine/modules/storeInfo/index'
 import { transitionStore } from '#saas/stores/index'
 import { queueSideEffect } from '#saas/outbox/index'
 import { keepAreaWithinPlan, keepWithinPlan } from './keep'
+import { dismissPlanNotice as dismissNoticeRow } from '#db/scoped/planNotice'
 import { countKeepPeople, keepAreas, saveKeepPeoplePicks, selectKeepPeople, selectKeepPeopleIds, selectKeepPeoplePicks, selectKeptPeople, type KeepArea } from '#db/scoped/keepPeople'
 import { addInterval, offeredWays, quoteChange, type CurrentPlan, type Interval, type When } from './quote'
 import { cancelSubscription, confirmSubscription, savedMethodOf, startSubscription, type CheckoutAnswer, type PlanBillingDeps, type PlanChange, type SubscriptionCheckout } from './razorpay'
@@ -55,6 +56,7 @@ export { addInterval, offeredWays, quoteChange } from './quote'
 export type { Interval, Quote, When } from './quote'
 export { applyStoreSubscription, dunningLabel, suspendOverdueStores, suspendAfterDays } from './dunning'
 export { endTrials, keepWithinPlan, planKeepKind } from './keep'
+export { keepAfterPartnerChange, openPlanNotice, planChangeSchema, type PlanChangeMade, type PlanNoticeDto } from './planNotice'
 export { createStoreDataExport, storeDataAudit, storeDataParts } from './exportData'
 export { followStoreSubscription, planFollowKind, queueRenewalReminders, queueSubscriptionFollows, settleFromRazorpayWebhook } from './razorpay'
 export type { PlanBillingDeps } from './razorpay'
@@ -74,6 +76,7 @@ export const storeBillingAudit = {
   cancelStore: 'store.cancelled',
   setPaymentMethod: 'billing.payment_method_set',
   saveBillingDetails: 'billing.details_saved',
+  dismissPlanNotice: 'billing.plan_notice_dismissed',
 } as const
 
 export type StoreBillingRefusal =
@@ -779,7 +782,16 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
     })
   }
 
-  return { subscription, planPayments, planCatalogue, usage, billingDetails, invoices, quotePlanChange, changePlan, setPaymentMethod, startPlanPayment, confirmPlanPayment, saveBillingDetails, downloadInvoice, planKeep, planKeepPeople, keepProducts, keepStaff: keepPeopleOf('staff'), keepSuppliers: keepPeopleOf('suppliers'), keepRiders: keepPeopleOf('riders'), cancelStore }
+  /** Hides the partner's plan-change notice for every Owner (#1942); false when none is open. */
+  const dismissPlanNotice = () =>
+    system(async (tx) => {
+      const at = now()
+      if (!(await dismissNoticeRow(tx, storeId, caller.person.id, at))) return false
+      await activity.record(tx, entry(storeBillingAudit.dismissPlanNotice, [{ field: 'plan_notice', before: 'open', after: 'dismissed' }]))
+      return true
+    })
+
+  return { subscription, planPayments, planCatalogue, usage, billingDetails, invoices, quotePlanChange, changePlan, setPaymentMethod, startPlanPayment, confirmPlanPayment, saveBillingDetails, downloadInvoice, planKeep, planKeepPeople, keepProducts, keepStaff: keepPeopleOf('staff'), keepSuppliers: keepPeopleOf('suppliers'), keepRiders: keepPeopleOf('riders'), cancelStore, dismissPlanNotice }
 }
 
 export type StoreBillingService = ReturnType<typeof createStoreBillingService>

@@ -360,6 +360,9 @@ describe('choosing a plan out of the trial', () => {
     expect(await storeRow(t.storeA2)).toMatchObject({ plan_id: plans.starter, status: 'active' })
     expect(await entries(t.storeA2, 'billing.plan_changed')).toHaveLength(1)
     expect(await entries(t.storeA2, 'billing.payment_method_set')).toHaveLength(1)
+    // The Owner's own change is no partner's: no notice, no email (#1942).
+    expect(await db.sql`select 1 from store_plan_notice where store_id = ${t.storeA2}`).toHaveLength(0)
+    expect(await db.sql`select 1 from outbox where store_id = ${t.storeA2} and payload->>'template' = 'store-plan-notice'`).toHaveLength(0)
   })
 
   it('moves to Free with no card and nothing on Stripe', async () => {

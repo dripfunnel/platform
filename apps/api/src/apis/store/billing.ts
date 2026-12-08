@@ -384,6 +384,11 @@ export const registerBilling = (builder: StoreBuilder) => {
       extensions: { access: { ...read, audit: storeBillingAudit.keepRiders } },
       resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepRiders(ids.map(String))),
     }),
+    // Hides the partner's plan-change notice for every Owner (#1942); false when none is open.
+    dismissPlanNotice: t.boolean({
+      extensions: { access: { ...read, whileReadOnly: true, audit: storeBillingAudit.dismissPlanNotice } },
+      resolve: (_, __, ctx) => service(ctx).dismissPlanNotice(),
+    }),
     // Close my store: read-only now, the storefront selling until the paid period ends (SAAS §4.2); paying works while read-only.
     cancelStore: t.field({
       type: Subscription,

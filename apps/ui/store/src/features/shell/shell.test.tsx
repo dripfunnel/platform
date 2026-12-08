@@ -23,7 +23,7 @@ const manager: Seat = { side: 'merchant', role: 'manager' }
 const supplier: Seat = { side: 'supplier', tier: 'vendor-orders-fulfil', admin: true }
 const acting: Acting = { store: { id: 's1', name: 'Kesari Threads' }, role: 'owner', tier: null, seller: null, plan: { id: 'p1', name: 'Business' }, permissions: [] }
 const day = 24 * 60 * 60 * 1000
-const state = (over: Partial<StoreState>): StoreState => ({ readOnly: false, status: 'active', trialEndsAt: null, pastDueSince: null, provisioning: null, support: null, ...over })
+const state = (over: Partial<StoreState>): StoreState => ({ readOnly: false, status: 'active', trialEndsAt: null, pastDueSince: null, provisioning: null, support: null, planNotice: null, ...over })
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, '’').replace(/\s+/g, ' ')
 
 describe('the store menu', () => {

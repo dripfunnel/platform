@@ -97,7 +97,9 @@ describe('change plan', () => {
     ])
     expect(await db.sql`select plan_id from store where id = ${store}`).toEqual([{ plan_id: target?.id }])
     expect(await entries(store, 'store.plan_changed')).toBe(1)
-    expect((await db.sql`select 1 from outbox where store_id = ${store} and payload->>'template' = 'store-plan-changed'`).length).toBe(1)
+    // A move made now is told by the plan notice once its keep step has run (#1942), not by store-plan-changed.
+    expect((await db.sql`select 1 from outbox where store_id = ${store} and payload->>'template' = 'store-plan-changed'`).length).toBe(0)
+    expect((await db.sql`select 1 from outbox where store_id = ${store} and payload->>'template' = 'store-plan-notice'`).length).toBe(1)
 
     // Retiring the plan afterwards leaves the store on the version it moved to.
     await db.sql`update plan set status = 'retired' where id = ${target?.id ?? ''}`
@@ -111,6 +113,8 @@ describe('change plan', () => {
     expect(await act('changePlan', owner(), { id: store, planId: target?.id, when: 'next', reason: 'From renewal' })).toMatchObject({ ok: true })
     expect(await db.sql`select next_plan_id, change_at from store_subscription where store_id = ${store}`).toEqual([{ next_plan_id: target?.id, change_at: sub?.period_end }])
     expect(await db.sql`select plan_id from store where id = ${store}`).toEqual([{ plan_id: sub?.plan_id }])
+    // A scheduled move is told when it takes effect (#1939), never by the plan notice (#1942).
+    expect(await db.sql`select 1 from store_plan_notice where store_id = ${store}`).toHaveLength(0)
     const [retired] = await db.sql<{ id: string }[]>`select id from plan where partner_id = ${ids.ns} and status <> 'live' limit 1`
     expect(await act('changePlan', owner(), { id: store, planId: retired?.id, when: 'now', reason: 'x' })).toMatchObject({ ok: false, reason: 'PLAN_NOT_LIVE' })
     expect(await act('changePlan', owner(), { id: store, planId: sub?.plan_id, when: 'now', reason: 'x' })).toMatchObject({ ok: false, reason: 'SAME_PLAN' })
@@ -168,7 +172,7 @@ describe('change plan', () => {
 
     // Had the keep step after the commit failed, the plan.keep row queued with the change runs it again.
     const [queued] = await db.sql<{ kind: string; payload: unknown; partner_id: string; store_id: string }[]>`select kind, payload, partner_id, store_id from outbox where store_id = ${store} and kind = 'plan.keep'`
-    expect(queued?.payload).toEqual({ storeId: store })
+    expect(queued?.payload).toMatchObject({ storeId: store, change: { fromPlanId: from?.plan_id, toPlanId: target?.id } })
     await db.sql`update membership set paused_by = null where id in ${db.sql(late)}`
     const effect = { id: 'x', kind: 'plan.keep', idempotencyKey: 'x', payload: queued?.payload, partnerId: queued?.partner_id ?? null, storeId: queued?.store_id ?? null, attempt: 1 }
     await planKeepDeliverer(db.sql, activityLog).deliver(effect, AbortSignal.timeout(5000))
