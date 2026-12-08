@@ -22,7 +22,7 @@ import type { DnsLookup } from '#integrations/dns/doh'
 import { accessErrorCode, blockedIn, forbidden, unauthenticated, type Access, type AccessPolicy } from '../graphql/scope'
 import type { CourierDirectory } from '#core/couriers'
 import type { PaymentWiring } from '#engine/modules/checkout/index'
-import type { StoreBillingStripe, StripeApi } from '#integrations/stripe/index'
+import type { StoreBillingStripe, StripeApi, StripePlanBilling } from '#integrations/stripe/index'
 import type { AiOAuth } from '#saas/aiOAuth/index'
 import type { CodeChannelCheck } from '#saas/portalCodes/index'
 
@@ -47,6 +47,8 @@ export interface StoreContext extends Record<string, unknown> {
   billing?: (StripeApi & StoreBillingStripe) | null
   /** Razorpay's calls for a plan paid to the partner (#1744); tests pass a stand-in, the Worker the real one. */
   razorpayBilling?: RazorpayBilling
+  /** Stripe on the partner's own key for a plan paid to the partner (#1943); tests pass a stand-in, the Worker the real one. */
+  stripePlanBilling?: StripePlanBilling
   /** The Worker's `ASSETS` bucket, where a booked label's file is kept; null where it isn't bound. */
   files?: AssetStore | null
   /** The card adapters and Connect Stripe (SAPI 10); null where none is set up. */

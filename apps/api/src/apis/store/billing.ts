@@ -3,6 +3,7 @@ import type { Page } from '#core/paging'
 import type { BillingDetailsRow, StoreInvoiceRow } from '#db/scoped/storeBilling'
 import type { CatalogExportDto } from '#engine/modules/catalog/index'
 import { razorpayBilling } from '#integrations/payments/index'
+import { stripePlanBilling } from '#integrations/stripe/index'
 import { createStoreBillingService, createStoreDataExport, storeBillingAudit, storeDataAudit, type BillingSubscriptionDto, type StoreBillingRefusal, type StoreBillingResult } from '#saas/storeBilling/index'
 import { forbidden } from '../graphql/scope'
 import { actingCaller, supportBlocked, type StoreContext } from './access'
@@ -34,6 +35,9 @@ const words: Record<StoreBillingRefusal, string> = {
   READ_ONLY: 'This store is read-only.',
 }
 
+// Stripe Checkout comes back to the portal's Billing; only a local dev server on a port is plain http.
+const billingUrlOf = (host: string) => `${/(^|\.)localhost:\d+$/.test(host) ? 'http' : 'https'}://${host}/billing`
+
 const answered = <T>(result: StoreBillingResult<T>): T => {
   if (result.ok) return result.value
   throw new GraphQLError(words[result.reason], { extensions: { code: result.reason } })
@@ -46,7 +50,16 @@ export const registerBilling = (builder: StoreBuilder) => {
   const service = (ctx: StoreContext) => {
     if (!ctx.sql) throw forbidden()
     const caller = actingCaller(ctx)
-    return createStoreBillingService({ sql: ctx.sql, caller, facts: ctx.facts, activity: ctx.activity, stripe: ctx.billing ?? null, razorpay: ctx.secrets ? { api: ctx.razorpayBilling ?? razorpayBilling(), secrets: ctx.secrets } : null, now: ctx.now })
+    return createStoreBillingService({
+      sql: ctx.sql,
+      caller,
+      facts: ctx.facts,
+      activity: ctx.activity,
+      stripe: ctx.billing ?? null,
+      razorpay: ctx.secrets ? { api: ctx.razorpayBilling ?? razorpayBilling(), secrets: ctx.secrets } : null,
+      partnerStripe: ctx.host ? { stripe: ctx.stripePlanBilling ?? stripePlanBilling(), returnUrl: billingUrlOf(ctx.host) } : null,
+      now: ctx.now,
+    })
   }
 
   const Interval = builder.enumType('BillingInterval', { values: { MONTH: { value: 'month' }, YEAR: { value: 'year' } } as const })
@@ -207,9 +220,19 @@ export const registerBilling = (builder: StoreBuilder) => {
     }),
   }))
 
-  // Card or UPI AutoPay paid to the partner through Razorpay Subscriptions on its own account (#1744; SAAS §7.4).
-  const PlanPayments = builder.objectRef<{ available: boolean; mode: string | null; subscribed: boolean }>('PlanPayments').implement({
-    fields: (t) => ({ available: t.exposeBoolean('available'), mode: t.exposeString('mode', { nullable: true }), subscribed: t.exposeBoolean('subscribed') }),
+  // The plan paid to the partner on its own account: Razorpay for INR (#1744; SAAS §7.4), Stripe otherwise (#1943; §7.5).
+  const PlanPayments = builder.objectRef<{ available: boolean; provider: string; mode: string | null; subscribed: boolean }>('PlanPayments').implement({
+    fields: (t) => ({
+      available: t.exposeBoolean('available'),
+      // razorpay or stripe, by the store's currency
+      provider: t.exposeString('provider'),
+      mode: t.exposeString('mode', { nullable: true }),
+      subscribed: t.exposeBoolean('subscribed'),
+    }),
+  })
+  // Stripe's hosted Checkout page on the partner's account, which comes back to Billing; never a key.
+  const StripeCheckout = builder.objectRef<{ url: string; mode: string }>('StripePlanCheckout').implement({
+    fields: (t) => ({ url: t.exposeString('url'), mode: t.exposeString('mode') }),
   })
   // What Razorpay Checkout opens with: the partner's public key id and the subscription; never a secret.
   const Checkout = builder.objectRef<{ keyId: string; subscriptionId: string; amount: number; currency: string; mode: string; upi: boolean }>('PlanCheckout').implement({
@@ -243,6 +266,19 @@ export const registerBilling = (builder: StoreBuilder) => {
       args: { paymentId: t.arg.string({ required: true }), subscriptionId: t.arg.string({ required: true }), signature: t.arg.string({ required: true }) },
       extensions: { access: { ...read, whileReadOnly: true, audit: storeBillingAudit.changePlan } },
       resolve: async (_, args, ctx) => answered(await service(ctx).confirmPlanPayment(args)),
+    }),
+    // A first paid plan in Stripe Checkout (#1943); a subscribed store changes plan through changePlan.
+    startStripePlanPayment: t.field({
+      type: StripeCheckout,
+      args: { planId: t.arg.id({ required: true }), interval: t.arg({ type: Interval, required: true }) },
+      extensions: { access: { ...read, whileReadOnly: true, audit: storeBillingAudit.changePlan } },
+      resolve: async (_, args, ctx) => answered(await service(ctx).startStripePayment({ planId: String(args.planId), interval: args.interval })),
+    }),
+    confirmStripePlanPayment: t.field({
+      type: Confirmed,
+      args: { sessionId: t.arg.string({ required: true }) },
+      extensions: { access: { ...read, whileReadOnly: true, audit: storeBillingAudit.changePlan } },
+      resolve: async (_, { sessionId }, ctx) => answered(await service(ctx).confirmStripePayment(sessionId)),
     }),
   }))
 

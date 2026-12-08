@@ -25,6 +25,8 @@ const api = vi.hoisted(() => ({
   exportStoreData: vi.fn(),
   startPlanPayment: vi.fn(),
   confirmPlanPayment: vi.fn(),
+  startStripePlanPayment: vi.fn(),
+  confirmStripePlanPayment: vi.fn(),
   loadStoreDataExport: vi.fn(),
 }))
 vi.mock('../../api/billing', async (actual) => ({ ...(await actual<typeof import('../../api/billing')>()), ...api }))
@@ -233,7 +235,7 @@ describe('the Billing screen', () => {
 
   it('opens Razorpay on a new subscription for the first plan payment when the partner bills by Razorpay (#1744)', async () => {
     const own = { ...sub, collectedBy: 'partner' as const, card: null, upiAutoPay: null }
-    api.loadBilling.mockResolvedValue(read({ subscription: own, payments: { available: true, mode: 'test', subscribed: false } }))
+    api.loadBilling.mockResolvedValue(read({ subscription: own, payments: { available: true, provider: 'razorpay', mode: 'test', subscribed: false } }))
     api.quotePlanChange.mockResolvedValueOnce(quote({ offered: ['NOW'] }))
     api.startPlanPayment.mockResolvedValue({ keyId: 'rzp_test_AbCdEf123456', subscriptionId: 'sub_T1', amount: inr('116600'), mode: 'test', upi: true })
     api.confirmPlanPayment.mockResolvedValue({ subscription: { ...own, plan: { id: 'pro', name: 'Growth Pro' }, upiAutoPay: 'ja••••@okhdfc' }, outcome: 'captured' })
@@ -262,7 +264,7 @@ describe('the Billing screen', () => {
 
   it('takes a subscribed store’s plan change through Checkout too, at the period’s end when chosen (#1744)', async () => {
     const own = { ...sub, collectedBy: 'partner' as const, card: { brand: 'visa', last4: '1111', expires: null }, upiAutoPay: null }
-    api.loadBilling.mockResolvedValue(read({ subscription: own, payments: { available: true, mode: 'test', subscribed: true } }))
+    api.loadBilling.mockResolvedValue(read({ subscription: own, payments: { available: true, provider: 'razorpay', mode: 'test', subscribed: true } }))
     api.quotePlanChange.mockResolvedValueOnce(quote()).mockResolvedValueOnce(quote({ charge: inr('0'), credit: inr('0'), today: inr('0'), from: sub.periodEnd }))
     api.startPlanPayment.mockResolvedValue({ keyId: 'rzp_test_AbCdEf123456', subscriptionId: 'sub_T2', amount: inr('0'), mode: 'test', upi: true })
     api.confirmPlanPayment.mockResolvedValue({ subscription: own, outcome: 'captured' })
@@ -285,6 +287,36 @@ describe('the Billing screen', () => {
     // Checkout's script loads once per page, so the answer is whichever stand-in loaded first.
     expect(api.confirmPlanPayment).toHaveBeenCalledTimes(1)
     delete window.Razorpay
+  })
+
+  it('sends a store billed through Stripe to Stripe Checkout for its first paid plan, never to Razorpay (#1943)', async () => {
+    const usd = (amount: string) => ({ amount, currency: 'USD' })
+    const own = { ...sub, collectedBy: 'partner' as const, card: null, upiAutoPay: null, price: usd('2900') }
+    api.loadBilling.mockResolvedValue(read({ subscription: own, payments: { available: true, provider: 'stripe', mode: 'test', subscribed: false } }))
+    api.quotePlanChange.mockResolvedValueOnce(quote({ offered: ['NOW'], today: usd('9900') }))
+    api.startStripePlanPayment.mockResolvedValue({ url: 'https://checkout.stripe.com/c/pay/cs_test_a1', mode: 'test' })
+    const assign = vi.fn()
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign })
+    await show(owner)
+    fireEvent.click(plan('Growth Pro').getByRole('button', { name: words.plans.upgrade }))
+    await settle()
+    expect(dialog().getByText(words.change.payNoteStripe)).toBeTruthy()
+    fireEvent.click(dialog().getByRole('button', { name: 'Switch to Growth Pro' }))
+    await settle()
+    expect(api.changePlan).not.toHaveBeenCalled()
+    expect(api.startPlanPayment).not.toHaveBeenCalled()
+    expect(api.startStripePlanPayment).toHaveBeenCalledWith('pro', 'MONTH')
+    expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_a1')
+  })
+
+  it('confirms the session Stripe comes back with once, says the plan is on, and drops it from the address (#1943)', async () => {
+    api.confirmStripePlanPayment.mockResolvedValue({ subscription: { ...sub, plan: { id: 'pro', name: 'Growth Pro' } }, outcome: 'captured' })
+    const router = await show(owner, { readOnly: false, support: null }, '/billing?stripe_session=cs_test_a1B2c3')
+    await settle()
+    expect(api.confirmStripePlanPayment).toHaveBeenCalledTimes(1)
+    expect(api.confirmStripePlanPayment).toHaveBeenCalledWith('cs_test_a1B2c3')
+    expect(screen.getByRole('status').textContent).toContain('You’re on Growth Pro.')
+    expect(router.state.location.search).not.toHaveProperty('stripe_session')
   })
 
   it('takes a smaller plan at the period’s end only, and says when', async () => {

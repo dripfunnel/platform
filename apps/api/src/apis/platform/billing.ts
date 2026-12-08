@@ -1,5 +1,5 @@
 import { GraphQLError } from 'graphql'
-import { billingAudit, razorpayAudit, type PartnerBillingService } from '#saas/billing/index'
+import { billingAudit, razorpayAudit, stripeAudit, type PartnerBillingService } from '#saas/billing/index'
 import { builder } from './builder'
 import { signedIn } from './fields'
 import { MoneyType } from './money'
@@ -209,6 +209,26 @@ builder.mutationFields((t) => ({
     resolve: (_, { mode, ...keys }, ctx) => signedIn(ctx.razorpay).connect(mode, keys),
   }),
   disconnectRazorpay: t.field({ type: Result, args: { mode: t.arg.string({ required: true }) }, extensions: razorpayWrite(razorpayAudit.disconnected), resolve: (_, { mode }, ctx) => signedIn(ctx.razorpay).disconnect(mode) }),
+}))
+
+// The partner's own Stripe keys (#1943; SAAS §7.5), for plans in any currency but INR: as Razorpay's, Owner and Finance only.
+const StripeBillingAccount = builder.objectRef<{ webhookUrl: string; modes: { mode: 'live' | 'test'; connected: boolean; keyHint: string | null; checkedAt: Date | null }[] }>('StripeBillingAccount').implement({
+  // keyHint is "sk_live_••••AbCd": the kind, the mode and the last four, never the key.
+  fields: (t) => ({ webhookUrl: t.exposeString('webhookUrl'), modes: t.field({ type: [RazorpayMode], resolve: (a) => a.modes }) }),
+})
+
+builder.queryFields((t) => ({
+  stripeBillingAccount: t.field({ type: StripeBillingAccount, extensions: { access: billingRead }, resolve: (_, __, ctx) => signedIn(ctx.stripeBilling).account() }),
+}))
+
+builder.mutationFields((t) => ({
+  connectStripeBilling: t.field({
+    type: Result,
+    args: { mode: t.arg.string({ required: true }), secretKey: t.arg.string({ required: true }), webhookSecret: t.arg.string({ required: true }) },
+    extensions: razorpayWrite(stripeAudit.connected),
+    resolve: (_, { mode, ...keys }, ctx) => signedIn(ctx.stripeBilling).connect(mode, keys),
+  }),
+  disconnectStripeBilling: t.field({ type: Result, args: { mode: t.arg.string({ required: true }) }, extensions: razorpayWrite(stripeAudit.disconnected), resolve: (_, { mode }, ctx) => signedIn(ctx.stripeBilling).disconnect(mode) }),
 }))
 
 builder.mutationFields((t) => ({

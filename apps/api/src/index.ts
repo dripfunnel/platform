@@ -91,7 +91,7 @@ import { ecbRates } from '#integrations/ecb/rates'
 import { entraProvider } from '#integrations/entra/provider'
 import { localGoogleSignIn } from '#integrations/google/local'
 import { googleSignIn, type GoogleSignIn } from '#integrations/google/provider'
-import { storeBillingStripe, stripeClient, type StoreBillingStripe, type StripeApi } from '#integrations/stripe/index'
+import { storeBillingStripe, stripeClient, stripePlanBilling, type StoreBillingStripe, type StripeApi } from '#integrations/stripe/index'
 import { handleStripeHook, stripeHookPath } from '#hooks/stripe'
 import { githubHookPath, handleGitHubHook } from '#hooks/github'
 import { handleSesHook, sesHookPath } from '#hooks/ses'
@@ -144,6 +144,7 @@ import { courierHookOf, handleCourierHook } from '#hooks/couriers'
 import { handlePaymentHook, paymentHookOf } from '#hooks/payments'
 import { keyedGateways, razorpayBilling } from '#integrations/payments/index'
 import { handleRazorpayBillingHook, razorpayBillingHookOf } from '#hooks/razorpayBilling'
+import { handleStripePlanHook, stripePlanHookOf } from '#hooks/stripePlanBilling'
 import { deleteExpiredCarts } from '#db/scoped/cart'
 import { storeEventKind } from '#db/scoped/storeEvents'
 import { deleteOldDeliveries } from '#db/scoped/webhooks'
@@ -393,7 +394,7 @@ const deliverersFor = (sql: postgres.Sql, config: Config, assets: R2Bucket | nul
     ...(push ? { [pushKind]: pushDeliverer(sql, push), [pushReceiptsKind]: pushReceiptsDeliverer(sql, push) } : {}),
     'domain.recheck': domainRecheckDeliverer(sql, lookup, () => new Date(), cloudflare),
     [planKeepKind]: planKeepDeliverer(sql, activityLog),
-    ...(secrets ? { [planFollowKind]: planFollowDeliverer({ sql, api: razorpayBilling(), secrets, activity: activityLog, now: () => new Date() }) } : {}),
+    ...(secrets ? { [planFollowKind]: planFollowDeliverer({ sql, api: razorpayBilling(), stripe: stripePlanBilling(), secrets, activity: activityLog, now: () => new Date() }) } : {}),
     ...(cloudflare ? { 'domain.remove': domainRemoveDeliverer(sql, cloudflare) } : {}),
     'custom_domain.recheck': customDomainRecheckDeliverer(sql, lookup, () => new Date(), cloudflare),
     'export.activity': activityExportDeliverer(sql),
@@ -870,7 +871,16 @@ const handleHooks = async (request: Request, url: URL, config: Config, env: Env,
     const limiter = env.SHOP_RATE_LIMITER
     if (!limiter) return misconfigured('SHOP_RATE_LIMITER')
     const allow = async (key: string) => (await limiter.limit({ key })).success
-    return withConnection(config.HYPERDRIVE, ctx, (sql) => handleRazorpayBillingHook(request, planPaymentHook, { sql, api: razorpayBilling(), secrets, activity: activityLog, now: () => new Date() }, allow))
+    return withConnection(config.HYPERDRIVE, ctx, (sql) => handleRazorpayBillingHook(request, planPaymentHook, { sql, api: razorpayBilling(), stripe: stripePlanBilling(), secrets, activity: activityLog, now: () => new Date() }, allow))
+  }
+  const stripePlanHook = stripePlanHookOf(url.pathname)
+  if (stripePlanHook) {
+    if (!config.HYPERDRIVE) return new Response(null, { status: 503 })
+    const secrets = await (secretsFor(config) ?? null)
+    const limiter = env.SHOP_RATE_LIMITER
+    if (!limiter) return misconfigured('SHOP_RATE_LIMITER')
+    const allow = async (key: string) => (await limiter.limit({ key })).success
+    return withConnection(config.HYPERDRIVE, ctx, (sql) => handleStripePlanHook(request, stripePlanHook, { sql, api: razorpayBilling(), stripe: stripePlanBilling(), secrets, activity: activityLog, now: () => new Date() }, allow))
   }
   const courierHook = courierHookOf(url.pathname)
   if (courierHook) {

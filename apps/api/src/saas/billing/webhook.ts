@@ -20,10 +20,10 @@ import {
   upsertPartnerInvoice,
   upsertPayout,
 } from '#db/scoped/partnerBilling'
-import { upsertStoreInvoice, type InvoiceUpsert } from '#db/scoped/storeBilling'
+import { upsertStoreInvoice } from '#db/scoped/storeBilling'
 import { StripeUnavailable, type StripeAccount, type StripeApi, type StripeCharge, type StripeEvent, type StripeInvoice, type StripePayout, type StripeRefund, type StripeSubscription } from '#integrations/stripe/index'
 import { queueSideEffect } from '#saas/outbox/index'
-import { applyStoreSubscription } from '#saas/storeBilling/index'
+import { applyStoreSubscription, storeInvoiceOf } from '#saas/storeBilling/index'
 import { payoutStatusOf } from './partner'
 
 // The Stripe webhook's work (SAAS §7.2; #201). Every event is answered by reading the object as
@@ -94,31 +94,6 @@ const fetchSubject = async (stripe: StripeApi, event: StripeEvent): Promise<Subj
     if (accountId) return { kind: 'account', account: await stripe.account(accountId) }
   }
   return { kind: 'none' }
-}
-
-// The merchant's own copy for its Billing screen (DATA-MODEL §7.9): Stripe's lines, a proration's credit below zero.
-const storeInvoiceOf = (storeId: string, invoice: StripeInvoice, refunds: StripeRefund[]): InvoiceUpsert => {
-  const refunded = refunds.filter((r) => r.status === 'succeeded').reduce((sum, r) => sum + r.amount, 0)
-  const paidAt = invoice.status_transitions?.paid_at
-  return {
-    storeId,
-    stripeInvoiceId: invoice.id,
-    number: invoice.number ?? null,
-    kind: invoice.billing_reason === 'subscription_update' ? 'proration' : 'subscription',
-    status: invoice.status === 'paid' ? (invoice.amount_paid > 0 && refunded >= invoice.amount_paid ? 'refunded' : 'paid') : invoice.status === 'open' ? 'open' : 'void',
-    amount: invoice.status === 'paid' ? invoice.amount_paid : invoice.amount_due,
-    taxAmount: invoice.tax ?? 0,
-    currency: upper(invoice.currency),
-    issuedAt: seconds(invoice.status_transitions?.finalized_at ?? invoice.created),
-    paidAt: paidAt ? seconds(paidAt) : null,
-    lines: (invoice.lines?.data ?? []).map((l) => ({
-      label: (l.description ?? '').slice(0, 300),
-      amount: l.amount ?? 0,
-      kind: l.proration ? ((l.amount ?? 0) < 0 ? 'proration_credit' : 'proration_charge') : 'plan',
-      periodStart: l.period ? seconds(l.period.start) : null,
-      periodEnd: l.period ? seconds(l.period.end) : null,
-    })),
-  }
 }
 
 const metadataOf = (invoice: StripeInvoice) => ({ ...(invoice.subscription_details?.metadata ?? {}), ...invoice.metadata })
