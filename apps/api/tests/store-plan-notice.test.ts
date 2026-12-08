@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { PartnerCaller } from '#auth/partnerCaller'
 import { withSystemScope } from '#db/scoped/index'
 import { planKeepDeliverer } from '#jobs/queues/deliverers/planKeep'
+import { GiveUp } from '#jobs/queues/outbox-relay'
 import { activityLog } from '#saas/activity/index'
 import { prepareEmail } from '#saas/email/compose'
 import { createPartnerStoreActions } from '#saas/partnerStores/actions'
@@ -36,10 +37,10 @@ const partner: PartnerCaller = {
   staff: null,
   partner: { id: '', name: 'Partner A', product: 'Partner A Shops', host: null, state: 'live' },
 }
-const changePlan = (planId: string, when: 'now' | 'next' = 'now') => {
+const changePlan = (planId: string, when: 'now' | 'next' = 'now', storeId = t.storeA1) => {
   clock = new Date(clock.getTime() + 60_000)
   const at = clock
-  return createPartnerStoreActions({ sql: db.sql, caller: { ...partner, partner: { ...partner.partner, id: t.partnerA } }, facts, activity: activityLog, now: () => at }).changeStorePlan(t.storeA1, { planId, when, reason: 'Plan review' })
+  return createPartnerStoreActions({ sql: db.sql, caller: { ...partner, partner: { ...partner.partner, id: t.partnerA } }, facts, activity: activityLog, now: () => at }).changeStorePlan(storeId, { planId, when, reason: 'Plan review' })
 }
 
 const NOTICE = 'planNotice { plan { name } changedAt included lowered paused { products staff suppliers riders } }'
@@ -140,5 +141,37 @@ describe('a partner’s move to a bigger plan made now (#1942)', () => {
     expect(await changePlan(plans.basic, 'next')).toMatchObject({ ok: true })
     expect(await noticeEmails()).toHaveLength(2)
     expect((await noticeFor('owner'))?.plan.name).toBe(plans.fullName)
+  })
+})
+
+describe('a store with no subscription (#1942)', () => {
+  it('is told a move made now too, from the plan it was on, with nothing paused and no keep link', async () => {
+    await db.sql`delete from store_subscription where store_id = ${t.storeA2}`
+    await db.sql`update store set plan_id = ${plans.full} where id = ${t.storeA2}`
+    // With no subscription the move is priced in USD (actions.ts).
+    for (const planId of [plans.full, plans.basic]) await db.sql`insert into plan_price (plan_id, partner_id, version, currency, monthly_amount) values (${planId}, ${t.partnerA}, 1, 'USD', 0) on conflict do nothing`
+    expect(await changePlan(plans.basic, 'now', t.storeA2)).toMatchObject({ ok: true })
+    expect(await db.sql`select 1 from outbox where kind = 'plan.keep' and store_id = ${t.storeA2} and payload ? 'change'`).toHaveLength(1)
+    expect(await noticeFor('a2Owner')).toMatchObject({ plan: { name: 'Basic' }, included: [], lowered: ['offers', 'staff'], paused: { products: 0, staff: 0, suppliers: 0, riders: 0 } })
+    const emails = (await noticeEmails()).filter((e) => e.store_id === t.storeA2)
+    expect(emails).toHaveLength(1)
+    const email = emails[0]
+    if (!email) throw new Error('no email')
+    const prepared = await composed(email)
+    if (!prepared.send) throw new Error(prepared.reason)
+    expect(prepared.content.action).toBeUndefined()
+    expect(await db.sql`select 1 from membership where store_id = ${t.storeA2} and paused_by is not null`).toHaveLength(0)
+  })
+})
+
+describe('the plan.keep row', () => {
+  it('gives up on a change with no partner to tell it from, and writes nothing', async () => {
+    const change = { fromPlanId: plans.basic, fromVersion: 1, toPlanId: plans.full, toVersion: 1, at: new Date(clock.getTime() + 60_000).toISOString() }
+    const delivery = planKeepDeliverer(db.sql, activityLog, () => clock).deliver(
+      { id: 'y', kind: 'plan.keep', idempotencyKey: 'y', payload: { storeId: t.storeA1, change }, partnerId: null, storeId: t.storeA1, attempt: 1 },
+      AbortSignal.timeout(5000),
+    )
+    await expect(delivery).rejects.toBeInstanceOf(GiveUp)
+    expect(await db.sql`select 1 from store_plan_notice where changed_at = ${change.at}`).toHaveLength(0)
   })
 })

@@ -7877,7 +7877,7 @@
       "billing.staff_kept": "chose who on the team stays on the new plan",
       "billing.suppliers_kept": "chose the suppliers who stay on the new plan",
       "billing.riders_kept": "chose the riders who stay on the new plan",
-      "billing.plan_notice_dismissed": "dismissed the notice of the provider’s plan change",
+      "billing.plan_notice_dismissed": "dismissed the notice of the partner’s plan change",
       "store.cancelled": "cancelled the store’s plan",
       "billing.payment_method_set": "changed the payment method for the plan",
       "billing.details_saved": "saved the billing details",
