@@ -77,7 +77,7 @@ const priced = async (codes: string[]) => {
   const input = { storeId: t.storeA1, cartId: null, currency: 'INR', codes, customerId: null, country: 'IN', shipping: null, now }
   const facts = await loadCartOffers(db.sql, input, Promise.resolve([]))
   const line = { key: 'l1', versionId: crypto.randomUUID(), productId: crypto.randomUUID(), quantity: 1, amount: 100000n, extras: 0n, giftCard: false, onSale: false }
-  const result = priceCartOffers(facts, { ...input, lines: [line] })
+  const result = priceCartOffers(facts, { ...input, lines: [line], language: 'en-IN' })
   return { offers: result.discounts.map((d) => d.offerId).sort(), codes: result.codes }
 }
 
