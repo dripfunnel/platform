@@ -794,6 +794,12 @@ describe('the backstop itself', () => {
     await expect(withScope(db.sql, partnerCaller(t.partnerA), (tx) => tx`update partner set df_maps_enabled = true where id = ${t.partnerA}`)).rejects.toThrow(/permission denied/i)
   })
 
+  it('keeps a store’s plan-change notice from every caller but the system (#1942)', async () => {
+    for (const context of [partnerCaller(t.partnerA), staff, storeCaller(t.partnerA, t.storeA1), shopper(t.partnerA, t.storeA1, null)]) {
+      await expect(withScope(db.sql, context, (tx) => tx`select * from store_plan_notice`)).rejects.toThrow(/permission denied/i)
+    }
+  })
+
   it('lets a partner write its own Google Maps choice and key only, never another partner’s (#1612)', async () => {
     const credential = (partnerId: string) =>
       db.sql`insert into partner_credential (partner_id, kind, provider, name, key_enc, key_prefix, status, created_by) values (${partnerId}, 'maps', 'google', 'Google Maps', 'sealed', 'AIza…TEST', 'ok', 'test')`

@@ -23,6 +23,13 @@ grant select, insert, update on store_plan_notice to app_system;
 
 alter table store_plan_notice enable row level security;
 alter table store_plan_notice force row level security;
+-- Every role pinned to its scope, as on each tenant table; only app_system holds a grant.
+create policy request_scope on store_plan_notice as restrictive for all to app_request
+  using (app_setting_text('app.scope') in ('store', 'shop')) with check (app_setting_text('app.scope') in ('store', 'shop'));
+create policy partner_scope on store_plan_notice as restrictive for all to app_partner
+  using (app_setting_text('app.scope') = 'partner') with check (app_setting_text('app.scope') = 'partner');
+create policy platform_scope on store_plan_notice as restrictive for all to app_platform
+  using (app_setting_text('app.scope') = 'platform') with check (app_setting_text('app.scope') = 'platform');
 create policy system_scope on store_plan_notice as restrictive for all to app_system
   using (app_setting_text('app.scope') = 'system') with check (app_setting_text('app.scope') = 'system');
 create policy store_plan_notice_system on store_plan_notice for all to app_system using (true) with check (true);
