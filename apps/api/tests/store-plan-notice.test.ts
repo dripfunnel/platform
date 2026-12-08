@@ -98,24 +98,40 @@ describe('a partner’s move to a smaller plan made now (#1942)', () => {
     expect(prepared.content.action).toEqual({ label: 'Choose what to keep', url: `https://${host}/billing/keep` })
   })
 
-  it('shows the Owners the banner, and nobody else', async () => {
+  it('shows the Owners the banner, and nobody else; each store’s Owner sees only its own', async () => {
+    // A2 (same partner) and B1 (another partner) have open notices of their own.
+    const other = async (storeId: string, partnerId: string, lowered: string) => {
+      const planId = await one(db.sql`select plan_id as id from store where id = ${storeId}`)
+      await db.sql`insert into store_plan_notice (store_id, partner_id, plan_id, changed_at, included, lowered, paused_products, paused_staff, paused_suppliers, paused_riders)
+        values (${storeId}, ${partnerId}, ${planId}, ${clock}, '{}', ${`{${lowered}}`}::text[], 0, 0, 0, 0)`
+    }
+    await other(t.storeA2, t.partnerA, 'blog')
+    await other(t.storeB1, t.partnerB, 'currencies')
     const notice = await noticeFor('owner')
     expect(notice).toMatchObject({ plan: { name: 'Basic' }, included: [], lowered: ['offers', 'staff'], paused: { products: 0, staff: 1, suppliers: 0, riders: 0 } })
-    for (const who of ['manager', 'staff', 'supplier', 'a2Owner', 'bOwner'] as const) expect(await noticeFor(who)).toBeNull()
+    for (const who of ['manager', 'staff', 'supplier'] as const) expect(await noticeFor(who)).toBeNull()
+    expect((await noticeFor('a2Owner'))?.lowered).toEqual(['blog'])
+    expect((await noticeFor('bOwner'))?.lowered).toEqual(['currencies'])
   })
 
   it('refuses the dismiss to a Manager, Staff and a supplier, and another store’s Owner dismisses only its own', async () => {
     for (const who of ['manager', 'staff', 'supplier'] as const) expect((await dismiss(who)).code).toBe('FORBIDDEN')
-    for (const who of ['a2Owner', 'bOwner'] as const) expect((await dismiss(who)).data?.['dismissPlanNotice']).toBe(false)
+    const open = async (storeId: string) => (await db.sql`select 1 from store_plan_notice where store_id = ${storeId} and dismissed_at is null`).length === 1
+    expect((await dismiss('a2Owner')).data?.['dismissPlanNotice']).toBe(true)
+    expect([await open(t.storeA1), await open(t.storeA2), await open(t.storeB1)]).toEqual([true, false, true])
+    expect((await dismiss('bOwner')).data?.['dismissPlanNotice']).toBe(true)
+    expect([await open(t.storeA1), await open(t.storeB1)]).toEqual([true, false])
     expect(await noticeFor('owner')).not.toBeNull()
-    expect(await db.sql`select 1 from activity_log where action = 'billing.plan_notice_dismissed'`).toHaveLength(0)
+    expect(await db.sql`select 1 from activity_log where action = 'billing.plan_notice_dismissed' and store_id = ${t.storeA1}`).toHaveLength(0)
   })
 
   it('hides it for every Owner once one dismisses it, logged with the real actor', async () => {
     expect((await dismiss('owner')).data?.['dismissPlanNotice']).toBe(true)
     expect(await noticeFor('owner')).toBeNull()
     expect(await db.sql`select dismissed_by from store_plan_notice where store_id = ${t.storeA1}`).toEqual([{ dismissed_by: w.people.owner }])
-    expect(await db.sql`select actor_kind, actor_id, store_id from activity_log where action = 'billing.plan_notice_dismissed'`).toEqual([{ actor_kind: 'person', actor_id: w.people.owner, store_id: t.storeA1 }])
+    expect(await db.sql`select actor_kind, actor_id, store_id from activity_log where action = 'billing.plan_notice_dismissed' and store_id = ${t.storeA1}`).toEqual([{ actor_kind: 'person', actor_id: w.people.owner, store_id: t.storeA1 }])
+    // A's dismiss left B's row as B's Owner left it.
+    expect(await db.sql`select dismissed_by from store_plan_notice where store_id = ${t.storeB1}`).toEqual([{ dismissed_by: w.people.bOwner }])
     expect((await dismiss('owner')).data?.['dismissPlanNotice']).toBe(false)
   })
 })
