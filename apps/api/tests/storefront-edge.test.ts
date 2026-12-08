@@ -90,18 +90,31 @@ describe('the edge Worker’s host lookup', () => {
     await db.sql`update store set status = 'active', cancelled_at = null, closed_at = null, past_due_since = null where id = ${t.storeA1}`
   })
 
-  it('lists the store’s market paths while each is saved, never one that is core’s or a language’s (#1953)', async () => {
-    const market = async (name: string, prefix: string, country: string) =>
-      (await db.sql<{ id: string }[]>`insert into market (store_id, name, countries, currency, language, web_mode, path_prefix) values (${t.storeA1}, ${name}, jsonb_build_array(${country}::text), 'GBP', 'en-GB', 'path', ${prefix}) returning id`)[0]?.id ?? ''
+  it('lists each store’s own market paths while each is saved, never one that is core’s or a language’s (#1953)', async () => {
+    const market = async (storeId: string, name: string, prefix: string, country: string) =>
+      (await db.sql<{ id: string }[]>`insert into market (store_id, name, countries, currency, language, web_mode, path_prefix) values (${storeId}, ${name}, jsonb_build_array(${country}::text), 'GBP', 'en-GB', 'path', ${prefix}) returning id`)[0]?.id ?? ''
     await db.sql`insert into store_language (store_id, language, status, position) values (${t.storeA1}, 'hi-IN', 'active', 1) on conflict do nothing`
-    const ids = [await market('UK', 'uk', 'GB'), await market('Europe', 'eu', 'DE'), await market('Clash', 'products', 'FR'), await market('Hindi', 'hi', 'IT')]
+    const ids = [
+      await market(t.storeA1, 'UK', 'uk', 'GB'),
+      await market(t.storeA1, 'Europe', 'eu', 'DE'),
+      await market(t.storeA1, 'Clash', 'products', 'FR'),
+      await market(t.storeA1, 'Hindi', 'hi', 'IT'),
+      await market(t.storeA2, 'Netherlands', 'nl', 'NL'),
+    ]
     try {
       expect(await edge().liveHost(shopsA1)).toMatchObject({ marketPrefixes: ['eu', 'uk'] })
-      expect(await edge().liveHost(shopsA2)).toMatchObject({ marketPrefixes: [] })
+      // A2's path is its own: never on A1's host, and A2 sees none of A1's.
+      expect(await edge().liveHost(shopsA2)).toMatchObject({ marketPrefixes: ['nl'] })
+      // A language paused by a smaller plan isn't offered, so its code is free for a market (SAAS §6.2).
+      await db.sql`update store_language set paused_by = 'plan' where store_id = ${t.storeA1} and language = 'hi-IN'`
+      expect(await edge().liveHost(shopsA1)).toMatchObject({ marketPrefixes: ['eu', 'hi', 'uk'] })
+      await db.sql`update store_language set paused_by = null where store_id = ${t.storeA1} and language = 'hi-IN'`
       await db.sql`update market set web_mode = 'main', path_prefix = null where id = ${ids[1] ?? ''}`
       await db.sql`update market set deleted_at = now() where id = ${ids[0] ?? ''}`
       expect(await edge().liveHost(shopsA1)).toMatchObject({ marketPrefixes: [] })
+      expect(await edge().liveHost(shopsA2)).toMatchObject({ marketPrefixes: ['nl'] })
     } finally {
+      await db.sql`update store_language set paused_by = null where store_id = ${t.storeA1} and language = 'hi-IN'`
       await db.sql`delete from market where id in ${db.sql(ids)}`
     }
   })

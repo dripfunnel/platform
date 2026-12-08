@@ -19,7 +19,7 @@ export interface EdgeHostRow {
   plan_paused: boolean
   /** The store's active markets' own path prefixes (`uk`), which the edge serves the build under. */
   market_prefixes: string[]
-  /** Every language the store offers, the main one included. */
+  /** Every language the store offers, the main one included; one paused by a smaller plan isn't (SAAS §6.2). */
   languages: string[]
 }
 
@@ -29,7 +29,7 @@ export const selectEdgeHost = async (tx: ScopedSql, host: string, shopDomain: st
       ${primaryHostOf(tx, shopDomain)} as primary_host,
       to_json(array(select m.path_prefix from market m where m.store_id = s.id and m.web_mode = 'path' and m.path_prefix is not null
         and m.status = 'active' and m.deleted_at is null order by m.path_prefix)) as market_prefixes,
-      to_json(array(select l.language from store_language l where l.store_id = s.id and l.status = 'active' union select s.main_language)) as languages,
+      to_json(array(select l.language from store_language l where l.store_id = s.id and l.status = 'active' and l.paused_by is null union select s.main_language)) as languages,
       (s.status = 'cancelled' and exists (select 1 from store_subscription x where x.store_id = s.id and x.cancel_at > now())) as selling_out,
       exists (select 1 from custom_domain c where c.store_id = s.id and lower(c.host) = ${host.toLowerCase()} and c.paused_by is not null) as plan_paused
     from store s join storefront f on f.store_id = s.id
