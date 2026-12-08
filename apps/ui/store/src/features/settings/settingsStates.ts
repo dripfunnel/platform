@@ -50,12 +50,12 @@ export const sampleLocale: StoreLocale | null = harness
       mainLanguage: 'en-IN',
       offeredLanguages: ['en-IN', 'en-US', 'hi-IN'],
       currencies: [
-        { code: 'USD', mode: 'convert', rounding: 'ends-99', status: 'active' },
-        { code: 'AED', mode: 'manual', rounding: 'none', status: 'active' },
+        { code: 'USD', mode: 'convert', rounding: 'ends-99', status: 'active', pausedByPlan: false },
+        { code: 'AED', mode: 'manual', rounding: 'none', status: 'active', pausedByPlan: false },
       ],
       languages: [
-        { code: 'en-IN', status: 'active' },
-        { code: 'hi-IN', status: 'active' },
+        { code: 'en-IN', status: 'active', pausedByPlan: false },
+        { code: 'hi-IN', status: 'active', pausedByPlan: false },
       ],
       rates: [
         { currency: 'INR', perEuro: '97.12', publishedOn: '2026-10-05' },

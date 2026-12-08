@@ -10,7 +10,7 @@ const words = messages.offers.editor.errors
 const india: StoreFacts = { timeZone: 'Asia/Kolkata', country: 'IN', main: 'INR', others: [], perEuro: {}, hasCustomisation: false }
 const multi: StoreFacts = { timeZone: 'America/New_York', country: 'US', main: 'USD', others: ['EUR', 'JPY'], perEuro: { USD: 1.1, EUR: 1, JPY: 160 }, hasCustomisation: false }
 const ctx = (facts: StoreFacts) => ({ facts, now: new Date('2026-10-10T06:30:00.000Z'), ship: 'delivery', season: { name: 'Diwali', on: new Date('2026-11-08T00:00:00.000Z') } })
-const base: Offer = { id: 'o1', name: 'Offer', internalName: null, description: null, trigger: 'automatic', code: null, status: 'off', enabled: false, startsAt: null, endsAt: null, totalUsesLimit: null, perCustomerLimit: null, usesCount: 0, combines: { product: false, order: false, shipping: false }, conditions: [], action: blankAction({ operation: 'free_shipping' }), revision: 1 }
+const base: Offer = { id: 'o1', name: 'Offer', internalName: null, description: null, trigger: 'automatic', code: null, status: 'off', enabled: false, startsAt: null, endsAt: null, totalUsesLimit: null, perCustomerLimit: null, usesCount: 0, combines: { product: false, order: false, shipping: false }, conditions: [], action: blankAction({ operation: 'free_shipping' }), pausedByPlan: false, revision: 1 }
 
 describe('dates in the store’s time zone', () => {
   it('reads and writes the store’s wall clock, daylight saving included', () => {
@@ -114,6 +114,7 @@ describe('what Save sends', () => {
         blankCondition({ operation: 'any_of', conditions: [blankCondition({ operation: 'first_order' }), blankCondition({ operation: 'minimum_quantity', minimum: 3 })] }),
       ],
       action: blankAction({ operation: 'products_percentage_discount', percent: 15, targets: { productIds: [], collectionIds: ['c1'], filterValueIds: [] }, cap: [{ currency: 'INR', amount: '25000' }] }),
+      pausedByPlan: false,
       revision: 4,
     }
     const d = draftOf(offer, india)

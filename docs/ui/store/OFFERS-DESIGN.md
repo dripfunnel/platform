@@ -10,7 +10,7 @@ The vocabulary, principles, parts, scenarios, states, "never do" rules and open 
 carry over. Where this document disagrees with [docs/ARCHITECTURE.md](../../ARCHITECTURE.md)
 or [docs/USERS-AND-DOMAINS.md](../../USERS-AND-DOMAINS.md), those two win.
 
-Last updated: 2026-12-02 (#1861: a plan without Offer results leaves the Results section out, U4). Before: 2026-11-26 (#1751: the steps' × is disabled at two steps, with a hint, E4). Before: 2026-11-25 (#1694: taking out the cart's last line takes its codes off, §3.1). Before: 2026-11-24 (#1644: a code whose conditions the cart does not meet when it is applied is not added). Before: 2026-11-20 (#1661: the save buttons stay disabled until something changes, C4). Before: 2026-11-09 (#1370: an edit without the switch keeps its stored value, §3.1). Before: 2026-11-09 (#1367: "Include customisation extras", §3.1, D7, E6, F7). Before: 2026-11-03 (#1186: "first order only" counts the guest orders a sign-in linked, §3 fact 8). Before: 2026-10-05.
+Last updated: 2026-12-08 (#1842: a downgrade pauses the live offers over the plan, under Off as "Paused — over your plan", U3). Before: 2026-12-02 (#1861: a plan without Offer results leaves the Results section out, U4). Before: 2026-11-26 (#1751: the steps' × is disabled at two steps, with a hint, E4). Before: 2026-11-25 (#1694: taking out the cart's last line takes its codes off, §3.1). Before: 2026-11-24 (#1644: a code whose conditions the cart does not meet when it is applied is not added). Before: 2026-11-20 (#1661: the save buttons stay disabled until something changes, C4). Before: 2026-11-09 (#1370: an edit without the switch keeps its stored value, §3.1). Before: 2026-11-09 (#1367: "Include customisation extras", §3.1, D7, E6, F7). Before: 2026-11-03 (#1186: "first order only" counts the guest orders a sign-in linked, §3 fact 8). Before: 2026-10-05.
 
 It is written for stores anywhere in the world, with region-driven tax, currency and pricing
 law (PLATFORM-PROMPT §2 item 9). It expands [DESIGN-BRIEF.md](DESIGN-BRIEF.md) §1 fact 11 and
@@ -718,8 +718,11 @@ Items marked `(release: decide)` are engine requirements whose release is open (
   included and on, turned off, not in plan, at limit. Plans and entitlements are set by the
   partner and enforced by the server (PLATFORM-PROMPT §3.3, [SAAS.md](../../api/SAAS.md)).
 - U2. Only the Owner sees upgrade prompts. Vendors never see offers at all.
-- U3. Downgrade: live offers keep running until they end (decided 2026-10-05 on #337); creating more is blocked with
-  the limit named.
+- U3. Downgrade: the live and scheduled offers over the new plan's live-offer limit are **paused**, not deleted: under
+  **Off**, labelled "Paused — over your plan", not applied at checkout, and back on an upgrade; the Owner chooses which
+  stay on Choose what to keep, the earliest started by default (decided 2026-12-01 on #1842, reversing #337's "live
+  offers keep running until they end"; SAAS §6.2). Orders already placed keep their discount. Creating more is blocked
+  with the limit named.
 - U4. A plan without Offer results leaves the Results section (P1) out of the offer page, for
   everyone, with no locked panel and no upgrade prompt: U2's prompt applies to the other gates,
   not to results (decided 2026-12-02 on #1861). The offer still counts its uses in the list.
@@ -816,8 +819,8 @@ Ready-made starting points that fill the form and leave the merchant to adjust:
   badges, a code box, free-shipping progress, countdowns and `?code=` links? (§3 fact 17,
   O4, Q1, K6)
 - ~~Which offer features are plan-gated, and what happens to live offers on downgrade? (part U)~~
-  The partner gates live-offer count, bulk codes and tiered offers per plan; live offers run
-  until they end (decided 2026-10-05 on #337).
+  The partner gates live-offer count, bulk codes and tiered offers per plan; on a downgrade the live offers over the
+  limit pause until the plan has room (decided 2026-12-01 on #1842, reversing #337's "run until they end", U3).
 - Do live offers keep running when the subscription is past due? (§7)
 - Is change history exposed? (N7)
 - Changing a live offer's code: keep the old code working too? (H5)

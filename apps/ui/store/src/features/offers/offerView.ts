@@ -35,14 +35,17 @@ export const regionWords = (country: string | null): RegionWords => ({
   code: country === 'US' || country === 'IN' || country === null ? words.region.coupon : words.region.voucher,
 })
 
-export type StatusKey = 'live' | 'ending' | 'scheduled' | 'off' | 'ended' | 'used_up'
+export type StatusKey = 'live' | 'ending' | 'scheduled' | 'off' | 'plan_paused' | 'ended' | 'used_up'
 
 /** "Ending soon" is the portal's reading of a live offer's end (fact 9): within this many hours. */
 const endingSoonHours = 48
 const hour = 3_600_000
 
-export const statusKeyOf = (offer: Pick<Offer, 'status' | 'endsAt'>, now: Date): StatusKey =>
-  offer.status === 'live' && offer.endsAt && new Date(offer.endsAt).getTime() - now.getTime() <= endingSoonHours * hour ? 'ending' : offer.status
+export const statusKeyOf = (offer: Pick<Offer, 'status' | 'endsAt' | 'pausedByPlan'>, now: Date): StatusKey => {
+  // Paused by a smaller plan, it is off with its own word (SAAS §6.2, U3).
+  if (offer.status === 'off' && offer.pausedByPlan) return 'plan_paused'
+  return offer.status === 'live' && offer.endsAt && new Date(offer.endsAt).getTime() - now.getTime() <= endingSoonHours * hour ? 'ending' : offer.status
+}
 
 // A status is a word, an icon and a colour, never colour alone (fact 9, design.md §10).
 export const statusLook: Record<StatusKey, { tone: StatusTone; icon: StatusIconName }> = {
@@ -50,6 +53,7 @@ export const statusLook: Record<StatusKey, { tone: StatusTone; icon: StatusIconN
   ending: { tone: 'warning', icon: 'hour' },
   scheduled: { tone: 'info', icon: 'clock' },
   off: { tone: 'neutral', icon: 'pause' },
+  plan_paused: { tone: 'warning', icon: 'pause' },
   ended: { tone: 'neutral', icon: 'ban' },
   used_up: { tone: 'warning', icon: 'alert' },
 }
@@ -65,7 +69,7 @@ export const repeatText = (r: Pick<OfferCondition, 'days' | 'from' | 'to'>): str
   fill(words.repeat, { days: r.days.length === 7 ? words.everyDay : formatList([...r.days].sort().map(weekdayName)), from: r.from ?? '', to: r.to ?? '' })
 
 /** The line under a status: when it started, ends or starts, or how much of it is used (fact 9, principle 7). */
-export const timeLine = (offer: Pick<Offer, 'status' | 'startsAt' | 'endsAt' | 'usesCount' | 'totalUsesLimit' | 'conditions'>, now: Date, timeZone: string): string => {
+export const timeLine = (offer: Pick<Offer, 'status' | 'pausedByPlan' | 'startsAt' | 'endsAt' | 'usesCount' | 'totalUsesLimit' | 'conditions'>, now: Date, timeZone: string): string => {
   const key = statusKeyOf(offer, now)
   const ends = offer.endsAt
   switch (key) {
@@ -84,6 +88,8 @@ export const timeLine = (offer: Pick<Offer, 'status' | 'startsAt' | 'endsAt' | '
     }
     case 'off':
       return ends && new Date(ends) <= now ? fill(words.time.offPassed, { day: dayText(ends, timeZone) }) : words.time.off
+    case 'plan_paused':
+      return words.time.planPaused
     case 'ended':
       return ends ? fill(words.time.ended, { day: dayText(ends, timeZone) }) : words.status.ended
     case 'used_up':

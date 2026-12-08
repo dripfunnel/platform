@@ -55,6 +55,8 @@ const offerSchema = z.object({
   // live, scheduled, off, ended or used_up: derived by the API (OFFERS fact 9).
   status: z.enum(['live', 'scheduled', 'off', 'ended', 'used_up']),
   enabled: z.boolean(),
+  // Paused by a smaller plan (SAAS §6.2): its status is off until it ends, shown "Paused — over your plan".
+  pausedByPlan: z.boolean(),
   startsAt: z.string().nullable(),
   endsAt: z.string().nullable(),
   totalUsesLimit: z.number().int().nullable(),
@@ -69,7 +71,7 @@ const offerSchema = z.object({
 export type Offer = z.infer<typeof offerSchema>
 export type OfferStatus = Offer['status']
 
-const offerFields = `id name internalName description trigger code status enabled startsAt endsAt totalUsesLimit perCustomerLimit usesCount revision includeCustomisation
+const offerFields = `id name internalName description trigger code status enabled pausedByPlan startsAt endsAt totalUsesLimit perCustomerLimit usesCount revision includeCustomisation
   combines { product order shipping }
   conditions { ${leafFields} conditions { ${leafFields} } }
   action { operation percent amounts { amount currency } cap { amount currency } ${targetFields} exclude { giftCards onSale }

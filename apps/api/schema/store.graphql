@@ -1249,6 +1249,9 @@ type Mutation {
   inviteSupplierUser(email: String!, role: String!): ID
   issueGiftCard(issueKey: ID!, productId: ID!, recipientEmail: String!, recipientName: String, versionId: ID!): ID
   issueSupportWriteCode(sessionId: ID!): SupportWriteCode
+  keepCurrencies(ids: [ID!]!): PlanKeep
+  keepLanguages(ids: [ID!]!): PlanKeep
+  keepOffers(ids: [ID!]!): PlanKeep
   keepProducts(ids: [ID!]!): PlanKeep
   keepRiders(ids: [ID!]!): PlanKeep
   keepStaff(ids: [ID!]!): PlanKeep
@@ -1423,6 +1426,7 @@ type Offer {
   includeCustomisation: Boolean
   internalName: String
   name: String
+  pausedByPlan: Boolean
   perCustomerLimit: Int
   revision: Int
   startsAt: String
@@ -1962,9 +1966,12 @@ type PlanCheckout {
 }
 
 type PlanKeep {
+  currencies: PlanKeepArea
   from: String
   kept: [ID!]
+  languages: PlanKeepArea
   limit: Int
+  offers: PlanKeepArea
   paused: Int
   plan: BillingPlanName
   products: Int
@@ -3226,6 +3233,7 @@ type StoreChoices {
 type StoreCurrency {
   code: String
   mode: String
+  pausedByPlan: Boolean
   rounding: String
   status: String
 }
@@ -3314,6 +3322,7 @@ type StoreInvoicePage {
 
 type StoreLanguage {
   code: String
+  pausedByPlan: Boolean
   status: String
 }
 

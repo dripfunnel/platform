@@ -209,6 +209,8 @@ export const registerOffers = (builder: StoreBuilder) => {
       // live, scheduled, off, ended or used_up; "ending soon" is the portal's reading of endsAt
       status: t.exposeString('status'),
       enabled: t.exposeBoolean('enabled'),
+      // Paused by a smaller plan (SAAS §6.2): "Paused — over your plan", under Off until it ends.
+      pausedByPlan: t.exposeBoolean('paused_by_plan'),
       startsAt: t.string({ nullable: true, resolve: (o) => at(o.starts_at) }),
       endsAt: t.string({ nullable: true, resolve: (o) => at(o.ends_at) }),
       totalUsesLimit: t.exposeInt('total_uses_limit', { nullable: true }),

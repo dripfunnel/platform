@@ -29,8 +29,9 @@ const storefrontColumns = (tx: ScopedSql) => tx`
   -- A store converting prices shows a new rate's prices: the rate's date moves its version too, as it has no store to touch.
   f.catalog_version::text || case when exists (select 1 from store_currency c where c.store_id = s.id and c.mode = 'convert' and c.status = 'active')
     then '.' || coalesce((select max(r.published_on)::text from exchange_rate r), '') else '' end as catalog_version, s.main_language, s.country, s.pricing_currency::text as pricing_currency,
-  coalesce((select json_agg(l.language order by l.position, l.language) from store_language l where l.store_id = s.id and l.status = 'active'), '[]'::json) as languages,
-  coalesce((select json_agg(c.currency order by c.position, c.currency) from store_currency c where c.store_id = s.id and c.status = 'active'), '[]'::json) as currencies,
+  -- One paused by a smaller plan is not offered, so a shopper asking for it, or in a market selling it, gets the main one (SAAS §6.2).
+  coalesce((select json_agg(l.language order by l.position, l.language) from store_language l where l.store_id = s.id and l.status = 'active' and l.paused_by is null), '[]'::json) as languages,
+  coalesce((select json_agg(c.currency order by c.position, c.currency) from store_currency c where c.store_id = s.id and c.status = 'active' and c.paused_by is null), '[]'::json) as currencies,
   coalesce((select json_agg(json_build_object('id', m.id, 'currency', m.currency, 'language', m.language)) from market m
     where m.store_id = s.id and m.deleted_at is null and m.status = 'active'), '[]'::json) as markets,
   coalesce((select json_object_agg(sf.key, sf.enabled) from store_feature sf where sf.store_id = s.id), '{}'::json) as features

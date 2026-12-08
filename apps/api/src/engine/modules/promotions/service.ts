@@ -156,11 +156,14 @@ const viewOf = (row: OfferRow, now: Date): OfferView => {
   const conditions = row.conditions.map((c) => parseCondition({ operation: c.operation, ...c.args }))
   const action = row.action ? parseAction({ operation: row.action.operation, ...row.action.args }) : null
   if (!action || conditions.some((c) => c === null)) throw new Error(`promotion ${row.id}: a stored rule doesn't parse`)
-  return { ...row, conditions: conditions as Condition[], action, status: statusOf({ enabled: row.enabled, startsAt: row.starts_at, endsAt: row.ends_at, usesCount: row.uses_count, totalUsesLimit: row.total_uses_limit }, now) }
+  const status = statusOf({ enabled: row.enabled, startsAt: row.starts_at, endsAt: row.ends_at, usesCount: row.uses_count, totalUsesLimit: row.total_uses_limit }, now)
+  // Paused by the plan, it is off until it ends (OFFERS-DESIGN U3), as the tabs count it.
+  return { ...row, conditions: conditions as Condition[], action, status: row.paused_by_plan && (status === 'live' || status === 'scheduled') ? 'off' : status }
 }
 
-const counts = (o: { enabled: boolean; ends_at: Date | null; uses_count: number; total_uses_limit: number | null }, now: Date) =>
-  o.enabled && (o.ends_at === null || o.ends_at > now) && (o.total_uses_limit === null || o.uses_count < o.total_uses_limit)
+/** Whether the offer takes one of the plan's live places; one paused by the plan holds none. */
+const counts = (o: { enabled: boolean; paused_by_plan?: boolean; ends_at: Date | null; uses_count: number; total_uses_limit: number | null }, now: Date) =>
+  o.enabled && !o.paused_by_plan && (o.ends_at === null || o.ends_at > now) && (o.total_uses_limit === null || o.uses_count < o.total_uses_limit)
 
 const amountCurrencies = (d: Pick<OfferDefinition, 'conditions' | 'action'>): string[] => {
   const found = new Set<string>()
@@ -268,9 +271,10 @@ export const createOffersService = ({ sql, context, actor, activity, facts, plan
     return write(async (tx) => {
       const before = id ? await locked(tx, id.toLowerCase()) : null
       if (before && before.revision !== revision) throw new Refused({ ok: false, reason: 'STALE_REVISION', revision: before.revision })
-      // Creating one, or turning one on, needs the plan's switches; an offer already on keeps running after a downgrade (#337).
+      // Creating one, or turning one on, needs the plan's switches; one the plan paused stays paused while on (#1842, U3).
       // On again counts as turning on: an end date moved on, or a use limit raised, brings an ended offer back (L4).
-      const turnsOn = counts({ enabled: d.enabled, ends_at: d.endsAt, uses_count: before?.uses_count ?? 0, total_uses_limit: d.totalUsesLimit }, now()) && !(before && counts(before, now()))
+      const pausedAfter = d.enabled && (before?.paused_by_plan ?? false)
+      const turnsOn = counts({ enabled: d.enabled, paused_by_plan: pausedAfter, ends_at: d.endsAt, uses_count: before?.uses_count ?? 0, total_uses_limit: d.totalUsesLimit }, now()) && !(before && counts(before, now()))
       if (!before || turnsOn) await requireSwitch('offers')
       if (needsGroupOffers(d) && (!before || turnsOn || !needsGroupOffers(viewOf(before, now())))) await requireSwitch('group_offers')
       const sold = await selectStoreCurrencies(tx, storeId)
@@ -289,7 +293,7 @@ export const createOffersService = ({ sql, context, actor, activity, facts, plan
       await replaceRules(tx, storeId, offerId, rules.conditions, rules.action)
       await setSharedCode(tx, storeId, offerId, d.trigger === 'code' ? d.code : null, now())
       const usesCount = before?.uses_count ?? 0
-      if (counts({ enabled: d.enabled, ends_at: d.endsAt, uses_count: usesCount, total_uses_limit: d.totalUsesLimit }, now()) && !(before && counts(before, now()))) await holdLiveLimit(tx, allowance)
+      if (counts({ enabled: d.enabled, paused_by_plan: pausedAfter, ends_at: d.endsAt, uses_count: usesCount, total_uses_limit: d.totalUsesLimit }, now()) && !(before && counts(before, now()))) await holdLiveLimit(tx, allowance)
       const time = (d?: Date | null) => d?.getTime() ?? null
       const pairs: [string, unknown, unknown][] = before
         ? [['name', before.name, d.name], ['enabled', before.enabled, d.enabled], ['starts_at', time(before.starts_at), time(d.startsAt)], ['ends_at', time(before.ends_at), time(d.endsAt)],
@@ -305,12 +309,13 @@ export const createOffersService = ({ sql, context, actor, activity, facts, plan
     const allowance = on ? await plan.liveAllowance() : 0
     return write(async (tx) => {
       const found = await locked(tx, id.toLowerCase())
-      if (found.enabled === on) return true as const
+      // On and Off both lift the plan's pause, so On asks the live limit afresh (#1842).
+      if (on ? found.enabled && !found.paused_by_plan : !found.enabled) return true as const
       if (on) await requireSwitch('offers')
       if (on && needsGroupOffers(viewOf(found, now()))) await requireSwitch('group_offers')
       await setOfferState(tx, found.id, { enabled: on }, now())
-      if (on && counts({ ...found, enabled: true }, now())) await holdLiveLimit(tx, allowance)
-      await activity.record(tx, entry(on ? offersAudit.resumed : offersAudit.paused, found, [{ field: 'enabled', before: String(found.enabled), after: String(on) }]))
+      if (on && counts({ ...found, enabled: true, paused_by_plan: false }, now())) await holdLiveLimit(tx, allowance)
+      await activity.record(tx, entry(on ? offersAudit.resumed : offersAudit.paused, found, [{ field: 'enabled', before: String(found.enabled), after: String(on) }, ...(found.paused_by_plan ? [{ field: 'paused_by_plan', before: 'true', after: 'false' }] : [])]))
       return true as const
     })
   }

@@ -42,6 +42,7 @@ const welcome: Offer = {
   combines: { product: false, order: false, shipping: false },
   conditions: [],
   action: action({ operation: 'order_percentage_discount', percent: 10 }),
+  pausedByPlan: false,
   revision: 3,
 }
 const owner: Acting = { store: { id: 's1', name: 'Kesari Threads' }, role: 'owner', tier: null, seller: null, plan: null, permissions: ['offers.read', 'offers.write', 'offers.export', 'billing'] }

@@ -125,6 +125,11 @@ export const priceCartOffers = ({ rows, uses, shopper, targets }: CartOfferFacts
       if (answer !== 'WORKS') states.set(row.code, answer)
       if (answer !== 'WORKS' && row.trigger === 'code') continue
     }
+    // Paused by a smaller plan (SAAS §6.2): kept for an upgrade, applied to nothing until then.
+    if (row.paused) {
+      if (row.code && row.trigger === 'code') states.set(row.code, 'NOT_ELIGIBLE')
+      continue
+    }
     if ((row.trigger === 'automatic' && status !== 'live') || offers.some((o) => o.id === row.id)) continue
     const offer = pricingOf(row.trigger === 'code' ? row : { ...row, code_id: null })
     if (!offer) continue

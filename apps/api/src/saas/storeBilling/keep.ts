@@ -7,13 +7,14 @@ import { selectStoreForUpdate } from '#db/scoped/stores'
 import { applyPlan, applyProductKeep, markTrialEndFailed, markTrialUnpaid, saveKeepPicks, selectBillingSubscription, selectEndedTrials, selectFreePlan } from '#db/scoped/storeBilling'
 import { selectCurrentVersions } from '#db/scoped/partnerPlans'
 import { applyPeopleKeep, keepAreas, saveKeepPeoplePicks, selectKeepPeoplePicks, type KeepArea } from '#db/scoped/keepPeople'
+import { applySellingKeep, planKeyOf, saveKeepSellingPicks, selectKeepSellingPicks, sellingAreas, type SellingArea } from '#db/scoped/keepSelling'
 import { endRiderSessions } from '#db/scoped/riders'
 import { deleteRiderDevices } from '#db/scoped/pushDevices'
 import { releaseRiderDeliveries } from '#engine/modules/ownDelivery/index'
 import { transitionStore } from '#saas/stores/index'
 import { addInterval } from './quote'
 
-// Choose what to keep (SAAS §6.2, PortalKeep): a plan whose product, staff, supplier or rider limit is below what the
+// Choose what to keep (SAAS §6.2, PortalKeep): a plan whose product, people, live offer, currency or language limit is below what the
 // store has pauses the rest, never deletes it, the Owner's picks first; an upgrade brings it back. Trials that end without a plan move to the
 // partner's free plan this way, or, where it has none, to past due (FIRST-RELEASE §3.3).
 
@@ -58,10 +59,37 @@ const keepPeopleIn = async (tx: ScopedSql, activity: ActivityLog, sub: { partner
   await saveKeepPeoplePicks(tx, area, storeId, null)
 }
 
+/** A live offer, currency or language limit on the plan the store is on now; a plan that sets none holds them all. */
+export const sellingLimitOf = async (tx: ScopedSql, storeId: string, area: SellingArea, at: Date): Promise<number> => {
+  const { amount } = await selectStoreEntitlement(tx, storeId, planKeyOf[area], at)
+  return Math.min(amount ?? UNLIMITED, UNLIMITED)
+}
+
+const sellingAudit = {
+  offers: { type: 'offer', paused: 'offer.plan_paused', back: 'offer.plan_restored' },
+  currencies: { type: 'currency', paused: 'currency.plan_paused', back: 'currency.plan_restored' },
+  languages: { type: 'language', paused: 'language.plan_paused', back: 'language.plan_restored' },
+} as const
+
+const keepSellingIn = async (tx: ScopedSql, activity: ActivityLog, sub: { partner_id: string; plan_name: string }, storeId: string, area: SellingArea, picks: readonly string[], at: Date): Promise<void> => {
+  for (const c of await applySellingKeep(tx, area, storeId, picks, await sellingLimitOf(tx, storeId, area, at), at)) {
+    await activity.record(tx, {
+      ...billingJob(sub.partner_id, storeId),
+      action: sellingAudit[area][c.change],
+      target: { type: sellingAudit[area].type, id: c.id, label: c.name },
+      reason: sub.plan_name,
+    })
+  }
+  await saveKeepSellingPicks(tx, area, storeId, null)
+}
+
+const isSellingArea = (area: string): area is SellingArea => (sellingAreas as readonly string[]).includes(area)
+
 /** The outbox kind that runs `keepWithinPlan` for a store, queued with a partner's plan change so the relay retries it. */
 export const planKeepKind = 'plan.keep'
 
-/** Keeps the catalogue and the store's people within the plan the store is on now, with the Owner's picks, which it then forgets. */
+/** Keeps the catalogue, people, live offers, currencies and languages within the plan the store is on now, with the
+ * Owner's picks, which it then forgets. */
 export const keepWithinPlan = async (tx: ScopedSql, activity: ActivityLog, storeId: string, at: Date): Promise<void> => {
   const sub = await selectBillingSubscription(tx, storeId)
   if (!sub) return
@@ -70,12 +98,15 @@ export const keepWithinPlan = async (tx: ScopedSql, activity: ActivityLog, store
   await saveKeepPicks(tx, storeId, null)
   const picks = await selectKeepPeoplePicks(tx, storeId)
   for (const area of keepAreas) await keepPeopleIn(tx, activity, sub, storeId, area, picks[area], at)
+  const selling = await selectKeepSellingPicks(tx, storeId)
+  for (const area of sellingAreas) await keepSellingIn(tx, activity, sub, storeId, area, selling[area], at)
 }
 
 /** One area kept within the plan the store is on now: an Owner's save touches only what they chose (#1841). */
-export const keepAreaWithinPlan = async (tx: ScopedSql, activity: ActivityLog, storeId: string, area: KeepArea | 'products', at: Date): Promise<void> => {
+export const keepAreaWithinPlan = async (tx: ScopedSql, activity: ActivityLog, storeId: string, area: KeepArea | SellingArea | 'products', at: Date): Promise<void> => {
   const sub = await selectBillingSubscription(tx, storeId)
   if (!sub) return
+  if (isSellingArea(area)) return keepSellingIn(tx, activity, sub, storeId, area, (await selectKeepSellingPicks(tx, storeId))[area], at)
   if (area !== 'products') return keepPeopleIn(tx, activity, sub, storeId, area, (await selectKeepPeoplePicks(tx, storeId))[area], at)
   const limit = await productLimitOf(tx, storeId, at)
   if (limit !== null) await applyProductKeep(tx, storeId, sub.keep_products ?? [], limit, at)

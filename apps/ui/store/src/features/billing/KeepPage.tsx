@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { type KeepArea, keepAreas, type KeepAreaView, keepPeople, type KeepPeoplePage, keepProducts, loadKeepPeople, loadPlanKeep, type PlanKeep } from '../../api/billing'
 import { loadProducts, type ProductRow } from '../../api/products'
 import { harnessEnabled, harnessSearch } from '../../harness'
-import { fill, formatCount, messages, plural } from '../../messages'
+import { fill, formatCount, locale, messages, plural } from '../../messages'
+import { languageName } from '../common/languageName'
 import { refusalIn } from '../common/refusal'
 import { billingSeat } from './billingSeat'
 import { dayOf } from './billingView'
@@ -26,17 +27,26 @@ const productsOver = (keep: PlanKeep) => keep.products > keep.limit
 
 /** The Owner's picks as the API kept them: what has an order waiting to ship stays whatever is ticked. */
 const picksOf = (keep: PlanKeep | null) => new Set(keep ? keep.kept.filter((id) => !keep.waiting.includes(id)) : [])
-const perArea = <T,>(keep: PlanKeep | null, of: (area: KeepAreaView | null) => T): Record<KeepArea, T> => ({
-  staff: of(keep?.staff ?? null),
-  suppliers: of(keep?.suppliers ?? null),
-  riders: of(keep?.riders ?? null),
-})
+const perArea = <T,>(keep: PlanKeep | null, of: (area: KeepAreaView | null) => T) => Object.fromEntries(keepAreas.map((a) => [a, of(keep?.[a] ?? null)])) as Record<KeepArea, T>
+const currencyNames = new Intl.DisplayNames([locale], { type: 'currency' })
+/** How a row reads: an offer and a person by name, a currency as "Euro (EUR)", a language as "Tamil (India)". */
+const nameOf = (area: KeepArea, name: string) => {
+  if (area === 'languages') return languageName(name)
+  if (area !== 'currencies') return name
+  try {
+    const full = currencyNames.of(name)
+    return full && full !== name ? `${full} (${name})` : name
+  } catch {
+    return name
+  }
+}
 /** Who the API keeps in each area, on every page, less those who always stay (a rider with a delivery on the way). */
 const peoplePicksOf = (keep: PlanKeep | null): PeoplePicks => perArea(keep, (area) => new Set(area ? area.kept.filter((id) => !area.always.includes(id)) : []))
 const pagesOf = (keep: PlanKeep | null): PeoplePages => perArea(keep, (area) => ({ people: area?.people ?? [], next: area?.next ?? null }))
 const keptIn = (area: KeepAreaView, picks: Set<string>) => new Set([...area.always, ...picks]).size
 
-/** Choose what to keep (PortalKeep, SAAS §6.2): which products and people stay on a smaller plan; the rest pause, never deleted. */
+/** Choose what to keep (PortalKeep, SAAS §6.2): which products, people, live offers, currencies and languages stay on a
+ * smaller plan; the rest pause, never deleted. */
 export const KeepPage = () => {
   const { acting, state } = shellRoute.useLoaderData()
   const router = useRouter()
@@ -148,7 +158,7 @@ export const KeepPage = () => {
   }
 
   const savedText = (after: PlanKeep) => {
-    if (!withProducts) return after.from ? fill(words.savedPeopleFrom, { date: dayOf(after.from) }) : words.savedPeople
+    if (!withProducts) return after.from ? fill(words.savedAreasFrom, { date: dayOf(after.from) }) : words.savedAreas
     const count = productsText(new Set([...after.kept, ...after.waiting]).size)
     return after.from ? fill(words.savedFrom, { date: dayOf(after.from), kept: count }) : fill(words.saved, { kept: count })
   }
@@ -156,7 +166,7 @@ export const KeepPage = () => {
   // One save per area over its limit, in turn, so a refusal stops the rest; the last answer holds every area.
   const save = () => {
     setNotice(null)
-    if (sample) return setToast(withProducts ? fill(words.saved, { kept: productsText(kept) }) : words.savedPeople)
+    if (sample) return setToast(withProducts ? fill(words.saved, { kept: productsText(kept) }) : words.savedAreas)
     setBusy(true)
     const steps = [...(withProducts ? [() => keepProducts([...picks])] : []), ...areas.map((a) => () => keepPeople[a]([...people[a]]))]
     steps
@@ -177,8 +187,8 @@ export const KeepPage = () => {
       ? fill(words.from, { date: dayOf(keep.from), plan: keep.plan.name, limit })
       : fill(words.now, { plan: keep.plan.name, limit })
     : keep.from
-      ? fill(words.fromPeople, { date: dayOf(keep.from), plan: keep.plan.name })
-      : fill(words.nowPeople, { plan: keep.plan.name })
+      ? fill(words.fromAreas, { date: dayOf(keep.from), plan: keep.plan.name })
+      : fill(words.nowAreas, { plan: keep.plan.name })
 
   return (
     <div className="df-keep">
@@ -242,8 +252,8 @@ export const KeepPage = () => {
                     <label>
                       <input type="checkbox" checked={on} disabled={p.always || !canSave || busy} onChange={() => togglePerson(area, shown, p.id)} />
                       <span className="df-keep-name">
-                        <strong>{p.name}</strong>
-                        {p.always && <span>{words.onDelivery}</span>}
+                        <strong>{nameOf(area, p.name)}</strong>
+                        {p.always && <span>{text.always}</span>}
                       </span>
                       <span className={on ? 'df-keep-state df-keep-state--on' : 'df-keep-state'}>{on ? text.stays : text.paused}</span>
                     </label>

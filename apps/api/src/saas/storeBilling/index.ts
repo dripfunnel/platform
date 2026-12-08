@@ -49,6 +49,7 @@ import { queueSideEffect } from '#saas/outbox/index'
 import { keepAreaWithinPlan, keepWithinPlan } from './keep'
 import { dismissPlanNotice as dismissNoticeRow } from '#db/scoped/planNotice'
 import { countKeepPeople, keepAreas, saveKeepPeoplePicks, selectKeepPeople, selectKeepPeopleIds, selectKeepPeoplePicks, selectKeptPeople, type KeepArea } from '#db/scoped/keepPeople'
+import { countKeepSelling, planKeyOf, saveKeepSellingPicks, selectKeepSelling, selectKeepSellingIds, selectKeepSellingPicks, selectKeptSelling, sellingAreas, type SellingArea } from '#db/scoped/keepSelling'
 import { addInterval, offeredWays, quoteChange, type CurrentPlan, type Interval, type When } from './quote'
 import { cancelSubscription, confirmSubscription, savedMethodOf, startSubscription, type CheckoutAnswer, type PlanBillingDeps, type PlanChange, type SubscriptionCheckout } from './razorpay'
 import { confirmStripeCheckout, onPartnerStripe, openStripeGateway, planProviderOf, startStripeCheckout } from './stripe'
@@ -76,6 +77,9 @@ export const storeBillingAudit = {
   keepStaff: 'billing.staff_kept',
   keepSuppliers: 'billing.suppliers_kept',
   keepRiders: 'billing.riders_kept',
+  keepOffers: 'billing.offers_kept',
+  keepCurrencies: 'billing.currencies_kept',
+  keepLanguages: 'billing.languages_kept',
   cancelStore: 'store.cancelled',
   setPaymentMethod: 'billing.payment_method_set',
   saveBillingDetails: 'billing.details_saved',
@@ -590,16 +594,20 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
 
   // Choose what to keep (SAAS §6.2): the plan the picks are for is a scheduled smaller one, the free plan a trial
   // ends on, or else the plan the store is on now, whose limits apply at once.
-  type KeepKey = 'products' | KeepArea
-  const keptAudit = { products: 'keepProducts', staff: 'keepStaff', suppliers: 'keepSuppliers', riders: 'keepRiders' } as const
+  type ListArea = KeepArea | SellingArea
+  type KeepKey = 'products' | ListArea
+  const listAreas = [...keepAreas, ...sellingAreas] as const
+  const isSelling = (area: ListArea): area is SellingArea => (sellingAreas as readonly string[]).includes(area)
+  const planKey = (key: KeepKey) => (key !== 'products' && isSelling(key) ? planKeyOf[key] : key)
+  const keptAudit = { products: 'keepProducts', staff: 'keepStaff', suppliers: 'keepSuppliers', riders: 'keepRiders', offers: 'keepOffers', currencies: 'keepCurrencies', languages: 'keepLanguages' } as const
   const keepTarget = async (tx: ScopedSql, sub: BillingSubscriptionRow): Promise<{ plan: { id: string; name: string }; from: Date | null; limitOf: (key: KeepKey) => Promise<number | null> } | null> => {
-    const version = (planId: string, v: number) => async (key: KeepKey) => selectPlanVersionAmount(tx, planId, v, key)
+    const version = (planId: string, v: number) => async (key: KeepKey) => selectPlanVersionAmount(tx, planId, v, planKey(key))
     if (sub.next_plan_id && sub.next_plan_version !== null && sub.change_at) return { plan: { id: sub.next_plan_id, name: sub.next_plan_name ?? '' }, from: sub.change_at, limitOf: version(sub.next_plan_id, sub.next_plan_version) }
     if (sub.status === 'trial') {
       const free = await selectFreePlan(tx, partnerId, sub.currency)
       return free ? { plan: { id: free.id, name: free.name }, from: sub.trial_ends_at, limitOf: version(free.id, free.version) } : null
     }
-    return { plan: { id: sub.plan_id, name: sub.plan_name }, from: null, limitOf: async (key) => (await selectStoreEntitlement(tx, storeId, key, now())).amount }
+    return { plan: { id: sub.plan_id, name: sub.plan_name }, from: null, limitOf: async (key) => (await selectStoreEntitlement(tx, storeId, planKey(key), now())).amount }
   }
   const capped = (limit: number | null) => Math.min(limit ?? UNLIMITED, UNLIMITED)
 
@@ -607,17 +615,25 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
   const keepPeoplePage = 100
   const keepPeopleKeptMax = 10_000
 
+  // Each listed area's reads: people (#1841), or live offers, currencies and languages (#1842).
+  const countIn = (tx: ScopedSql, area: ListArea) => (isSelling(area) ? countKeepSelling(tx, area, storeId, now()) : countKeepPeople(tx, area, storeId))
+  const keptOf = (tx: ScopedSql, area: ListArea, picks: readonly string[], limit: number, max: number) =>
+    isSelling(area) ? selectKeptSelling(tx, area, storeId, picks, limit, now(), max) : selectKeptPeople(tx, area, storeId, picks, limit, max)
+  const picksOf = async (tx: ScopedSql): Promise<Record<ListArea, string[]>> => ({ ...(await selectKeepPeoplePicks(tx, storeId)), ...(await selectKeepSellingPicks(tx, storeId)) })
+
   // A page of the area from `offset`, and the offset of the next one, or null on the last.
-  const pageOf = async (tx: ScopedSql, area: KeepArea, picks: readonly string[], limit: number, offset: number) => {
-    const rows = await selectKeepPeople(tx, area, storeId, picks, limit, offset, keepPeoplePage + 1)
+  const pageOf = async (tx: ScopedSql, area: ListArea, picks: readonly string[], limit: number, offset: number) => {
+    const rows = isSelling(area)
+      ? await selectKeepSelling(tx, area, storeId, picks, limit, now(), offset, keepPeoplePage + 1)
+      : await selectKeepPeople(tx, area, storeId, picks, limit, offset, keepPeoplePage + 1)
     return { people: rows.slice(0, keepPeoplePage), next: rows.length > keepPeoplePage ? offset + keepPeoplePage : null }
   }
 
-  const peopleArea = async (tx: ScopedSql, area: KeepArea, limitOf: (key: KeepKey) => Promise<number | null>, picks: readonly string[]) => {
+  const listArea = async (tx: ScopedSql, area: ListArea, limitOf: (key: KeepKey) => Promise<number | null>, picks: readonly string[]) => {
     const limit = capped(await limitOf(area))
-    const total = await countKeepPeople(tx, area, storeId)
+    const total = await countIn(tx, area)
     if (total <= limit) return null
-    const kept = await selectKeptPeople(tx, area, storeId, picks, limit, keepPeopleKeptMax)
+    const kept = await keptOf(tx, area, picks, limit, keepPeopleKeptMax)
     const page = await pageOf(tx, area, picks, limit, 0)
     return { limit, total, paused: total - kept.length, kept: kept.map((p) => p.id), always: kept.filter((p) => p.always).map((p) => p.id), ...page }
   }
@@ -625,15 +641,15 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
   /** The next page of one area of Choose what to keep, after the first `planKeep` gives; null when it fits. */
   const planKeepPeople = (rawArea: unknown, rawAfter: unknown) =>
     system(async (tx) => {
-      const area = z.enum(keepAreas).safeParse(rawArea)
+      const area = z.enum(listAreas).safeParse(rawArea)
       const after = z.number().int().min(0).max(1_000_000).safeParse(rawAfter)
       if (!area.success || !after.success) return null
       const sub = await selectBillingSubscription(tx, storeId)
       const target = sub ? await keepTarget(tx, sub) : null
       if (!target) return null
       const limit = capped(await target.limitOf(area.data))
-      if ((await countKeepPeople(tx, area.data, storeId)) <= limit) return null
-      return pageOf(tx, area.data, (await selectKeepPeoplePicks(tx, storeId))[area.data], limit, after.data)
+      if ((await countIn(tx, area.data)) <= limit) return null
+      return pageOf(tx, area.data, (await picksOf(tx))[area.data], limit, after.data)
     })
 
   const planKeep = () =>
@@ -642,15 +658,17 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
       const target = sub ? await keepTarget(tx, sub) : null
       if (!sub || !target) return null
       const productLimit = await target.limitOf('products')
-      const picks = await selectKeepPeoplePicks(tx, storeId)
-      const [staff, suppliers, riders] = await Promise.all(keepAreas.map((a) => peopleArea(tx, a, target.limitOf, picks[a])))
-      if (productLimit === null && !staff && !suppliers && !riders) return null
+      const picks = await picksOf(tx)
+      const [staff, suppliers, riders, offers, currencies, languages] = await Promise.all(listAreas.map((a) => listArea(tx, a, target.limitOf, picks[a])))
+      const areas = { staff: staff ?? null, suppliers: suppliers ?? null, riders: riders ?? null, offers: offers ?? null, currencies: currencies ?? null, languages: languages ?? null }
+      if (productLimit === null && Object.values(areas).every((a) => a === null)) return null
       const limit = capped(productLimit)
       const summary = await selectKeepSummary(tx, storeId, sub.keep_products ?? [], limit, keepListMax)
-      return { plan: target.plan, from: target.from, limit, products: summary.products, paused: summary.over, kept: summary.kept, waiting: summary.waiting, staff: staff ?? null, suppliers: suppliers ?? null, riders: riders ?? null }
+      return { plan: target.plan, from: target.from, limit, products: summary.products, paused: summary.over, kept: summary.kept, waiting: summary.waiting, ...areas }
     })
 
-  const keepInput = z.array(z.guid()).max(10_000)
+  const keepInput = z.array(z.guid().transform((id) => id.toLowerCase())).max(10_000)
+  const codesInput = { currencies: z.array(z.string().regex(/^[A-Z]{3}$/)).max(200), languages: z.array(z.string().regex(/^[a-z]{2,3}-[A-Z]{2}$/)).max(200) }
 
   /** One area's picks: refused like keepProducts, applied now on the plan the store is on, else when the smaller plan takes effect. */
   const keepIn = async (
@@ -658,8 +676,9 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
     area: KeepKey,
     check: (tx: ScopedSql, picks: string[], limit: number) => Promise<StoreBillingRefusal | null>,
     save: (tx: ScopedSql, picks: string[]) => Promise<void>,
+    input: z.ZodType<string[], unknown> = keepInput,
   ): Promise<StoreBillingResult<NonNullable<Awaited<ReturnType<typeof planKeep>>>>> => {
-    const ids = keepInput.safeParse(raw)
+    const ids = input.safeParse(raw)
     if (!ids.success) return refused('INVALID_INPUT')
     const picks = [...new Set(ids.data)]
     const done = await system(async (tx): Promise<StoreBillingResult<null>> => {
@@ -703,6 +722,21 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
         return (await selectKeepPeopleIds(tx, area, storeId, picks)).length !== picks.length ? 'NOT_FOUND' : null
       },
       (tx, picks) => saveKeepPeoplePicks(tx, area, storeId, picks),
+    )
+
+  // The main currency or language always stays and takes one of the limit's places, picked or not.
+  const keepSellingOf = (area: SellingArea) => (raw: unknown) =>
+    keepIn(
+      raw,
+      area,
+      async (tx, picks, limit) => {
+        if ((await countKeepSelling(tx, area, storeId, now())) <= limit) return 'NOTHING_TO_KEEP'
+        if ((await selectKeepSellingIds(tx, area, storeId, picks, now())).length !== picks.length) return 'NOT_FOUND'
+        const always = await selectKeptSelling(tx, area, storeId, [], 0, now(), keepListMax)
+        return new Set([...always.map((a) => a.id), ...picks]).size > limit ? 'TOO_MANY' : null
+      },
+      (tx, picks) => saveKeepSellingPicks(tx, area, storeId, picks),
+      area === 'offers' ? keepInput : codesInput[area],
     )
 
   // Close my store (SAAS §4.2): cancelled now and read-only; a paid plan ends at its period's end on Stripe, and the
@@ -853,7 +887,7 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
     })
   }
 
-  return { subscription, planPayments, planCatalogue, usage, billingDetails, invoices, quotePlanChange, changePlan, setPaymentMethod, startPlanPayment, confirmPlanPayment, startStripePayment, confirmStripePayment, saveBillingDetails, downloadInvoice, planKeep, planKeepPeople, keepProducts, keepStaff: keepPeopleOf('staff'), keepSuppliers: keepPeopleOf('suppliers'), keepRiders: keepPeopleOf('riders'), cancelStore, dismissPlanNotice }
+  return { subscription, planPayments, planCatalogue, usage, billingDetails, invoices, quotePlanChange, changePlan, setPaymentMethod, startPlanPayment, confirmPlanPayment, startStripePayment, confirmStripePayment, saveBillingDetails, downloadInvoice, planKeep, planKeepPeople, keepProducts, keepStaff: keepPeopleOf('staff'), keepSuppliers: keepPeopleOf('suppliers'), keepRiders: keepPeopleOf('riders'), keepOffers: keepSellingOf('offers'), keepCurrencies: keepSellingOf('currencies'), keepLanguages: keepSellingOf('languages'), cancelStore, dismissPlanNotice }
 }
 
 export type StoreBillingService = ReturnType<typeof createStoreBillingService>

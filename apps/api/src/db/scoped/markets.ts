@@ -11,30 +11,33 @@ export type Rounding = 'none' | 'nearest' | 'ends-99'
 export interface LocaleRow {
   main_language: string
   pricing_currency: string | null
-  languages: { language: string; status: 'active' | 'removed' }[]
-  currencies: { currency: string; mode: CurrencyMode; rounding: Rounding; status: 'active' | 'removed' }[]
+  /** `paused_by_plan`: over a smaller plan's limit, not offered to shoppers until it has room (SAAS §6.2). */
+  languages: { language: string; status: 'active' | 'removed'; paused_by_plan: boolean }[]
+  currencies: { currency: string; mode: CurrencyMode; rounding: Rounding; status: 'active' | 'removed'; paused_by_plan: boolean }[]
 }
 
 export const selectLocale = async (tx: ScopedSql, storeId: string): Promise<LocaleRow | null> =>
   (
     await tx<LocaleRow[]>`
       select s.main_language, s.pricing_currency::text as pricing_currency,
-        coalesce((select json_agg(json_build_object('language', l.language, 'status', l.status) order by l.position, l.created_at)
+        coalesce((select json_agg(json_build_object('language', l.language, 'status', l.status, 'paused_by_plan', l.paused_by is not null) order by l.position, l.created_at)
           from store_language l where l.store_id = s.id), '[]'::json) as languages,
-        coalesce((select json_agg(json_build_object('currency', c.currency::text, 'mode', c.mode, 'rounding', c.rounding, 'status', c.status) order by c.position, c.created_at)
+        coalesce((select json_agg(json_build_object('currency', c.currency::text, 'mode', c.mode, 'rounding', c.rounding, 'status', c.status, 'paused_by_plan', c.paused_by is not null) order by c.position, c.created_at)
           from store_currency c where c.store_id = s.id), '[]'::json) as currencies
       from store s where s.id = ${storeId}
     `
   )[0] ?? null
 
-/** Each language offered, in order; one not listed is kept, removed (CATALOG N13). */
-export const saveLanguages = async (tx: ScopedSql, storeId: string, languages: readonly string[]): Promise<void> => {
+/** Each language offered, in order; one not listed is kept, removed (CATALOG N13). Removing one, or making it the
+ * main one, lifts the plan's pause (#1842). */
+export const saveLanguages = async (tx: ScopedSql, storeId: string, languages: readonly string[], main: string): Promise<void> => {
   await tx`
     insert into store_language (store_id, language, status, position)
     select ${storeId}, l, 'active', p - 1 from unnest(${pgArray(languages)}::text[]) with ordinality as x(l, p)
-    on conflict (store_id, language) do update set status = 'active', position = excluded.position
+    on conflict (store_id, language) do update set status = 'active', position = excluded.position,
+      paused_by = case when store_language.language = ${main} then null else store_language.paused_by end
   `
-  await tx`update store_language set status = 'removed' where store_id = ${storeId} and status = 'active' and not (language = any(${pgArray(languages)}::text[]))`
+  await tx`update store_language set status = 'removed', paused_by = null where store_id = ${storeId} and status = 'active' and not (language = any(${pgArray(languages)}::text[]))`
 }
 
 export const setMainLanguage = async (tx: ScopedSql, language: string): Promise<void> => {
@@ -55,7 +58,7 @@ export const saveCurrencies = async (tx: ScopedSql, storeId: string, currencies:
     from jsonb_to_recordset(${tx.json(currencies.map((c, position) => ({ ...c, position })) as unknown as postgres.JSONValue)}) as x(currency text, mode text, rounding text, position int)
     on conflict (store_id, currency) do update set status = 'active', mode = excluded.mode, rounding = excluded.rounding, position = excluded.position
   `
-  await tx`update store_currency set status = 'removed' where store_id = ${storeId} and status = 'active' and not (currency = any(${pgArray(currencies.map((c) => c.currency))}::text[]))`
+  await tx`update store_currency set status = 'removed', paused_by = null where store_id = ${storeId} and status = 'active' and not (currency = any(${pgArray(currencies.map((c) => c.currency))}::text[]))`
 }
 
 /** Markets selling in a currency or language no longer offered move to the main ones, as SetStore's save does. */

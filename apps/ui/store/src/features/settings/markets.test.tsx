@@ -50,12 +50,12 @@ const loc: StoreLocale = {
   mainLanguage: 'en-IN',
   offeredLanguages: ['en-IN', 'en-US', 'hi-IN'],
   currencies: [
-    { code: 'USD', mode: 'convert', rounding: 'ends-99', status: 'active' },
-    { code: 'AED', mode: 'manual', rounding: 'none', status: 'active' },
+    { code: 'USD', mode: 'convert', rounding: 'ends-99', status: 'active', pausedByPlan: false },
+    { code: 'AED', mode: 'manual', rounding: 'none', status: 'active', pausedByPlan: false },
   ],
   languages: [
-    { code: 'en-IN', status: 'active' },
-    { code: 'en-US', status: 'active' },
+    { code: 'en-IN', status: 'active', pausedByPlan: false },
+    { code: 'en-US', status: 'active', pausedByPlan: false },
   ],
   rates: [],
   examples: [],
