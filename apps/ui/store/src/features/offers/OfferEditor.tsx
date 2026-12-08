@@ -464,7 +464,7 @@ export const OfferEditor = () => {
         <ConfirmDialog
           open
           title={startsLater ? words.ask.titleSchedule : words.ask.title}
-          target={draft.name}
+          target={shaped.name}
           consequence={loud ? `${loud} ${said}` : said}
           choices={[
             {
@@ -511,7 +511,7 @@ export const OfferEditor = () => {
         <ConfirmDialog
           open
           title={done.title}
-          target={draft.name}
+          target={shaped.name}
           consequence={done.body}
           confirmLabel={words.done.see}
           cancelLabel={words.done.stay}

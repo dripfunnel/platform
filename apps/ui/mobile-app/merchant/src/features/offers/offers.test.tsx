@@ -99,7 +99,7 @@ const base = (over: Handlers = {}): Handlers => ({
   'query Offers(': () => ({ offers: paged([apiOffer(), freeDelivery]) }),
   '{ offerCounts': () => ({ offerCounts: counts }),
   'query Offer(': () => ({ offer: apiOffer() }),
-  storeLocale: () => ({ storeInfo: place, storeLocale: { pricingCurrency: 'INR', currencies: [{ code: 'INR', status: 'active' }], rates: [] } }),
+  storeLocale: () => ({ storeInfo: place, storeLocale: { pricingCurrency: 'INR', currencies: [{ code: 'INR', status: 'active' }], rates: [], mainLanguage: 'en-IN', languages: [{ code: 'en-IN', status: 'active' }] } }),
   '{ storeInfo { timeZone country } }': () => ({ storeInfo: place }),
   'query Collections(': () => ({ collections: paged([{ id: 'c-1', name: 'Summer edit', kind: 'manual', visible: true, parentId: null, inheritParent: false, match: 'all', rules: [], products: 24, computedAt: null }]) }),
   'query Filters(': () => ({ facets: paged([{ id: 'f-1', name: 'Fabric', position: 0, revision: 1, shopperVisible: true, values: [{ id: 'fv-1', name: 'Linen', products: 9 }] }]) }),
@@ -434,6 +434,15 @@ describe('the offer editor', () => {
       const direct = await editor(null, {}, {}, kind)
       expect(hasText(direct.renderer, expected)).toBe(true)
     }
+  })
+
+  it('gives each step its own name, in each of the store’s languages, and hides the offer’s while steps are on (#1948)', async () => {
+    const { renderer: shown } = await editor(null, { storeLocale: () => ({ storeInfo: place, storeLocale: { pricingCurrency: 'INR', currencies: [{ code: 'INR', status: 'active' }], rates: [], mainLanguage: 'en-IN', languages: [{ code: 'en-IN', status: 'active' }, { code: 'hi-IN', status: 'active' }] } }) }, {}, 'order')
+    expect(hasField(shown, 'Name shoppers see')).toBe(true)
+    const steps = shown.root.findAll((node) => node.props.label === 'Give more for bigger orders (steps)' && typeof node.props.onChange === 'function')[0]
+    await act(async () => steps?.props.onChange(true))
+    expect(hasField(shown, 'Name shoppers see')).toBe(false)
+    expect(['Step 1: name shoppers see', 'Step 2: name shoppers see', 'Step 1: name shoppers see in Hindi (India)'].every((label) => hasField(shown, label))).toBe(true)
   })
 
   it('sends a new offer as the form says, started now, after saying what it will do', async () => {

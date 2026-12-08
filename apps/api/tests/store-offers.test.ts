@@ -344,7 +344,7 @@ describe('plan gates (OFFERS U1–U3)', () => {
     try {
       const vip = await create({ code: 'VIP15', enabled: false, conditions: [{ operation: 'customer_group', groupIds: [group] }] })
       expect([vip.code, vip.extensions?.['key']]).toEqual(['PLAN_LIMIT', 'group_offers'])
-      const tiers = await create({ code: 'TIERS', enabled: false, action: { operation: 'tiered_discount', kind: 'percent', tiers: [{ minimum: [{ currency: 'INR', amount: '100000' }], percent: 10 }, { minimum: [{ currency: 'INR', amount: '200000' }], percent: 15 }] } })
+      const tiers = await create({ code: 'TIERS', enabled: false, action: { operation: 'tiered_discount', kind: 'percent', tiers: [{ minimum: [{ currency: 'INR', amount: '100000' }], percent: 10, name: 'Tier 10' }, { minimum: [{ currency: 'INR', amount: '200000' }], percent: 15, name: 'Tier 15' }] } })
       expect(tiers.extensions?.['key']).toBe('group_offers')
     } finally {
       await subscribe(t.storeA1, plans.full)

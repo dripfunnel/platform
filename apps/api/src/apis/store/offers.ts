@@ -149,11 +149,17 @@ export const registerOffers = (builder: StoreBuilder) => {
     fields: (t) => ({ quantity: t.exposeInt('quantity'), targets: t.field({ type: Targets, nullable: true, resolve: (x) => x.targets }) }),
   })
   type Tier = Extract<Action, { operation: 'tiered_discount' }>['tiers'][number]
+  const StepName = builder.objectRef<{ language: string; name: string }>('OfferStepName').implement({
+    fields: (t) => ({ language: t.exposeString('language'), name: t.exposeString('name') }),
+  })
   const TierType = builder.objectRef<Tier>('OfferTier').implement({
     fields: (t) => ({
       minimum: t.field({ type: [MoneyType], resolve: (x) => moneyOf(x.minimum) }),
       percent: t.int({ nullable: true, resolve: (x) => x.percent ?? null }),
       amounts: t.field({ type: [MoneyType], resolve: (x) => moneyOf(x.amounts) }),
+      // What shoppers see for this step; null on a step saved before steps had names (#1948).
+      name: t.string({ nullable: true, resolve: (x) => x.name ?? null }),
+      names: t.field({ type: [StepName], resolve: (x) => Object.entries(x.names ?? {}).map(([language, name]) => ({ language, name })) }),
     }),
   })
   const field = <K extends string>(c: ConditionShape | Action, key: K): unknown => (c as Record<string, unknown>)[key]
@@ -287,7 +293,10 @@ export const registerOffers = (builder: StoreBuilder) => {
   const TargetsInput = builder.inputType('OfferTargetsInput', { fields: (t) => ({ productIds: t.idList(), collectionIds: t.idList(), filterValueIds: t.idList() }) })
   const ExclusionsInput = builder.inputType('OfferExclusionsInput', { fields: (t) => ({ giftCards: t.boolean(), onSale: t.boolean() }) })
   const BuyGetInput = builder.inputType('OfferBuyGetInput', { fields: (t) => ({ quantity: t.int({ required: true }), targets: t.field({ type: TargetsInput }) }) })
-  const TierInput = builder.inputType('OfferTierInput', { fields: (t) => ({ minimum: t.field({ type: [MoneyInput], required: true }), percent: t.int(), amounts: t.field({ type: [MoneyInput] }) }) })
+  const StepNameInput = builder.inputType('OfferStepNameInput', { fields: (t) => ({ language: t.string({ required: true }), name: t.string({ required: true }) }) })
+  const TierInput = builder.inputType('OfferTierInput', {
+    fields: (t) => ({ minimum: t.field({ type: [MoneyInput], required: true }), percent: t.int(), amounts: t.field({ type: [MoneyInput] }), name: t.string(), names: t.field({ type: [StepNameInput] }) }),
+  })
   const ConditionInput = builder.inputRef<ConditionIn>('OfferConditionInput')
   ConditionInput.implement({
     fields: (t) => ({
@@ -433,7 +442,9 @@ export const registerOffers = (builder: StoreBuilder) => {
             exclude: i.action.exclude ? compact(i.action.exclude) : undefined,
             buy: i.action.buy ? compact({ ...i.action.buy, targets: targetsIn(i.action.buy.targets) }) : undefined,
             get: i.action.get ? compact({ ...i.action.get, targets: targetsIn(i.action.get.targets) }) : undefined,
-            tiers: i.action.tiers?.map((tier) => compact({ minimum: amountsIn(tier.minimum), percent: tier.percent, amounts: amountsIn(tier.amounts) })),
+            tiers: i.action.tiers?.map((tier) =>
+              compact({ minimum: amountsIn(tier.minimum), percent: tier.percent, amounts: amountsIn(tier.amounts), name: tier.name, names: tier.names ? Object.fromEntries(tier.names.map((n) => [n.language, n.name])) : undefined }),
+            ),
           }),
         } as unknown as OfferInput
         return answered(ctx, await service(ctx).save(args.id ? String(args.id) : null, args.revision ?? null, input))

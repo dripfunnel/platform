@@ -353,6 +353,16 @@
   width: 100px;
 }
 
+.df-offer-tiers input.df-offer-step-name {
+  width: 240px;
+}
+
+.df-offer-tier {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .df-offer-single {
   padding-top: 10px;
   border-top: 1px solid var(--df-color-border);

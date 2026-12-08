@@ -35,6 +35,7 @@ const cart = (offers: PricingOffer[], o: Partial<PricingInput> = {}): PricingInp
   shopper: { customerId: null, groupIds: [], firstOrder: false, country: 'IN' },
   local: { day: 5, minutes: 18 * 60 },
   offers,
+  language: 'en-IN',
   ...o,
 })
 const off = (input: PricingInput) => {
@@ -86,10 +87,24 @@ describe('what each kind of offer takes off (OFFERS fact 4)', () => {
     expect(off(half).lines).toEqual({ a: 45000n, c: 0n })
   })
 
+  const tiers3 = { operation: 'tiered_discount', kind: 'percent', tiers: [{ minimum: { INR: '500000' }, percent: 10 }, { minimum: { INR: '800000' }, percent: 15 }, { minimum: { INR: '2000000' }, percent: 30 }] }
   it('a tiered offer takes the highest step reached', () => {
-    const tiers = { operation: 'tiered_discount', kind: 'percent', tiers: [{ minimum: { INR: '500000' }, percent: 10 }, { minimum: { INR: '800000' }, percent: 15 }, { minimum: { INR: '2000000' }, percent: 30 }] }
-    expect(off(cart([offer(tiers)])).total).toBe(133500n)
-    expect(off(cart([offer(tiers)], { lines: [line('l2', socks, 1, 30000n)] })).total).toBe(0n)
+    expect(off(cart([offer(tiers3)])).total).toBe(133500n)
+    expect(off(cart([offer(tiers3)], { lines: [line('l2', socks, 1, 30000n)] })).total).toBe(0n)
+  })
+
+  it('a step offer is named by the step reached, in the shopper’s language, else the main one (#1948)', () => {
+    const vipSteps = { operation: 'tiered_discount', kind: 'percent', tiers: [{ minimum: { INR: '500000' }, percent: 10, name: 'VIP 10% off', names: { 'hi-IN': 'वीआईपी 10% छूट' } }, { minimum: { INR: '1000000' }, percent: 15, name: 'VIP 15% off' }] }
+    const named = (rupees: bigint, language = 'en-IN') => {
+      const r = priceOffers(cart([offer(vipSteps, { name: 'VIP' })], { lines: [line('l1', shirt, 1, rupees * 100n)], language }))
+      return r.applied.map((a) => [a.name, a.amount])
+    }
+    expect(named(6000n)).toEqual([['VIP 10% off', 60000n]])
+    expect(named(12000n)).toEqual([['VIP 15% off', 180000n]])
+    expect(named(6000n, 'hi-IN')).toEqual([['वीआईपी 10% छूट', 60000n]])
+    expect(named(12000n, 'hi-IN')).toEqual([['VIP 15% off', 180000n]])
+    // A step saved before steps had names shows the offer's.
+    expect(priceOffers(cart([offer(tiers3, { name: 'Old steps' })])).applied[0]?.name).toBe('Old steps')
   })
 })
 

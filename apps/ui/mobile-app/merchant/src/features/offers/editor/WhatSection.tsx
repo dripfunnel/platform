@@ -2,15 +2,16 @@ import { StyleSheet, View } from 'react-native'
 import type { CollectionSummary } from '../../../api/collections'
 import type { Filter } from '../../../api/filters'
 import type { OfferIdNames } from '../../../api/offers'
-import { formatNumber } from '@dripfunnel/mobile-shared/format'
+import { formatNumber, languageName } from '@dripfunnel/mobile-shared/format'
 import { locale, t } from '../../../messages'
 import { Button } from '../../common/Button'
 import { Chip } from '../../common/Chip'
 import { ChoiceRow } from '../../common/ChoiceRow'
 import { SectionCard } from '../../common/SectionCard'
 import { Switch } from '../../common/Switch'
+import { TextField } from '../../common/TextField'
 import { PickerField } from '../../settings/PickerField'
-import type { Target } from '../offerDraft'
+import { newTier, offerLimits, tierProblemsOf, type Target, type Tier } from '../offerDraft'
 import { AmountFields, Hint, IdChips, Label, MoneyField, Problem, WholeField, Wrap, type SectionProps } from './parts'
 
 type Props = SectionProps & {
@@ -25,6 +26,7 @@ const targets: Target[] = ['products', 'filter', 'collection']
 // "What does the shopper get?" (OFFERS-DESIGN D–G): a discount per kind of offer. Only what the API can save is drawn.
 export function WhatSection({ draft: d, set, errors: e, facts, region, disabled, filters, collections, productNames, onPick }: Props) {
   const ship = region.ship
+  const problems = tierProblemsOf(d, facts)
   const filter = filters.find((f) => f.values.some((v) => d.filterValueIds.includes(v.id))) ?? filters[0]
   const kindChips = (
     <Wrap>
@@ -112,20 +114,40 @@ export function WhatSection({ draft: d, set, errors: e, facts, region, disabled,
             label={t('offers.editor.tiers')}
             value={d.tiers.length > 0}
             disabled={disabled}
-            onChange={() => set({ tiers: d.tiers.length ? [] : [{ off: d.kind === 'percent' ? '10' : '', minimum: '' }, { off: d.kind === 'percent' ? '15' : '', minimum: '' }], capOn: false })}
+            onChange={() => set({ tiers: d.tiers.length ? [] : d.kind === 'percent' ? [newTier('10'), newTier('15')] : [newTier(), newTier()], capOn: false })}
           />
           {d.tiers.length > 0 ? (
             <View style={styles.stack}>
-              {d.tiers.map((tier, i) => (
-                <View key={i} style={styles.stack}>
-                  <MoneyField label={t('offers.editor.tierOff', { n: String(i + 1), unit: d.kind === 'percent' ? '%' : facts.main })} value={tier.off} onChange={(off) => set({ tiers: d.tiers.map((x, j) => (j === i ? { ...x, off } : x)) })} disabled={disabled} />
-                  <MoneyField label={t('offers.editor.tierMinimum', { n: String(i + 1), unit: facts.main })} value={tier.minimum} onChange={(minimum) => set({ tiers: d.tiers.map((x, j) => (j === i ? { ...x, minimum } : x)) })} disabled={disabled} />
-                  {!disabled && d.tiers.length > 2 ? <Button kind="secondary" label={t('offers.editor.removeTier', { n: String(i + 1) })} onPress={() => set({ tiers: d.tiers.filter((_, j) => j !== i) })} /> : null}
-                </View>
-              ))}
-              {!disabled && d.tiers.length < 5 ? <Button kind="secondary" label={t('offers.editor.addTier')} onPress={() => set({ tiers: [...d.tiers, { off: '', minimum: '' }] })} /> : null}
+              {d.tiers.map((tier, i) => {
+                const n = String(i + 1)
+                const problem = e.tiers ? problems[i] : null
+                const setTier = (patch: Partial<Tier>) => set({ tiers: d.tiers.map((x, j) => (j === i ? { ...x, ...patch } : x)) })
+                return (
+                  <View key={i} style={styles.stack}>
+                    <MoneyField label={t('offers.editor.tierOff', { n, unit: d.kind === 'percent' ? '%' : facts.main })} value={tier.off} onChange={(off) => setTier({ off })} invalid={problem?.box === 'off'} disabled={disabled} />
+                    <MoneyField label={t('offers.editor.tierMinimum', { n, unit: facts.main })} value={tier.minimum} onChange={(minimum) => setTier({ minimum })} invalid={problem?.box === 'minimum'} disabled={disabled} />
+                    <TextField label={t('offers.editor.tierName', { n })} value={tier.name} onChangeText={(name) => setTier({ name })} maxLength={offerLimits.name} autoCapitalize="sentences" editable={!disabled} invalid={problem?.box === 'name'} />
+                    {facts.otherLanguages.map((language) => (
+                      <TextField
+                        key={language}
+                        label={t('offers.editor.tierNameIn', { n, language: languageName(language, locale) })}
+                        value={tier.names[language] ?? ''}
+                        onChangeText={(name) => setTier({ names: { ...tier.names, [language]: name } })}
+                        maxLength={offerLimits.name}
+                        autoCapitalize="sentences"
+                        editable={!disabled}
+                        placeholder={tier.name}
+                      />
+                    ))}
+                    <Problem text={problem?.text} />
+                    {!disabled && d.tiers.length > 2 ? <Button kind="secondary" label={t('offers.editor.removeTier', { n })} onPress={() => set({ tiers: d.tiers.filter((_, j) => j !== i) })} /> : null}
+                  </View>
+                )
+              })}
+              {!disabled && d.tiers.length < 5 ? <Button kind="secondary" label={t('offers.editor.addTier')} onPress={() => set({ tiers: [...d.tiers, newTier()] })} /> : null}
               <Hint text={t('offers.editor.tiersNote')} />
-              <Problem text={e.tiers} />
+              <Hint text={t('offers.editor.tierNamesNote', { language: languageName(facts.mainLanguage, locale) })} />
+              {problems.some(Boolean) ? null : <Problem text={e.tiers} />}
             </View>
           ) : null}
         </>
