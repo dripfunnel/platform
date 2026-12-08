@@ -1,3 +1,4 @@
+import { marketPath } from '../browser/market'
 import type { ShopState } from './client'
 
 // The shopper's cart and session tokens, which the Shop API hands out once (X-Shop-Cart, X-Shop-Session), kept by core in
@@ -42,8 +43,8 @@ export const keepShopperToken = (which: ShopperToken, token: string | null, { re
   if (token) attempt(() => (remember ? browser : visit)?.setItem(keys[which], token), undefined)
 }
 
-/** The client's `state` in the browser: the tokens as they are when each request is sent. */
-export const storedShopState = (): ShopState => ({ cartToken: shopperToken('cart'), sessionToken: shopperToken('session') })
+/** The client's `state` in the browser: the tokens as they are when each request is sent, and the market the page is under. */
+export const storedShopState = (): ShopState => ({ cartToken: shopperToken('cart'), sessionToken: shopperToken('session'), market: marketPath() ?? undefined })
 
 /** The preview's and the studio frame's: a guest's cart only, never a session, as the Shop API treats every caller there (PREVIEW §5 step 5). */
 export const guestShopState = (): ShopState => ({ cartToken: shopperToken('cart') })

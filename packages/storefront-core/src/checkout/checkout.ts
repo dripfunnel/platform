@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { useAccount } from '../account/account'
 import { cartFields, cartSchema, mayHaveCart, useCartState, type Cart, type CartAddress } from '../cart/cart'
 import { ShopApiError, type ShopClient } from '../platform/api/client'
+import { inMarket } from '../platform/browser/market'
 import { navigate } from '../platform/browser/router'
 import { useShopData } from '../platform/render/data'
 import { useStorefront, type RenderMode } from '../platform/store/context'
@@ -171,7 +172,7 @@ const takePayment = async (p: Payer, orderId: string, amount: Money, start: Paym
   if (!adapter || !host) return store.set({ phase: { kind: 'failed', orderId, amount, code: 'METHOD_UNAVAILABLE', message: null } })
   let session: PaySession
   try {
-    session = await adapter({ orderId, start, amount, returnUrl: `${location.origin}${orderPath(orderId)}`, test: p.test, wallets: p.mode === 'live', locale: p.locale, host, contact: p.contact }, checkoutSdk.current)
+    session = await adapter({ orderId, start, amount, returnUrl: `${location.origin}${inMarket(orderPath(orderId))}`, test: p.test, wallets: p.mode === 'live', locale: p.locale, host, contact: p.contact }, checkoutSdk.current)
   } catch {
     return store.set({ phase: { kind: 'failed', orderId, amount, code: 'PAYMENT_UNAVAILABLE', message: null } })
   }

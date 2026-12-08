@@ -2,6 +2,7 @@ import type postgres from 'postgres'
 import { parseHostname } from '#core/hostname'
 import { isUuid } from '#core/ids'
 import { withSystemScope } from '#db/scoped/index'
+import { pathHolder } from '#engine/modules/content/index'
 import { selectEdgeHost, selectRedirects, type EdgeHostRow } from '#db/scoped/storefrontEdge'
 
 // The edge Worker's question on a cache miss (storefront LIVE-SHOP.md §5 step 1): which store a host is, its live build
@@ -12,7 +13,7 @@ export type EdgeState = 'open' | 'suspended' | 'offline'
 
 export type LiveHost =
   | { kind: 'none' }
-  | { kind: 'store'; storeId: string; partnerId: string; buildId: string | null; state: EdgeState; name: string; language: string; indexNowKey: string; primaryHost: string | null; temporary: boolean }
+  | { kind: 'store'; storeId: string; partnerId: string; buildId: string | null; state: EdgeState; name: string; language: string; indexNowKey: string; primaryHost: string | null; temporary: boolean; marketPrefixes: string[] }
 
 const stateOf = (row: EdgeHostRow): EdgeState => {
   switch (row.status) {
@@ -34,7 +35,9 @@ export const lookupLiveHost = async (sql: postgres.Sql, rawHost: string, options
   if (!parsed.ok || parsed.wildcard) return { kind: 'none' }
   const row = await withSystemScope(sql, (tx) => selectEdgeHost(tx, parsed.host, options.shopDomain))
   if (!row) return { kind: 'none' }
-  return { kind: 'store', storeId: row.store_id, partnerId: row.partner_id, buildId: row.live_build_id, state: stateOf(row), name: row.name, language: row.main_language, indexNowKey: row.indexnow_key, primaryHost: row.primary_host, temporary: row.plan_paused }
+  // A prefix that is core's own segment or a language code stays theirs, so `/products/` and `/hi/` keep working.
+  const marketPrefixes = row.market_prefixes.filter((p) => pathHolder('page', p, { customPaths: [], languages: row.languages, marketPrefixes: [] }) === null)
+  return { kind: 'store', storeId: row.store_id, partnerId: row.partner_id, buildId: row.live_build_id, state: stateOf(row), name: row.name, language: row.main_language, indexNowKey: row.indexnow_key, primaryHost: row.primary_host, temporary: row.plan_paused, marketPrefixes }
 }
 
 /** The newest renamed addresses the edge holds per store; an older one answers the build's fallback (decided on #484). */

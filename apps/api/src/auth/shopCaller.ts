@@ -54,7 +54,9 @@ export type ShopResolution = { kind: 'found'; shopper: Shopper } | { kind: 'unkn
 
 const shopperOf = (row: StorefrontRow, request: Request, orderTokenHash: string | null, customerId: string | null): Shopper | null => {
   if (!row.pricing_currency) return null
-  const market = row.markets.find((m) => m.id === request.headers.get(shopMarketHeader)?.trim().toLowerCase()) ?? null
+  // A market by its id, or by its own path's prefix (`uk`) on a page under it (storefront ARCHITECTURE §3.1).
+  const marketAsked = request.headers.get(shopMarketHeader)?.trim().toLowerCase()
+  const market = row.markets.find((m) => m.id === marketAsked || (m.path_prefix !== null && m.path_prefix === marketAsked)) ?? null
   const asked = (header: string) => request.headers.get(header)?.trim() ?? ''
   const languages = [row.main_language, ...row.languages]
   const currencies = [row.pricing_currency, ...row.currencies]

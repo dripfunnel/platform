@@ -14,7 +14,7 @@ export interface StorefrontRow {
   pricing_currency: string | null
   languages: string[]
   currencies: string[]
-  markets: { id: string; currency: string; language: string | null }[]
+  markets: { id: string; currency: string; language: string | null; path_prefix: string | null }[]
   /** Settings › Catalogue's section switches the store has set (catalogListing.ts has the defaults). */
   features: Record<string, boolean>
   /** Reached on its preview host, `{slug}-preview.<SHOP_DOMAIN>`: checkout there is in each provider's test mode (storefront PREVIEW.md §5). */
@@ -32,7 +32,7 @@ const storefrontColumns = (tx: ScopedSql) => tx`
   -- One paused by a smaller plan is not offered, so a shopper asking for it, or in a market selling it, gets the main one (SAAS §6.2).
   coalesce((select json_agg(l.language order by l.position, l.language) from store_language l where l.store_id = s.id and l.status = 'active' and l.paused_by is null), '[]'::json) as languages,
   coalesce((select json_agg(c.currency order by c.position, c.currency) from store_currency c where c.store_id = s.id and c.status = 'active' and c.paused_by is null), '[]'::json) as currencies,
-  coalesce((select json_agg(json_build_object('id', m.id, 'currency', m.currency, 'language', m.language)) from market m
+  coalesce((select json_agg(json_build_object('id', m.id, 'currency', m.currency, 'language', m.language, 'path_prefix', m.path_prefix)) from market m
     where m.store_id = s.id and m.deleted_at is null and m.status = 'active'), '[]'::json) as markets,
   coalesce((select json_object_agg(sf.key, sf.enabled) from store_feature sf where sf.store_id = s.id), '{}'::json) as features
 `

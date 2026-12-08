@@ -31,7 +31,7 @@ import { cleanContent, cleanTranslation, ContentInvalid, contentPath, namedIn, p
 export type { ContentKind, ContentRow, ContentStatus, ContentTranslationRow } from '#db/scoped/storefrontContent'
 export { contentPublishedAction, createShopContent, maxShopContentPage, publishScheduledPosts, type ShopContentBlock, type ShopContentView } from './shop'
 export type { ContentBlock, PathHolder } from './rules'
-export { contentPath } from './rules'
+export { contentPath, pathHolder } from './rules'
 
 // Content pages and the blog (SAPI 24; StorefrontContent): the Owner writes, the Manager reads (ACCESS §5.1). Every
 // path is one namespace with core's routes and the theme's own pages (storefront ARCHITECTURE §3.1).
