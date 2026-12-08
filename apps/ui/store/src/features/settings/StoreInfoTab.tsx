@@ -109,6 +109,7 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved, onMainChange
   const [logoProblem, setLogoProblem] = useState<string | null>(null)
   const [currencies, setCurrencies] = useState<Currency[]>(savedCurrencies)
   const [languages, setLanguages] = useState<string[]>(savedLanguages)
+  const pausedLanguages = useMemo(() => new Set(loc.languages.filter((l) => l.pausedByPlan).map((l) => l.code)), [loc.languages])
   const [progress, setProgress] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<'info' | 'currencies' | 'languages' | 'logo' | null>(null)
   const [failure, setFailure] = useState<{ card: 'info' | 'currencies' | 'languages'; text: string } | null>(null)
@@ -386,6 +387,7 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved, onMainChange
             <div key={c.code} className="df-set-currency">
               <div className="df-set-currency-head">
                 <strong>{c.code}</strong>
+                {c.pausedByPlan && <span className="df-set-paused">{words.pausedByPlan}</span>}
                 <span>{c.mode === 'convert' ? fill(words.converted, { code: loc.pricingCurrency ?? '' }) : words.typed}</span>
                 {canEdit && (
                   <>
@@ -422,7 +424,7 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved, onMainChange
               value=""
               onChange={(e) => {
                 const code = e.target.value
-                if (code) setCurrencies((list) => [...list, { code, mode: 'convert', rounding: 'ends-99', status: 'active' }])
+                if (code) setCurrencies((list) => [...list, { code, mode: 'convert', rounding: 'ends-99', status: 'active', pausedByPlan: false }])
               }}
             >
               <option value="">{words.addCurrency}</option>
@@ -452,6 +454,7 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved, onMainChange
           {languages.map((code) => (
             <li key={code}>
               <strong>{languageName(code)}</strong>
+              {pausedLanguages.has(code) && <span className="df-set-paused">{words.pausedByPlan}</span>}
               <span>{code === main ? words.mainLanguage : savedLanguages.includes(code) ? (progress[code] ?? words.progressLoading) : words.notYet}</span>
               {canEdit && code !== main && (
                 <button

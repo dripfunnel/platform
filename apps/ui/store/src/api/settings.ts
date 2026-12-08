@@ -54,8 +54,8 @@ const localeSchema = z.object({
   pricingCurrencyLocked: z.boolean(),
   mainLanguage: z.string().nullable(),
   offeredLanguages: z.array(z.string()),
-  currencies: z.array(z.object({ code: z.string(), mode: z.enum(['convert', 'manual']), rounding: z.enum(['none', 'nearest', 'ends-99']), status: z.string() })),
-  languages: z.array(z.object({ code: z.string(), status: z.string() })),
+  currencies: z.array(z.object({ code: z.string(), mode: z.enum(['convert', 'manual']), rounding: z.enum(['none', 'nearest', 'ends-99']), status: z.string(), pausedByPlan: z.boolean() })),
+  languages: z.array(z.object({ code: z.string(), status: z.string(), pausedByPlan: z.boolean() })),
   rates: z.array(z.object({ currency: z.string(), perEuro: z.string(), publishedOn: z.string() })),
   /** 100 of the pricing currency in each other one under each rounding, worked out by the API (minor units). */
   examples: z.array(
@@ -75,7 +75,7 @@ export type StoreLocale = z.infer<typeof localeSchema>
 export const loadLocale = async (): Promise<StoreLocale | null> =>
   (
     await query(
-      '{ storeLocale { pricingCurrency pricingCurrencyLocked mainLanguage offeredLanguages currencies { code mode rounding status } languages { code status } rates { currency perEuro publishedOn } examples { currency publishedOn from { amount currency } none { amount } nearest { amount } ends99 { amount } } } }',
+      '{ storeLocale { pricingCurrency pricingCurrencyLocked mainLanguage offeredLanguages currencies { code mode rounding status pausedByPlan } languages { code status pausedByPlan } rates { currency perEuro publishedOn } examples { currency publishedOn from { amount currency } none { amount } nearest { amount } ends99 { amount } } } }',
       z.object({ storeLocale: localeSchema.nullable() }),
     )
   ).storeLocale

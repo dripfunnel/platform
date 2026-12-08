@@ -53,6 +53,7 @@ const welcome: Offer = {
   combines: { product: false, order: false, shipping: false },
   conditions: [],
   action: action({ operation: 'order_percentage_discount', percent: 10 }),
+  pausedByPlan: false,
   revision: 3,
 }
 const paused: Offer = { ...welcome, id: 'o2', name: 'Socks deal', code: null, trigger: 'automatic', status: 'off', enabled: false, totalUsesLimit: null }

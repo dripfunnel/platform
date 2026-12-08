@@ -46,13 +46,13 @@ const loc: StoreLocale = {
   mainLanguage: 'en-IN',
   offeredLanguages: ['en-IN', 'en-US', 'hi-IN', 'ta-IN', 'fr-FR'],
   currencies: [
-    { code: 'USD', mode: 'convert', rounding: 'ends-99', status: 'active' },
-    { code: 'AED', mode: 'manual', rounding: 'none', status: 'active' },
-    { code: 'GBP', mode: 'convert', rounding: 'none', status: 'removed' },
+    { code: 'USD', mode: 'convert', rounding: 'ends-99', status: 'active', pausedByPlan: false },
+    { code: 'AED', mode: 'manual', rounding: 'none', status: 'active', pausedByPlan: false },
+    { code: 'GBP', mode: 'convert', rounding: 'none', status: 'removed', pausedByPlan: false },
   ],
   languages: [
-    { code: 'en-IN', status: 'active' },
-    { code: 'hi-IN', status: 'active' },
+    { code: 'en-IN', status: 'active', pausedByPlan: false },
+    { code: 'hi-IN', status: 'active', pausedByPlan: false },
   ],
   rates: [
     { currency: 'INR', perEuro: '100', publishedOn: '2026-10-05' },
@@ -383,6 +383,17 @@ describe('languages', () => {
     fireEvent.click(l.getByRole('button', { name: w.saveLanguages }))
     await settle()
     expect(l.getByRole('alert').textContent).toBe(fillWords(w.planLimit.languages, { count: '2' }))
+  })
+
+  it('label a currency and a language paused over the plan, and keep them in the list (#1842)', async () => {
+    api.loadLocale.mockResolvedValue({
+      ...loc,
+      currencies: loc.currencies.map((c) => (c.code === 'AED' ? { ...c, pausedByPlan: true } : c)),
+      languages: loc.languages.map((l) => (l.code === 'hi-IN' ? { ...l, pausedByPlan: true } : l)),
+    })
+    await show()
+    expect(card(w.currencies).getAllByText(w.pausedByPlan)).toHaveLength(1)
+    expect(card(w.languages).getAllByRole('listitem').filter((li) => li.textContent?.includes(w.pausedByPlan)).map((li) => li.querySelector('strong')?.textContent)).toEqual(['Hindi (India)'])
   })
 
   it('say when the translation count couldn’t be read', async () => {

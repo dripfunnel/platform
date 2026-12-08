@@ -14,7 +14,7 @@ const day = 86_400_000
 const at = (days: number) => new Date(Date.now() + days * day).toISOString()
 const inr = (amount: string) => [{ amount, currency: 'INR' }]
 const none = { product: false, order: false, shipping: false }
-const base = { internalName: null, description: null, code: null, enabled: true, startsAt: null, endsAt: null, totalUsesLimit: null, perCustomerLimit: null, usesCount: 0, combines: none, conditions: [], revision: 1 }
+const base = { internalName: null, description: null, code: null, enabled: true, startsAt: null, endsAt: null, totalUsesLimit: null, perCustomerLimit: null, usesCount: 0, combines: none, conditions: [], pausedByPlan: false, revision: 1 }
 
 const offers: Offer[] = harness
   ? [

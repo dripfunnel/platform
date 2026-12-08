@@ -13,7 +13,7 @@ import { messages } from '../../messages'
 
 const words = messages.keep
 
-const billing = vi.hoisted(() => ({ loadPlanKeep: vi.fn(), loadKeepPeople: vi.fn(), keepProducts: vi.fn(), keepPeople: { staff: vi.fn(), suppliers: vi.fn(), riders: vi.fn() } }))
+const billing = vi.hoisted(() => ({ loadPlanKeep: vi.fn(), loadKeepPeople: vi.fn(), keepProducts: vi.fn(), keepPeople: { staff: vi.fn(), suppliers: vi.fn(), riders: vi.fn(), offers: vi.fn(), currencies: vi.fn(), languages: vi.fn() } }))
 vi.mock('../../api/billing', async (actual) => ({ ...(await actual<typeof import('../../api/billing')>()), ...billing }))
 const products = vi.hoisted(() => ({ loadProducts: vi.fn() }))
 vi.mock('../../api/products', async (actual) => ({ ...(await actual<typeof import('../../api/products')>()), ...products }))
@@ -25,7 +25,7 @@ const rows = [row('p1', 'Saree'), row('p2', 'Kurta'), row('p3', 'Dupatta'), row(
 const page = (r: ProductRow[], next: string | null = null): ProductPage => ({ rows: r, next, previous: null })
 
 // Free keeps 2: the dupatta has an order waiting, the saree is the Owner's pick or a best seller.
-const keep: PlanKeep = { plan: { id: 'free', name: 'Free' }, limit: 2, from: '2026-10-11T00:00:00.000Z', products: 5, paused: 3, kept: ['p3', 'p1'], waiting: ['p3'], staff: null, suppliers: null, riders: null }
+const keep: PlanKeep = { plan: { id: 'free', name: 'Free' }, limit: 2, from: '2026-10-11T00:00:00.000Z', products: 5, paused: 3, kept: ['p3', 'p1'], waiting: ['p3'], staff: null, suppliers: null, riders: null, offers: null, currencies: null, languages: null }
 
 const owner: Acting = { store: { id: 's1', name: 'Kesari' }, role: 'owner', tier: null, seller: null, plan: null, permissions: ['billing'] }
 const manager: Acting = { ...owner, role: 'manager', permissions: ['reports.read'] }
@@ -165,12 +165,12 @@ describe('people over the plan', () => {
     billing.loadPlanKeep.mockResolvedValue(people)
     await show(owner)
     expect(screen.queryByRole('heading', { name: /Products ·/ })).toBeNull()
-    expect(screen.getByText(/From Oct 11, 2026 you’re on Free, which has room for fewer people/)).toBeTruthy()
+    expect(screen.getByText(/From Oct 11, 2026 you’re on Free, which has room for less/)).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Team · 1 of 1 can sign in' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Riders · 1 of 1 stay' })).toBeTruthy()
     expect(box('Mo').checked).toBe(true)
     expect(box('Ravi')).toMatchObject({ checked: true, disabled: true })
-    expect(screen.getByText(words.onDelivery)).toBeTruthy()
+    expect(screen.getByText(words.areas.riders.always)).toBeTruthy()
     fireEvent.click(box('Nia'))
     expect(screen.getByRole('alert').textContent).toBe('Free has room for 1 here — untick one first.')
     expect(box('Nia').checked).toBe(false)
@@ -191,7 +191,7 @@ describe('people over the plan', () => {
     expect(billing.keepPeople.staff).toHaveBeenCalledWith(['m2'])
     expect(billing.keepPeople.riders).toHaveBeenCalledWith([])
     expect(billing.keepPeople.suppliers).not.toHaveBeenCalled()
-    expect(screen.getByRole('status').textContent).toContain('Saved — who stays is set from Oct 11, 2026.')
+    expect(screen.getByRole('status').textContent).toContain('Saved — what stays is set from Oct 11, 2026.')
     expect(box('Nia').checked).toBe(true)
   })
 
@@ -222,6 +222,50 @@ describe('people over the plan', () => {
     await settle()
     expect(screen.getByRole('alert').textContent).toBe(messages.billing.refused.TOO_MANY)
     expect(billing.keepPeople.riders).not.toHaveBeenCalled()
+  })
+})
+
+// Free has room for 1 live offer, 2 currencies and 1 language (#1842): the main currency and language always stay.
+const selling: PlanKeep = {
+  ...keep,
+  products: 2,
+  paused: 0,
+  offers: area(1, [person('o1', 'Diwali sale', true), person('o2', 'WINTER10', false)]),
+  currencies: area(2, [person('INR', 'INR', true, true), person('EUR', 'EUR', true), person('USD', 'USD', false)]),
+  languages: area(1, [person('en-IN', 'en-IN', true, true), person('ta-IN', 'ta-IN', false)]),
+}
+
+describe('live offers, currencies and languages over the plan', () => {
+  it('lists each by name, holds the main currency and language, and caps the ticks', async () => {
+    billing.loadPlanKeep.mockResolvedValue(selling)
+    await show(owner)
+    expect(screen.getByRole('heading', { name: 'Live offers · 1 of 1 stay live' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Currencies · 2 of 2 offered' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Languages · 1 of 1 offered' })).toBeTruthy()
+    expect(box('Diwali sale').checked).toBe(true)
+    expect(box('Indian Rupee \\(INR\\)')).toMatchObject({ checked: true, disabled: true })
+    expect(box('Tamil \\(India\\)').checked).toBe(false)
+    expect(screen.getByText(words.areas.currencies.always)).toBeTruthy()
+    expect(screen.getByText(words.areas.languages.always)).toBeTruthy()
+    fireEvent.click(box('US Dollar'))
+    expect(screen.getByRole('alert').textContent).toBe('Free has room for 2 here — untick one first.')
+    expect(box('US Dollar').checked).toBe(false)
+  })
+
+  it('saves each area’s picks, never the main ones, which always stay', async () => {
+    billing.loadPlanKeep.mockResolvedValue(selling)
+    for (const save of Object.values(billing.keepPeople)) save.mockResolvedValue(selling)
+    await show(owner)
+    fireEvent.click(box('Diwali sale'))
+    fireEvent.click(box('WINTER10'))
+    fireEvent.click(box('Euro'))
+    fireEvent.click(box('US Dollar'))
+    fireEvent.click(saveButton())
+    await settle()
+    expect(billing.keepPeople.offers).toHaveBeenCalledWith(['o2'])
+    expect(billing.keepPeople.currencies).toHaveBeenCalledWith(['USD'])
+    expect(billing.keepPeople.languages).toHaveBeenCalledWith([])
+    expect(billing.keepPeople.staff).not.toHaveBeenCalled()
   })
 })
 

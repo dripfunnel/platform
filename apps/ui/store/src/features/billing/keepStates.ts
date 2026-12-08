@@ -36,6 +36,9 @@ const area = (limit: number, people: [string, boolean?][]): KeepAreaView => {
 }
 const team = harness ? area(1, [['Aarav Mehta'], ['Diya Kapoor'], ['Kabir Singh']]) : null
 const crew = harness ? area(1, [['Ravi Kumar', true], ['Sunil Das']]) : null
+const offers = harness ? area(1, [['Diwali sale'], ['WINTER10']]) : null
+const currencies = harness ? area(2, [['INR', true], ['EUR'], ['USD']]) : null
+const languages = harness ? area(1, [['en-IN', true], ['hi-IN']]) : null
 
 export interface KeepSample {
   keep: PlanKeep | null
@@ -46,7 +49,7 @@ export interface KeepSample {
 export const keepSample = (state: KeepState | null): KeepSample | null => {
   if (!harness || !state) return null
   const rows = names.map(row)
-  const keep: PlanKeep = { plan: { id: 'free', name: 'Free' }, limit: 10, from: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), products: rows.length, paused: 2, kept: rows.slice(0, 10).map((r) => r.id), waiting: ['p3'], staff: team, suppliers: null, riders: crew }
+  const keep: PlanKeep = { plan: { id: 'free', name: 'Free' }, limit: 10, from: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), products: rows.length, paused: 2, kept: rows.slice(0, 10).map((r) => r.id), waiting: ['p3'], staff: team, suppliers: null, riders: crew, offers, currencies, languages }
   switch (state) {
     case 'trial':
     case 'readOnly':

@@ -270,6 +270,14 @@
   font-size: 13px;
 }
 
+.df-set-currency-head > .df-set-paused,
+.df-set-languages .df-set-paused {
+  flex: none;
+  min-width: 0;
+  color: var(--df-color-link);
+  font-weight: 600;
+}
+
 .df-set-currency-head {
   display: flex;
   flex-wrap: wrap;

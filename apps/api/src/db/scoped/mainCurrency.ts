@@ -135,7 +135,7 @@ const rewriteOfferRows = async (tx: ScopedSql, storeId: string, rows: ConvertedP
 
 /** A currency added to the store that becomes its main one leaves the added list (#1825). */
 export const retireAddedCurrency = async (tx: ScopedSql, storeId: string, currency: string): Promise<void> => {
-  await tx`update store_currency set status = 'removed' where store_id = ${storeId} and currency = ${currency} and status = 'active'`
+  await tx`update store_currency set status = 'removed', paused_by = null where store_id = ${storeId} and currency = ${currency} and status = 'active'`
 }
 
 export const setPricingCurrency = async (tx: ScopedSql, currency: string): Promise<void> => {

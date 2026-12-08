@@ -29,11 +29,13 @@ export const offerRefusal = (error: unknown, canUpgrade: boolean): string => {
 export type OfferAct = 'off' | 'on' | 'end' | 'duplicate' | 'delete'
 export type ActDone = { kind: 'changed' } | { kind: 'duplicated'; id: string } | { kind: 'deleted' }
 
-/** Which acts an offer offers now: Off on an offer that's on, On on one that's off and not past its end, End before it has. */
-export const actsFor = (offer: Pick<Offer, 'enabled' | 'status' | 'endsAt'>, now: Date): OfferAct[] => {
+/** Which acts an offer offers now: Off on an offer that's on, On on one that's off and not past its end, End before it has.
+ * One paused by the plan has both: On asks the plan for room, Off lifts the pause (#1842). */
+export const actsFor = (offer: Pick<Offer, 'enabled' | 'pausedByPlan' | 'status' | 'endsAt'>, now: Date): OfferAct[] => {
   const ended = offer.status === 'ended' || offer.status === 'used_up'
   const passed = offer.endsAt !== null && new Date(offer.endsAt) <= now
-  return [...(offer.enabled ? (['off'] as const) : passed ? [] : (['on'] as const)), ...(ended || passed ? [] : (['end'] as const)), 'duplicate', 'delete']
+  const onOff: OfferAct[] = offer.enabled ? (offer.pausedByPlan && !passed ? ['on', 'off'] : ['off']) : passed ? [] : ['on']
+  return [...onOff, ...(ended || passed ? [] : (['end'] as const)), 'duplicate', 'delete']
 }
 
 const changed = (work: () => Promise<void>) => async (): Promise<ActDone> => {

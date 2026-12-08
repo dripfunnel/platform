@@ -3508,6 +3508,7 @@
       "languages": "Languages",
       "languagesSub": "You write products in your main language. Shoppers see it whenever a translation is missing.",
       "mainLanguage": "Main language",
+      "pausedByPlan": "Paused — over your plan",
       "translated": "{done} of {count} products translated",
       "progressLoading": "Counting translations…",
       "progressFailed": "Translations couldn’t be counted right now.",
@@ -5628,6 +5629,7 @@
       "ending": "Ending soon",
       "scheduled": "Scheduled",
       "off": "Off",
+      "plan_paused": "Paused — over your plan",
       "ended": "Ended",
       "used_up": "Used up"
     },
@@ -5643,6 +5645,7 @@
       },
       "offPassed": "Off · end date passed {day}",
       "off": "Turned off",
+      "planPaused": "Kept as it is — back when your plan has room",
       "ended": "Ended {day}",
       "usedUp": "{used} of {total} used"
     },
@@ -7483,39 +7486,62 @@
     "stays": "Stays on sale",
     "paused": "Paused",
     "full": "{plan} keeps {limit} — untick one first.",
-    "fromPeople": "From {date} you’re on {plan}, which has room for fewer people. Pick who stays — or choose a plan and keep everyone.",
-    "nowPeople": "You’re on {plan}, which has room for fewer people. Swap who stays any time.",
+    "fromAreas": "From {date} you’re on {plan}, which has room for less. Pick what stays — or choose a plan and keep everything.",
+    "nowAreas": "You’re on {plan}, which has room for less. Swap what stays any time.",
     "areas": {
       "staff": {
         "title": "Team · {kept} of {limit} can sign in",
         "note": "The owner never takes a seat. Any room left goes to whoever joined first.",
         "stays": "Can sign in",
-        "paused": "Can’t sign in"
+        "paused": "Can’t sign in",
+        "always": ""
       },
       "suppliers": {
         "title": "Suppliers · {kept} of {limit} stay",
         "note": "A supplier with an order waiting to ship comes first, then the one who sold most recently. Their products follow the products list.",
         "stays": "Stays",
-        "paused": "Logins paused"
+        "paused": "Logins paused",
+        "always": ""
       },
       "riders": {
         "title": "Riders · {kept} of {limit} stay",
         "note": "A rider with a delivery on the way always stays. Any room left goes to whoever joined first.",
         "stays": "Stays",
-        "paused": "Can’t sign in"
+        "paused": "Can’t sign in",
+        "always": "Has a delivery on the way — always stays"
+      },
+      "offers": {
+        "title": "Live offers · {kept} of {limit} stay live",
+        "note": "Any room goes to the offers that started first. A paused offer gives no discount and its code isn’t accepted; orders already placed keep theirs.",
+        "stays": "Stays live",
+        "paused": "Paused",
+        "always": ""
+      },
+      "currencies": {
+        "title": "Currencies · {kept} of {limit} offered",
+        "note": "Your main currency always stays. Any room left goes to the currencies most used in orders. Shoppers on a paused one see your main currency; its prices are kept.",
+        "stays": "Offered",
+        "paused": "Paused",
+        "always": "Your main currency — always stays"
+      },
+      "languages": {
+        "title": "Languages · {kept} of {limit} offered",
+        "note": "Your main language always stays. Any room left goes to the languages most used in orders. Shoppers on a paused one see your main language; its translations are kept.",
+        "stays": "Offered",
+        "paused": "Paused",
+        "always": "Your main language — always stays"
       }
     },
-    "onDelivery": "Has a delivery on the way — always stays",
     "fullArea": "{plan} has room for {limit} here — untick one first.",
     "more": "Show more",
-    "note": "Nothing is deleted. Paused products are hidden from shoppers and kept as they are; paused people show “Paused — over your plan” and can’t sign in. Choose a bigger plan any time and everything comes back exactly as it was.",
+    "note": "Nothing is deleted. Paused products, currencies and languages are hidden from shoppers and kept as they are; paused offers give no discount; paused people show “Paused — over your plan” and can’t sign in. Choose a bigger plan any time and everything comes back exactly as it was.",
     "back": "Back",
     "saveFrom": "Keep these from {date}",
     "save": "Save what’s kept",
     "saved": "Saved — {kept} stay on sale.",
     "savedFrom": "Saved — from {date}, {kept} stay on sale.",
-    "savedPeople": "Saved — who stays is set.",
-    "savedPeopleFrom": "Saved — who stays is set from {date}.",
+    "savedAreas": "Saved — what stays is set.",
+    "savedAreasFrom": "Saved — what stays is set from {date}.",
     "readOnly": "View only: what’s kept can’t change right now.",
     "loading": "Loading your products",
     "error": {
@@ -7525,7 +7551,7 @@
     },
     "nothing": {
       "title": "Nothing to choose",
-      "body": "Your plan has room for all your products and people, so everything stays.",
+      "body": "Your plan has room for everything you have, so everything stays.",
       "action": "Back to Billing"
     },
     "denied": {
@@ -7839,6 +7865,12 @@
       "offer.duplicated": "duplicated offer {target}",
       "offer.deleted": "deleted offer {target}",
       "offer.codes_generated": "generated codes for offer {target}",
+      "offer.plan_paused": "paused offer {target} — over the plan",
+      "offer.plan_restored": "brought back offer {target} — the plan has room",
+      "currency.plan_paused": "paused currency {target} — over the plan",
+      "currency.plan_restored": "brought back currency {target} — the plan has room",
+      "language.plan_paused": "paused language {target} — over the plan",
+      "language.plan_restored": "brought back language {target} — the plan has room",
       "store.setup_step_skipped": "skipped a setup step",
       "shipping.area_replaced": "replaced the delivery areas",
       "courier.connected": "connected a courier",
@@ -7885,6 +7917,9 @@
       "billing.staff_kept": "chose who on the team stays on the new plan",
       "billing.suppliers_kept": "chose the suppliers who stay on the new plan",
       "billing.riders_kept": "chose the riders who stay on the new plan",
+      "billing.offers_kept": "chose the live offers that stay on the new plan",
+      "billing.currencies_kept": "chose the currencies that stay on the new plan",
+      "billing.languages_kept": "chose the languages that stay on the new plan",
       "billing.plan_notice_dismissed": "dismissed the notice of the partner’s plan change",
       "store.cancelled": "cancelled the store’s plan",
       "billing.payment_method_set": "changed the payment method for the plan",

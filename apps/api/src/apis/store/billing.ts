@@ -313,7 +313,7 @@ export const registerBilling = (builder: StoreBuilder) => {
     fields: (t) => ({
       id: t.exposeID('id'),
       name: t.exposeString('name'),
-      // Stays whatever is ticked: a rider with a delivery on the way.
+      // Stays whatever is ticked: a rider with a delivery on the way, the main currency or language.
       always: t.exposeBoolean('always'),
       // Paused by the plan now.
       paused: t.exposeBoolean('paused'),
@@ -358,6 +358,11 @@ export const registerBilling = (builder: StoreBuilder) => {
       staff: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.staff }),
       suppliers: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.suppliers }),
       riders: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.riders }),
+      // Live offers, currencies and languages over the plan's limit, null when they fit (#1842). A currency's or
+      // language's id is its code; the main one always stays.
+      offers: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.offers }),
+      currencies: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.currencies }),
+      languages: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.languages }),
     }),
   })
   const DataPart = builder.objectRef<CatalogExportDto>('StoreDataPart').implement({
@@ -419,6 +424,25 @@ export const registerBilling = (builder: StoreBuilder) => {
       args: { ids: t.arg.idList({ required: true }) },
       extensions: { access: { ...read, audit: storeBillingAudit.keepRiders } },
       resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepRiders(ids.map(String))),
+    }),
+    // What the store sells with on a smaller plan, by offer id, currency code or language tag (#1842).
+    keepOffers: t.field({
+      type: Keep,
+      args: { ids: t.arg.idList({ required: true }) },
+      extensions: { access: { ...read, audit: storeBillingAudit.keepOffers } },
+      resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepOffers(ids.map(String))),
+    }),
+    keepCurrencies: t.field({
+      type: Keep,
+      args: { ids: t.arg.idList({ required: true }) },
+      extensions: { access: { ...read, audit: storeBillingAudit.keepCurrencies } },
+      resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepCurrencies(ids.map(String))),
+    }),
+    keepLanguages: t.field({
+      type: Keep,
+      args: { ids: t.arg.idList({ required: true }) },
+      extensions: { access: { ...read, audit: storeBillingAudit.keepLanguages } },
+      resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepLanguages(ids.map(String))),
     }),
     // Hides the partner's plan-change notice for every Owner (#1942); false when none is open.
     dismissPlanNotice: t.boolean({
