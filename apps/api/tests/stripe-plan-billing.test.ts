@@ -46,6 +46,8 @@ const st = {
   invoices: new Map<string, StripeInvoice>(),
   calls: [] as string[],
   refuseKeys: false,
+  /** A restricted key without Subscriptions read: Stripe refuses it, though the subscription is on its account. */
+  noSubscriptionRead: false,
   declineChange: false,
   /** Objects the key of another account can't read. */
   account: new Map<string, string>(),
@@ -101,6 +103,7 @@ const fakeFor: StripePlanBilling = (secretKey) => {
       return { ...s }
     },
     subscription: async (id) => {
+      if (st.noSubscriptionRead) throw new StripeRefused('invalid_request_error')
       own(secretKey, id)
       const s = st.subs.get(id)
       if (!s) throw new StripeRefused('resource_missing')
@@ -277,7 +280,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   clock = new Date('2026-11-10T00:00:00Z')
-  Object.assign(st, { sessions: new Map(), subs: new Map(), invoices: new Map(), calls: [], refuseKeys: false, declineChange: false, account: new Map() })
+  Object.assign(st, { sessions: new Map(), subs: new Map(), invoices: new Map(), calls: [], refuseKeys: false, noSubscriptionRead: false, declineChange: false, account: new Map() })
   await db.sql`delete from outbox where kind = ${planFollowKind}`
   await db.sql`delete from invoice`
   await db.sql`delete from billing_event`
@@ -330,6 +333,16 @@ describe('the partner’s Stripe account', () => {
     expect((await subRow(t.storeA1))?.stripe_subscription_id).toBe(subscriptionId)
     await connect(t.partnerA, 'partner-finance', otherKeys)
     expect((await subRow(t.storeA1))?.stripe_subscription_id).toBeNull()
+  })
+
+  it('rejects a key Stripe refuses to read the subscriptions with, keeping the stores’ subscriptions', async () => {
+    await connect(t.partnerA)
+    const subscriptionId = await subscribeVia('owner', plans.growth)
+    st.noSubscriptionRead = true
+    expect((await connect(t.partnerA, 'partner-finance', { ...keys, secretKey: 'rk_test_NoSubsRead123456' })).data?.connectStripeBilling).toEqual({ ok: false, reason: 'KEY_REJECTED' })
+    expect((await subRow(t.storeA1))?.stripe_subscription_id).toBe(subscriptionId)
+    const [row] = await db.sql<{ key_prefix: string }[]>`select key_prefix from partner_credential where partner_id = ${t.partnerA} and kind = 'billing' and provider = 'stripe'`
+    expect(row?.key_prefix).toBe('sk_test_••••7890')
   })
 })
 

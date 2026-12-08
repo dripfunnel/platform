@@ -731,7 +731,9 @@ whose provider isn't connected is billed by hand, as before.
   `test`), Owner and Finance (`billing.write`), never a staff session. The key must be of the mode it is connected for, and
   is checked with one read (customers) before it is sealed (THIRD-PARTY-ACCESS §3.1's way); shown back as `sk_live_••••AbCd`.
   Live where connected, else test, as §7.4. Connecting the same account's new key keeps the stores' subscriptions; another
-  account's key, or disconnecting, forgets them (`stripe_*` cleared): those stores subscribe again.
+  account's key (Stripe answers `resource_missing` for a store's subscription), or disconnecting, forgets them (`stripe_*`
+  cleared): those stores subscribe again. A key Stripe refuses to read the subscriptions with for any other reason (a
+  restricted key without Subscriptions read) is rejected, and the stores keep theirs.
 - **The first payment is Stripe Checkout.** The trial is never charged. The Owner picks a paid plan; the platform makes the
   store's customer on the partner's account (once) and a Checkout session in subscription mode at the plan's own price
   (`price_data` on a product per plan, #329's `ensurePlanProduct`, so no price table), and the browser goes to Stripe's page.

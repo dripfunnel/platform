@@ -63,7 +63,8 @@ export const createPartnerStripeService = ({ sql, caller, facts, activity, secre
       if (error instanceof StripeRefused) return { ok: false, reason: 'KEY_REJECTED' }
       throw error
     }
-    // Another account's key can't read the stores' subscriptions: they stay on the old account and subscribe again.
+    // Only Stripe's "no such subscription" means another account; any other refusal (a restricted key without
+    // Subscriptions read) rejects the key and keeps the stores' subscriptions (SAAS §7.5).
     const known = await withSystemScope(sql, (tx) => selectAnyStripeSubscription(tx, partnerId, mode.data))
     let otherAccount = false
     if (known) {
@@ -72,6 +73,7 @@ export const createPartnerStripeService = ({ sql, caller, facts, activity, secre
       } catch (error) {
         if (error instanceof StripeUnavailable) return { ok: false, reason: 'PROVIDER_UNAVAILABLE' }
         if (!(error instanceof StripeRefused)) throw error
+        if (error.code !== 'resource_missing') return { ok: false, reason: 'KEY_REJECTED' }
         otherAccount = true
       }
     }
