@@ -127,6 +127,19 @@ describe('products', () => {
     expect((await list('(sort: COLLECTION)')).code).toBe('INVALID_INPUT')
   })
 
+  it('picks a market by its own path’s prefix as by its id, and not once the market has no path (#1953)', async () => {
+    const store = async (market: string) => (await gql('{ store { marketId currency } }', { 'x-shop-market': market })).data?.['store']
+    await db.sql`update market set web_mode = 'path', path_prefix = 'us' where id = ${ids.usa}`
+    try {
+      expect(await store('us')).toEqual({ marketId: ids.usa, currency: 'USD' })
+      expect(await store('US')).toEqual({ marketId: ids.usa, currency: 'USD' })
+      expect(await store('uk')).toEqual({ marketId: null, currency: 'INR' })
+    } finally {
+      await db.sql`update market set web_mode = 'main', path_prefix = null where id = ${ids.usa}`
+    }
+    expect(await store('us')).toEqual({ marketId: null, currency: 'INR' })
+  })
+
   it('sorts by the price shown in the shopper’s currency: a typed price in it, or the converted one', async () => {
     const usd = { 'x-shop-market': ids.usa, 'x-shop-currency': 'USD' }
     // Converted at 1.08 / 90: shirt 9.59, kurta 11.99, dress 35.99; a dress typed at 5.00 in dollars is the cheapest.

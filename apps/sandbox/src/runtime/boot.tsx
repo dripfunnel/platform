@@ -9,9 +9,11 @@ import {
   createTextKeys,
   createShopClient,
   loadStore,
+  marketPathAt,
   PrefilledProvider,
   previewClosedCode,
   PreviewClosed,
+  setMarketPath,
   setRouterBase,
   SectionBoundary,
   ShopApiError,
@@ -103,18 +105,33 @@ const livePage = (): { route: ThemeRoute | null; custom: string | null; path: st
   return text ? (JSON.parse(text) as ReturnType<typeof livePage>) : null
 }
 
-const hydrate = (pages: ThemePages, live: NonNullable<ReturnType<typeof livePage>>): void => {
-  const element = document.getElementById('root')
-  const Page = live.custom ? pages.custom[live.custom] : live.route ? pages.routes[live.route] : undefined
-  if (!element || !Page) return
-  const { t } = createI18n(live.store.language, pages.content as Record<string, Catalogue>)
-  const tree = (
-    <StorefrontProvider value={{ client, store: live.store, locale: live.store.language, t, mode: 'live', poweredBy: live.poweredBy }} address={live.path}>
+type LivePage = NonNullable<ReturnType<typeof livePage>>
+
+const liveTree = (pages: ThemePages, live: LivePage, Page: ComponentType, settings: ShopStoreSettings, answers: Record<string, unknown> | undefined) => {
+  const { t } = createI18n(settings.language, pages.content as Record<string, Catalogue>)
+  return (
+    <StorefrontProvider value={{ client, store: settings, locale: settings.language, t, mode: 'live', poweredBy: live.poweredBy }} address={live.path}>
       <ThemeMediaProvider media={pages.media}>
-        {live.answers ? <PrefilledProvider value={{ answers: new Map(Object.entries(live.answers)) }}>{routed(Page, live.route)}</PrefilledProvider> : routed(Page, live.route)}
+        {answers ? <PrefilledProvider value={{ answers: new Map(Object.entries(answers)) }}>{routed(Page, live.route)}</PrefilledProvider> : routed(Page, live.route)}
       </ThemeMediaProvider>
     </StorefrontProvider>
   )
+}
+
+const hydrate = (pages: ThemePages, live: LivePage): void => {
+  const element = document.getElementById('root')
+  const Page = live.custom ? pages.custom[live.custom] : live.route ? pages.routes[live.route] : undefined
+  if (!element || !Page) return
+  // Under a market's own path (store-proxy serves the build there), the market's words, currency and prices replace the built page's.
+  const market = live.route === 'notFound' ? null : marketPathAt(location.pathname, live.path)
+  if (market) {
+    setMarketPath(market)
+    void loadStore(client)
+      .catch(() => null)
+      .then((settings) => createRoot(element).render(liveTree(pages, live, Page, settings ?? live.store, undefined)))
+    return
+  }
+  const tree = liveTree(pages, live, Page, live.store, live.answers)
   // The built checkout is the theme's for a visit without JavaScript; with it, the switch is the browser's, so it renders afresh.
   if (live.route === 'checkout') createRoot(element).render(tree)
   else hydrateRoot(element, tree)

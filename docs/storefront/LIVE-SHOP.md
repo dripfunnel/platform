@@ -491,6 +491,10 @@ What the edge Worker does on each request to a storefront host.
    ids are random and unique across the platform (the `publish_run` id), so no store's cached page
    can answer for another's (AGENTS.md: cache keys always include the tenant).
    *Why:* when the pointer moves, old cached pages simply stop matching, so a switch is atomic.
+   **Built on #1953:** the lookup also answers the store's market paths (`marketPrefixes`: its active markets' own
+   prefixes, leaving out one that is a core segment or a language code). A path under one (`/uk/products/x/`) is served the
+   build's file for the rest (`/products/x/`), its fallback or its 404 the same way, and a redirect keeps the prefix; the
+   page then picks the market itself (ARCHITECTURE §3.1). A prefix saved or removed shows within the lookup's 60 seconds.
 5. **The file is passed through untouched**, with headers set from the build: the CSP (built
    from fixed hashes, never a fresh nonce), the cache rules, and the redirects the build
    recorded (renamed products' 301s, ARCHITECTURE §8).

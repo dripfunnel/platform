@@ -27,6 +27,7 @@ export { completeStore, loadStore, storeQuery, storeSchema, type ShopStoreSettin
 export { BaselineCheckout } from './checkout/baseline'
 export { CheckoutBoundary } from './checkout/fallback'
 export { Link } from './platform/browser/link'
+export { marketPathAt, setMarketPath } from './platform/browser/market'
 export { navigate, setRouterBase, useLocation, type Address } from './platform/browser/router'
 export { previewClosedCode, PreviewClosed } from './platform/render/closed'
 export { applyHead, mergedHead, storeHead, type Head } from './platform/seo/head'

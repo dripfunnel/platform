@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useStayInFrame } from '../platform/browser/link'
+import { useStoreHref } from '../platform/browser/router'
 import { isTracking, onTrackerStarted, readConsent, writeConsent, type ConsentChoice } from '../platform/consent/consent'
 import type { Translate } from '../platform/i18n/i18n'
 import { formatMoney, type Money } from '../pricing/money'
@@ -89,7 +90,7 @@ export type Crumb = { label: string; href: string }
 
 // A crumb clicked in the studio frame stays in it, as core's Link does (AI-STUDIO §8).
 const CrumbLink = ({ crumb }: { crumb: Crumb }) => (
-  <a part="link" href={crumb.href} onClick={useStayInFrame(crumb.href)}>
+  <a part="link" href={useStoreHref(crumb.href)} onClick={useStayInFrame(crumb.href)}>
     {crumb.label}
   </a>
 )

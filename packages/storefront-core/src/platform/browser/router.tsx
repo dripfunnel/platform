@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { studioPagePath } from '../render/studio'
+import { inMarket, outOfMarket } from './market'
 
 // The address a theme sees (ARCHITECTURE §2.1 `platform/browser`): the page's path and query, never the studio frame's
 // session prefix (§3.4, AI-STUDIO §8). Filters, sort and pages live in the query (DESIGN §6).
@@ -14,8 +15,8 @@ export const setRouterBase = (studioBase: string | null) => {
   base = studioBase
 }
 
-/** A path as a theme's routes know it: the studio frame's prefix taken off, nothing else changed. */
-export const pagePathOf = (pathname: string): string => (base ? studioPagePath(base, pathname) : pathname)
+/** A path as a theme's routes know it: the studio frame's prefix or the market's path taken off, nothing else changed. */
+export const pagePathOf = (pathname: string): string => (base ? studioPagePath(base, pathname) : outOfMarket(pathname))
 
 const current = (): string => `${pagePathOf(location.pathname)}${location.search}`
 
@@ -40,6 +41,11 @@ const parse = (href: string): Address => {
   const at = href.indexOf('?')
   return { path: at === -1 ? href : href.slice(0, at), query: new URLSearchParams(at === -1 ? '' : href.slice(at)) }
 }
+
+const unchanging = () => () => undefined
+
+/** A link's address: under the market's path once the browser has the page, as the built HTML wrote it while it hydrates. */
+export const useStoreHref = (href: string): string => useSyncExternalStore(unchanging, () => inMarket(href), () => href)
 
 /** The page's path and query; a new value whenever navigate() or the back button changes them. */
 export const useLocation = (): Address => {
@@ -67,7 +73,7 @@ export const navigate = (href: string, { replace = false, inPlace = false }: { r
   const hash = hashAt === -1 ? '' : href.slice(hashAt)
   const next = parse(hashAt === -1 ? href : href.slice(0, hashAt))
   const search = next.query.toString()
-  const target = `${base ? `${base}${next.path.slice(1)}` : next.path}${search ? `?${search}` : ''}${hash}`
+  const target = `${base ? `${base}${next.path.slice(1)}` : inMarket(next.path)}${search ? `?${search}` : ''}${hash}`
   const page = (pathname: string) => (pathname.endsWith('/') ? pathname : `${pathname}/`)
   if (!inPlace && page(new URL(target, location.origin).pathname) !== page(location.pathname)) return location.assign(target)
   if (replace) history.replaceState(history.state, '', target)

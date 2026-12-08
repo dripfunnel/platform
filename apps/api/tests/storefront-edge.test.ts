@@ -54,7 +54,7 @@ const build = async (storeId: string) => {
 describe('the edge Worker’s host lookup', () => {
   it('finds the store, its live build and its state from the shops host or the merchant’s own domain', async () => {
     const buildA1 = await build(t.storeA1)
-    expect(await edge().liveHost(shopsA1)).toEqual({ kind: 'store', storeId: t.storeA1, partnerId: t.partnerA, buildId: buildA1, state: 'open', name: 'Store A1', language: expect.any(String), indexNowKey: expect.stringMatching(/^[a-f0-9]{32}$/), primaryHost: shopsA1, temporary: false })
+    expect(await edge().liveHost(shopsA1)).toEqual({ kind: 'store', storeId: t.storeA1, partnerId: t.partnerA, buildId: buildA1, state: 'open', name: 'Store A1', language: expect.any(String), indexNowKey: expect.stringMatching(/^[a-f0-9]{32}$/), primaryHost: shopsA1, temporary: false, marketPrefixes: [] })
     expect(await edge().liveHost(shopsA1.toUpperCase())).toMatchObject({ storeId: t.storeA1, buildId: buildA1 })
     // Before its first publish a store has no build to serve.
     expect(await edge().liveHost(customA2)).toMatchObject({ kind: 'store', storeId: t.storeA2, buildId: null })
@@ -88,6 +88,22 @@ describe('the edge Worker’s host lookup', () => {
     expect(await edge().liveHost(shopsA1)).toEqual({ kind: 'none' })
     expect(await edge().liveHost('store-a1-preview.shop.example')).toEqual({ kind: 'none' })
     await db.sql`update store set status = 'active', cancelled_at = null, closed_at = null, past_due_since = null where id = ${t.storeA1}`
+  })
+
+  it('lists the store’s market paths while each is saved, never one that is core’s or a language’s (#1953)', async () => {
+    const market = async (name: string, prefix: string, country: string) =>
+      (await db.sql<{ id: string }[]>`insert into market (store_id, name, countries, currency, language, web_mode, path_prefix) values (${t.storeA1}, ${name}, jsonb_build_array(${country}::text), 'GBP', 'en-GB', 'path', ${prefix}) returning id`)[0]?.id ?? ''
+    await db.sql`insert into store_language (store_id, language, status, position) values (${t.storeA1}, 'hi-IN', 'active', 1) on conflict do nothing`
+    const ids = [await market('UK', 'uk', 'GB'), await market('Europe', 'eu', 'DE'), await market('Clash', 'products', 'FR'), await market('Hindi', 'hi', 'IT')]
+    try {
+      expect(await edge().liveHost(shopsA1)).toMatchObject({ marketPrefixes: ['eu', 'uk'] })
+      expect(await edge().liveHost(shopsA2)).toMatchObject({ marketPrefixes: [] })
+      await db.sql`update market set web_mode = 'main', path_prefix = null where id = ${ids[1] ?? ''}`
+      await db.sql`update market set deleted_at = now() where id = ${ids[0] ?? ''}`
+      expect(await edge().liveHost(shopsA1)).toMatchObject({ marketPrefixes: [] })
+    } finally {
+      await db.sql`delete from market where id in ${db.sql(ids)}`
+    }
   })
 
   it('refuses to answer without a database, so the edge caches nothing', async () => {
