@@ -3,8 +3,8 @@ import type { ActivityLog } from '#auth/activity'
 import { withSystemScope, type ScopedSql } from '#db/scoped/index'
 import { endDomainGrace, markStorefrontWaiting, pauseEndedDomains, pauseUnservedDomains, saveSwitchesOn, selectSwitchesOnBefore, selectSwitchesOnNow, startDomainGrace } from '#db/scoped/planFeatures'
 import { planKeyDefs } from '#db/scoped/planKeys'
-import { queueHostPurge } from '#saas/domains/hostnames'
-import { en } from '#saas/email/messages'
+import { queueHostPurge } from '#saas/domains/index'
+import { en } from '#saas/email/index'
 import { queueSideEffect } from '#saas/outbox/index'
 
 // The on/off features a smaller plan removes (SAAS §6.2, #1843): each stops where it is checked, what shoppers saw is
