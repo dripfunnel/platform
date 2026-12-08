@@ -220,6 +220,7 @@ the missing backend.
 - ~~A plan change shows no proration.~~
 - ~~PortalKeep asks the merchant to keep one courier, but never applies that choice. Only payment gateways get switched off (:66).~~
 - **Razorpay plan billing (#1744):** "Change card or UPI" / "Add card or UPI AutoPay" (`canAddCard`) and the "Approve your renewal" banner (`approveDue`) are not built. Razorpay renews the subscription itself, and changing the method of a running one isn't offered yet (SAAS §7.4).
+- **Stripe plan billing (#1943):** changing the card of a running subscription on the partner's Stripe isn't built; the Owner's first payment is Stripe Checkout, and the card it saves pays every renewal (SAAS §7.5).
 
 ### Shell
 - ~~"My profile" is toast only (shell:635). There is no screen for name, email, password or two-step sign-in.~~

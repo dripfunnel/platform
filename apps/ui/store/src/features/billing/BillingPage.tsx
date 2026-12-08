@@ -4,7 +4,7 @@ import { ConfirmDialog, EmptyState, ErrorState, LoadingState, reserveTab, Strip,
 import '@dripfunnel/shared/ui/states.css'
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { cancelStore, changePlan, confirmPlanPayment, invoicePdf, startPlanPayment, loadAllInvoices, loadBilling, loadMoreInvoices, quotePlanChange, type BillingDetails, type BillingInterval, type BillingRead, type CataloguePlan, type PlanChangeQuote, type PlanChangeWhen, type Subscription } from '../../api/billing'
+import { cancelStore, changePlan, confirmPlanPayment, confirmStripePlanPayment, invoicePdf, startPlanPayment, startStripePlanPayment, loadAllInvoices, loadBilling, loadMoreInvoices, quotePlanChange, type BillingDetails, type BillingInterval, type BillingRead, type CataloguePlan, type PlanChangeQuote, type PlanChangeWhen, type PlanPayments, type Subscription } from '../../api/billing'
 import { harnessEnabled, harnessSearch } from '../../harness'
 import { fill, formatCount, formatTime, messages, plural } from '../../messages'
 import { downloadCsv } from '../common/download'
@@ -21,6 +21,7 @@ import './billing.css'
 
 const words = messages.billing
 const shellRoute = getRouteApi('/_app')
+const billingRoute = getRouteApi('/_app/billing')
 const refused = refusalIn(words.refused)
 
 type View = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; read: BillingRead }
@@ -64,6 +65,24 @@ export const BillingPage = () => {
     )
   }, [forced, sample, seat.canRead])
   useEffect(load, [load])
+
+  // Back from Stripe Checkout (#1943): the session is confirmed once, then dropped from the address.
+  const { stripe_session: stripeSession } = billingRoute.useSearch()
+  useEffect(() => {
+    if (!stripeSession || sample || !seat.canRead) return
+    setNotice(words.stripeReturn.confirming)
+    void confirmStripePlanPayment(stripeSession)
+      .then(async ({ subscription }) => {
+        setNotice(null)
+        setToast(fill(words.stripeReturn.done, { plan: subscription.plan.name }))
+        await router.invalidate()
+      })
+      .catch((error: unknown) => setNotice(refused(error)))
+      .finally(() => {
+        load()
+        void router.navigate({ to: '/billing', search: (prev) => ({ ...prev, stripe_session: undefined }), replace: true })
+      })
+  }, [stripeSession, sample, seat.canRead, load, router])
 
   const read = view.kind === 'ready' ? view.read : null
   const sub = read?.subscription ?? null
@@ -113,6 +132,16 @@ export const BillingPage = () => {
     setBusy(true)
     // A paid plan through Razorpay is a new subscription approved in Checkout, the first or a change's (#1744; SAAS §7.4).
     // Razorpay's Checkout takes over the screen, so the dialog closes as it opens; what goes wrong after shows on the page.
+    // Through Stripe the first payment is on Stripe's own page, which comes back here (#1943; SAAS §7.5).
+    if (pay && read?.payments.provider === 'stripe') {
+      startStripePlanPayment(change.plan.id, change.interval)
+        .then(({ url }) => window.location.assign(url))
+        .catch((error: unknown) => {
+          setChangeError(refused(error))
+          setBusy(false)
+        })
+      return
+    }
     let inCheckout = false
     const changed = pay
       ? startPlanPayment(change.plan.id, change.interval, when)
@@ -186,7 +215,7 @@ export const BillingPage = () => {
           <h1 className="df-page-title">{words.title}</h1>
           {sub && (
             <p className="df-page-lede">
-              {fill(words.payLine, { partner: sub.partnerName })} {fill(words.collected[sub.collectedBy === 'partner' && read?.payments.available ? 'razorpay' : sub.collectedBy], { partner: sub.partnerName })}
+              {fill(words.payLine, { partner: sub.partnerName })} {fill(words.collected[sub.collectedBy === 'partner' && read?.payments.available ? read.payments.provider : sub.collectedBy], { partner: sub.partnerName })}
             </p>
           )}
         </div>
@@ -261,7 +290,7 @@ export const BillingPage = () => {
         </>
       )}
       {change && sub && (
-        <ChangeDialog change={change} sub={sub} razorpay={sub.collectedBy === 'partner' && payments?.available ? (payments.subscribed ? 'change' : 'first') : null} busy={busy} error={changeError} onConfirm={confirmChange} onCancel={() => openChange(null)} />
+        <ChangeDialog change={change} sub={sub} checkout={sub.collectedBy === 'partner' && payments?.available ? checkoutOf(payments) : null} busy={busy} error={changeError} onConfirm={confirmChange} onCancel={() => openChange(null)} />
       )}
       {editing && read && <BillingDetailsDialog details={read.details} store={read.store} sample={Boolean(sample)} onSaved={savedDetails} onCancel={() => setEditing(false)} />}
       {closing && sub && (
@@ -287,7 +316,12 @@ const sampleQuotes = (plan: CataloguePlan, interval: BillingInterval, sub: Subsc
     : { PERIOD_END: { offered: ['PERIOD_END'], charge: zero, credit: zero, today: zero, from: sub.periodEnd, nextPrice: price } }
 }
 
-const ChangeDialog = ({ change, sub, razorpay, busy, error, onConfirm, onCancel }: { change: Change; sub: Subscription; razorpay: 'first' | 'change' | null; busy: boolean; error: string | null; onConfirm: (when: PlanChangeWhen, pay: boolean) => void; onCancel: () => void }) => {
+// How a paid plan is paid on the partner's own billing: Razorpay Checkout for the first and every change (#1744), Stripe
+// Checkout for the first only, after which changes are charged to the saved card (#1943).
+type CheckoutKind = 'first' | 'change' | 'stripe' | null
+const checkoutOf = (p: PlanPayments): CheckoutKind => (p.provider === 'stripe' ? (p.subscribed ? null : 'stripe') : p.subscribed ? 'change' : 'first')
+
+const ChangeDialog = ({ change, sub, checkout, busy, error, onConfirm, onCancel }: { change: Change; sub: Subscription; checkout: CheckoutKind; busy: boolean; error: string | null; onConfirm: (when: PlanChangeWhen, pay: boolean) => void; onCancel: () => void }) => {
   const w = words.change
   const per = w.per[change.interval]
   if ('keep' in change)
@@ -301,8 +335,8 @@ const ChangeDialog = ({ change, sub, razorpay, busy, error, onConfirm, onCancel 
         cancelLabel={w.cancel}
         blocked={busy ? w.loading : null}
         error={error}
-        notes={razorpay === 'change' ? [w.changeNote] : []}
-        onConfirm={() => onConfirm('NOW', razorpay === 'change')}
+        notes={checkout === 'change' ? [w.changeNote] : []}
+        onConfirm={() => onConfirm('NOW', checkout === 'change')}
         onCancel={onCancel}
       />
     )
@@ -317,19 +351,20 @@ const ChangeDialog = ({ change, sub, razorpay, busy, error, onConfirm, onCancel 
     return fill(w.now, { today: money(q.today), charge: money(q.charge), plan: change.plan.name, credit: money(q.credit), current: sub.plan.name, from: dayOf(q.from), price, per })
   }
   const nextPrice = change.quotes[first]?.nextPrice
-  const needsCard = !razorpay && !sub.card && !sub.upiAutoPay && nextPrice !== undefined && nextPrice.amount !== '0'
+  const needsCard = !checkout && !sub.card && !sub.upiAutoPay && nextPrice !== undefined && nextPrice.amount !== '0'
   const payWith = (when: PlanChangeWhen) => {
     const q = change.quotes[when]
-    if (razorpay === 'first') return Boolean(q && q.today.amount !== '0')
-    return razorpay === 'change' && q !== undefined && q.nextPrice.amount !== '0'
+    if (checkout === 'first' || checkout === 'stripe') return Boolean(q && q.today.amount !== '0')
+    return checkout === 'change' && q !== undefined && q.nextPrice.amount !== '0'
   }
+  const payNote = checkout === 'change' ? w.changeNote : checkout === 'stripe' ? w.payNoteStripe : w.payNote
   return (
     <ConfirmDialog
       open
       title={fill(w.title, { plan: change.plan.name })}
       target={fill(w.target, { plan: change.plan.name, price: nextPrice ? `${money(nextPrice)} ${per}` : '' })}
       consequence={(_, picks) => consequence(ways.find((when) => when === picks['when']) ?? first)}
-      notes={payWith(first) ? [w.tax, razorpay === 'change' ? w.changeNote : w.payNote] : [w.tax]}
+      notes={payWith(first) ? [w.tax, payNote] : [w.tax]}
       confirmLabel={fill(w.confirm, { plan: change.plan.name })}
       cancelLabel={w.cancel}
       choices={[

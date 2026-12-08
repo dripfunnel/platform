@@ -99,13 +99,15 @@ export interface BillingRead {
 }
 
 const planPaymentsSchema = z.object({
+  // razorpay for a plan in INR (#1744), stripe for any other currency (#1943)
+  provider: z.enum(['razorpay', 'stripe']),
   available: z.boolean(),
   mode: z.enum(['live', 'test']).nullable(),
   // The store already has its Razorpay subscription: a plan change replaces it with a new one; without one, the first payment starts it.
   subscribed: z.boolean(),
 })
 export type PlanPayments = z.infer<typeof planPaymentsSchema>
-export const noPlanPayments: PlanPayments = { available: false, mode: null, subscribed: false }
+export const noPlanPayments: PlanPayments = { available: false, provider: 'razorpay', mode: null, subscribed: false }
 
 export const invoicePageSize = 10
 
@@ -122,7 +124,7 @@ export const loadBilling = async (): Promise<BillingRead> => {
       billingDetails { legalName email address { line1 line2 city region postal country } taxId taxIdKind }
       storeInfo { legalName name contactEmail country taxId address { street city postal region } }
       invoices(first: $first) { ${invoiceFields} }
-      planPayments { available mode subscribed }
+      planPayments { available provider mode subscribed }
     }`,
     z.object({
       subscription: subscriptionSchema.nullable(),
@@ -300,3 +302,21 @@ export const confirmPlanPayment = async (answer: { paymentId: string; subscripti
       { p: answer.paymentId, s: answer.subscriptionId, g: answer.signature },
     )
   ).confirmPlanPayment
+
+// ---- Card through Stripe Billing on the partner's account (#1943; SAAS §7.5) ----
+
+const stripeCheckoutSchema = z.object({ url: z.string().regex(/^https:\/\/([a-z0-9-]+\.)*stripe\.com\//), mode: z.enum(['live', 'test']) })
+
+/** A first paid plan through Stripe: the hosted Checkout page to go to, which comes back to Billing with its session. */
+export const startStripePlanPayment = async (planId: string, interval: BillingInterval): Promise<z.infer<typeof stripeCheckoutSchema>> =>
+  (await query('mutation S($p: ID!, $i: BillingInterval!) { startStripePlanPayment(planId: $p, interval: $i) { url mode } }', z.object({ startStripePlanPayment: stripeCheckoutSchema }), { p: planId, i: interval })).startStripePlanPayment
+
+/** Back from Checkout: the API reads the session back from Stripe before anything is saved. */
+export const confirmStripePlanPayment = async (sessionId: string): Promise<{ subscription: Subscription; outcome: string }> =>
+  (
+    await query(
+      `mutation C($s: String!) { confirmStripePlanPayment(sessionId: $s) { outcome subscription { ${subscriptionFields} } } }`,
+      z.object({ confirmStripePlanPayment: z.object({ outcome: z.string(), subscription: subscriptionSchema }) }),
+      { s: sessionId },
+    )
+  ).confirmStripePlanPayment
