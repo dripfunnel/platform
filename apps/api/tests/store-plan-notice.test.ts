@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { PartnerCaller } from '#auth/partnerCaller'
 import { withSystemScope } from '#db/scoped/index'
+import { handleSupportSession, supportSessionPaths } from '#apis/store/supportSession'
+import { hashSessionId } from '#auth/session'
 import { planKeepDeliverer } from '#jobs/queues/deliverers/planKeep'
 import { GiveUp } from '#jobs/queues/outbox-relay'
 import { activityLog } from '#saas/activity/index'
@@ -123,6 +125,26 @@ describe('a partner’s move to a smaller plan made now (#1942)', () => {
     expect([await open(t.storeA1), await open(t.storeB1)]).toEqual([true, false])
     expect(await noticeFor('owner')).not.toBeNull()
     expect(await db.sql`select 1 from activity_log where action = 'billing.plan_notice_dismissed' and store_id = ${t.storeA1}`).toHaveLength(0)
+  })
+
+  it('never shows a partner’s support session the notice, nor lets it dismiss one, even with writes allowed', async () => {
+    const membership = await one(db.sql`select id from membership where user_id = ${w.people.owner} and store_id = ${t.storeA1}`)
+    const agent = await one(db.sql`insert into partner_user (partner_id, email, name, role_key, status) values (${t.partnerA}, 'priya@partner-a.example', 'Priya', 'partner-support', 'active') returning id`)
+    await db.sql`insert into support_session (partner_id, store_id, membership_id, partner_user_id, reason, ticket, started_at, expires_at, handoff_hash, handoff_expires_at, access, write_decided_at)
+      values (${t.partnerA}, ${t.storeA1}, ${membership}, ${agent}, 'Plan question', 'ZD-1942', ${clock}, ${new Date(clock.getTime() + 3_600_000)}, ${await hashSessionId('tok-1942')}, ${new Date(clock.getTime() + 300_000)}, 'write', ${clock})`
+    const url = `https://${host}${supportSessionPaths.handoff}`
+    const response = await handleSupportSession(
+      new Request(url, { method: 'POST', body: JSON.stringify({ token: 'tok-1942' }), headers: { origin: `https://${host}`, 'cf-connecting-ip': '203.0.113.7' } }),
+      new URL(url),
+      { sql: db.sql, partnerId: t.partnerA, activity: activityLog, now: () => clock, allowExchange: async () => true, allowRead: async () => true },
+    )
+    const cookie = /__Host-portal_support=([^;]+)/.exec(response.headers.get('set-cookie') ?? '')?.[1] ?? ''
+    expect(cookie).not.toBe('')
+    const state = await w.support(cookie, t.partnerA, `{ storeState { ${NOTICE} } }`)
+    expect(state.code).toBeUndefined()
+    expect((state.data?.['storeState'] as { planNotice: unknown }).planNotice).toBeNull()
+    expect((await w.support(cookie, t.partnerA, 'mutation { dismissPlanNotice }')).code).toBe('BLOCKED_FOR_SUPPORT')
+    expect(await noticeFor('owner')).not.toBeNull()
   })
 
   it('hides it for every Owner once one dismisses it, logged with the real actor', async () => {

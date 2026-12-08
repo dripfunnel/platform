@@ -46,6 +46,14 @@ describe('the plan-change banner', () => {
     expect(screen.queryByRole('link', { name: 'Choose what to keep' })).toBeNull()
   })
 
+  it('leaves out a setting this portal has no words for, as Billing does, never showing its raw key', async () => {
+    await show(owner, state({ ...upgrade, included: ['offers', 'not_a_known_key'], lowered: ['not_a_known_key'] }))
+    const text = screen.getByRole('status').textContent ?? ''
+    expect(text).toContain('Now included or raised: Discount codes and offers.')
+    expect(text).not.toContain('not_a_known_key')
+    expect(text).not.toContain('Now lower')
+  })
+
   it('is never shown to a Manager', async () => {
     await show(manager, state(downgrade))
     expect(screen.queryByText('Your store is now on the Basic plan.')).toBeNull()

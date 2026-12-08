@@ -436,12 +436,15 @@ export const prepareEmail = async (tx: ScopedSql, row: { payload: unknown; partn
       if (!m || !notice || notice.changed_at.getTime() !== new Date(p.changedAt).getTime()) return { send: false, reason: 'link_closed' }
       if (m.to.length === 0) return { send: false, reason: 'no_recipient' }
       const w = en.storePlanNotice
-      const names = (keys: string[]) => new Intl.ListFormat('en-GB').format(keys.map((k) => w.settings[k] ?? k))
+      // A key with no words is left out, as the portal's Billing does; planNoticeSettings.test.ts keeps the enforced ones named.
+      const names = (keys: string[]) => keys.flatMap((k) => (w.settings[k] ? [w.settings[k]] : []))
+      const included = names(notice.included)
+      const lowered = names(notice.lowered)
       const paused = ([['products', notice.paused_products], ['staff', notice.paused_staff], ['suppliers', notice.paused_suppliers], ['riders', notice.paused_riders]] as const).filter(([, n]) => n > 0)
       const paragraphs = [
         w.body(m.store.name, notice.plan_name),
-        ...(notice.included.length > 0 ? [w.included(names(notice.included))] : []),
-        ...(notice.lowered.length > 0 ? [w.lowered(names(notice.lowered))] : []),
+        ...(included.length > 0 ? [w.included(new Intl.ListFormat('en-GB').format(included))] : []),
+        ...(lowered.length > 0 ? [w.lowered(new Intl.ListFormat('en-GB').format(lowered))] : []),
         ...(paused.length > 0 ? [w.paused(new Intl.ListFormat('en-GB').format(paused.map(([area, n]) => w.areas[area](n))))] : []),
       ]
       const host = paused.length > 0 ? await selectLivePortalHost(tx, m.store.partner_id) : null

@@ -8,8 +8,8 @@ const words = messages.shell.banners.planNotice
 const settings: Record<string, string> = messages.billing.includes.rows
 const areas = ['products', 'staff', 'suppliers', 'riders'] as const
 
-/** The settings a plan change turned on, raised or lowered, as Billing names them. */
-const named = (keys: readonly string[]) => formatList(keys.map((k) => settings[k] ?? k))
+/** The settings a plan change turned on, raised or lowered, as Billing names them; a key it has no words for is left out, as on Billing. */
+const named = (keys: readonly string[]) => keys.flatMap((k) => (settings[k] ? [settings[k]] : []))
 
 // The partner's plan change made now (#1942), for an Owner: in the trial-ending banner's family (designs/design.md
 // "Banners"), with Choose what to keep only when something was paused. Dismissing hides it for every Owner.
@@ -18,9 +18,11 @@ export const PlanNoticeBanner = ({ notice }: { notice: PlanNotice }) => {
   const [failed, setFailed] = useState(false)
   if (dismissed === notice.changedAt) return null
   const paused = areas.filter((a) => notice.paused[a] > 0).map((a) => fill(plural(words.areas[a], notice.paused[a]), { count: formatCount(notice.paused[a]) }))
+  const included = named(notice.included)
+  const lowered = named(notice.lowered)
   const body = [
-    notice.included.length > 0 ? fill(words.included, { settings: named(notice.included) }) : null,
-    notice.lowered.length > 0 ? fill(words.lowered, { settings: named(notice.lowered) }) : null,
+    included.length > 0 ? fill(words.included, { settings: formatList(included) }) : null,
+    lowered.length > 0 ? fill(words.lowered, { settings: formatList(lowered) }) : null,
     paused.length > 0 ? fill(words.paused, { what: formatList(paused) }) : null,
     failed ? words.failed : null,
   ].filter((s): s is string => s !== null)

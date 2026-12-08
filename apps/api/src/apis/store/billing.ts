@@ -422,7 +422,7 @@ export const registerBilling = (builder: StoreBuilder) => {
     }),
     // Hides the partner's plan-change notice for every Owner (#1942); false when none is open.
     dismissPlanNotice: t.boolean({
-      extensions: { access: { ...read, whileReadOnly: true, audit: storeBillingAudit.dismissPlanNotice } },
+      extensions: { access: { ...read, whileReadOnly: true, audit: storeBillingAudit.dismissPlanNotice, blockedFor: ['support'] } },
       resolve: (_, __, ctx) => service(ctx).dismissPlanNotice(),
     }),
     // Close my store: read-only now, the storefront selling until the paid period ends (SAAS §4.2); paying works while read-only.
