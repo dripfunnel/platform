@@ -2,7 +2,7 @@
 
 export type LiveHost =
   | { kind: 'none' }
-  | { kind: 'store'; storeId: string; partnerId: string; buildId: string | null; state: 'open' | 'suspended' | 'offline'; name: string; language: string; indexNowKey: string; primaryHost: string | null }
+  | { kind: 'store'; storeId: string; partnerId: string; buildId: string | null; state: 'open' | 'suspended' | 'offline'; name: string; language: string; indexNowKey: string; primaryHost: string | null; temporary: boolean }
 
 export type PreviewAccess = { ok: true; storeId: string; userId: string; epoch: number; folder: string | null } | { ok: false }
 
@@ -53,9 +53,11 @@ export const parseLiveHost = (value: unknown): LiveHost => {
     typeof v['indexNowKey'] === 'string' &&
     /^[a-f0-9]{32}$/.test(v['indexNowKey']) &&
     // An API from before #471 sends none: no redirect then.
-    (v['primaryHost'] === undefined || v['primaryHost'] === null || isHost(v['primaryHost']))
+    (v['primaryHost'] === undefined || v['primaryHost'] === null || isHost(v['primaryHost'])) &&
+    // An API from before #1843 sends none: a permanent redirect then.
+    (v['temporary'] === undefined || typeof v['temporary'] === 'boolean')
   )
-    return { kind: 'store', storeId: v['storeId'], partnerId: v['partnerId'], buildId: v['buildId'], state, name: v['name'], language: v['language'], indexNowKey: v['indexNowKey'], primaryHost: isHost(v['primaryHost']) ? v['primaryHost'] : null }
+    return { kind: 'store', storeId: v['storeId'], partnerId: v['partnerId'], buildId: v['buildId'], state, name: v['name'], language: v['language'], indexNowKey: v['indexNowKey'], primaryHost: isHost(v['primaryHost']) ? v['primaryHost'] : null, temporary: v['temporary'] === true }
   throw new EdgeAnswerInvalid('liveHost')
 }
 

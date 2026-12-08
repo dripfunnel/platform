@@ -72,6 +72,14 @@ export const registerBilling = (builder: StoreBuilder) => {
     // Stripe's brand and last 4 only (SAAS §7.2); `expires` is YYYY-MM.
     fields: (t) => ({ brand: t.exposeString('brand'), last4: t.exposeString('last4'), expires: t.exposeString('expires', { nullable: true }) }),
   })
+  const OwnDomain = builder.objectRef<{ host: string; servesUntil: Date | null; paused: boolean }>('BillingOwnDomain').implement({
+    fields: (t) => ({
+      host: t.exposeString('host'),
+      // When it stops serving; null once it has, and shoppers there go to the free address.
+      servesUntil: t.string({ nullable: true, resolve: (d) => d.servesUntil?.toISOString() ?? null }),
+      paused: t.exposeBoolean('paused'),
+    }),
+  })
   const Subscription = builder.objectRef<BillingSubscriptionDto>('BillingSubscription').implement({
     fields: (t) => ({
       plan: t.field({ type: Named, resolve: (s) => s.plan }),
@@ -92,6 +100,8 @@ export const registerBilling = (builder: StoreBuilder) => {
       partnerName: t.exposeString('partnerName'),
       // When Stripe last told us anything: the status may be minutes behind it (SAAS §7.2).
       asOf: t.string({ nullable: true, resolve: (s) => s.asOf?.toISOString() ?? null }),
+      // The store's own domain once its plan no longer includes one (SAAS §8, #1843); null otherwise.
+      ownDomain: t.field({ type: OwnDomain, nullable: true, resolve: (_, __, ctx) => service(ctx).planDomain() }),
     }),
   })
 
@@ -358,6 +368,8 @@ export const registerBilling = (builder: StoreBuilder) => {
       staff: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.staff }),
       suppliers: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.suppliers }),
       riders: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.riders }),
+      // The enforced on/off settings (plan keys) the plan to come turns off, each paused when it takes effect (#1843).
+      features: t.exposeStringList('features'),
       // Live offers, currencies and languages over the plan's limit, null when they fit (#1842). A currency's or
       // language's id is its code; the main one always stays.
       offers: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.offers }),

@@ -162,6 +162,12 @@ enum BillingInterval {
   YEAR
 }
 
+type BillingOwnDomain {
+  host: String
+  paused: Boolean
+  servesUntil: String
+}
+
 type BillingPlan {
   current: Boolean
   description: String
@@ -191,6 +197,7 @@ type BillingSubscription {
   card: BillingCard
   collectedBy: String
   interval: BillingInterval
+  ownDomain: BillingOwnDomain
   partnerName: String
   periodEnd: String
   periodStart: String
@@ -1981,6 +1988,7 @@ type PlanCheckout {
 
 type PlanKeep {
   currencies: PlanKeepArea
+  features: [String!]
   from: String
   kept: [ID!]
   languages: PlanKeepArea

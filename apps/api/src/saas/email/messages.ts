@@ -275,6 +275,14 @@ export const en = {
       reports_custom: 'Custom reports',
     } as Record<string, string>,
   },
+  // #1843: a plan without your own domain keeps it serving 30 more days (SAAS §8).
+  storeDomainEnding: {
+    subject: (host: string) => `${host} stops working on your plan soon`,
+    heading: 'Your own domain stops soon',
+    body: (store: string, host: string, date: string) =>
+      `${store}’s plan no longer includes your own domain. ${host} keeps working until ${date}; after that, shoppers who go to it are sent to your free address.`,
+    kept: 'Nothing is deleted: the domain stays set up, and a plan that includes it brings it back at once.',
+  },
   storeRoleChanged: {
     subject: (store: string) => `Your role in ${store} has changed`,
     heading: 'Your role has changed',

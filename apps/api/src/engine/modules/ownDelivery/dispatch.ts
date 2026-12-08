@@ -193,7 +193,9 @@ export const createDispatch = (deps: { sql: postgres.Sql; context: TenantContext
       await serialise(tx, `dispatch:${context.storeId}:${riderId}`)
       const r = await queries.activeRider(tx, context.storeId, riderId)
       if (!r) throw new DispatchRefused('UNAUTHENTICATED')
-      if (online && (!(await queries.ownDeliveryEnabled(tx, context.storeId)) || !(await selectStoreEntitlement(tx, context.storeId, 'own_delivery', f.now)).enabled)) throw new DispatchRefused('UNAVAILABLE')
+      // A plan without own delivery still lets a rider carrying one go online to finish it (#1843).
+      const inPlan = async () => (await selectStoreEntitlement(tx, context.storeId, 'own_delivery', f.now)).enabled === true || (await queries.riderDeliveries(tx, context.storeId, riderId)).length > 0
+      if (online && (!(await queries.ownDeliveryEnabled(tx, context.storeId)) || !(await inPlan()))) throw new DispatchRefused('UNAVAILABLE')
       if (!online) await releaseRiderDeliveries(tx, f, riderId, 'offline')
       else await queries.setOnline(tx, context.storeId, riderId, true, f.now)
       if (online && !r.online_at) await record(tx, f, dispatchAudit.online, riderId)

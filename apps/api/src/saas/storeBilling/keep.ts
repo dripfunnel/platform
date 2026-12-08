@@ -7,7 +7,8 @@ import { selectStoreForUpdate } from '#db/scoped/stores'
 import { applyPlan, applyProductKeep, markTrialEndFailed, markTrialUnpaid, saveKeepPicks, selectBillingSubscription, selectEndedTrials, selectFreePlan } from '#db/scoped/storeBilling'
 import { selectCurrentVersions } from '#db/scoped/partnerPlans'
 import { applyPeopleKeep, keepAreas, saveKeepPeoplePicks, selectKeepPeoplePicks, type KeepArea } from '#db/scoped/keepPeople'
-import { applySellingKeep, planKeyOf, saveKeepSellingPicks, selectKeepSellingPicks, sellingAreas, type SellingArea } from '#db/scoped/keepSelling'
+import { keepFeaturesWithinPlan } from './features'
+import { applyGroupOfferPause, applySellingKeep, planKeyOf, saveKeepSellingPicks, selectKeepSellingPicks, sellingAreas, type SellingArea } from '#db/scoped/keepSelling'
 import { endRiderSessions } from '#db/scoped/riders'
 import { deleteRiderDevices } from '#db/scoped/pushDevices'
 import { releaseRiderDeliveries } from '#engine/modules/ownDelivery/index'
@@ -30,6 +31,8 @@ const billingJob = (partnerId: string, storeId: string) =>
 
 /** A people area's limit on the plan the store is on now; a plan that sets none holds everyone. */
 export const peopleLimitOf = async (tx: ScopedSql, storeId: string, area: KeepArea, at: Date): Promise<number> => {
+  // A plan without suppliers at all pauses every one (#1843).
+  if (area === 'suppliers' && (await selectStoreEntitlement(tx, storeId, 'suppliers_enabled', at)).enabled !== true) return 0
   const { amount } = await selectStoreEntitlement(tx, storeId, area, at)
   return Math.min(amount ?? UNLIMITED, UNLIMITED)
 }
@@ -61,6 +64,8 @@ const keepPeopleIn = async (tx: ScopedSql, activity: ActivityLog, sub: { partner
 
 /** A live offer, currency or language limit on the plan the store is on now; a plan that sets none holds them all. */
 export const sellingLimitOf = async (tx: ScopedSql, storeId: string, area: SellingArea, at: Date): Promise<number> => {
+  // A plan without offers at all pauses every one (#1843).
+  if (area === 'offers' && (await selectStoreEntitlement(tx, storeId, 'offers', at)).enabled !== true) return 0
   const { amount } = await selectStoreEntitlement(tx, storeId, planKeyOf[area], at)
   return Math.min(amount ?? UNLIMITED, UNLIMITED)
 }
@@ -72,7 +77,10 @@ const sellingAudit = {
 } as const
 
 const keepSellingIn = async (tx: ScopedSql, activity: ActivityLog, sub: { partner_id: string; plan_name: string }, storeId: string, area: SellingArea, picks: readonly string[], at: Date): Promise<void> => {
-  for (const c of await applySellingKeep(tx, area, storeId, picks, await sellingLimitOf(tx, storeId, area, at), at)) {
+  const groupOffers = area !== 'offers' || (await selectStoreEntitlement(tx, storeId, 'group_offers', at)).enabled === true
+  const changes = await applySellingKeep(tx, area, storeId, picks, await sellingLimitOf(tx, storeId, area, at), at, groupOffers)
+  if (!groupOffers) changes.push(...(await applyGroupOfferPause(tx, storeId, at)))
+  for (const c of changes) {
     await activity.record(tx, {
       ...billingJob(sub.partner_id, storeId),
       action: sellingAudit[area][c.change],
@@ -100,6 +108,7 @@ export const keepWithinPlan = async (tx: ScopedSql, activity: ActivityLog, store
   for (const area of keepAreas) await keepPeopleIn(tx, activity, sub, storeId, area, picks[area], at)
   const selling = await selectKeepSellingPicks(tx, storeId)
   for (const area of sellingAreas) await keepSellingIn(tx, activity, sub, storeId, area, selling[area], at)
+  await keepFeaturesWithinPlan(tx, activity, sub, storeId, at)
 }
 
 /** One area kept within the plan the store is on now: an Owner's save touches only what they chose (#1841). */

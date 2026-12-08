@@ -25,7 +25,7 @@ const rows = [row('p1', 'Saree'), row('p2', 'Kurta'), row('p3', 'Dupatta'), row(
 const page = (r: ProductRow[], next: string | null = null): ProductPage => ({ rows: r, next, previous: null })
 
 // Free keeps 2: the dupatta has an order waiting, the saree is the Owner's pick or a best seller.
-const keep: PlanKeep = { plan: { id: 'free', name: 'Free' }, limit: 2, from: '2026-10-11T00:00:00.000Z', products: 5, paused: 3, kept: ['p3', 'p1'], waiting: ['p3'], staff: null, suppliers: null, riders: null, offers: null, currencies: null, languages: null }
+const keep: PlanKeep = { plan: { id: 'free', name: 'Free' }, limit: 2, from: '2026-10-11T00:00:00.000Z', products: 5, paused: 3, kept: ['p3', 'p1'], waiting: ['p3'], staff: null, suppliers: null, riders: null, offers: null, currencies: null, languages: null, features: [] }
 
 const owner: Acting = { store: { id: 's1', name: 'Kesari' }, role: 'owner', tier: null, seller: null, plan: null, permissions: ['billing'] }
 const manager: Acting = { ...owner, role: 'manager', permissions: ['reports.read'] }
@@ -122,6 +122,17 @@ describe('Choose what to keep', () => {
       expect(screen.getByRole('link', { name: words.nothing.action }).getAttribute('href')).toBe('/billing')
       cleanup()
     }
+  })
+
+  it('says what pauses with a switch Free lacks, with nothing to tick or save when that is all', async () => {
+    billing.loadPlanKeep.mockResolvedValue({ ...keep, products: 2, paused: 0, features: ['custom_domain', 'aplus', 'brand_new_switch'] })
+    await show(owner)
+    expect(screen.getByRole('heading', { name: 'Not on Free' })).toBeTruthy()
+    expect(screen.getByText(words.features.effects.custom_domain)).toBeTruthy()
+    expect(screen.getByText(words.features.effects.aplus)).toBeTruthy()
+    expect(screen.getByText(words.features.effects.other)).toBeTruthy()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Keep these/ })).toBeNull()
   })
 
   it('never lets a late read replace the one after it', async () => {

@@ -86,7 +86,7 @@ export const createRiderAuth = ({ sql, storeId, partnerId, activity, facts, allo
   const makeCode = async (tx: ScopedSql, phone: string): Promise<{ codeId: string; phone: string; code: string } | null> => {
     const rider = await selectRiderByPhone(tx, storeId, phone)
     if (!rider || (rider.status !== 'invited' && rider.status !== 'active')) return null
-    if (!(await ownDeliveryOn(tx, storeId, now()))) return null
+    if (!rider.on_delivery && !(await ownDeliveryOn(tx, storeId, now()))) return null
     const since = new Date(now().getTime() - tenMinutes)
     if ((await countRecentRiderCodes(tx, storeId, phone, since)) >= maxSmsCodesPer10Min) return null
     if ((await countStoreRiderCodes(tx, storeId, since)) >= maxStoreRiderCodesPer10Min) return null
@@ -122,7 +122,8 @@ export const createRiderAuth = ({ sql, storeId, partnerId, activity, facts, allo
       }
       await spendRiderCode(tx, live.id, now())
       const rider = await selectRiderByPhone(tx, storeId, phone)
-      if (!rider || !(await ownDeliveryOn(tx, storeId, now()))) return refused()
+      // A plan without own delivery still lets a rider back in to finish what they carry (#1843).
+      if (!rider || (!rider.on_delivery && !(await ownDeliveryOn(tx, storeId, now())))) return refused()
       if (rider.status === 'suspended') {
         await activity.record(tx, entry('rider.sign_in_failed', rider, 'failed'))
         return { ok: false, reason: 'RIDER_SUSPENDED' }

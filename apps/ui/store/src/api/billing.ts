@@ -30,6 +30,8 @@ const subscriptionSchema = z.object({
   collectedBy: z.enum(['dripfunnel', 'partner']),
   partnerName: z.string(),
   asOf: z.string().nullable(),
+  // The store's own domain once the plan no longer includes one: serving until a date, then paused (SAAS §8, #1843).
+  ownDomain: z.object({ host: z.string(), servesUntil: z.string().nullable(), paused: z.boolean() }).nullable(),
 })
 export type Subscription = z.infer<typeof subscriptionSchema>
 
@@ -113,7 +115,7 @@ export const invoicePageSize = 10
 
 const invoiceFields = 'nodes { id number kind status amount { amount currency } tax { amount currency } issuedAt paidAt lines { label kind } } pageInfo { hasNextPage endCursor }'
 const subscriptionFields =
-  'plan { id name } status interval price { amount currency } periodStart periodEnd trialEndsAt cancelAt scheduled { plan { id name } interval at } card { brand last4 expires } upiAutoPay collectedBy partnerName asOf'
+  'plan { id name } status interval price { amount currency } periodStart periodEnd trialEndsAt cancelAt scheduled { plan { id name } interval at } card { brand last4 expires } upiAutoPay collectedBy partnerName asOf ownDomain { host servesUntil paused }'
 
 export const loadBilling = async (): Promise<BillingRead> => {
   const r = await query(
@@ -229,11 +231,13 @@ const keepSchema = z.object({
   offers: keepAreaSchema.nullable(),
   currencies: keepAreaSchema.nullable(),
   languages: keepAreaSchema.nullable(),
+  // The on/off settings (plan keys) the plan to come turns off: nothing to pick, each paused when it takes effect (#1843).
+  features: z.array(z.string()),
 })
 export type PlanKeep = z.infer<typeof keepSchema>
 const personFields = 'people { id name always paused kept } next'
 const areaFields = `{ limit total paused kept always ${personFields} }`
-const keepFields = `plan { id name } limit from products paused kept waiting ${keepAreas.map((a) => `${a} ${areaFields}`).join(' ')}`
+const keepFields = `plan { id name } limit from products paused kept waiting features ${keepAreas.map((a) => `${a} ${areaFields}`).join(' ')}`
 
 /** What a smaller plan keeps (SAAS §6.2); null when nothing is over its limit, so nothing pauses. */
 export const loadPlanKeep = async (): Promise<PlanKeep | null> => (await query(`{ planKeep { ${keepFields} } }`, z.object({ planKeep: keepSchema.nullable() }))).planKeep

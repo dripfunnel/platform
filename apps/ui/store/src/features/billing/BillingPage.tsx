@@ -244,6 +244,16 @@ export const BillingPage = () => {
           <strong>{fill(words.banners.closing.title, { date: dayOf(sub.cancelAt) })}</strong> {words.banners.closing.body}
         </Strip>
       )}
+      {sub?.ownDomain && (
+        <Strip tone={sub.ownDomain.paused ? 'warning' : 'info'}>
+          <strong>
+            {sub.ownDomain.servesUntil
+              ? fill(words.banners.ownDomain.until, { host: sub.ownDomain.host, date: dayOf(sub.ownDomain.servesUntil) })
+              : fill(words.banners.ownDomain.paused, { host: sub.ownDomain.host })}
+          </strong>{' '}
+          {words.banners.ownDomain.body}
+        </Strip>
+      )}
       {sub?.scheduled && (
         <Strip
           tone="info"

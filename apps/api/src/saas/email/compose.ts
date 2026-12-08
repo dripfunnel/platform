@@ -26,6 +26,7 @@ import { selectOrderEmail, selectShipmentToTell, type OrderEmailRow } from '#db/
 import { selectBillingAccount } from '#db/scoped/partnerBilling'
 import { selectCataloguePlan } from '#db/scoped/partnerPlans'
 import { selectPlanNotice } from '#db/scoped/planNotice'
+import { selectPlanDomainById } from '#db/scoped/planFeatures'
 import { selectActivePartnerEmails, selectInvitedPartnerRole, selectLivePortalHost, selectPartner, selectPartnerDomainById, selectPartnerHosts, selectRecordPartner } from '#db/scoped/partners'
 import { selectActiveStoreOwnerEmails, selectStore } from '#db/scoped/stores'
 import { selectActiveStaffEmails } from '#db/scoped/staffMembers'
@@ -107,6 +108,7 @@ const payloads = {
   'plan-retired-move': z.object({ storeId: id, planId: id, changeAt: z.iso.datetime() }),
   'store-plan-changed': z.object({ storeId: id, planId: id, when: z.enum(['next', 'now']) }),
   'store-plan-notice': z.object({ storeId: id, changedAt: z.iso.datetime() }),
+  'store-domain-ending': z.object({ storeId: id, domainId: id, endsAt: z.iso.datetime() }),
   'store-suspended': z.object({ storeId: id, reason: z.string().max(500) }),
   'store-restored': z.object({ storeId: id }),
   'store-archived': z.object({ storeId: id }),
@@ -451,6 +453,17 @@ export const prepareEmail = async (tx: ScopedSql, row: { payload: unknown; partn
       if (paused.length > 0 && !host) throw new NoPortalHost()
       const action = host ? { label: w.action, url: `https://${host}/billing/keep` } : undefined
       return { send: true, accountSecurity: false, to: m.to, voice: m.voice, brand: m.brand, content: { subject: w.subject(m.store.name), heading: w.heading, paragraphs, ...(action ? { action } : {}) } }
+    }
+    case 'store-domain-ending': {
+      const p = parse(t)
+      const m = await merchant(tx, p.storeId, row.partnerId)
+      if (m === 'mismatch') return { send: false, reason: 'tenant_mismatch' }
+      // An upgrade or a removal before it went closes it: the domain no longer ends then.
+      const domain = m && (await selectPlanDomainById(tx, p.domainId))
+      if (!m || !domain || domain.store_id !== p.storeId || domain.plan_ends_at?.getTime() !== new Date(p.endsAt).getTime()) return { send: false, reason: 'link_closed' }
+      if (m.to.length === 0) return { send: false, reason: 'no_recipient' }
+      const w = en.storeDomainEnding
+      return { send: true, accountSecurity: false, to: m.to, voice: m.voice, brand: m.brand, content: { subject: w.subject(domain.host), heading: w.heading, paragraphs: [w.body(m.store.name, domain.host, en.date(new Date(p.endsAt))), w.kept] } }
     }
     case 'store-suspended': {
       const p = parse(t)

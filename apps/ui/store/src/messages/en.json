@@ -7147,6 +7147,11 @@
       "YEAR": "Yearly"
     },
     "banners": {
+      "ownDomain": {
+        "until": "{host} works until {date}.",
+        "paused": "{host} is paused.",
+        "body": "Your plan doesn’t include your own domain, so once it stops, shoppers there go to your free address. It stays set up: a plan with your own domain brings it back at once."
+      },
       "scheduled": {
         "title": "You move to {plan} on {date}.",
         "body": "Until then nothing changes. After that, anything over its limits is paused — never deleted.",
@@ -7541,6 +7546,24 @@
       }
     },
     "fullArea": "{plan} has room for {limit} here — untick one first.",
+    "features": {
+      "title": "Not on {plan}",
+      "note": "Nothing to pick here: each stops when {plan} starts, is kept as it is, and comes back with a plan that has it.",
+      "effects": {
+        "offers": "Every offer pauses. Orders already placed keep their discount.",
+        "group_offers": "Customer-group offers and tiers pause.",
+        "suppliers_enabled": "Suppliers can’t sign in. Their products follow the products list.",
+        "own_delivery": "Checkout stops offering it. Deliveries on the way finish with their rider.",
+        "custom_domain": "Your own domain works 30 more days, then shoppers go to your free address.",
+        "powered_by_removal": "“Powered by” shows in your footer again from your next publish.",
+        "size_charts": "Hidden on your shop and kept.",
+        "badges": "Hidden on your shop and kept.",
+        "faqs_related": "Hidden on your shop and kept.",
+        "aplus": "Hidden on your shop and kept.",
+        "product_video": "Hidden on your shop and kept.",
+        "other": "Stops, and comes back with a plan that has it."
+      }
+    },
     "more": "Show more",
     "note": "Nothing is deleted. Paused products, currencies and languages are hidden from shoppers and kept as they are; paused offers give no discount; paused people show “Paused — over your plan” and can’t sign in. Choose a bigger plan any time and everything comes back exactly as it was.",
     "back": "Back",
@@ -7879,6 +7902,11 @@
       "currency.plan_restored": "brought back currency {target} — the plan has room",
       "language.plan_paused": "paused language {target} — over the plan",
       "language.plan_restored": "brought back language {target} — the plan has room",
+      "plan.feature_paused": "paused {target} — not on the plan",
+      "plan.feature_restored": "brought back {target} — on the plan again",
+      "domain.plan_ending": "started the 30 days left on {target} — not on the plan",
+      "domain.plan_paused": "stopped serving {target} — not on the plan",
+      "domain.plan_restored": "reconnected {target} — on the plan again",
       "store.setup_step_skipped": "skipped a setup step",
       "shipping.area_replaced": "replaced the delivery areas",
       "courier.connected": "connected a courier",

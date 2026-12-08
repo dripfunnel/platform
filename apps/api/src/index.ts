@@ -197,7 +197,7 @@ import { localActionsKeys, localStorefrontR2 } from '#integrations/local/builds'
 import type { BuildDeps } from '#saas/storefronts/index'
 import { storefrontCreateKind, storefrontUndoKind, type CreateStorefrontParams, type UndoStorefrontParams } from '#saas/storefronts/index'
 import { activityLog } from '#saas/activity/index'
-import { endTrials, planFollowKind, planKeepKind, queueRenewalReminders, queueSubscriptionFollows, suspendOverdueStores } from '#saas/storeBilling/index'
+import { endTrials, pauseEndedDomainGrace, planFollowKind, planKeepKind, queueRenewalReminders, queueSubscriptionFollows, suspendOverdueStores } from '#saas/storeBilling/index'
 import { planFollowDeliverer } from '#jobs/queues/deliverers/planFollow'
 import { planKeepDeliverer } from '#jobs/queues/deliverers/planKeep'
 import { createStaffActivityService } from '#saas/staffActivity/index'
@@ -1320,6 +1320,15 @@ const endDueTrials: CronJob = async (sql) => {
   if (trials.failed > 0) logEvent({ event: 'trial_end_failed', api: 'system', code: 'store_failed', count: trials.failed })
 }
 
+// SAAS §8 (#1843): a store's own domain stops serving 30 days after its plan dropped it, and redirects to the free address.
+const endDomainGrace: CronJob = async (sql) => {
+  const paused = await pauseEndedDomainGrace(sql, activityLog, new Date()).catch((error: unknown) => {
+    logEvent({ event: 'domain_grace_failed', api: 'system', code: error instanceof Error ? error.name : 'unknown' })
+    return 0
+  })
+  if (paused > 0) logEvent({ event: 'domain_grace_ended', api: 'system', code: 'paused', count: paused })
+}
+
 // SAAS §7.4 (#1744): Razorpay renews each store's subscription; the Owner is reminded the day before, once a day.
 const remindRenewals: CronJob = async (sql) => {
   const queued = await queueRenewalReminders(sql, new Date()).catch((error: unknown) => {
@@ -1473,7 +1482,7 @@ export const cronGroups: Readonly<Record<string, readonly CronJob[]>> = {
   '* * * * *': [sweepDeliveries, expireSms, expireWhatsAppCodes, advanceCoreRollouts, relayOrHandOff, publishDuePosts],
   '*/5 * * * *': [queueDomainChecks, queueTracking, failStuckExports, releaseUnpaid, endDueTrials, suspendOverdue, markAbandoned, queueReminders, queueWishlistReminders, autoPublish],
   '0 * * * *': [refreshRates, rankProducts, purgeExpiredExports, purgeShopperSignIns, purgeRiderCodes, purgeSignups, followPlanSubscriptions],
-  '0 3 * * *': [purgeCarts, purgeWebhookLog, pruneStorefrontHistory, cleanStorefrontFiles, readStorefrontVitals, retireOldCoreImages, remindRenewals],
+  '0 3 * * *': [purgeCarts, purgeWebhookLog, pruneStorefrontHistory, cleanStorefrontFiles, readStorefrontVitals, retireOldCoreImages, remindRenewals, endDomainGrace],
 }
 
 const runCron = async (cron: string, env: Env): Promise<void> => {

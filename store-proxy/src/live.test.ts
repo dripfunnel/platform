@@ -16,7 +16,7 @@ const buildB = '00000000-0000-4000-8000-0000000000b1'
 const hostA = 'a.shops.acme.example'
 const hostB = 'www.b-shop.example'
 const folder = (store: string, build: string) => `stores/${store}/builds/${build}/`
-const store = (storeId: string, buildId: string | null, state: 'open' | 'suspended' | 'offline' = 'open', name = 'Shop', primaryHost: string | null = null): LiveHost => ({ kind: 'store', storeId, partnerId: partner, buildId, state, name, language: 'en', indexNowKey: storeId.replace(/-/g, ''), primaryHost })
+const store = (storeId: string, buildId: string | null, state: 'open' | 'suspended' | 'offline' = 'open', name = 'Shop', primaryHost: string | null = null, temporary = false): LiveHost => ({ kind: 'store', storeId, partnerId: partner, buildId, state, name, language: 'en', indexNowKey: storeId.replace(/-/g, ''), primaryHost, temporary })
 
 const objects = {
   [`${folder(storeA, build1)}index.html`]: { body: 'A one', contentType: 'text/html', cacheControl: 'no-cache', csp: "script-src 'sha256-x'" },
@@ -215,9 +215,18 @@ describe('the live site', () => {
     expect(api.forwarded.map((r) => r.url)).toEqual([`https://${hostA}/shop-api/graphql`, `https://${hostA}/delivery-api/`])
   })
 
+  it('redirects a domain the plan paused to the primary address for now only, with a 302 (#1843)', async () => {
+    const paused = 'www.a-shop.example'
+    edge.hosts.set(paused, store(storeA, build1, 'open', 'Shop', hostA, true))
+    const moved = await get(`https://${paused}/about/?ref=ad`)
+    expect([moved.status, moved.headers.get('location')]).toEqual([302, `https://${hostA}/about/?ref=ad`])
+  })
+
   it('takes a lookup with no primary address as no redirect, and refuses one that isn’t a plain host', () => {
     const answer = { kind: 'store', storeId: storeA, partnerId: partner, buildId: null, state: 'open', name: 'A', language: 'en', indexNowKey: 'a'.repeat(32) }
-    expect(parseLiveHost(answer)).toMatchObject({ primaryHost: null })
+    expect(parseLiveHost(answer)).toMatchObject({ primaryHost: null, temporary: false })
+    expect(parseLiveHost({ ...answer, temporary: true })).toMatchObject({ temporary: true })
+    expect(() => parseLiveHost({ ...answer, temporary: 'yes' })).toThrow(EdgeAnswerInvalid)
     expect(parseLiveHost({ ...answer, primaryHost: 'www.a-shop.example' })).toMatchObject({ primaryHost: 'www.a-shop.example' })
     for (const bad of ['evil.example/x', 'evil.example@x', 'EVIL.example', '', 7]) expect(() => parseLiveHost({ ...answer, primaryHost: bad })).toThrow(EdgeAnswerInvalid)
   })

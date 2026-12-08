@@ -15,15 +15,18 @@ export interface EdgeHostRow {
   indexnow_key: string
   /** Every other address of the store redirects here (SAAS §8). */
   primary_host: string | null
+  /** The host is the store's own domain its plan paused: the redirect is temporary, as an upgrade brings it back (#1843). */
+  plan_paused: boolean
 }
 
 export const selectEdgeHost = async (tx: ScopedSql, host: string, shopDomain: string | null): Promise<EdgeHostRow | null> => {
   const rows = await tx<EdgeHostRow[]>`
     select s.id as store_id, s.partner_id, s.name, s.main_language, s.status, f.live_build_id, f.indexnow_key,
       ${primaryHostOf(tx, shopDomain)} as primary_host,
-      (s.status = 'cancelled' and exists (select 1 from store_subscription x where x.store_id = s.id and x.cancel_at > now())) as selling_out
+      (s.status = 'cancelled' and exists (select 1 from store_subscription x where x.store_id = s.id and x.cancel_at > now())) as selling_out,
+      exists (select 1 from custom_domain c where c.store_id = s.id and lower(c.host) = ${host.toLowerCase()} and c.paused_by is not null) as plan_paused
     from store s join storefront f on f.store_id = s.id
-    where ${storefrontHostMatch(tx, host, shopDomain)}
+    where ${storefrontHostMatch(tx, host, shopDomain, true)}
     limit 2`
   // Two stores claiming one host is a data fault: neither is served, as in the Shop API.
   return rows.length === 1 ? (rows[0] ?? null) : null
