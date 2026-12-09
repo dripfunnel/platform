@@ -289,6 +289,55 @@ describe('the merchant app’s Google token', () => {
     expect(await made.json()).toMatchObject({ ok: true, step: 'done', storeId: expect.any(String), token: expect.any(String) })
   })
 
+  describe('while the partner’s WhatsApp is on', () => {
+    const phone = '+919845033441'
+    const appStart = async (email: string, subdomain: string) => {
+      codes.set(`token-${email}`, { claims: { email, name: 'Wanda' }, clientId: clientA })
+      const token = String((await exchange(`token-${email}`)).body['signupToken'])
+      const call = async (path: string, body: unknown, headers: Record<string, string> = {}) => {
+        const response = await handleStoreAuth(new Request(`https://${host}${path}`, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.7', ...headers }, body: JSON.stringify(body) }), deps())
+        return { cookies: response.headers.getSetCookie(), body: (await response.json()) as Record<string, unknown> }
+      }
+      expect((await call('/api/auth/sign-up/store', { storeName: 'Wanda', subdomain, country: 'IN' })).body).toMatchObject({ ok: true, step: 'phone' })
+      return call
+    }
+    const sentCode = async () =>
+      (await db.sql<{ payload: { code?: string; vars?: { code: string } } }[]>`select payload from outbox where kind in ('sms', 'whatsapp') and payload->>'to' = ${phone} order by created_at desc limit 1`).map((r) => r.payload.code ?? r.payload.vars?.code ?? '')[0] ?? ''
+
+    beforeAll(async () => {
+      await db.sql`update partner set whatsapp_enabled = true where id = ${t.partnerA}`
+    })
+    afterAll(async () => {
+      await db.sql`update partner set whatsapp_enabled = false where id = ${t.partnerA}`
+    })
+
+    it('takes the bearer through the number’s code to a store and a session in the body', async () => {
+      const call = await appStart('wanda@gmail.example', 'wanda-google')
+      expect((await call('/api/auth/sign-up/send-phone', { phone })).body).toMatchObject({ ok: true, channel: 'whatsapp' })
+      const made = await call('/api/auth/sign-up/verify-phone', { code: await sentCode() })
+      expect(made.cookies).toEqual([])
+      expect(made.body).toMatchObject({ ok: true, step: 'done', storeId: expect.any(String), token: expect.any(String) })
+    })
+
+    it('never takes a bearer from a browser on the number’s routes', async () => {
+      const call = await appStart('bea@gmail.example', 'bea-google')
+      const browser = { origin: `https://${host}` }
+      expect((await call('/api/auth/sign-up/send-phone', { phone }, browser)).body).toMatchObject({ ok: false, code: 'SIGNUP_EXPIRED' })
+      expect((await call('/api/auth/sign-up/verify-phone', { code: '000000' }, browser)).body).toMatchObject({ ok: false, code: 'SIGNUP_EXPIRED' })
+    })
+
+    it('answers STEP_SKIPPED over the bearer when WhatsApp goes off at the number', async () => {
+      const call = await appStart('stella@gmail.example', 'stella-google')
+      await db.sql`update partner set whatsapp_enabled = false where id = ${t.partnerA}`
+      try {
+        expect((await call('/api/auth/sign-up/send-phone', { phone })).body).toMatchObject({ ok: false, code: 'STEP_SKIPPED' })
+        expect((await call('/api/auth/sign-up/verify-phone', { code: '000000' })).body).toMatchObject({ ok: false, code: 'STEP_SKIPPED' })
+      } finally {
+        await db.sql`update partner set whatsapp_enabled = true where id = ${t.partnerA}`
+      }
+    })
+  })
+
   it('never reads a sign-up cookie on the app’s routes, nor a bearer from a browser', async () => {
     codes.set('token-cookie', { claims: { email: 'cora@gmail.example', name: 'Cora' }, clientId: clientA })
     const token = String((await exchange('token-cookie')).body['signupToken'])
