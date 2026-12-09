@@ -32,6 +32,8 @@ const api = vi.hoisted(() => ({
 vi.mock('../../api/billing', async (actual) => ({ ...(await actual<typeof import('../../api/billing')>()), ...api }))
 const download = vi.hoisted(() => ({ downloadCsv: vi.fn() }))
 vi.mock('../common/download', () => download)
+const profile = vi.hoisted(() => ({ loadProfile: vi.fn() }))
+vi.mock('../../api/profile', () => profile)
 
 const { BillingPage } = await import('./BillingPage')
 
@@ -246,6 +248,7 @@ describe('the Billing screen', () => {
     api.quotePlanChange.mockResolvedValueOnce(quote({ offered: ['NOW'] }))
     api.startPlanPayment.mockResolvedValue({ keyId: 'rzp_test_AbCdEf123456', subscriptionId: 'sub_T1', amount: inr('116600'), mode: 'test', upi: true })
     api.confirmPlanPayment.mockResolvedValue({ subscription: { ...own, plan: { id: 'pro', name: 'Growth Pro' }, upiAutoPay: 'ja••••@okhdfc' }, outcome: 'captured' })
+    profile.loadProfile.mockResolvedValue({ name: 'Asha Rao', email: 'asha@example.com', phone: '+919800000000' })
     const opened: Record<string, unknown>[] = []
     window.Razorpay = class {
       constructor(private readonly options: Record<string, unknown>) {
@@ -264,7 +267,7 @@ describe('the Billing screen', () => {
     await settle()
     expect(api.changePlan).not.toHaveBeenCalled()
     expect(api.startPlanPayment).toHaveBeenCalledWith('pro', 'MONTH', 'NOW')
-    expect(opened[0]).toMatchObject({ key: 'rzp_test_AbCdEf123456', subscription_id: 'sub_T1' })
+    expect(opened[0]).toMatchObject({ key: 'rzp_test_AbCdEf123456', subscription_id: 'sub_T1', prefill: { name: 'Asha Rao', email: 'asha@example.com', contact: '+919800000000' } })
     expect(api.confirmPlanPayment).toHaveBeenCalledWith({ subscriptionId: 'sub_T1', paymentId: 'pay_T1', signature: 'a'.repeat(64) })
     delete window.Razorpay
   })
@@ -275,6 +278,8 @@ describe('the Billing screen', () => {
     api.quotePlanChange.mockResolvedValueOnce(quote()).mockResolvedValueOnce(quote({ charge: inr('0'), credit: inr('0'), today: inr('0'), from: sub.periodEnd }))
     api.startPlanPayment.mockResolvedValue({ keyId: 'rzp_test_AbCdEf123456', subscriptionId: 'sub_T2', amount: inr('0'), mode: 'test', upi: true })
     api.confirmPlanPayment.mockResolvedValue({ subscription: own, outcome: 'captured' })
+    // Without the profile Checkout still opens, only asking for the contact itself.
+    profile.loadProfile.mockRejectedValue(new Error('offline'))
     window.Razorpay = class {
       constructor(private readonly options: Record<string, unknown>) {}
       open() {
