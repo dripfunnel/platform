@@ -1574,7 +1574,7 @@
       "abroadFailed": "Prices in your other currencies didn’t load, so they can’t be shown or changed here. Reload to try again.",
       "auto": "{price} · set automatically",
       "autoNone": "Set automatically once the price is saved",
-      "autoNote": "Converted from your price at today’s rate, rounded as Settings › Markets says.",
+      "autoNote": "Converted from your price at today’s rate, rounded as Settings › Store info › Currencies says.",
       "manualLabel": "Price in {currency}",
       "manualMissing": "Not for sale in {currency} until you add a price.",
       "manualInvalid": "Type a price in {currency} above zero",
