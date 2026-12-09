@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { Me } from '../../api/me'
 import { storeActions, storeTabs, type Store, type StoreAction, type StoreTab } from '../../api/stores'
-import { messages } from '../../messages'
+import { fill, messages } from '../../messages'
 import type { PartnerRole } from '../shell/partnerRoles'
 import { StoreDetail } from './StoreDetail'
 import { actionInput, storeDialog } from './storeDialog'
@@ -160,5 +160,9 @@ describe('the partner Store detail', () => {
     expect(await render(<StoreDetail me={owner} store={get('st-juniper')} tab="overview" forced="loading" onAction={noop} onRecheck={() => Promise.resolve()} onReload={noop} />)).toContain('df-skeleton')
     expect(textOf(await render(<StoreDetail me={owner} store={get('st-juniper')} tab="overview" forced="error" onAction={noop} onRecheck={() => Promise.resolve()} onReload={noop} />))).toContain(words.error.title)
     expect(textOf(await detail(get('st-juniper'), 'overview', 'partner-read-only'))).toContain(messages.states.readonly.title)
+  })
+
+  it('tells the partner a store paid by subscription can only move now', () => {
+    expect(fill(words.refused.PAID_BY_SUBSCRIPTION, { verb: words.verbs.changePlan, name: 'Harbor' })).toBe('Harbor pays for its plan by subscription, so the change can’t wait for its billing date. Move it now instead.')
   })
 })

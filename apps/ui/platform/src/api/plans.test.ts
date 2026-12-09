@@ -75,11 +75,14 @@ describe('loadPlanEditor', () => {
 
 describe('the plan mutations', () => {
   it('creates a new plan and updates an existing one, sending applyTo only to the update', async () => {
-    answer.mockReturnValue({ data: { createPlan: { ok: true, id: 'p9', reason: null, row: null, currency: null }, updatePlan: { ok: true, id: 'p1', reason: null, row: null, currency: null } } })
-    expect(await savePlan(null, input, null)).toEqual({ ok: true, id: 'p9' })
+    answer.mockReturnValue({ data: { createPlan: { ok: true, id: 'p9', reason: null, row: null, currency: null }, updatePlan: { ok: true, id: 'p1', reason: null, row: null, currency: null, leftOnPlan: 2 } } })
+    expect(await savePlan(null, input, null)).toEqual({ ok: true, id: 'p9', leftOnPlan: 0 })
     expect(answer.mock.calls[0]?.[0].query).toContain('createPlan(input: $input)')
-    expect(await savePlan('p1', input, 'renewal')).toEqual({ ok: true, id: 'p1' })
+    // A renewal move leaves stores a subscription pays for on their plan, and says how many (#1939).
+    expect(await savePlan('p1', input, 'renewal')).toEqual({ ok: true, id: 'p1', leftOnPlan: 2 })
     expect(answer.mock.calls[1]?.[0]).toMatchObject({ variables: { id: 'p1', applyTo: 'renewal' } })
+    answer.mockReturnValueOnce({ data: { retirePlan: { ok: true, id: 'p1', reason: null, row: null, currency: null, leftOnPlan: 1 } } })
+    expect(await retirePlan('p1', { keep: false, moveTo: 'p2', on: '2027-01-01T00:00:00.000Z' })).toEqual({ ok: true, leftOnPlan: 1 })
   })
 
   it('names the row above its ceiling and the currency without a price', async () => {

@@ -1,3 +1,4 @@
+import type postgres from 'postgres'
 import type { Keyset } from '#core/cursor'
 import type { CatalogExportRow } from './catalogExports'
 import { pageLimit, pgArray, type ScopedSql } from './index'
@@ -24,6 +25,8 @@ export interface BillingSubscriptionRow {
   next_plan_name: string | null
   next_interval: 'month' | 'year' | null
   change_at: Date | null
+  /** When a scheduled move last failed; it then no longer holds a trial's end back (SAAS §6.3). */
+  move_failed_at: Date | null
   stripe_customer_id: string | null
   stripe_subscription_id: string | null
   payment_method_brand: string | null
@@ -50,7 +53,7 @@ export interface BillingSubscriptionRow {
 const subscriptionColumns = (tx: ScopedSql) => tx`
   select sub.store_id, sub.partner_id, sub.plan_id, sub.plan_version, p.name as plan_name, sub.status, sub.interval, sub.currency, sub.amount,
     sub.period_start, sub.period_end, sub.trial_ends_at, sub.cancel_at, sub.next_plan_id, sub.next_plan_version, np.name as next_plan_name,
-    sub.next_interval, sub.change_at, sub.stripe_customer_id, sub.stripe_subscription_id, sub.payment_method_brand, sub.payment_method_last4,
+    sub.next_interval, sub.change_at, sub.move_failed_at, sub.stripe_customer_id, sub.stripe_subscription_id, sub.payment_method_brand, sub.payment_method_last4,
     sub.payment_method_expires, sub.payment_method_label, sub.razorpay_subscription_id, sub.razorpay_customer_id, sub.razorpay_mode, sub.stripe_mode, sub.billing_revision, to_jsonb(sub.keep_products) as keep_products, pa.name as partner_name, pa.billing_mode, s.name as store_name, s.status as store_status, f.synced_at
   from store_subscription sub
   join store s on s.id = sub.store_id
@@ -114,7 +117,7 @@ export const applyPlan = async (tx: ScopedSql, storeId: string, move: PlanMove &
     update store_subscription set plan_id = ${move.planId}, plan_version = ${move.planVersion}, interval = ${move.interval}, amount = ${move.amount},
       stripe_subscription_id = coalesce(${move.subscriptionId}, stripe_subscription_id), period_start = ${move.periodStart}, period_end = ${move.periodEnd},
       status = case when ${move.activate} then 'active' else status end, trial_ends_at = case when ${move.activate} then null else trial_ends_at end,
-      next_plan_id = null, next_plan_version = null, next_interval = null, change_at = null, billing_revision = billing_revision + 1
+      next_plan_id = null, next_plan_version = null, next_interval = null, change_at = null, move_failed_at = null, billing_revision = billing_revision + 1
     where store_id = ${storeId}
   `
   await tx`update store set plan_id = ${move.planId}, trial_ends_at = null where id = ${storeId}`
@@ -399,11 +402,15 @@ export const setCancelAt = async (tx: ScopedSql, storeId: string, at: Date): Pro
   `
 }
 
+/** A scheduled move the billing cron applies: due by the trial's end, it takes the place of the free plan (SAAS §4.2, §6.3). */
+const moveDueBy = (tx: ScopedSql, at: postgres.PendingQuery<postgres.Row[]>) =>
+  tx`sub.next_plan_id is not null and sub.change_at <= ${at} and not sub.paid_by_subscription`
+
 /** Trials past their end with no plan chosen, oldest first and any that failed to end last; each is locked and checked again as it ends. */
 export const selectEndedTrials = (tx: ScopedSql, now: Date, limit: number): Promise<{ store_id: string }[]> =>
   tx<{ store_id: string }[]>`
     select sub.store_id from store_subscription sub join store s on s.id = sub.store_id
-    where sub.status = 'trial' and sub.trial_ends_at <= ${now} and s.status = 'trial'
+    where sub.status = 'trial' and sub.trial_ends_at <= ${now} and s.status = 'trial' and not (${moveDueBy(tx, tx`sub.trial_ends_at`)} and sub.move_failed_at is null)
     order by sub.trial_end_failed_at nulls first, sub.trial_ends_at, sub.store_id limit ${limit}
   `
 
@@ -427,3 +434,28 @@ export const markTrialUnpaid = async (tx: ScopedSql, storeId: string): Promise<v
 /** A plan version's limit for one key, null when it sets none. */
 export const selectPlanVersionAmount = async (tx: ScopedSql, planId: string, version: number, key: string): Promise<number | null> =>
   (await tx<{ amount: number | null }[]>`select amount from plan_entitlement where plan_id = ${planId} and version = ${version} and key = ${key}`)[0]?.amount ?? null
+
+/** Scheduled moves due now for stores no subscription pays for, a trial's at its end; oldest first and any that failed last. Each is
+ * locked and checked again. */
+export const selectDueMoves = (tx: ScopedSql, now: Date, limit: number): Promise<{ store_id: string }[]> =>
+  tx<{ store_id: string }[]>`
+    select sub.store_id from store_subscription sub join store s on s.id = sub.store_id
+    where ${moveDueBy(tx, tx`${now}::timestamptz`)} and sub.status <> 'cancelled' and s.status in ('trial', 'active', 'past_due')
+      and not (sub.status = 'trial' and (sub.trial_ends_at > ${now} or sub.change_at > sub.trial_ends_at))
+    order by sub.move_failed_at nulls first, sub.change_at, sub.store_id limit ${limit}
+  `
+
+/** A partner's move dated after a trial's end outlives the free plan the trial ends to (SAAS §6.3). */
+export const keepPartnerMove = async (tx: ScopedSql, storeId: string, move: { planId: string; version: number; interval: 'month' | 'year' | null; at: Date }): Promise<void> => {
+  await tx`update store_subscription set next_plan_id = ${move.planId}, next_plan_version = ${move.version}, next_interval = ${move.interval}, change_at = ${move.at} where store_id = ${storeId}`
+}
+
+/** A move that failed goes behind the others in the next sweep. */
+export const markMoveFailed = async (tx: ScopedSql, storeId: string, at: Date): Promise<void> => {
+  await tx`update store_subscription set move_failed_at = ${at} where store_id = ${storeId} and next_plan_id is not null`
+}
+
+/** A plan that costs money with nothing paying for it leaves the store owing it, as a trial without a free plan does (SAAS §4.2). */
+export const markPlanUnpaid = async (tx: ScopedSql, storeId: string): Promise<void> => {
+  await tx`update store_subscription set status = 'past_due' where store_id = ${storeId} and status in ('trial', 'active')`
+}

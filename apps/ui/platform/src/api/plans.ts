@@ -92,7 +92,7 @@ export type PlanInput = z.infer<typeof planInput>
 export type ApplyTo = 'new' | 'renewal'
 
 export type SaveResult =
-  | { ok: true; id: string }
+  | { ok: true; id: string; leftOnPlan: number }
   | { ok: false; reason: Exclude<PlanRefusal, 'ABOVE_CEILING' | 'LAST_LIVE_PLAN' | 'DEFAULT_PLAN' | 'UNPRICED_CURRENCY'> | SettledRefusal }
   | { ok: false; reason: 'ABOVE_CEILING'; row: EntitlementKey }
 
@@ -101,7 +101,7 @@ export type MakeLiveResult = { ok: true } | { ok: false; reason: 'OWNERS_AND_ADM
 
 export type RetireInput = { keep: true } | { keep: false; moveTo: string; on: string }
 
-export type RetireResult = { ok: true } | { ok: false; reason: 'OWNERS_AND_ADMINS_ONLY' | 'LAST_LIVE_PLAN' | 'DEFAULT_PLAN' | SettledRefusal }
+export type RetireResult = { ok: true; leftOnPlan: number } | { ok: false; reason: 'OWNERS_AND_ADMINS_ONLY' | 'LAST_LIVE_PLAN' | 'DEFAULT_PLAN' | SettledRefusal }
 
 export type MakeDefaultResult = { ok: true } | { ok: false; reason: 'OWNERS_AND_ADMINS_ONLY' | SettledRefusal }
 
@@ -221,8 +221,8 @@ export const loadPlanEditor = async (id: string | null): Promise<PlanEditor | nu
 export const quotePlanPrices = async (id: string | null, prices: PlanInput['prices']): Promise<readonly PlanPrice[]> =>
   (await query(`query Quote($id: ID, $prices: [PlanPriceInput!]!) { quotePlanPrices(id: $id, prices: $prices) { ${priceFields} } }`, z.object({ quotePlanPrices: z.array(priceSchema) }), { id, prices })).quotePlanPrices
 
-const resultSchema = (field: string) => z.object({ [field]: z.object({ ok: z.boolean(), id: z.string().nullable(), reason: z.string().nullable(), row: z.string().nullable(), currency: z.string().nullable() }) })
-type Outcome = { ok: boolean; id: string | null; reason: string | null; row: string | null; currency: string | null }
+const resultSchema = (field: string) => z.object({ [field]: z.object({ ok: z.boolean(), id: z.string().nullable(), reason: z.string().nullable(), row: z.string().nullable(), currency: z.string().nullable(), leftOnPlan: z.number().int().min(0).nullable().optional() }) })
+type Outcome = { ok: boolean; id: string | null; reason: string | null; row: string | null; currency: string | null; leftOnPlan?: number | null | undefined }
 
 const mutatePlan = async (field: string, operation: string, variables: Record<string, unknown>): Promise<Outcome> =>
   (await query(operation, resultSchema(field), variables))[field] as Outcome
@@ -240,9 +240,9 @@ const wireOf = (input: PlanInput) => ({ ...input, entitlements: Object.entries(i
 export const savePlan = async (id: string | null, plan: PlanInput, applyTo: ApplyTo | null): Promise<SaveResult> => {
   const input = wireOf(plan)
   const outcome = id
-    ? await mutatePlan('updatePlan', `mutation Update($id: ID!, $input: PlanInput!, $applyTo: String) { updatePlan(id: $id, input: $input, applyTo: $applyTo) { ok id reason row currency } }`, { id, input, applyTo })
+    ? await mutatePlan('updatePlan', `mutation Update($id: ID!, $input: PlanInput!, $applyTo: String) { updatePlan(id: $id, input: $input, applyTo: $applyTo) { ok id reason row currency leftOnPlan } }`, { id, input, applyTo })
     : await mutatePlan('createPlan', `mutation Create($input: PlanInput!) { createPlan(input: $input) { ok id reason row currency } }`, { input })
-  if (outcome.ok) return { ok: true, id: outcome.id ?? id ?? '' }
+  if (outcome.ok) return { ok: true, id: outcome.id ?? id ?? '', leftOnPlan: outcome.leftOnPlan ?? 0 }
   if (outcome.reason === 'ABOVE_CEILING') {
     const row = planKeyDefs.find((candidate) => candidate.key === outcome.row)
     if (!row) throw new ApiError('ABOVE_CEILING', 'The API named no row the console knows.')
@@ -259,8 +259,8 @@ export const makePlanLive = async (id: string): Promise<MakeLiveResult> => {
 }
 
 export const retirePlan = async (id: string, input: RetireInput): Promise<RetireResult> => {
-  const outcome = await mutatePlan('retirePlan', `mutation Retire($id: ID!, $input: RetirePlanInput!) { retirePlan(id: $id, input: $input) { ok id reason row currency } }`, { id, input })
-  return outcome.ok ? { ok: true } : { ok: false, reason: refusal(outcome, ['OWNERS_AND_ADMINS_ONLY', 'LAST_LIVE_PLAN', 'DEFAULT_PLAN', ...settledRefusals] as const) }
+  const outcome = await mutatePlan('retirePlan', `mutation Retire($id: ID!, $input: RetirePlanInput!) { retirePlan(id: $id, input: $input) { ok id reason row currency leftOnPlan } }`, { id, input })
+  return outcome.ok ? { ok: true, leftOnPlan: outcome.leftOnPlan ?? 0 } : { ok: false, reason: refusal(outcome, ['OWNERS_AND_ADMINS_ONLY', 'LAST_LIVE_PLAN', 'DEFAULT_PLAN', ...settledRefusals] as const) }
 }
 
 export const makeDefaultPlan = async (id: string): Promise<MakeDefaultResult> => {

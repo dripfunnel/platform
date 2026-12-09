@@ -4,7 +4,7 @@ import { withSystemScope, type ScopedSql } from '#db/scoped/index'
 import { selectStoreEntitlement } from '#db/scoped/entitlements'
 import { UNLIMITED } from '#db/scoped/planKeys'
 import { selectStoreForUpdate } from '#db/scoped/stores'
-import { applyPlan, applyProductKeep, markTrialEndFailed, markTrialUnpaid, saveKeepPicks, selectBillingSubscription, selectEndedTrials, selectFreePlan } from '#db/scoped/storeBilling'
+import { applyPlan, applyProductKeep, keepPartnerMove, markTrialEndFailed, markTrialUnpaid, saveKeepPicks, selectBillingSubscription, selectEndedTrials, selectFreePlan } from '#db/scoped/storeBilling'
 import { selectCurrentVersions } from '#db/scoped/partnerPlans'
 import { applyPeopleKeep, keepAreas, saveKeepPeoplePicks, selectKeepPeoplePicks, type KeepArea } from '#db/scoped/keepPeople'
 import { keepFeaturesWithinPlan } from './features'
@@ -26,7 +26,7 @@ export const productLimitOf = async (tx: ScopedSql, storeId: string, at: Date): 
 }
 
 /** The `Billing` job's entry, for what a plan does by itself (LOGGING §3). */
-const billingJob = (partnerId: string, storeId: string) =>
+export const billingJob = (partnerId: string, storeId: string) =>
   ({ category: 'system', result: 'success', actorKind: 'job', actorId: null, actorLabel: 'Billing', partnerId, storeId, api: null, visibility: 'store', requestId: null, ip: null, userAgent: null }) as const
 
 /** A people area's limit on the plan the store is on now; a plan that sets none holds everyone. */
@@ -135,6 +135,8 @@ const trialEntry = (store: { id: string; partner_id: string; name: string }, rea
 const endTrial = async (tx: ScopedSql, activity: ActivityLog, storeId: string, now: Date): Promise<boolean> => {
   const sub = await selectBillingSubscription(tx, storeId, true)
   if (!sub || sub.status !== 'trial' || !sub.trial_ends_at || sub.trial_ends_at > now) return false
+  // A move due by the trial's end is the move step's, unless it failed (SAAS §4.2).
+  if (sub.next_plan_id && sub.change_at && sub.change_at <= sub.trial_ends_at && !sub.razorpay_subscription_id && !sub.stripe_subscription_id && !sub.move_failed_at) return false
   const store = await selectStoreForUpdate(tx, storeId)
   if (!store || store.status !== 'trial') return false
   const free = await selectFreePlan(tx, sub.partner_id, sub.currency)
@@ -142,6 +144,9 @@ const endTrial = async (tx: ScopedSql, activity: ActivityLog, storeId: string, n
     const version = (await selectCurrentVersions(tx, [free.id])).get(free.id)
     const amount = version?.prices.find((p) => p.currency === sub.currency)?.monthly ?? 0
     await applyPlan(tx, storeId, { planId: free.id, planVersion: free.version, interval: 'month', amount, subscriptionId: null, periodStart: now, periodEnd: addInterval(now, 'month'), activate: true })
+    if (sub.next_plan_id && sub.next_plan_version && sub.change_at && sub.change_at > sub.trial_ends_at && !sub.move_failed_at) {
+      await keepPartnerMove(tx, storeId, { planId: sub.next_plan_id, version: sub.next_plan_version, interval: sub.next_interval, at: sub.change_at })
+    }
     await transitionStore(tx, store, { to: 'active' }, now)
     await keepWithinPlan(tx, activity, storeId, now)
     await activity.record(tx, trialEntry(store, 'free_plan', [{ field: 'plan', before: sub.plan_id, after: free.id }]))

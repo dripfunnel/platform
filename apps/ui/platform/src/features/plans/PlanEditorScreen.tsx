@@ -3,7 +3,7 @@ import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { makePlanLive, quotePlanPrices, retirePlan, savePlan, type ApplyTo, type MakeLiveResult, type PlanPrice } from '../../api/plans'
 import { harnessEnabled } from '../../harness'
-import { fill, messages } from '../../messages'
+import { fill, formatCount, messages, plural } from '../../messages'
 import { planEditorStates } from './plansHarness'
 import { draftOf, inputOf, type PlanDraft } from './planDraft'
 import { retireDialog, retireInput, saveDialog, type PlanDialog } from './planDialogs'
@@ -16,6 +16,9 @@ export const makeLiveRefusal = (result: Exclude<MakeLiveResult, { ok: true }>): 
     : result.currency
       ? fill(messages.plans.refused.UNPRICED_CURRENCY, { currency: result.currency })
       : messages.plans.refused.UNPRICED
+
+// A bulk move leaves stores a subscription pays for on their plan (SAAS §7.4); the toast says how many.
+export const withLeft = (text: string, left: number): string => (left > 0 ? `${text} ${fill(plural(messages.plans.toasts.leftOnPlan, left), { count: formatCount(left) })}` : text)
 
 const planRoute = getRouteApi('/_app/plans_/$planId')
 const shellRoute = getRouteApi('/_app')
@@ -76,7 +79,7 @@ export const PlanEditorScreen = () => {
           const reason = result.reason === 'ABOVE_CEILING' ? fill(messages.plans.refused.ABOVE_CEILING, { row: (messages.plans.editor.rows as Record<string, string>)[result.row] ?? result.row }) : messages.plans.refused[result.reason]
           return refused(reason)
         }
-        setToast(fill(applyTo === 'renewal' ? messages.plans.toasts.savedRenewal : applyTo === 'new' ? messages.plans.toasts.savedNew : messages.plans.toasts.saved, { plan: input.name }))
+        setToast(withLeft(fill(applyTo === 'renewal' ? messages.plans.toasts.savedRenewal : applyTo === 'new' ? messages.plans.toasts.savedNew : messages.plans.toasts.saved, { plan: input.name }), result.leftOnPlan))
         if (planId === 'new') return navigate({ to: '/plans/$planId', params: { planId: result.id }, search: (prev) => prev })
         await router.invalidate()
       })
@@ -111,7 +114,7 @@ export const PlanEditorScreen = () => {
       .then(async (result) => {
         setBusy(false)
         if (!result.ok) return refused(messages.plans.refused[result.reason])
-        setToast(fill(messages.plans.toasts.retired, { plan: name }))
+        setToast(withLeft(fill(messages.plans.toasts.retired, { plan: name }), result.leftOnPlan))
         await router.invalidate()
       })
       .catch(() => {

@@ -61,11 +61,12 @@ export const removeLimitOverride = async (tx: ScopedSql, storeId: string, id: st
     `
   )[0] ?? null
 
-export const selectSubscriptionForUpdate = async (tx: ScopedSql, storeId: string): Promise<SubscriptionRow | null> =>
+/** `paid_by_subscription`: a Razorpay or Stripe subscription charges for the plan, so only its provider moves it (SAAS §7.4). */
+export const selectSubscriptionForUpdate = async (tx: ScopedSql, storeId: string): Promise<(SubscriptionRow & { paid_by_subscription: boolean }) | null> =>
   (
-    await tx<SubscriptionRow[]>`
+    await tx<(SubscriptionRow & { paid_by_subscription: boolean })[]>`
       select store_id, partner_id, plan_id, plan_version, status, interval, currency, amount, period_start, period_end, trial_ends_at,
-             next_plan_id, next_plan_version, change_at, payment_method_last4
+             next_plan_id, next_plan_version, change_at, payment_method_last4, paid_by_subscription
       from store_subscription where store_id = ${storeId} for update
     `
   )[0] ?? null
@@ -77,7 +78,7 @@ export const moveSubscriptionNow = async (tx: ScopedSql, storeId: string, planId
 
 /** The move happens at `changeAt` (SAAS §6.3); billing (#201) applies it there. */
 export const scheduleSubscriptionMove = async (tx: ScopedSql, storeId: string, planId: string, version: number, changeAt: Date): Promise<void> => {
-  await tx`update store_subscription set next_plan_id = ${planId}, next_plan_version = ${version}, change_at = ${changeAt} where store_id = ${storeId}`
+  await tx`update store_subscription set next_plan_id = ${planId}, next_plan_version = ${version}, change_at = ${changeAt}, move_failed_at = null where store_id = ${storeId}`
 }
 
 /** A plan change scheduled for the trial's end moves with it. */

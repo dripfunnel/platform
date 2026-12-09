@@ -113,6 +113,7 @@ const ResultType = builder.objectRef<Result>('PlanResult').implement({
     reason: t.string({ nullable: true, resolve: (r) => (r.ok ? null : r.reason) }),
     row: t.string({ nullable: true, resolve: (r) => (r.ok ? null : (r.row ?? null)) }),
     currency: t.string({ nullable: true, resolve: (r) => (r.ok ? null : (r.currency ?? null)) }),
+    leftOnPlan: t.int({ nullable: true, resolve: (r) => (r.ok ? (r.leftOnPlan ?? null) : null) }),
   }),
 })
 
