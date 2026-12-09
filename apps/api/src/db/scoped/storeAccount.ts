@@ -66,8 +66,7 @@ export const selectSubscriptionForUpdate = async (tx: ScopedSql, storeId: string
   (
     await tx<(SubscriptionRow & { paid_by_subscription: boolean })[]>`
       select store_id, partner_id, plan_id, plan_version, status, interval, currency, amount, period_start, period_end, trial_ends_at,
-             next_plan_id, next_plan_version, change_at, payment_method_last4,
-             (razorpay_subscription_id is not null or stripe_subscription_id is not null) as paid_by_subscription
+             next_plan_id, next_plan_version, change_at, payment_method_last4, paid_by_subscription
       from store_subscription where store_id = ${storeId} for update
     `
   )[0] ?? null

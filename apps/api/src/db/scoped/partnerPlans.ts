@@ -146,7 +146,7 @@ export const scheduleSubscriptionMoves = (
                  where period_end + n * case interval when 'year' then interval '1 year' else interval '1 month' end >= ${when.atRenewalAfter}::timestamptz)`
       }
     -- A move already scheduled within this plan is re-pointed; one to another plan is the store's own and kept.
-    where ${movable(tx, partnerId, fromPlanId)} and razorpay_subscription_id is null and stripe_subscription_id is null
+    where ${movable(tx, partnerId, fromPlanId)} and not paid_by_subscription
     returning store_id, change_at
   `
 
@@ -155,6 +155,6 @@ export const countPaidBySubscription = async (tx: ScopedSql, partnerId: string, 
   (
     await tx<{ n: number }[]>`
       select count(*)::int as n from store_subscription
-      where ${movable(tx, partnerId, fromPlanId)} and (razorpay_subscription_id is not null or stripe_subscription_id is not null)
+      where ${movable(tx, partnerId, fromPlanId)} and paid_by_subscription
     `
   )[0]?.n ?? 0

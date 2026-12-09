@@ -402,7 +402,7 @@ export const setCancelAt = async (tx: ScopedSql, storeId: string, at: Date): Pro
 
 /** A scheduled move the billing cron applies: due by the trial's end, it takes the place of the free plan (SAAS §4.2, §6.3). */
 const moveDueBy = (tx: ScopedSql, at: postgres.PendingQuery<postgres.Row[]>) =>
-  tx`sub.next_plan_id is not null and sub.change_at <= ${at} and sub.razorpay_subscription_id is null and sub.stripe_subscription_id is null`
+  tx`sub.next_plan_id is not null and sub.change_at <= ${at} and not sub.paid_by_subscription`
 
 /** Trials past their end with no plan chosen, oldest first and any that failed to end last; each is locked and checked again as it ends. */
 export const selectEndedTrials = (tx: ScopedSql, now: Date, limit: number): Promise<{ store_id: string }[]> =>
