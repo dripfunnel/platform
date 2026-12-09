@@ -89,6 +89,7 @@ export const actionRefusals = [
   'NOT_STUCK',
   'NO_PENDING_INVITATION',
   'NO_BILLING_DATE',
+  'PAID_BY_SUBSCRIPTION',
   'SAME_PLAN',
   'PLAN_NOT_LIVE',
   'UNPRICED_CURRENCY',

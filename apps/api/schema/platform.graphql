@@ -907,6 +907,7 @@ input PlanPriceInput {
 type PlanResult {
   currency: String
   id: String
+  leftOnPlan: Int
   ok: Boolean
   reason: String
   row: String

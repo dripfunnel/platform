@@ -197,7 +197,7 @@ import { localActionsKeys, localStorefrontR2 } from '#integrations/local/builds'
 import type { BuildDeps } from '#saas/storefronts/index'
 import { storefrontCreateKind, storefrontUndoKind, type CreateStorefrontParams, type UndoStorefrontParams } from '#saas/storefronts/index'
 import { activityLog } from '#saas/activity/index'
-import { endTrials, pauseEndedDomainGrace, planFollowKind, planKeepKind, queueRenewalReminders, queueSubscriptionFollows, suspendOverdueStores } from '#saas/storeBilling/index'
+import { applyDueMoves, endTrials, pauseEndedDomainGrace, planFollowKind, planKeepKind, queueRenewalReminders, queueSubscriptionFollows, suspendOverdueStores } from '#saas/storeBilling/index'
 import { planFollowDeliverer } from '#jobs/queues/deliverers/planFollow'
 import { planKeepDeliverer } from '#jobs/queues/deliverers/planKeep'
 import { createStaffActivityService } from '#saas/staffActivity/index'
@@ -1310,6 +1310,16 @@ const publishDuePosts: CronJob = async (sql) => {
   if (published > 0) logEvent({ event: 'scheduled_posts_published', api: 'system', code: 'due', count: published })
 }
 
+// SAAS §6.3 (#1939): a partner's scheduled move takes effect at its date for a store no subscription pays for.
+const applyScheduledMoves: CronJob = async (sql) => {
+  const moves = await applyDueMoves(sql, activityLog, new Date()).catch((error: unknown) => {
+    logEvent({ event: 'plan_moves_failed', api: 'system', code: error instanceof Error ? error.name : 'unknown' })
+    return { applied: 0, failed: 0 }
+  })
+  if (moves.applied > 0) logEvent({ event: 'plan_moves_applied', api: 'system', code: 'applied', count: moves.applied })
+  if (moves.failed > 0) logEvent({ event: 'plan_moves_failed', api: 'system', code: 'store_failed', count: moves.failed })
+}
+
 // FIRST-RELEASE §3.3: a trial that ended without a plan moves to the free plan, or owes one.
 const endDueTrials: CronJob = async (sql) => {
   const trials = await endTrials(sql, activityLog, new Date()).catch((error: unknown) => {
@@ -1480,7 +1490,7 @@ const pruneStorefrontHistory: CronJob = async (sql) => {
 /** wrangler.jsonc's `triggers.crons`, each with the jobs it runs (#477); the outbox relay goes last, since it throws. */
 export const cronGroups: Readonly<Record<string, readonly CronJob[]>> = {
   '* * * * *': [sweepDeliveries, expireSms, expireWhatsAppCodes, advanceCoreRollouts, relayOrHandOff, publishDuePosts],
-  '*/5 * * * *': [queueDomainChecks, queueTracking, failStuckExports, releaseUnpaid, endDueTrials, suspendOverdue, markAbandoned, queueReminders, queueWishlistReminders, autoPublish],
+  '*/5 * * * *': [queueDomainChecks, queueTracking, failStuckExports, releaseUnpaid, applyScheduledMoves, endDueTrials, suspendOverdue, markAbandoned, queueReminders, queueWishlistReminders, autoPublish],
   '0 * * * *': [refreshRates, rankProducts, purgeExpiredExports, purgeShopperSignIns, purgeRiderCodes, purgeSignups, followPlanSubscriptions],
   '0 3 * * *': [purgeCarts, purgeWebhookLog, pruneStorefrontHistory, cleanStorefrontFiles, readStorefrontVitals, retireOldCoreImages, remindRenewals, endDomainGrace],
 }

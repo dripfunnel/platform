@@ -26,7 +26,7 @@ export const productLimitOf = async (tx: ScopedSql, storeId: string, at: Date): 
 }
 
 /** The `Billing` job's entry, for what a plan does by itself (LOGGING §3). */
-const billingJob = (partnerId: string, storeId: string) =>
+export const billingJob = (partnerId: string, storeId: string) =>
   ({ category: 'system', result: 'success', actorKind: 'job', actorId: null, actorLabel: 'Billing', partnerId, storeId, api: null, visibility: 'store', requestId: null, ip: null, userAgent: null }) as const
 
 /** A people area's limit on the plan the store is on now; a plan that sets none holds everyone. */
@@ -135,6 +135,8 @@ const trialEntry = (store: { id: string; partner_id: string; name: string }, rea
 const endTrial = async (tx: ScopedSql, activity: ActivityLog, storeId: string, now: Date): Promise<boolean> => {
   const sub = await selectBillingSubscription(tx, storeId, true)
   if (!sub || sub.status !== 'trial' || !sub.trial_ends_at || sub.trial_ends_at > now) return false
+  // A move due by the trial's end is the move step's (SAAS §4.2).
+  if (sub.next_plan_id && sub.change_at && sub.change_at <= sub.trial_ends_at && !sub.razorpay_subscription_id && !sub.stripe_subscription_id) return false
   const store = await selectStoreForUpdate(tx, storeId)
   if (!store || store.status !== 'trial') return false
   const free = await selectFreePlan(tx, sub.partner_id, sub.currency)

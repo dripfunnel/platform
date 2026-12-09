@@ -61,11 +61,13 @@ export const removeLimitOverride = async (tx: ScopedSql, storeId: string, id: st
     `
   )[0] ?? null
 
-export const selectSubscriptionForUpdate = async (tx: ScopedSql, storeId: string): Promise<SubscriptionRow | null> =>
+/** `paid_by_subscription`: a Razorpay or Stripe subscription charges for the plan, so only its provider moves it (SAAS §7.4). */
+export const selectSubscriptionForUpdate = async (tx: ScopedSql, storeId: string): Promise<(SubscriptionRow & { paid_by_subscription: boolean }) | null> =>
   (
-    await tx<SubscriptionRow[]>`
+    await tx<(SubscriptionRow & { paid_by_subscription: boolean })[]>`
       select store_id, partner_id, plan_id, plan_version, status, interval, currency, amount, period_start, period_end, trial_ends_at,
-             next_plan_id, next_plan_version, change_at, payment_method_last4
+             next_plan_id, next_plan_version, change_at, payment_method_last4,
+             (razorpay_subscription_id is not null or stripe_subscription_id is not null) as paid_by_subscription
       from store_subscription where store_id = ${storeId} for update
     `
   )[0] ?? null

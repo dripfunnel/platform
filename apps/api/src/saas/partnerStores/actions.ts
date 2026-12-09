@@ -55,7 +55,7 @@ export const storeActionAudit = {
 } as const
 
 export type StateRefusal = 'NOT_ON_TRIAL' | 'ALREADY_SUSPENDED' | 'NOT_SUSPENDED' | 'CANCELLED' | 'NOT_STUCK' | 'NO_PENDING_INVITATION'
-export type InputRefusal = 'NOT_FOUND' | 'INVALID_INPUT' | 'PLAN_NOT_LIVE' | 'SAME_PLAN' | 'UNPRICED_CURRENCY' | 'NO_BILLING_DATE' | 'PROVIDER_UNAVAILABLE'
+export type InputRefusal = 'NOT_FOUND' | 'INVALID_INPUT' | 'PLAN_NOT_LIVE' | 'SAME_PLAN' | 'UNPRICED_CURRENCY' | 'NO_BILLING_DATE' | 'PAID_BY_SUBSCRIPTION' | 'PROVIDER_UNAVAILABLE'
 export type StoreActionRefusal = ActionRefusal | StateRefusal | InputRefusal
 export type StoreActionResult<T = object> = ({ ok: true } & T) | { ok: false; reason: StoreActionRefusal }
 
@@ -174,6 +174,8 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
       // Without a subscription there is no billing date to move on: "now" takes the plan, and
       // billing (#201) subscribes the store to its version then.
       if (!sub && when === 'next') return { ok: false, reason: 'NO_BILLING_DATE' }
+      // Only the Owner's approval of a new subscription moves a store its provider charges (SAAS §7.4).
+      if (sub?.paid_by_subscription && when === 'next') return { ok: false, reason: 'PAID_BY_SUBSCRIPTION' }
       const proration = sub && when === 'now' ? option.proration : { kind: 'none' as const }
       if (sub && when === 'next') {
         await scheduleSubscriptionMove(tx, store.id, planId, option.version, nextBillingOf(sub))

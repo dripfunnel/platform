@@ -1,3 +1,4 @@
+import type postgres from 'postgres'
 import type { Keyset } from '#core/cursor'
 import type { CatalogExportRow } from './catalogExports'
 import { pageLimit, pgArray, type ScopedSql } from './index'
@@ -114,7 +115,7 @@ export const applyPlan = async (tx: ScopedSql, storeId: string, move: PlanMove &
     update store_subscription set plan_id = ${move.planId}, plan_version = ${move.planVersion}, interval = ${move.interval}, amount = ${move.amount},
       stripe_subscription_id = coalesce(${move.subscriptionId}, stripe_subscription_id), period_start = ${move.periodStart}, period_end = ${move.periodEnd},
       status = case when ${move.activate} then 'active' else status end, trial_ends_at = case when ${move.activate} then null else trial_ends_at end,
-      next_plan_id = null, next_plan_version = null, next_interval = null, change_at = null, billing_revision = billing_revision + 1
+      next_plan_id = null, next_plan_version = null, next_interval = null, change_at = null, move_failed_at = null, billing_revision = billing_revision + 1
     where store_id = ${storeId}
   `
   await tx`update store set plan_id = ${move.planId}, trial_ends_at = null where id = ${storeId}`
@@ -399,11 +400,15 @@ export const setCancelAt = async (tx: ScopedSql, storeId: string, at: Date): Pro
   `
 }
 
+/** A scheduled move the billing cron applies: due by the trial's end, it takes the place of the free plan (SAAS §4.2, §6.3). */
+const moveDueBy = (tx: ScopedSql, at: postgres.PendingQuery<postgres.Row[]>) =>
+  tx`sub.next_plan_id is not null and sub.change_at <= ${at} and sub.razorpay_subscription_id is null and sub.stripe_subscription_id is null`
+
 /** Trials past their end with no plan chosen, oldest first and any that failed to end last; each is locked and checked again as it ends. */
 export const selectEndedTrials = (tx: ScopedSql, now: Date, limit: number): Promise<{ store_id: string }[]> =>
   tx<{ store_id: string }[]>`
     select sub.store_id from store_subscription sub join store s on s.id = sub.store_id
-    where sub.status = 'trial' and sub.trial_ends_at <= ${now} and s.status = 'trial'
+    where sub.status = 'trial' and sub.trial_ends_at <= ${now} and s.status = 'trial' and not (${moveDueBy(tx, tx`sub.trial_ends_at`)})
     order by sub.trial_end_failed_at nulls first, sub.trial_ends_at, sub.store_id limit ${limit}
   `
 
@@ -427,3 +432,32 @@ export const markTrialUnpaid = async (tx: ScopedSql, storeId: string): Promise<v
 /** A plan version's limit for one key, null when it sets none. */
 export const selectPlanVersionAmount = async (tx: ScopedSql, planId: string, version: number, key: string): Promise<number | null> =>
   (await tx<{ amount: number | null }[]>`select amount from plan_entitlement where plan_id = ${planId} and version = ${version} and key = ${key}`)[0]?.amount ?? null
+
+/** Scheduled moves due now for stores no subscription pays for, a trial's at its end; oldest first and any that failed last. Each is
+ * locked and checked again. */
+export const selectDueMoves = (tx: ScopedSql, now: Date, limit: number): Promise<{ store_id: string }[]> =>
+  tx<{ store_id: string }[]>`
+    select sub.store_id from store_subscription sub join store s on s.id = sub.store_id
+    where ${moveDueBy(tx, tx`${now}::timestamptz`)} and sub.status <> 'cancelled' and s.status in ('trial', 'active', 'past_due')
+      and not (sub.status = 'trial' and sub.trial_ends_at > ${now})
+    order by sub.move_failed_at nulls first, sub.change_at, sub.store_id limit ${limit}
+  `
+
+/** A move that failed goes behind the others in the next sweep. */
+export const markMoveFailed = async (tx: ScopedSql, storeId: string, at: Date): Promise<void> => {
+  await tx`update store_subscription set move_failed_at = ${at} where store_id = ${storeId} and next_plan_id is not null`
+}
+
+/** A plan that costs money with nothing paying for it leaves the store owing it, as a trial without a free plan does (SAAS §4.2). */
+export const markPlanUnpaid = async (tx: ScopedSql, storeId: string): Promise<void> => {
+  await tx`update store_subscription set status = 'past_due' where store_id = ${storeId} and status in ('trial', 'active')`
+}
+
+/** A plan version's price in one currency for one interval; null when it isn't priced so. */
+export const selectVersionPrice = async (tx: ScopedSql, planId: string, version: number, currency: string, interval: 'month' | 'year'): Promise<number | null> =>
+  (
+    await tx<{ amount: number | null }[]>`
+      select case when ${interval} = 'year' then yearly_amount else monthly_amount end as amount
+      from plan_price where plan_id = ${planId} and version = ${version} and currency = ${currency}
+    `
+  )[0]?.amount ?? null

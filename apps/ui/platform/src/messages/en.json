@@ -1717,6 +1717,7 @@
       "BILLING_ROLES_ONLY": "Your role can’t {verb}. Owners, Admins and Finance can.",
       "NOT_STUCK": "Nothing is stuck: the setup is running or finished.",
       "NO_BILLING_DATE": "{name} has no billing date yet, so the change can’t wait for one. Move it now instead.",
+      "PAID_BY_SUBSCRIPTION": "{name} pays for its plan by subscription, so the change can’t wait for its billing date. Move it now instead.",
       "SAME_PLAN": "{name} is already on that plan.",
       "PLAN_NOT_LIVE": "That plan isn’t live, so no store can move to it.",
       "UNPRICED_CURRENCY": "That plan has no price in {name}’s currency yet.",
@@ -2285,6 +2286,10 @@
       "savedRenewal": "{plan} saved for everyone at their next renewal.",
       "live": "Marked Live. Merchants see {plan} at signup.",
       "retired": "{plan} is retired.",
+      "leftOnPlan": {
+        "one": "{count} store pays for its plan by subscription, so it stays on it until its Owner changes plan in Billing.",
+        "other": "{count} stores pay for their plan by subscription, so they stay on it until their Owners change plan in Billing."
+      },
       "madeDefault": "New stores now start their trial on {plan}.",
       "failed": "That didn’t go through. Nothing was changed. Try again in a moment.",
       "refused": "The partner service refused it: {reason}"

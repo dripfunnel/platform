@@ -124,7 +124,11 @@ export const updatePlanStatus = async (tx: ScopedSql, planId: string, partnerId:
     where id = ${planId} and partner_id = ${partnerId} returning id
   `).length > 0
 
-/** SAAS §6.3's move, at each store's first renewal on or after a date, or on one; a store already scheduled keeps its own. */
+const movable = (tx: ScopedSql, partnerId: string, fromPlanId: string) =>
+  tx`partner_id = ${partnerId} and plan_id = ${fromPlanId} and status <> 'cancelled' and (next_plan_id is null or next_plan_id = ${fromPlanId})`
+
+/** SAAS §6.3's move, at each store's first renewal on or after a date, or on one; a store already scheduled keeps its own,
+ * and one a subscription pays for is left to its provider. */
 export const scheduleSubscriptionMoves = (
   tx: ScopedSql,
   partnerId: string,
@@ -142,6 +146,15 @@ export const scheduleSubscriptionMoves = (
                  where period_end + n * case interval when 'year' then interval '1 year' else interval '1 month' end >= ${when.atRenewalAfter}::timestamptz)`
       }
     -- A move already scheduled within this plan is re-pointed; one to another plan is the store's own and kept.
-    where partner_id = ${partnerId} and plan_id = ${fromPlanId} and status <> 'cancelled' and (next_plan_id is null or next_plan_id = ${fromPlanId})
+    where ${movable(tx, partnerId, fromPlanId)} and razorpay_subscription_id is null and stripe_subscription_id is null
     returning store_id, change_at
   `
+
+/** The stores a bulk move leaves on their plan: a subscription pays for them, so only its provider moves them (SAAS §7.4). */
+export const countPaidBySubscription = async (tx: ScopedSql, partnerId: string, fromPlanId: string): Promise<number> =>
+  (
+    await tx<{ n: number }[]>`
+      select count(*)::int as n from store_subscription
+      where ${movable(tx, partnerId, fromPlanId)} and (razorpay_subscription_id is not null or stripe_subscription_id is not null)
+    `
+  )[0]?.n ?? 0

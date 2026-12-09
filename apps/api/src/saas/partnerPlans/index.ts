@@ -10,6 +10,7 @@ import { withScope, type ScopedSql } from '#db/scoped/index'
 import { insertOutboxMany } from '#db/scoped/outbox'
 import { insertPlan, lockPartnerForPlanSave } from '#db/scoped/partners'
 import {
+  countPaidBySubscription,
   liveNameTaken,
   lockLivePlans,
   scheduleSubscriptionMoves,
@@ -76,7 +77,7 @@ export type Refusal =
   | 'OWNERS_AND_ADMINS_ONLY' | 'PRICES_ONLY' | 'ABOVE_CEILING' | 'LAST_LIVE_PLAN' | 'DEFAULT_PLAN' | 'UNPRICED_CURRENCY' | 'NEEDS_APPLY_TO' | 'NAME_TAKEN'
   | 'NOT_FOUND' | 'INVALID_STATE' | 'INVALID_TARGET' | 'INVALID_CURRENCY' | 'INVALID_INPUT'
 export type Permission = { allowed: true } | { allowed: false; reason: Refusal }
-export type Result = { ok: true; id: string } | { ok: false; reason: Refusal; row?: EntitlementRow; currency?: string }
+export type Result = { ok: true; id: string; leftOnPlan?: number } | { ok: false; reason: Refusal; row?: EntitlementRow; currency?: string }
 
 export interface PlanRowDto {
   id: string
@@ -311,13 +312,14 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
       await updatePlanText(tx, id, partnerId, input.name, input.description)
       const version = await insertPlanVersion(tx, { planId: id, partnerId, trialDays: input.trialDays, prices: pricesOf(input), entitlements: fromRows(input.entitlements), by })
       await activity.record(tx, entry(planAudit.updatePlan, { id, name: input.name }, applyTo === 'renewal' ? 'everyone at renewal' : applyTo === 'new' ? 'new signups only' : null))
-      if (applyTo === 'renewal') await moveAtRenewal(tx, id, version)
+      if (applyTo === 'renewal') return { ok: true, id, leftOnPlan: await moveAtRenewal(tx, id, version) }
       return { ok: true, id }
     })
   }
 
-  // In the same transaction as the change (0015 grants the schedule columns); each store hears 30 days ahead.
-  const moveAtRenewal = async (tx: ScopedSql, planId: string, version: number) => {
+  // In the same transaction as the change (0015 grants the schedule columns); each store hears 30 days ahead. Answers how many
+  // stores a subscription keeps on the plan (SAAS §7.4).
+  const moveAtRenewal = async (tx: ScopedSql, planId: string, version: number): Promise<number> => {
     const moved = await scheduleSubscriptionMoves(tx, partnerId, planId, { planId, version }, { atRenewalAfter: new Date(now().getTime() + noticeMs) })
     await insertOutboxMany(
       tx,
@@ -329,6 +331,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
         storeId: m.store_id,
       })),
     )
+    return countPaidBySubscription(tx, partnerId, planId)
   }
 
   const makePlanLive = (id: string): Promise<Result> =>
@@ -380,6 +383,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
       if ((await lockLivePlans(tx, partnerId)).length === 1) return { ok: false, reason: 'LAST_LIVE_PLAN' }
       if ((await selectCataloguePlan(tx, partnerId, id))?.is_default) return { ok: false, reason: 'DEFAULT_PLAN' }
       const at = now()
+      let leftOnPlan: number | undefined
       if (input.keep) {
         await updatePlanStatus(tx, id, partnerId, 'retired', { at, moveTo: null })
       } else {
@@ -388,6 +392,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
         const on = new Date(input.on)
         if (!target || !firstOfMonths(at, 3).some((d) => d.getTime() === on.getTime())) return { ok: false, reason: 'INVALID_TARGET' }
         await updatePlanStatus(tx, id, partnerId, 'retired', { at: on, moveTo: target.id })
+        leftOnPlan = await countPaidBySubscription(tx, partnerId, id)
         const moved = await scheduleSubscriptionMoves(tx, partnerId, id, { planId: target.id, version: target.version }, { on })
         // §7.3 offers the dates; the merchant hears of the move as a renewal move is announced.
         await insertOutboxMany(
@@ -402,7 +407,7 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
         )
       }
       await activity.record(tx, entry(planAudit.retirePlan, row, input.keep ? 'stores keep it' : 'stores move on a date'))
-      return { ok: true, id }
+      return leftOnPlan === undefined ? { ok: true, id } : { ok: true, id, leftOnPlan }
     })
   }
 
