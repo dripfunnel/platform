@@ -708,7 +708,7 @@
       "retry": "Try again",
       "resuming": "Picking up your sign-up from Google…",
       "outcomes": {
-        "noAccount": "There’s no account for that Google address on {product}. Create your store, or sign in with your email and password.",
+        "noAccount": "That Google address can’t start a new store on {product}. If you were invited, open the invitation email to join; otherwise sign in with your email and password.",
         "cancelled": "You cancelled the Google sign-in. Nothing changed.",
         "unavailable": "Google sign-in isn’t working right now. Nothing changed. Try again, or use your email.",
         "refused": "Google’s answer couldn’t be checked, so you weren’t signed in. Try again."

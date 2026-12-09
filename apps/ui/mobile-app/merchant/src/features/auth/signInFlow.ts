@@ -1,4 +1,4 @@
-import { enrolConfirm, enrolSendCode, sendCode, signIn, signInWithBackupCode, signInWithGoogle, verifyCode, type CodeChannel, type SignInStep } from '../../api/auth'
+import { enrolConfirm, enrolSendCode, resumeSignup, sendCode, signIn, signInWithBackupCode, signInWithGoogle, verifyCode, type CodeChannel, type SignInStep } from '../../api/auth'
 import { ApiError, isApiError, postSignOut, type RestOptions } from '@dripfunnel/mobile-shared/graphql'
 import { t } from '../../messages'
 import { errorMessage, type ErrorContext } from '../../messages/errorMessage'
@@ -8,17 +8,25 @@ import type { Pending, PendingStore } from './pending'
 
 export type FlowDeps = { rest: RestOptions; session: SessionStore; pending: PendingStore }
 
-export type NextScreen = 'done' | 'second-factor' | 'enrol'
+export type NextScreen = 'done' | 'second-factor' | 'enrol' | 'sign-up'
 
 // ACCESS.md §4: a proven password opens a session as far as the person's second factor allows. A person with no
 // second factor is signed in, Owners included (#1008); one with it must give a code.
 export const startSignIn = async (deps: FlowDeps, email: string, password: string): Promise<NextScreen> => opened(deps, await signIn(deps.rest, email, password))
 
-/** Google proves the address; what opens is what a password would open, second factor included (ACCESS.md §2). */
-export const startGoogleSignIn = async (deps: FlowDeps, idToken: string): Promise<NextScreen> => opened(deps, await signInWithGoogle(deps.rest, idToken))
+/** Google proves the address; what opens is what a password would open, second factor included, and an address with no account starts a sign-up (ACCESS.md §2). */
+export const startGoogleSignIn = async (deps: FlowDeps, idToken: string): Promise<NextScreen> => {
+  const answer = await signInWithGoogle(deps.rest, idToken)
+  if (answer.step !== 'sign-up') return opened(deps, answer)
+  const standing = await resumeSignup(deps.rest, answer.signupToken)
+  const offered = (code: string | null) => (code && standing.countries.some((c) => c.code === code) ? code : null)
+  const country = offered(standing.suggestedCountry) ?? offered('US') ?? standing.countries[0]?.code ?? ''
+  deps.pending.set({ step: 'sign-up', token: answer.signupToken, phase: 'store', email: standing.email, countries: standing.countries, shopDomain: standing.shopDomain, channels: standing.codeChannels, draft: { storeName: '', subdomain: '', country }, sent: null })
+  return 'sign-up'
+}
 
 // With the partner's WhatsApp and SMS both off the API answers `done` for a phone-method person (ACCESS.md §4).
-const opened = async (deps: FlowDeps, step: SignInStep): Promise<NextScreen> => {
+export const opened = async (deps: FlowDeps, step: SignInStep): Promise<NextScreen> => {
   const { session, pending } = deps
   if (step.step === 'done') {
     pending.clear()

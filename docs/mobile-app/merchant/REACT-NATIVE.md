@@ -12,7 +12,7 @@ How builds, partners and store accounts work is in
 
 **Status: the project is set up (#496), its foundations are built (#497: the API client, formatting on Hermes, messages and the partner's look) and so are getting in and My profile (#498), the shell (#499), Products (#500), Collections (#501) and Import & export (#505).** The other screens are placeholders. The Hermes check has passed on Android; iOS is still to run (§6).
 
-Last updated: 2026-11-16 (#1509: built, the two-step screen and My profile's phone set-up say where the code went and offer "Send again on WhatsApp" and "Send by SMS instead" after 20 seconds, §5.1). Before: 2026-11-16 (a 2-factor code arrives by WhatsApp first; "Send by SMS instead" comes on #1509, §5.1). Before: 2026-11-02 (#1008: no Owner is held at `enrol`, §sign-in). Before: 2026-10-23 (#853: the foundations move to `@dripfunnel/mobile-shared`, §1–§2, §6). Before: 2026-10-16 (#505: the status line names Import & export). Before: 2026-10-15 (#501: the status line names Collections). Before: 2026-10-14 (#500: the status line names the shell and Products). Before: 2026-10-13 (#498: what the app's sign-in does, §5.1). Before: 2026-10-13 (#497: the Hermes check's result and the polyfills the app loads, §6). Before: 2026-10-12 (#496: the app's project exists at `apps/ui/mobile-app/merchant`). Before: 2026-10-09 (#493: no shared code with the SPAs).
+Last updated: 2026-12-10 (Continue with Google with no account starts a sign-up at the store step, §5.1). Before: 2026-11-16 (#1509: built, the two-step screen and My profile's phone set-up say where the code went and offer "Send again on WhatsApp" and "Send by SMS instead" after 20 seconds, §5.1). Before: 2026-11-16 (a 2-factor code arrives by WhatsApp first; "Send by SMS instead" comes on #1509, §5.1). Before: 2026-11-02 (#1008: no Owner is held at `enrol`, §sign-in). Before: 2026-10-23 (#853: the foundations move to `@dripfunnel/mobile-shared`, §1–§2, §6). Before: 2026-10-16 (#505: the status line names Import & export). Before: 2026-10-15 (#501: the status line names Collections). Before: 2026-10-14 (#500: the status line names the shell and Products). Before: 2026-10-13 (#498: what the app's sign-in does, §5.1). Before: 2026-10-13 (#497: the Hermes check's result and the polyfills the app loads, §6). Before: 2026-10-12 (#496: the app's project exists at `apps/ui/mobile-app/merchant`). Before: 2026-10-09 (#493: no shared code with the SPAs).
 
 ---
 
@@ -187,11 +187,15 @@ loading the partner's look don't.
   in several stores sees the chooser each time, as ARCHITECTURE.md §4 step 5 says. A last store that is no longer
   held shows "its owner removed you".
 - **Forgot password** asks for the email and says "check your email"; the link in it opens the web portal in the
-  browser, where the new password is chosen, and the person then signs in here. Sign-up is not in the app.
+  browser, where the new password is chosen, and the person then signs in here. Sign-up by email and password is
+  not in the app.
   **Continue with Google** is on Sign in only (built on #1048): Google's native sign-in gives an ID token for the
   partner's web client, which `/api/auth/google/token` turns into a session (ACCESS.md §2), while the partner's
-  Google sign-in is on and the build has its client IDs (CONFIGURATION.md §2). The prototype's "Create a store"
-  and "Create another store" are left out with sign-up.
+  Google sign-in is on and the build has its client IDs (CONFIGURATION.md §2). For an address with no account it
+  starts a Google sign-up instead (decided 2026-12-10): PortalAuth su3 (store name, web address, country), then su4
+  (the number's code) while the partner's WhatsApp is on, then "Setting up" while the API makes the store, and the
+  Owner's session opens (`features/auth/SignUpScreen.tsx`, the sign-up token held in memory only, as a half-open
+  sign-in's is). The prototype's "Create a store" link and "Create another store" stay out.
 - **The prototype's expired-session message** says "after 12 hours without activity"; the idle limit is 2 hours
   (ACCESS.md §4), so the app says "after a while without activity".
 - **Left out, each for a reason:** My profile's Appearance (light or dark: the app stays light until a card adds

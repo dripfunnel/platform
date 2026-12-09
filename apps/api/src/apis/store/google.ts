@@ -12,8 +12,8 @@ import { selectSignInCandidate } from '#db/scoped/userSignIn'
 import { localGooglePage, localGooglePath } from '#integrations/google/local'
 import type { GoogleClaims, GoogleSignIn } from '#integrations/google/provider'
 import { admit, stepOf, withSession, type Admission, type StoreAuthDeps } from './admission'
-import { readBody, refuse } from './authHttp'
-import { openGoogleSignup, resumeSignup, signupCookieName } from './signup'
+import { json, readBody, refuse } from './authHttp'
+import { openGoogleSignup, resumeSignup, setSignupCookie, signupTokenOf } from './signup'
 
 // "Continue with Google" on a partner's portal host, on the partner's own client (ACCESS.md §2; #1046).
 // Google only proves the address: what opens is what a password would open, second factor and lock included.
@@ -129,13 +129,12 @@ const callback = async (request: Request, url: URL, deps: StoreGoogleDeps, facts
     if (reason !== 'user_cancelled' && reason !== 'provider_unavailable') await withSystemScope(deps.sql, (tx) => deps.activity.record(tx, personSignInRefused(deps.partnerId, facts, 'google_refused')))
     return refused(intent, outcomeOf(reason))
   }
-  // A sign-up whose address already has an account signs that account in: Google proved the address is theirs.
+  // Either button does both: an address with an account signs in, one without starts a sign-up (ACCESS.md §2).
   const admitted = await admitGoogle(deps, facts, claims)
   if (admitted === 'no-account') {
-    if (intent === 'sign-in') return refused('sign-in', 'no-account')
     const opened = await openGoogleSignup(deps, claims)
-    if (!opened.ok) return refused('sign-up', opened.code === 'SIGNUP_CLOSED' ? 'closed' : 'busy')
-    return redirect('/sign-up?step=store', opened.cookie)
+    if (!opened.ok) return opened.code === 'NO_ACCOUNT' ? refused('sign-in', 'no-account') : refused('sign-up', opened.code === 'SIGNUP_CLOSED' ? 'closed' : 'busy')
+    return redirect('/sign-up?step=store', setSignupCookie(opened.token))
   }
   if ('locked' in admitted) return redirect(`/sign-in?outcome=locked&minutes=${admitted.locked}`)
   const cookie = setStoreCookie(admitted.session, admitted.remember, admitted.stage)
@@ -161,7 +160,10 @@ const exchangeToken = async (request: Request, deps: StoreGoogleDeps, facts: Req
     return refuse({ code: 'GOOGLE_REFUSED' })
   }
   const admitted = await admitGoogle(deps, facts, claims)
-  if (admitted === 'no-account') return refuse({ code: 'NO_ACCOUNT' })
+  if (admitted === 'no-account') {
+    const opened = await openGoogleSignup(deps, claims)
+    return opened.ok ? json(200, { ok: true, step: 'sign-up', signupToken: opened.token }) : refuse({ code: opened.code })
+  }
   if ('locked' in admitted) return refuse({ code: 'LOCKED', minutes: admitted.locked })
   return withSession(request, stepOf(admitted), { id: admitted.session, remember: admitted.remember, stage: admitted.stage })
 }
@@ -173,7 +175,7 @@ export const handleStoreGoogle = async (request: Request, deps: StoreGoogleDeps)
   // Per address, per host, as every sign-in route (auth.ts).
   if (facts.ip === null || !(await deps.allowAttempt(`store:${deps.host}:ip:${facts.ip}`))) return url.pathname === paths.token || url.pathname === paths.resume ? refuse({ code: 'RATE_LIMITED' }) : redirect('/sign-in?outcome=busy')
   if (url.pathname === paths.token) return exchangeToken(request, deps, facts)
-  if (url.pathname === paths.resume) return request.method === 'POST' && originAllowed(request, deps.host) ? resumeSignup(request, deps, readCookie(request.headers.get('cookie'), signupCookieName)) : new Response('Method not allowed', { status: 405 })
+  if (url.pathname === paths.resume) return request.method === 'POST' && (wantsBodySession(request) || originAllowed(request, deps.host)) ? resumeSignup(request, deps, signupTokenOf(request)) : new Response('Method not allowed', { status: 405 })
   if (request.method !== 'GET') return new Response('Method not allowed', { status: 405 })
   if (url.pathname === paths.start) return start(url, deps)
   return callback(request, url, deps, facts)

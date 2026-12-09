@@ -112,6 +112,10 @@ export const selectTextsTo = async (tx: ScopedSql, partnerId: string, phone: str
 export const selectSignupSmsTimesSince = async (tx: ScopedSql, signupId: string, since: Date): Promise<Date[]> =>
   (await tx<{ at: Date }[]>`select sent_at as at from signup_text where signup_id = ${signupId} and channel = 'sms' and sent_at > ${since}`).map((r) => r.at)
 
+/** Whether the partner already has a person at this address in any status, an invited one included (user_email_key). */
+export const emailHasUser = async (tx: ScopedSql, partnerId: string, email: string): Promise<boolean> =>
+  (await tx`select 1 from "user" where partner_id = ${partnerId} and lower(email) = lower(${email})`).length > 0
+
 /** Whether any store, or any other sign-up in progress, across every partner, holds this web address (store.slug). Never says whose. */
 export const subdomainTaken = async (tx: ScopedSql, subdomain: string, signupId: string | null): Promise<boolean> =>
   (await tx<{ taken: boolean }[]>`select store_slug_taken(${subdomain}, ${signupId}) as taken`)[0]?.taken ?? true

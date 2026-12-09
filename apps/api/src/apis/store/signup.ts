@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import type { RequestFacts } from '#auth/activity'
 import { hashPassword, minPasswordLength } from '#auth/password'
+import { readCookie } from '#auth/cookie'
 import { hashSessionId, newSessionId } from '#auth/session'
+import { bearerOf, wantsBodySession } from '#auth/storeCredential'
 import { chooseCodeChannel, codeChannels, hashSmsCode, maxSmsCodeAttempts, maxSmsCodesPer10Min, newSmsCode, notifyWaitSeconds, phoneHint, smsCodeMs, type CodeChannel, type OpenCodeChannels } from '#auth/storeCodes'
 import { codeMatches, type CodeCheck } from '#auth/codeCheck'
 import { setStoreCookie } from '#auth/storeSession'
@@ -14,6 +16,7 @@ import {
   countSignupsSince,
   countSignupTextsSince,
   deleteSignup,
+  emailHasUser,
   insertSignup,
   selectLastSignupText,
   selectSignupSmsTimesSince,
@@ -39,8 +42,11 @@ import { brandName } from './codes'
 
 export const signupCookieName = '__Host-portal_signup'
 const signupMs = 24 * 60 * 60 * 1000
-const setSignupCookie = (token: string) => `${signupCookieName}=${token}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${signupMs / 1000}`
+export const setSignupCookie = (token: string) => `${signupCookieName}=${token}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${signupMs / 1000}`
 const clearSignupCookie = () => `${signupCookieName}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`
+
+/** The merchant app carries a Google sign-up as a bearer token instead of the cookie, as it does a session (ACCESS.md §2, §4). */
+export const signupTokenOf = (request: Request): string | null => (wantsBodySession(request) ? bearerOf(request) : readCookie(request.headers.get('cookie'), signupCookieName))
 
 const textsPerNumberPerDay = 3
 const textsPerPartnerPerHour = 200
@@ -96,18 +102,20 @@ export const startSignup = async (request: Request, deps: StoreAuthDeps): Promis
 }
 
 /** Google proved the address, so the sign-up starts at the store step with no password (ACCESS.md §2; #1046). */
-export const openGoogleSignup = async (deps: StoreAuthDeps, google: { name: string; email: string }): Promise<{ ok: true; cookie: string } | { ok: false; code: 'SIGNUP_CLOSED' | 'RATE_LIMITED' }> => {
+export const openGoogleSignup = async (deps: StoreAuthDeps, google: { name: string; email: string }): Promise<{ ok: true; token: string } | { ok: false; code: 'NO_ACCOUNT' | 'SIGNUP_CLOSED' | 'RATE_LIMITED' }> => {
   if (!(await deps.allowAttempt(`store:${deps.host}:signup:${google.email.toLowerCase()}`))) return { ok: false, code: 'RATE_LIMITED' }
   const token = newSessionId()
   const now = deps.now()
   const open = await withSystemScope(deps.sql, async (tx) => {
+    // An invited person joins by the invitation, which Google never accepts (ACCESS.md §2); a sign-up would collide with them.
+    if (await emailHasUser(tx, deps.partnerId, google.email)) return 'NO_ACCOUNT' as const
     if ((await selectPartnerState(tx, deps.partnerId)) !== 'live') return 'SIGNUP_CLOSED' as const
     if ((await countSignupsSince(tx, deps.partnerId, new Date(now.getTime() - 60 * 60_000))) >= startsPerPartnerPerHour) return 'RATE_LIMITED' as const
     const name = google.name.trim() || (google.email.split('@')[0] ?? '')
     await insertSignup(tx, { partnerId: deps.partnerId, tokenHash: await hashSessionId(token), name, email: google.email, passwordHash: null, stage: 'store', expiresAt: new Date(now.getTime() + signupMs), now })
     return null
   })
-  return open ? { ok: false, code: open } : { ok: true, cookie: setSignupCookie(token) }
+  return open ? { ok: false, code: open } : { ok: true, token }
 }
 
 /** Where a sign-up stands, for a portal coming back from Google: the step, who it is for, and what step 3 offers. */
@@ -228,13 +236,15 @@ const provisionSignup = async (tx: ScopedSql, deps: StoreAuthDeps, facts: Reques
   return { admission: await admit(tx, deps, facts, candidate, false, now), storeId: made.storeId }
 }
 
-const provisioned = (outcome: SignupRefusal | Provisioned): Response => {
+const provisioned = (request: Request, outcome: SignupRefusal | Provisioned): Response => {
   if (isRefusal(outcome)) return refuseSignup(outcome)
   const { admission } = outcome
+  const body = { ok: true, step: admission.stage === 'full' ? 'done' : admission.stage, storeId: outcome.storeId }
+  if (wantsBodySession(request)) return json(200, { ...body, token: admission.session })
   const headers = new Headers({ 'content-type': 'application/json' })
   headers.append('set-cookie', clearSignupCookie())
   headers.append('set-cookie', setStoreCookie(admission.session, admission.remember, admission.stage))
-  return new Response(JSON.stringify({ ok: true, step: admission.stage === 'full' ? 'done' : admission.stage, storeId: outcome.storeId }), { status: 200, headers })
+  return new Response(JSON.stringify(body), { status: 200, headers })
 }
 
 /**
@@ -254,7 +264,7 @@ export const signupStore = async (request: Request, deps: StoreAuthDeps, facts: 
     return { codeChannels }
   })
   if (!isRefusal(outcome) && 'codeChannels' in outcome) return answer(outcome, { step: 'phone', codeChannels: outcome.codeChannels })
-  return provisioned(outcome)
+  return provisioned(request, outcome)
 }
 
 /** The number's step is there only while the partner's WhatsApp is on (SAAS.md §4.1); otherwise the store step makes the store. */
@@ -308,5 +318,5 @@ export const verifySignupPhone = async (request: Request, deps: StoreAuthDeps, f
     if (!s.phone || !s.store_name || !s.subdomain || !s.country) return { code: 'SIGNUP_EXPIRED' }
     return provisionSignup(tx, deps, facts, s, { storeName: s.store_name, subdomain: s.subdomain, country: s.country }, s.phone, now, failAt)
   })
-  return provisioned(outcome)
+  return provisioned(request, outcome)
 }

@@ -39,7 +39,7 @@ import {
 import { admit, admitted, withSession, type OpenedSession, type StoreAuthDeps } from './admission'
 import { brandName, checkTextedCode, countWrong, sendPersonCode, type CodeSent } from './codes'
 import { confirmEmailChange } from './emailChange'
-import { sendSignupPhoneCode, signupCookieName, signupStore, startSignup, verifySignupEmail, verifySignupPhone } from './signup'
+import { sendSignupPhoneCode, signupStore, signupTokenOf, startSignup, verifySignupEmail, verifySignupPhone } from './signup'
 import { createAnotherStore, newStoreOptions } from './newStore'
 import { acceptStoreInvitation, joinStore, lookUpStoreInvitation, requestStorePasswordReset, resetStorePassword } from './invitations'
 import { json, readBody, refuse, type Refusal } from './authHttp'
@@ -88,10 +88,12 @@ const enrolInput = z.discriminatedUnion('method', [
 
 // The routes that open, finish or end a session, which the mobile app calls with no Origin (ACCESS.md §4).
 const sessionPaths = new Set([paths.signIn, paths.sendCode, paths.secondFactor, paths.backupCode, paths.enrol, paths.signOut, paths.acceptInvitation, paths.join, paths.reset])
+// A Google sign-up the app started goes on from the store step with its token as a bearer (ACCESS.md §2).
+const appSignupPaths = new Set([paths.signUpStore, paths.signUpPhone, paths.signUpVerifyPhone])
 
 export const handleStoreAuth = async (request: Request, deps: StoreAuthDeps): Promise<Response> => {
   const url = new URL(request.url)
-  const originOk = sessionPaths.has(url.pathname) ? wantsBodySession(request) || storeOriginAllowed(request, deps.host) : originAllowed(request, deps.host)
+  const originOk = sessionPaths.has(url.pathname) ? wantsBodySession(request) || storeOriginAllowed(request, deps.host) : (appSignupPaths.has(url.pathname) && wantsBodySession(request)) || originAllowed(request, deps.host)
   if (!originOk) return new Response('Bad origin', { status: 403 })
   if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 })
   const facts = factsOf(request)
@@ -125,7 +127,7 @@ export const handleStoreAuth = async (request: Request, deps: StoreAuthDeps): Pr
   if (url.pathname === paths.requestReset) return requestStorePasswordReset(request, deps, facts)
   if (url.pathname === paths.reset) return resetStorePassword(request, deps, facts)
   if (url.pathname === paths.confirmEmail) return confirmEmailChange(request, deps, facts)
-  const signup = readCookie(request.headers.get('cookie'), signupCookieName)
+  const signup = signupTokenOf(request)
   if (url.pathname === paths.signUp) return startSignup(request, deps)
   if (url.pathname === paths.signUpEmail) return verifySignupEmail(request, deps, signup)
   if (url.pathname === paths.signUpStore) return signupStore(request, deps, facts, signup)

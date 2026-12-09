@@ -57,6 +57,12 @@ describe('Continue with Google on Sign in', () => {
     expect(mockPush).toHaveBeenCalledWith('/two-step')
   })
 
+  it('goes on to the store step for an address with no account', async () => {
+    jest.mocked(startGoogleSignIn).mockResolvedValue('sign-up')
+    await press(pressableNamed(await show(true), google))
+    expect(mockPush).toHaveBeenCalledWith('/sign-up')
+  })
+
   it('says a cancel was a cancel', async () => {
     jest.mocked(googleIdToken).mockRejectedValue(new GoogleCancelled())
     const renderer = await show(true)

@@ -94,6 +94,7 @@ beforeAll(async () => {
   const staff = await user(t.partnerA, 'staff@a.example', 'Sam Staff')
   const twoStep = await user(t.partnerA, 'two@a.example', 'Tara Two', { twoFactor: 'sms' })
   await user(t.partnerA, 'invited@a.example', 'Ivy Invited', { status: 'invited' })
+  await user(t.partnerA, 'suspended@a.example', 'Sid Suspended', { status: 'suspended' })
   await user(t.partnerB, 'owner@b.example', 'Bea Owner')
   await db.sql`insert into membership (user_id, store_id, role_key, status) values (${owner}, ${t.storeA1}, 'owner', 'active'), (${staff}, ${t.storeA1}, 'staff', 'active'), (${twoStep}, ${t.storeA1}, 'staff', 'active')`
 }, 60_000)
@@ -184,13 +185,33 @@ describe('signing in with Google', () => {
     expect((await through('sign-in', { email: 'owner@a.example', name: 'Olivia' })).location).toBe('/')
   })
 
-  it('refuses an address with no account here, an invitation not yet accepted, and another partner’s account', async () => {
-    for (const email of ['nobody@a.example', 'invited@a.example', 'owner@b.example']) {
+  it('starts a sign-up at the store step for an address with no account here, another partner’s included', async () => {
+    for (const email of ['nobody@a.example', 'owner@b.example']) {
       const back = await through('sign-in', { email, name: 'X' })
-      expect(back).toMatchObject({ location: '/sign-in?outcome=no-account', cookies: { '__Host-df_google': '' } })
+      expect(back.location).toBe('/sign-up?step=store')
+      expect(back.cookies['__Host-portal_signup']).toMatch(/.+/)
       expect(back.cookies['__Host-portal_session']).toBeUndefined()
-      expect(await lastRefusal()).toBe('google_no_account')
     }
+  })
+
+  it('refuses an invitation not yet accepted, which Google never accepts and a sign-up would collide with', async () => {
+    const back = await through('sign-in', { email: 'invited@a.example', name: 'X' })
+    expect(back).toMatchObject({ location: '/sign-in?outcome=no-account', cookies: { '__Host-df_google': '' } })
+    expect(back.cookies['__Host-portal_session']).toBeUndefined()
+    expect(back.cookies['__Host-portal_signup']).toBeUndefined()
+    expect(await lastRefusal()).toBe('google_no_account')
+    expect((await through('sign-up', { email: 'invited@a.example', name: 'X' })).location).toBe('/sign-in?outcome=no-account')
+  })
+
+  it('refuses a suspended account the same way, from either button, and starts no sign-up', async () => {
+    for (const intent of ['sign-in', 'sign-up'] as const) {
+      const back = await through(intent, { email: 'SUSPENDED@a.example', name: 'X' })
+      expect(back.location).toBe('/sign-in?outcome=no-account')
+      expect(back.cookies['__Host-portal_session']).toBeUndefined()
+      expect(back.cookies['__Host-portal_signup']).toBeUndefined()
+    }
+    expect(await lastRefusal()).toBe('google_no_account')
+    expect((await db.sql`select 1 from signup where lower(email) = 'suspended@a.example'`).length).toBe(0)
   })
 
   it('refuses a callback whose state isn’t the one it sent, and says when the person cancelled', async () => {
@@ -256,11 +277,33 @@ describe('the merchant app’s Google token', () => {
     expect(await exchange('token-staff')).toMatchObject({ status: 200, body: { ok: true, step: 'done', token: expect.any(String) } })
   })
 
-  it('refuses a token for another client, says when there is no account, and refuses a browser', async () => {
+  it('starts a sign-up the app carries as a bearer through to a new store and a session in the body', async () => {
+    codes.set('token-new', { claims: { email: 'nadia@gmail.example', name: 'Nadia Khan' }, clientId: clientA })
+    const started = await exchange('token-new')
+    expect(started).toMatchObject({ status: 200, body: { ok: true, step: 'sign-up', signupToken: expect.any(String) } })
+    const bearer = { authorization: `Bearer ${String(started.body['signupToken'])}`, 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.7' }
+    const resumed = await handleStoreGoogle(new Request(`https://${host}/api/auth/sign-up/resume`, { method: 'POST', headers: bearer }), deps())
+    expect(await resumed.json()).toMatchObject({ ok: true, step: 'store', name: 'Nadia Khan', email: 'nadia@gmail.example', countries: [{ code: 'IN' }] })
+    const made = await handleStoreAuth(new Request(`https://${host}/api/auth/sign-up/store`, { method: 'POST', headers: bearer, body: JSON.stringify({ storeName: 'Nadia’s', subdomain: 'nadia-google', country: 'IN' }) }), deps())
+    expect(made.headers.getSetCookie()).toEqual([])
+    expect(await made.json()).toMatchObject({ ok: true, step: 'done', storeId: expect.any(String), token: expect.any(String) })
+  })
+
+  it('never reads a sign-up cookie on the app’s routes, nor a bearer from a browser', async () => {
+    codes.set('token-cookie', { claims: { email: 'cora@gmail.example', name: 'Cora' }, clientId: clientA })
+    const token = String((await exchange('token-cookie')).body['signupToken'])
+    const store = (headers: Record<string, string>) => handleStoreAuth(new Request(`https://${host}/api/auth/sign-up/store`, { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.7', ...headers }, body: JSON.stringify({ storeName: 'Cora', subdomain: 'cora-google', country: 'IN' }) }), deps())
+    expect(await (await store({ cookie: `__Host-portal_signup=${token}` })).json()).toMatchObject({ ok: false, code: 'SIGNUP_EXPIRED' })
+    expect(await (await store({ origin: `https://${host}`, authorization: `Bearer ${token}` })).json()).toMatchObject({ ok: false, code: 'SIGNUP_EXPIRED' })
+  })
+
+  it('refuses a token for another client, an invited address, and a browser', async () => {
     codes.set('token-other', { claims: { email: 'staff@a.example', name: 'Sam' }, clientId: clientB })
     expect(await exchange('token-other')).toEqual({ status: 401, body: { ok: false, code: 'GOOGLE_REFUSED' } })
-    codes.set('token-nobody', { claims: { email: 'nobody@a.example', name: 'N' }, clientId: clientA })
-    expect(await exchange('token-nobody')).toEqual({ status: 401, body: { ok: false, code: 'NO_ACCOUNT' } })
+    codes.set('token-invited', { claims: { email: 'invited@a.example', name: 'Ivy' }, clientId: clientA })
+    expect(await exchange('token-invited')).toEqual({ status: 401, body: { ok: false, code: 'NO_ACCOUNT' } })
+    codes.set('token-suspended', { claims: { email: 'suspended@a.example', name: 'Sid' }, clientId: clientA })
+    expect(await exchange('token-suspended')).toEqual({ status: 401, body: { ok: false, code: 'NO_ACCOUNT' } })
     const browser = await handleStoreGoogle(new Request(`https://${host}/api/auth/google/token`, { method: 'POST', headers: { origin: `https://${host}`, 'cf-connecting-ip': '203.0.113.7' }, body: '{}' }), deps())
     expect(browser.status).toBe(403)
   })
