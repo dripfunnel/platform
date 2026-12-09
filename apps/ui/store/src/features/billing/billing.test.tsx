@@ -195,6 +195,12 @@ describe('the Billing screen', () => {
     expect(screen.queryByText(/4242 4242/)).toBeNull()
   })
 
+  it('lists the plans cheapest first, whatever order the API sends', async () => {
+    api.loadBilling.mockResolvedValue(read({ plans: [pro, growth, free] }))
+    await show(owner)
+    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Free', 'Growth', 'Growth Pro'])
+  })
+
   it('switches the prices to the yearly ones, and a plan with no yearly price offers nothing', async () => {
     await show(owner)
     fireEvent.click(within(screen.getByRole('group', { name: words.period.label })).getByRole('button', { name: words.period.YEAR }))
@@ -325,7 +331,7 @@ describe('the Billing screen', () => {
     api.loadBilling.mockResolvedValue(read({ plans: [free, { ...growth, current: false }, { ...pro, current: true }], subscription: { ...sub, plan: { id: 'pro', name: 'Growth Pro' } } }))
     api.changePlan.mockResolvedValue({ ...sub, scheduled: { plan: { id: 'growth', name: 'Growth' }, interval: 'MONTH', at: sub.periodEnd } })
     await show(owner)
-    fireEvent.click(plan('Growth').getByRole('button', { name: words.plans.later }))
+    fireEvent.click(plan('Growth').getByRole('button', { name: words.plans.downgrade }))
     await settle()
     expect(dialog().queryByLabelText(words.change.when)).toBeNull()
     fireEvent.click(dialog().getByRole('button', { name: 'Switch to Growth' }))
@@ -358,7 +364,8 @@ describe('the Billing screen', () => {
     await show(owner)
     expect(plan('Growth Pro').getByText(words.plans.trial)).toBeTruthy()
     expect(screen.getByText(words.invoices.noneTrial)).toBeTruthy()
-    fireEvent.click(plan('Growth').getByRole('button', { name: 'Choose Growth' }))
+    expect(plan('Growth Pro').getByRole('button', { name: 'Choose Growth Pro' })).toBeTruthy()
+    fireEvent.click(plan('Growth').getByRole('button', { name: words.plans.downgrade }))
     await settle()
     expect(dialog().getByText('It starts today. Charged today: ₹833.00, then ₹833.00 a month.')).toBeTruthy()
     expect(dialog().getByText(words.change.noCard)).toBeTruthy()

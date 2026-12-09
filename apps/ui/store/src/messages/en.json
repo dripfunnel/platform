@@ -7184,7 +7184,7 @@
       "free": "Free",
       "choose": "Choose {plan}",
       "upgrade": "Upgrade",
-      "later": "Switch at period end",
+      "downgrade": "Downgrade",
       "switchTo": {
         "MONTH": "Switch to monthly",
         "YEAR": "Switch to yearly"
