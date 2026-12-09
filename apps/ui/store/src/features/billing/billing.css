@@ -546,3 +546,8 @@
   padding: 6px 0;
   font-size: 13px;
 }
+
+/* Razorpay's frame holds a light page; inheriting dark mode's color-scheme makes Chrome paint it opaque white (#1970). */
+.razorpay-container {
+  color-scheme: light;
+}
