@@ -134,7 +134,9 @@ describe('money in other currencies', () => {
     expect(convertedMinor(2, halves, 'EUR')).toBe(1)
     expect(convertedText('0.03', halves, 'EUR')).toBe('0.02')
     expect(convertedMinor(500, multi, 'JPY')).toBe(727)
-    expect(convertedMinor(500, { ...multi, perEuro: { USD: 1.1 } }, 'EUR')).toBeNull()
+    expect(convertedMinor(500, { ...multi, perEuro: { USD: 1.1 } }, 'JPY')).toBeNull()
+    expect(convertedMinor(500, { ...multi, perEuro: { USD: 1.1 } }, 'EUR')).toBe(455)
+    expect(convertedMinor(500, { ...multi, main: 'EUR', others: ['USD'], perEuro: { USD: 1.1 } }, 'USD')).toBe(550)
   })
 
   it('reads a fixed and a tiered offer back to the same input', () => {
@@ -265,25 +267,25 @@ describe('what stops it saving (C5)', () => {
   })
 
   it('won’t leave a currency without an amount when there’s no rate to convert it', () => {
-    const noEur: StoreFacts = { ...multi, perEuro: { USD: 1.1, JPY: 160 } }
-    const order = { ...blankDraft('order', null, ctx(noEur)), code: 'OK1' }
-    const noRate = 'There’s no exchange rate for EUR today, so it can’t be converted: type the amount in each of them.'
-    expect(errorsOf({ ...order, kind: 'fixed', amounts: { USD: '10' } }, noEur)).toEqual({ value: noRate })
-    expect(errorsOf({ ...order, kind: 'fixed', amounts: { USD: '10', EUR: '9' } }, noEur)).toEqual({})
-    expect(errorsOf({ ...order, minimum: 'amount', minAmounts: { USD: '50' } }, noEur)).toEqual({ minimum: noRate })
-    expect(errorsOf({ ...order, capOn: true, cap: '30' }, noEur)).toEqual({ cap: noRate })
-    expect(errorsOf({ ...order, tiers: [{ ...newTier('10'), minimum: '50', name: 'A' }, { ...newTier('15'), minimum: '100', name: 'B' }] }, noEur)).toEqual({ tiers: noRate })
+    const noJpy: StoreFacts = { ...multi, perEuro: { USD: 1.1 } }
+    const order = { ...blankDraft('order', null, ctx(noJpy)), code: 'OK1' }
+    const noRate = 'There’s no exchange rate for JPY today, so it can’t be converted: type the amount in each of them.'
+    expect(errorsOf({ ...order, kind: 'fixed', amounts: { USD: '10' } }, noJpy)).toEqual({ value: noRate })
+    expect(errorsOf({ ...order, kind: 'fixed', amounts: { USD: '10', JPY: '1500' } }, noJpy)).toEqual({})
+    expect(errorsOf({ ...order, minimum: 'amount', minAmounts: { USD: '50' } }, noJpy)).toEqual({ minimum: noRate })
+    expect(errorsOf({ ...order, capOn: true, cap: '30' }, noJpy)).toEqual({ cap: noRate })
+    expect(errorsOf({ ...order, tiers: [{ ...newTier('10'), minimum: '50', name: 'A' }, { ...newTier('15'), minimum: '100', name: 'B' }] }, noJpy)).toEqual({ tiers: noRate })
   })
 
   it('needs no rate for a cap’s or a step’s amount kept as saved, only for one it would convert', () => {
-    const noEur: StoreFacts = { ...multi, perEuro: { USD: 1.1, JPY: 160 } }
+    const noJpy: StoreFacts = { ...multi, perEuro: { USD: 1.1 } }
     const all = (usd: string, eur: string, jpy: string) => [{ currency: 'USD', amount: usd }, { currency: 'EUR', amount: eur }, { currency: 'JPY', amount: jpy }]
-    const capped = draftOf({ ...base, code: 'OK1', trigger: 'code', action: blankAction({ operation: 'order_percentage_discount', percent: 20, cap: all('3000', '2700', '4800') }) }, noEur)
-    expect(errorsOf(capped, noEur)).toEqual({})
-    expect(errorsOf({ ...capped, cap: '35' }, noEur)).toEqual({ cap: 'There’s no exchange rate for EUR today, so it can’t be converted: type the amount in each of them.' })
+    const capped = draftOf({ ...base, code: 'OK1', trigger: 'code', action: blankAction({ operation: 'order_percentage_discount', percent: 20, cap: all('3000', '2700', '4800') }) }, noJpy)
+    expect(errorsOf(capped, noJpy)).toEqual({})
+    expect(errorsOf({ ...capped, cap: '35' }, noJpy)).toEqual({ cap: 'There’s no exchange rate for JPY today, so it can’t be converted: type the amount in each of them.' })
     const steps = [{ minimum: all('5000', '4500', '8000'), percent: null, amounts: all('500', '450', '800'), name: 'A', names: [] }, { minimum: all('9000', '8000', '14000'), percent: null, amounts: all('1500', '1300', '2400'), name: 'B', names: [] }]
-    const tiered = draftOf({ ...base, code: 'OK1', trigger: 'code', action: blankAction({ operation: 'tiered_discount', kind: 'fixed', tiers: steps }) }, noEur)
-    expect(errorsOf(tiered, noEur)).toEqual({})
+    const tiered = draftOf({ ...base, code: 'OK1', trigger: 'code', action: blankAction({ operation: 'tiered_discount', kind: 'fixed', tiers: steps }) }, noJpy)
+    expect(errorsOf(tiered, noJpy)).toEqual({})
   })
 
   it('checks every kind of offer’s own fields, and every currency’s box', () => {

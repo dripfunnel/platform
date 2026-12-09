@@ -220,6 +220,7 @@ describe('the store’s own clock', () => {
   it('converts the main currency at the reference rate, half up, and not when a rate is missing', () => {
     expect(convertedMinor(10000, twoCurrencies, 'USD')).toBe(122)
     expect(convertedMinor(10000, { ...twoCurrencies, perEuro: { INR: 90 } }, 'USD')).toBeNull()
+    expect(convertedMinor(10000, { ...twoCurrencies, others: ['EUR'], perEuro: { INR: 90 } }, 'EUR')).toBe(111)
   })
 })
 

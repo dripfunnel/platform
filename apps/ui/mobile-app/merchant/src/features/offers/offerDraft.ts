@@ -137,11 +137,13 @@ const majorOf = (minor: string, currency: string) => moneyText({ amount: minor, 
 // Rates are units per euro to six places, as integers; money is converted once, on integer minor units.
 const rateScale = 1_000_000n
 const scaledRate = (rate: number | undefined): bigint | null => (rate && rate > 0 ? BigInt(Math.round(rate * Number(rateScale))) : null)
+// EUR is the base, so it is never in the list (apps/api markets/pricing.ts rateIn).
+const perEuroOf = (facts: StoreFacts, currency: string) => (currency === 'EUR' ? 1 : facts.perEuro[currency])
 
 /** Main-currency minor units in another currency's minor units at today's reference rate, half up. */
 export const convertedMinor = (minor: number, facts: StoreFacts, currency: string): number | null => {
-  const from = scaledRate(facts.perEuro[facts.main])
-  const to = scaledRate(facts.perEuro[currency])
+  const from = scaledRate(perEuroOf(facts, facts.main))
+  const to = scaledRate(perEuroOf(facts, currency))
   if (from === null || to === null || !Number.isInteger(minor) || minor < 0) return null
   const num = BigInt(minor) * 10n ** BigInt(moneyDigits(currency)) * to
   const den = from * 10n ** BigInt(moneyDigits(facts.main))
