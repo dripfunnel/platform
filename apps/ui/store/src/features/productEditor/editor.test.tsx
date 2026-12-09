@@ -929,6 +929,7 @@ describe('the product editor', () => {
     api.saveProduct.mockResolvedValue({ id: 'p1', revision: 3, approval: null })
     await show(owner)
     expect(screen.getByText(/15\.99 · set automatically/)).toBeTruthy()
+    expect(screen.getByText('Converted from your price at today’s rate, rounded as Settings › Store info › Currencies says.')).toBeTruthy()
     expect(screen.getByText('Not for sale in AED until you add a price.')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Price in AED'), { target: { value: '55' } })
     fireEvent.click(screen.getAllByRole('button', { name: words.save })[0] as HTMLElement)
