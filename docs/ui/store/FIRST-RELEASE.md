@@ -1154,8 +1154,8 @@ card. A plan change reads `planChangeQuote` first, `NOW` and, where offered, `PE
 charge, the credit, the date and the next price before `changePlan`; a refusal stays in the dialog. A support session
 reads and changes nothing; while past due the Owner may still choose a plan. Decided here:
 - **Prices are the API's, as charged**: the yearly price reads "/year", never split into months, and the switch claims
-  no saving (ui/README §3). The button's words (Upgrade, Switch at period end) follow the API's ranking by monthly
-  price; when it happens is the quote's.
+  no saving (ui/README §3). The cards run cheapest first, and the button's words (Upgrade, Downgrade; in the trial,
+  "Choose {plan}" on the trial's own plan) follow the API's ranking by monthly price; when it happens is the quote's.
 - **A plan's card leads with products, staff, markets and bandwidth**, as the prototype's do, and "What each plan
   includes" lists every value the plan carries in the API's order (decided on #337), a choice by name and a monthly
   quota "a month". A usage row whose limit is 0 with nothing used is a feature the plan leaves out, not a meter.
