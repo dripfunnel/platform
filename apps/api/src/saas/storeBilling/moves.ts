@@ -3,7 +3,8 @@ import type { ActivityLog } from '#auth/activity'
 import { logEvent } from '#core/log'
 import { withSystemScope, type ScopedSql } from '#db/scoped/index'
 import { selectStoreForUpdate } from '#db/scoped/stores'
-import { applyPlan, markMoveFailed, markPlanUnpaid, selectBillingSubscription, selectDueMoves, selectVersionPrice } from '#db/scoped/storeBilling'
+import { applyPlan, markMoveFailed, markPlanUnpaid, selectBillingSubscription, selectDueMoves } from '#db/scoped/storeBilling'
+import { selectPlanPrice } from '#db/scoped/razorpayBilling'
 import { transitionStore } from '#saas/stores/index'
 import { billingJob } from './keep'
 import { keepAfterPartnerChange } from './planNotice'
@@ -29,7 +30,7 @@ const applyMove = async (tx: ScopedSql, activity: ActivityLog, storeId: string, 
   if (!store || !(store.status === 'trial' || store.status === 'active' || store.status === 'past_due')) return false
   const to = { planId: sub.next_plan_id, version: sub.next_plan_version }
   const interval = sub.next_interval ?? sub.interval
-  const amount = await selectVersionPrice(tx, to.planId, to.version, sub.currency, interval)
+  const amount = await selectPlanPrice(tx, to.planId, to.version, sub.currency, interval)
   if (amount === null) throw new UnpricedMove()
   const free = amount === 0
   await applyPlan(tx, storeId, { planId: to.planId, planVersion: to.version, interval, amount, subscriptionId: null, periodStart: sub.change_at, periodEnd: addInterval(sub.change_at, interval), activate: free })

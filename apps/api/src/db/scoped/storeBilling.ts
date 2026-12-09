@@ -454,12 +454,3 @@ export const markMoveFailed = async (tx: ScopedSql, storeId: string, at: Date): 
 export const markPlanUnpaid = async (tx: ScopedSql, storeId: string): Promise<void> => {
   await tx`update store_subscription set status = 'past_due' where store_id = ${storeId} and status in ('trial', 'active')`
 }
-
-/** A plan version's price in one currency for one interval; null when it isn't priced so. */
-export const selectVersionPrice = async (tx: ScopedSql, planId: string, version: number, currency: string, interval: 'month' | 'year'): Promise<number | null> =>
-  (
-    await tx<{ amount: number | null }[]>`
-      select case when ${interval} = 'year' then yearly_amount else monthly_amount end as amount
-      from plan_price where plan_id = ${planId} and version = ${version} and currency = ${currency}
-    `
-  )[0]?.amount ?? null
