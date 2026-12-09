@@ -31,7 +31,7 @@ export function ContactStep({ cart, account, apply, next }: Props) {
   const [email, setEmail] = useState(cart.email || account?.email || '')
   const [phone, setPhone] = useState(cart.phone || account?.phone || '')
   const [problems, setProblems] = useState<{ email?: Problem; phone?: Problem; businessName?: Problem; taxId?: Problem }>({})
-  const [india, setIndia] = useState(false)
+  const [country, setCountry] = useState<string | null>(null)
   const [businessOpen, setBusinessOpen] = useState(cart.business !== null)
   const [businessName, setBusinessName] = useState(cart.business?.name ?? '')
   const [taxId, setTaxId] = useState(cart.business?.taxId ?? '')
@@ -40,7 +40,7 @@ export function ContactStep({ cart, account, apply, next }: Props) {
     let live = true
     void fetchStoreCountry(client)
       .catch(() => null)
-      .then((country) => live && setIndia(country === 'IN'))
+      .then((found) => live && setCountry(found))
     return () => {
       live = false
     }
@@ -83,9 +83,9 @@ export function ContactStep({ cart, account, apply, next }: Props) {
       </Text>
       <Field label={t('checkout.contact.email')} value={email} onChangeText={setEmail} error={message(problems.email, 'form.invalidEmail')} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
       <Text style={{ color: colors.muted, fontSize: 13 }}>{t('checkout.contact.emailHelp')}</Text>
-      <Field label={t('checkout.contact.phone')} value={phone} onChangeText={setPhone} error={message(problems.phone, 'form.invalidPhone')} optional autoComplete="tel" keyboardType="phone-pad" textContentType="telephoneNumber" />
+      <Field label={t('checkout.contact.phone')} dialCountry={country} value={phone} onChangeText={setPhone} error={message(problems.phone, 'form.invalidPhone')} optional autoComplete="tel" keyboardType="phone-pad" textContentType="telephoneNumber" />
       <Text style={{ color: colors.muted, fontSize: 13 }}>{t('checkout.contact.phoneHelp')}</Text>
-      {(india || cart.business) && !businessOpen ? (
+      {(country === 'IN' || cart.business) && !businessOpen ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: false }} onPress={() => setBusinessOpen(true)} style={styles.link}>
           <Text style={{ color: colors.link, fontWeight: '700' }}>{t('checkout.contact.business.open')}</Text>
         </Pressable>

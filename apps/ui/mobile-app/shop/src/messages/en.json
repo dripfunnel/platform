@@ -228,7 +228,7 @@
     "email": "Email",
     "password": "Password",
     "phone": "Mobile number",
-    "phoneHelp": "With the country code, like +91 98765 43210.",
+    "phoneHelp": "For a number in another country, start with + and its code.",
     "phoneNote": "New here? Confirm your number with the code and we make your account.",
     "code": "6-digit code",
     "sendCode": "Send code",

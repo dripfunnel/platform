@@ -5,6 +5,7 @@ import { type BrandForm, type FormProblem, type HomeForm } from './brandDraft'
 import { ImageField } from '../common/ImageField'
 import type { StorefrontApi } from './storefrontApi'
 import { TextField } from './TextField'
+import { useStoreCountry } from '../common/useStoreCountry'
 
 const words = messages.storefront.brand
 const imageWords = { upload: words.upload, replace: words.replace, uploading: words.uploading, remove: words.removeImage, required: words.required }
@@ -42,6 +43,7 @@ const Group = ({ layout, title, help, children }: { layout: BrandFieldsProps['la
 export const BrandFields = ({ form, onForm, home, problem, onProblem, readOnly, api, layout }: BrandFieldsProps) => {
   const id = useId()
   const [uploading, setUploading] = useState<'logo' | 'favicon' | null>(null)
+  const country = useStoreCountry()
   const at = (field: string) => (problem?.field === field ? problem.text : null)
   const set = (patch: Partial<BrandForm>) => onForm({ ...form, ...patch })
 
@@ -109,7 +111,7 @@ export const BrandFields = ({ form, onForm, home, problem, onProblem, readOnly, 
 
       <Group layout={layout} title={words.sections.contact} help={words.sections.contactHelp}>
         <TextField label={words.email} type="email" autoComplete="email" value={form.contactEmail} onValue={(contactEmail) => set({ contactEmail })} readOnly={readOnly} max={brandLimits.email} problem={at('contactEmail')} />
-        <TextField label={words.phone} type="tel" autoComplete="tel" value={form.contactPhone} onValue={(contactPhone) => set({ contactPhone })} readOnly={readOnly} max={brandLimits.phone} problem={at('contactPhone')} />
+        <TextField label={words.phone} type="tel" country={country} autoComplete="tel" value={form.contactPhone} onValue={(contactPhone) => set({ contactPhone })} readOnly={readOnly} max={brandLimits.phone} problem={at('contactPhone')} />
         {(['street', 'city', 'postal', 'region'] as const).map((k) => (
           <TextField
             key={k}

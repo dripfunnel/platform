@@ -6,6 +6,7 @@ import { eraseRider, inviteRider, loadRiders, removeRider, requestRiderExport, r
 import { fill, formatCount, messages } from '../../messages'
 import { startListExport } from '../common/listExport'
 import { PhoneInput } from '../common/PhoneInput'
+import { useStoreCountry } from '../common/useStoreCountry'
 import { refusalIn } from '../common/refusal'
 import '../common/teamRow.css'
 import { isMobile, toE164 } from './riderPhone'
@@ -37,6 +38,7 @@ export interface RidersTabProps {
 
 /** SetRiders: the Owner's own delivery people, with invite, resend, suspend, restore, remove (#844), export and erase (#874). */
 export const RidersTab = ({ first, canEdit, onChanged }: RidersTabProps) => {
+  const country = useStoreCountry()
   const [page, setPage] = useState(first)
   const [more, setMore] = useState<'idle' | 'busy' | 'failed'>('idle')
   const [ask, setAsk] = useState<Ask | null>(null)
@@ -273,7 +275,7 @@ export const RidersTab = ({ first, canEdit, onChanged }: RidersTabProps) => {
           {shown.askMobile && (
             <div className="df-field">
               <label htmlFor={mobileId}>{words.mobile}</label>
-              <PhoneInput id={mobileId} value={phone} onValue={setPhone} placeholder={words.mobilePlaceholder} invalid={phone !== '' && !isMobile(phone)} />
+              <PhoneInput id={mobileId} country={country} value={phone} onValue={setPhone} placeholder={words.mobilePlaceholder} invalid={phone !== '' && !isMobile(phone)} />
             </div>
           )}
         </ConfirmDialog>

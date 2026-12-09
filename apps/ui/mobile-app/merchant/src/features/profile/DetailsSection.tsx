@@ -6,6 +6,7 @@ import { sessionClient } from '../../session'
 import { Button } from '../common/Button'
 import { Notice } from '../common/Notice'
 import { TextField } from '../common/TextField'
+import { useStoreCountry } from '../common/useStoreCountry'
 import { SectionCard } from '../common/SectionCard'
 
 const looksLikeEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -13,6 +14,7 @@ const looksLikeEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 // Name, email and the mobile number a texted code goes to. The email changes through a link sent to the new
 // address, so the API asks for the current password first (ACCESS.md §4).
 export function DetailsSection({ profile, onSaved }: { profile: Profile; onSaved: () => void }) {
+  const country = useStoreCountry()
   const [name, setName] = useState(profile.name ?? '')
   const [email, setEmail] = useState(profile.email)
   const [phone, setPhone] = useState(profile.phone ?? '')
@@ -70,7 +72,7 @@ export function DetailsSection({ profile, onSaved }: { profile: Profile; onSaved
         help={profile.pendingEmail ? t('profile.emailPending', { email: profile.pendingEmail }) : emailChanged ? t('profile.emailHelpChanged') : t('profile.emailHelp')}
       />
       {emailChanged ? <TextField label={t('profile.emailPassword')} value={password} onChangeText={setPassword} secret autoComplete="current-password" textContentType="password" help={t('profile.emailPasswordHelp')} /> : null}
-      <TextField label={t('profile.mobile')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" placeholder={t('profile.mobilePlaceholder')} />
+      <TextField label={t('profile.mobile')} dialCountry={country} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" placeholder={t('profile.mobilePlaceholder')} />
       <Button label={t('profile.saveDetails')} onPress={() => void save()} busy={busy} disabled={!dirty} saves />
     </SectionCard>
   )

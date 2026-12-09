@@ -10,6 +10,7 @@ import { Button } from '../../common/Button'
 import { Notice } from '../../common/Notice'
 import { SectionCard } from '../../common/SectionCard'
 import { TextField } from '../../common/TextField'
+import { useStoreCountry } from '../../common/useStoreCountry'
 import { useFeedback } from '../../shell/Feedback'
 import { dotted } from '../dotted'
 import { FormSheet } from '../FormSheet'
@@ -141,8 +142,9 @@ function RiderList({ riders, client, canEdit, refresh }: Props) {
 }
 
 function InviteSheet({ client, onClose, onDone }: { client: ApiClient; onClose: () => void; onDone: () => Promise<void> }) {
+  const country = useStoreCountry()
   const [name, setName] = useState('')
-  const [phone, setPhone] = useState('+')
+  const [phone, setPhone] = useState('')
   const [tried, setTried] = useState(false)
   return (
     <FormSheet
@@ -162,7 +164,7 @@ function InviteSheet({ client, onClose, onDone }: { client: ApiClient; onClose: 
       }}
     >
       <TextField label={t('settings.riders.name')} value={name} onChangeText={setName} placeholder={t('settings.riders.namePlaceholder')} autoCapitalize="words" maxLength={120} invalid={tried && name.trim() === ''} />
-      <TextField label={t('settings.riders.mobile')} value={phone} onChangeText={setPhone} placeholder={t('settings.riders.mobilePlaceholder')} keyboardType="phone-pad" help={t('settings.riders.mobileBody')} invalid={tried && !isMobile(phone)} />
+      <TextField label={t('settings.riders.mobile')} dialCountry={country} value={phone} onChangeText={setPhone} placeholder={t('settings.riders.mobilePlaceholder')} keyboardType="phone-pad" help={t('settings.riders.mobileBody')} invalid={tried && !isMobile(phone)} />
     </FormSheet>
   )
 }

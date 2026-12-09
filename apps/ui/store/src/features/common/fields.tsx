@@ -16,6 +16,8 @@ export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   help?: ReactNode
   helpTone?: 'muted' | 'good' | 'weak' | undefined
   invalid?: boolean | undefined
+  /** For `type="tel"`: the country a new number starts in. */
+  country?: string | undefined
   prefix?: string | undefined
   suffix?: string | undefined
   variant?: 'code' | 'backup' | undefined
@@ -23,7 +25,7 @@ export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   below?: ReactNode
 }
 
-export const Field = ({ look, label, value, onValue, aside, help, helpTone, invalid, prefix, suffix, variant, trailing, below, ...input }: FieldProps) => {
+export const Field = ({ look, label, value, onValue, aside, help, helpTone, invalid, country, prefix, suffix, variant, trailing, below, ...input }: FieldProps) => {
   const id = useId()
   const helpId = useId()
   return (
@@ -39,7 +41,7 @@ export const Field = ({ look, label, value, onValue, aside, help, helpTone, inva
       <span className={`df-${look}-control${variant ? ` df-${look}-control--${variant}` : ''}`} data-invalid={invalid ? 'true' : undefined} data-readonly={input.readOnly ? 'true' : undefined}>
         {prefix && <span className={`df-${look}-affix`}>{prefix}</span>}
         {input.type === 'tel' ? (
-          <PhoneInput id={id} value={value} onValue={onValue} invalid={invalid} aria-describedby={help ? helpId : undefined} {...input} />
+          <PhoneInput id={id} value={value} onValue={onValue} invalid={invalid} country={country} aria-describedby={help ? helpId : undefined} {...input} />
         ) : (
           <input id={id} value={value} onChange={(event) => onValue(event.target.value)} aria-invalid={invalid || undefined} aria-describedby={help ? helpId : undefined} {...input} />
         )}

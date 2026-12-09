@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CustomerAddressInput } from '../../api/customers'
 import { messages } from '../../messages'
 import { PhoneInput } from '../common/PhoneInput'
+import { useStoreCountry } from '../common/useStoreCountry'
 import { AddressFields, addressInputOf, addressProblem, emptyAddress } from './AddressFields'
 import { CustomerFormField } from './CustomerFormField'
 import type { CustomerFault, CustomerField } from './customerView'
@@ -14,6 +15,7 @@ export const AddCustomer = ({ busy, onAdd, onCancel }: { busy: boolean; onAdd: (
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const country = useStoreCountry()
   const [address, setAddress] = useState(emptyAddress)
   const [fault, setFault] = useState<CustomerFault | null>(null)
   const first = useRef<HTMLInputElement>(null)
@@ -40,7 +42,7 @@ export const AddCustomer = ({ busy, onAdd, onCancel }: { busy: boolean; onAdd: (
           {(attrs) => <input {...attrs} type="email" value={email} placeholder={words.emailPlaceholder} onChange={(event) => setEmail(event.target.value)} />}
         </CustomerFormField>
         <CustomerFormField label={words.phone} error={at('phone')} focusKey={fault}>
-          {({ 'aria-invalid': invalid, ...attrs }) => <PhoneInput {...attrs} invalid={invalid} value={phone} onValue={setPhone} />}
+          {({ 'aria-invalid': invalid, ...attrs }) => <PhoneInput {...attrs} invalid={invalid} country={country} value={phone} onValue={setPhone} />}
         </CustomerFormField>
       </div>
       <AddressFields draft={address} fault={fault} onChange={setAddress} />
