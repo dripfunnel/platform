@@ -929,11 +929,22 @@ describe('the product editor', () => {
     api.saveProduct.mockResolvedValue({ id: 'p1', revision: 3, approval: null })
     await show(owner)
     expect(screen.getByText(/15\.99 · set automatically/)).toBeTruthy()
+    expect(screen.getByText('Converted from your price at today’s rate, rounded as Settings › Store info › Currencies says.')).toBeTruthy()
     expect(screen.getByText('Not for sale in AED until you add a price.')).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Price in AED'), { target: { value: '55' } })
     fireEvent.click(screen.getAllByRole('button', { name: words.save })[0] as HTMLElement)
     await settle()
     expect((api.saveProduct.mock.calls[0]?.[2] as { versions: { prices: unknown }[] }).versions[0]?.prices).toEqual([{ currency: 'INR', amount: '129900' }, { currency: 'AED', amount: '5500' }])
+  })
+
+  it('says a market in a currency without a price has none yet, rather than failing', async () => {
+    api.loadMarkets.mockResolvedValue([{ id: 'mk-us', name: 'United States', currency: 'USD' }])
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ data: { product: { m0: [{ inMarket: { currency: 'USD', amount: null, compareAtAmount: null, source: null } }] } } })))
+    await show(owner)
+    fireEvent.click(screen.getByRole('button', { name: words.price.perMarketShow }))
+    await settle()
+    expect(screen.getByText('United States').nextSibling?.textContent).toBe(words.price.perMarketNone)
+    expect(screen.queryByText(words.price.perMarketFailed)).toBeNull()
   })
 
   it('leaves the product unchanged when a related product is picked and then removed', async () => {

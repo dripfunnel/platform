@@ -283,8 +283,17 @@ export const loadTaxSetup = (): Promise<TaxSetup | null> => loadTax()
 /** Whether a supplier's changes wait for the merchant (SAPI 5's approval switch). */
 export const loadApprovalRequired = async (): Promise<boolean> => (await query('{ supplierApprovalRequired }', z.object({ supplierApprovalRequired: z.boolean() }))).supplierApprovalRequired
 
-const currencyPriceSchema = z.object({ currency: z.string(), amount: z.string(), compareAtAmount: z.string().nullable(), source: z.string() })
-export type CurrencyPrice = z.infer<typeof currencyPriceSchema>
+// A null amount and source: not for sale in that currency yet (the API's CurrencyPrice, CATALOG O2).
+const currencyPriceSchema = z.object({ currency: z.string(), amount: z.string().nullable(), compareAtAmount: z.string().nullable(), source: z.string().nullable() })
+export interface CurrencyPrice {
+  currency: string
+  amount: string
+  compareAtAmount: string | null
+  source: string
+}
+
+const priced = (p: z.infer<typeof currencyPriceSchema> | null | undefined): CurrencyPrice | null =>
+  p && p.amount !== null && p.source !== null ? { currency: p.currency, amount: p.amount, compareAtAmount: p.compareAtAmount, source: p.source } : null
 
 /** Each version's price in every currency the store sells in, and in one market when named (the merchant side's, O14). */
 export const loadPricing = async (productId: string, marketId: string | null = null): Promise<{ versionId: string; prices: CurrencyPrice[]; inMarket: CurrencyPrice | null }[]> =>
@@ -294,7 +303,7 @@ export const loadPricing = async (productId: string, marketId: string | null = n
       z.object({ product: z.object({ pricing: z.array(z.object({ versionId: z.string(), prices: z.array(currencyPriceSchema), inMarket: currencyPriceSchema.nullable() })).nullable() }).nullable() }),
       { id: productId, m: marketId },
     )
-  ).product?.pricing ?? []
+  ).product?.pricing?.map((v) => ({ versionId: v.versionId, prices: v.prices.flatMap((p) => priced(p) ?? []), inMarket: priced(v.inMarket) })) ?? []
 
 /** The first version's price in each market, every market in one request (O14): market id → price, null when none. */
 export const loadMarketPrices = async (productId: string, marketIds: readonly string[]): Promise<Map<string, CurrencyPrice | null>> => {
@@ -307,7 +316,7 @@ export const loadMarketPrices = async (productId: string, marketIds: readonly st
     z.object({ product: z.record(z.string(), pricing).nullable() }),
     { id: productId, ...Object.fromEntries(marketIds.map((id, i) => [`m${i}`, id])) },
   )
-  return new Map(marketIds.map((id, i) => [id, product?.[`m${i}`]?.[0]?.inMarket ?? null]))
+  return new Map(marketIds.map((id, i) => [id, priced(product?.[`m${i}`]?.[0]?.inMarket)]))
 }
 
 const currencySchema = z.object({ code: z.string(), mode: z.string(), status: z.string() })
