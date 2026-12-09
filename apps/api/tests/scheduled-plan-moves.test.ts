@@ -218,6 +218,22 @@ describe('a trial with a move scheduled for its end (SAAS §4.2)', () => {
   })
 })
 
+describe('a trial whose scheduled move cannot apply', () => {
+  it('still ends at its end, to the free plan, once the move has failed', async () => {
+    // A plan with no price in the store's currency: the move fails every time.
+    const unpriced = await one(db.sql`insert into plan (partner_id, name, status) values (${t.partnerA}, 'Unpriced', 'live') returning id`)
+    await subscribe(t.storeA1, t.partnerA, plans.big, { status: 'trial', ends: later(5) })
+    await db.sql`update store_subscription set next_plan_id = ${unpriced}, next_plan_version = 1, change_at = ${later(5)} where store_id = ${t.storeA1}`
+    clock = later(6)
+    expect(await endTrials(db.sql, activityLog, clock)).toEqual({ ended: 0, failed: 0 })
+    expect(await run()).toEqual({ applied: 0, failed: 1 })
+    expect(await endTrials(db.sql, activityLog, clock)).toEqual({ ended: 1, failed: 0 })
+    expect(await storeOf(t.storeA1)).toMatchObject({ status: 'active' })
+    expect(await subOf(t.storeA1)).toMatchObject({ next_plan_id: null })
+    expect(await run()).toEqual({ applied: 0, failed: 0 })
+  })
+})
+
 describe('a move that fails', () => {
   it('goes behind the others, never holding them up, and is applied once it can be', async () => {
     await subscribe(t.storeA1, t.partnerA, plans.big)

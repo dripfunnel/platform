@@ -25,6 +25,8 @@ export interface BillingSubscriptionRow {
   next_plan_name: string | null
   next_interval: 'month' | 'year' | null
   change_at: Date | null
+  /** When a scheduled move last failed; it then no longer holds a trial's end back (SAAS §6.3). */
+  move_failed_at: Date | null
   stripe_customer_id: string | null
   stripe_subscription_id: string | null
   payment_method_brand: string | null
@@ -51,7 +53,7 @@ export interface BillingSubscriptionRow {
 const subscriptionColumns = (tx: ScopedSql) => tx`
   select sub.store_id, sub.partner_id, sub.plan_id, sub.plan_version, p.name as plan_name, sub.status, sub.interval, sub.currency, sub.amount,
     sub.period_start, sub.period_end, sub.trial_ends_at, sub.cancel_at, sub.next_plan_id, sub.next_plan_version, np.name as next_plan_name,
-    sub.next_interval, sub.change_at, sub.stripe_customer_id, sub.stripe_subscription_id, sub.payment_method_brand, sub.payment_method_last4,
+    sub.next_interval, sub.change_at, sub.move_failed_at, sub.stripe_customer_id, sub.stripe_subscription_id, sub.payment_method_brand, sub.payment_method_last4,
     sub.payment_method_expires, sub.payment_method_label, sub.razorpay_subscription_id, sub.razorpay_customer_id, sub.razorpay_mode, sub.stripe_mode, sub.billing_revision, to_jsonb(sub.keep_products) as keep_products, pa.name as partner_name, pa.billing_mode, s.name as store_name, s.status as store_status, f.synced_at
   from store_subscription sub
   join store s on s.id = sub.store_id
@@ -408,7 +410,7 @@ const moveDueBy = (tx: ScopedSql, at: postgres.PendingQuery<postgres.Row[]>) =>
 export const selectEndedTrials = (tx: ScopedSql, now: Date, limit: number): Promise<{ store_id: string }[]> =>
   tx<{ store_id: string }[]>`
     select sub.store_id from store_subscription sub join store s on s.id = sub.store_id
-    where sub.status = 'trial' and sub.trial_ends_at <= ${now} and s.status = 'trial' and not (${moveDueBy(tx, tx`sub.trial_ends_at`)})
+    where sub.status = 'trial' and sub.trial_ends_at <= ${now} and s.status = 'trial' and not (${moveDueBy(tx, tx`sub.trial_ends_at`)} and sub.move_failed_at is null)
     order by sub.trial_end_failed_at nulls first, sub.trial_ends_at, sub.store_id limit ${limit}
   `
 
