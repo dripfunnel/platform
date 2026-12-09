@@ -612,7 +612,8 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
   Running the step twice applies a move once. A suspended or cancelled store keeps its schedule, and a trial keeps
   its plan to its end, where a move due by then takes the free plan's place (*decided here*, the docs being silent). A move that
   failed no longer holds the trial's end back: the trial ends as §4.2 says, so it never stays on trial. A move the partner schedules again
-  forgets the earlier failure.
+  forgets the earlier failure. A move dated after the trial's end waits for the trial to end first, however late the cron reaches both,
+  and outlives the free plan the trial ends to.
 - **A store a subscription pays for is moved only by its provider** (§7.4: a new price is a new subscription the
   Owner approves). The partner's Next billing date is refused for it with `PAID_BY_SUBSCRIPTION`, and the console
   says to move it now instead. A plan edit at renewal and a retirement with a move date skip it; the partner's

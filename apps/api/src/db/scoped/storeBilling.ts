@@ -441,9 +441,14 @@ export const selectDueMoves = (tx: ScopedSql, now: Date, limit: number): Promise
   tx<{ store_id: string }[]>`
     select sub.store_id from store_subscription sub join store s on s.id = sub.store_id
     where ${moveDueBy(tx, tx`${now}::timestamptz`)} and sub.status <> 'cancelled' and s.status in ('trial', 'active', 'past_due')
-      and not (sub.status = 'trial' and sub.trial_ends_at > ${now})
+      and not (sub.status = 'trial' and (sub.trial_ends_at > ${now} or sub.change_at > sub.trial_ends_at))
     order by sub.move_failed_at nulls first, sub.change_at, sub.store_id limit ${limit}
   `
+
+/** A partner's move dated after a trial's end outlives the free plan the trial ends to (SAAS §6.3). */
+export const keepPartnerMove = async (tx: ScopedSql, storeId: string, move: { planId: string; version: number; interval: 'month' | 'year' | null; at: Date }): Promise<void> => {
+  await tx`update store_subscription set next_plan_id = ${move.planId}, next_plan_version = ${move.version}, next_interval = ${move.interval}, change_at = ${move.at} where store_id = ${storeId}`
+}
 
 /** A move that failed goes behind the others in the next sweep. */
 export const markMoveFailed = async (tx: ScopedSql, storeId: string, at: Date): Promise<void> => {

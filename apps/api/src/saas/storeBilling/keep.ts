@@ -4,7 +4,7 @@ import { withSystemScope, type ScopedSql } from '#db/scoped/index'
 import { selectStoreEntitlement } from '#db/scoped/entitlements'
 import { UNLIMITED } from '#db/scoped/planKeys'
 import { selectStoreForUpdate } from '#db/scoped/stores'
-import { applyPlan, applyProductKeep, markTrialEndFailed, markTrialUnpaid, saveKeepPicks, selectBillingSubscription, selectEndedTrials, selectFreePlan } from '#db/scoped/storeBilling'
+import { applyPlan, applyProductKeep, keepPartnerMove, markTrialEndFailed, markTrialUnpaid, saveKeepPicks, selectBillingSubscription, selectEndedTrials, selectFreePlan } from '#db/scoped/storeBilling'
 import { selectCurrentVersions } from '#db/scoped/partnerPlans'
 import { applyPeopleKeep, keepAreas, saveKeepPeoplePicks, selectKeepPeoplePicks, type KeepArea } from '#db/scoped/keepPeople'
 import { keepFeaturesWithinPlan } from './features'
@@ -144,6 +144,9 @@ const endTrial = async (tx: ScopedSql, activity: ActivityLog, storeId: string, n
     const version = (await selectCurrentVersions(tx, [free.id])).get(free.id)
     const amount = version?.prices.find((p) => p.currency === sub.currency)?.monthly ?? 0
     await applyPlan(tx, storeId, { planId: free.id, planVersion: free.version, interval: 'month', amount, subscriptionId: null, periodStart: now, periodEnd: addInterval(now, 'month'), activate: true })
+    if (sub.next_plan_id && sub.next_plan_version && sub.change_at && sub.change_at > sub.trial_ends_at && !sub.move_failed_at) {
+      await keepPartnerMove(tx, storeId, { planId: sub.next_plan_id, version: sub.next_plan_version, interval: sub.next_interval, at: sub.change_at })
+    }
     await transitionStore(tx, store, { to: 'active' }, now)
     await keepWithinPlan(tx, activity, storeId, now)
     await activity.record(tx, trialEntry(store, 'free_plan', [{ field: 'plan', before: sub.plan_id, after: free.id }]))

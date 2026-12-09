@@ -18,7 +18,7 @@ export const makeLiveRefusal = (result: Exclude<MakeLiveResult, { ok: true }>): 
       : messages.plans.refused.UNPRICED
 
 // A bulk move leaves stores a subscription pays for on their plan (SAAS §7.4); the toast says how many.
-const withLeft = (text: string, left: number): string => (left > 0 ? `${text} ${fill(plural(messages.plans.toasts.leftOnPlan, left), { count: formatCount(left) })}` : text)
+export const withLeft = (text: string, left: number): string => (left > 0 ? `${text} ${fill(plural(messages.plans.toasts.leftOnPlan, left), { count: formatCount(left) })}` : text)
 
 const planRoute = getRouteApi('/_app/plans_/$planId')
 const shellRoute = getRouteApi('/_app')

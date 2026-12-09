@@ -6,7 +6,7 @@ import type { Me } from '../../api/me'
 import { messages } from '../../messages'
 import type { PartnerRole } from '../shell/partnerRoles'
 import { PlanEditor } from './PlanEditor'
-import { makeLiveRefusal } from './PlanEditorScreen'
+import { makeLiveRefusal, withLeft } from './PlanEditorScreen'
 import { UNLIMITED } from '../../api/planKeys'
 import { draftOf, inputOf, isDirty, numbersWith, rowsAboveCeiling } from './planDraft'
 import { makeDefaultDialog, retireDialog, retireInput, saveDialog } from './planDialogs'
@@ -144,6 +144,14 @@ describe('the plan editor', () => {
     const page = plansPages['partner-owner']
     const unfeed = { ...page, items: page.items.map((plan) => ({ ...plan, prices: plan.prices.map((price) => ({ ...price, fee: null })) })) }
     expect(textOf(await render(<Plans me={owner} page={unfeed} forced={null} busy={false} onMakeDefault={noop} onReload={noop} />))).not.toContain('DripFunnel’s fee')
+  })
+
+  it('adds how many paid stores stay on the plan to the renewal and retire toasts, and nothing when none do', () => {
+    for (const toast of [words.toasts.savedRenewal, words.toasts.retired]) {
+      expect(withLeft(toast, 0)).toBe(toast)
+      expect(withLeft(toast, 1)).toBe(`${toast} 1 store pays for its plan by subscription, so it stays on it until its Owner changes plan in Billing.`)
+      expect(withLeft(toast, 1200)).toBe(`${toast} 1,200 stores pay for their plan by subscription, so they stay on it until their Owners change plan in Billing.`)
+    }
   })
 
   it('words a refused Make live by the currency missing a price, or the plan having none', () => {

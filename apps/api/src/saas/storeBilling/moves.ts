@@ -25,7 +25,8 @@ const applyMove = async (tx: ScopedSql, activity: ActivityLog, storeId: string, 
   if (!sub?.next_plan_id || !sub.next_plan_version || !sub.change_at || sub.change_at > now) return false
   if (sub.razorpay_subscription_id || sub.stripe_subscription_id || sub.status === 'cancelled') return false
   // A trial keeps its plan to its end, where the move takes the free plan's place (SAAS §4.2).
-  if (sub.status === 'trial' && sub.trial_ends_at && sub.trial_ends_at > now) return false
+  // A move dated after the trial's end waits for the trial step to end it first, however late the cron runs.
+  if (sub.status === 'trial' && sub.trial_ends_at && (sub.trial_ends_at > now || sub.change_at > sub.trial_ends_at)) return false
   const store = await selectStoreForUpdate(tx, storeId)
   if (!store || !(store.status === 'trial' || store.status === 'active' || store.status === 'past_due')) return false
   const to = { planId: sub.next_plan_id, version: sub.next_plan_version }

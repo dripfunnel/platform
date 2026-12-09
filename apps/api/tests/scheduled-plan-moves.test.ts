@@ -207,6 +207,17 @@ describe('a trial with a move scheduled for its end (SAAS §4.2)', () => {
     expect(await storeOf(t.storeA1)).toEqual({ plan_id: plans.small, status: 'active' })
   })
 
+  it('ends first when the move is dated after its end, even when the cron reaches both late', async () => {
+    await subscribe(t.storeA1, t.partnerA, plans.big, { status: 'trial', ends: later(5) })
+    await db.sql`update store_subscription set next_plan_id = ${plans.small}, next_plan_version = 1, change_at = ${later(6)} where store_id = ${t.storeA1}`
+    clock = later(7)
+    expect(await run()).toEqual({ applied: 0, failed: 0 })
+    expect(await endTrials(db.sql, activityLog, clock)).toEqual({ ended: 1, failed: 0 })
+    expect(await storeOf(t.storeA1)).toMatchObject({ status: 'active' })
+    expect(await run()).toEqual({ applied: 1, failed: 0 })
+    expect(await storeOf(t.storeA1)).toEqual({ plan_id: plans.small, status: 'active' })
+  })
+
   it('is past due when the scheduled plan costs money and nothing pays for it', async () => {
     await subscribe(t.storeA1, t.partnerA, plans.big, { status: 'trial', ends: later(5) })
     expect(await nextDate(t.storeA1, plans.paid)).toMatchObject({ ok: true })
