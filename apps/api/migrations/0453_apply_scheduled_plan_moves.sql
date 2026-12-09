@@ -1,6 +1,8 @@
 -- #1939: the billing cron applies a partner's scheduled plan move at its date for a store no subscription pays for
 -- (SAAS §6.3). A move that failed goes behind the rest, as a trial's end does (0170).
 alter table store_subscription add column move_failed_at timestamptz;
+-- A partner's new schedule forgets an earlier move's failure.
+grant update (move_failed_at) on store_subscription to app_partner;
 
 -- Whether a Razorpay or Stripe subscription charges for the plan: the partner reads this, never the provider ids (§7.4).
 alter table store_subscription add column paid_by_subscription boolean not null

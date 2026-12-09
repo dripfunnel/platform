@@ -78,7 +78,7 @@ export const moveSubscriptionNow = async (tx: ScopedSql, storeId: string, planId
 
 /** The move happens at `changeAt` (SAAS §6.3); billing (#201) applies it there. */
 export const scheduleSubscriptionMove = async (tx: ScopedSql, storeId: string, planId: string, version: number, changeAt: Date): Promise<void> => {
-  await tx`update store_subscription set next_plan_id = ${planId}, next_plan_version = ${version}, change_at = ${changeAt} where store_id = ${storeId}`
+  await tx`update store_subscription set next_plan_id = ${planId}, next_plan_version = ${version}, change_at = ${changeAt}, move_failed_at = null where store_id = ${storeId}`
 }
 
 /** A plan change scheduled for the trial's end moves with it. */

@@ -137,7 +137,7 @@ export const scheduleSubscriptionMoves = (
   when: { atRenewalAfter: Date } | { on: Date },
 ): Promise<{ store_id: string; change_at: Date }[]> =>
   tx<{ store_id: string; change_at: Date }[]>`
-    update store_subscription set next_plan_id = ${to.planId}, next_plan_version = ${to.version},
+    update store_subscription set next_plan_id = ${to.planId}, next_plan_version = ${to.version}, move_failed_at = null,
       change_at = ${
         'on' in when
           ? tx`${when.on}::timestamptz`

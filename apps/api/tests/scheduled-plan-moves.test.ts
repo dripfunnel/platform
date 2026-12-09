@@ -234,6 +234,28 @@ describe('a trial whose scheduled move cannot apply', () => {
   })
 })
 
+describe('a failed move the partner schedules again', () => {
+  it('forgets the failure, so the new move still takes the free plan’s place at the trial’s end', async () => {
+    const unpriced = await one(db.sql`insert into plan (partner_id, name, status) values (${t.partnerA}, 'Unpriced again', 'live') returning id`)
+    await subscribe(t.storeA1, t.partnerA, plans.big, { status: 'trial', ends: later(5) })
+    await db.sql`update store_subscription set next_plan_id = ${unpriced}, next_plan_version = 1, change_at = ${later(-1)}, move_failed_at = ${later(-1)} where store_id = ${t.storeA1}`
+    expect(await nextDate(t.storeA1, plans.small)).toMatchObject({ ok: true })
+    expect(await db.sql`select move_failed_at from store_subscription where store_id = ${t.storeA1}`).toEqual([{ move_failed_at: null }])
+    clock = later(6)
+    expect(await endTrials(db.sql, activityLog, clock)).toEqual({ ended: 0, failed: 0 })
+    expect(await run()).toEqual({ applied: 1, failed: 0 })
+    expect(await storeOf(t.storeA1)).toEqual({ plan_id: plans.small, status: 'active' })
+  })
+
+  it('forgets it for a bulk move too', async () => {
+    await subscribe(t.storeA1, t.partnerA, plans.big)
+    await db.sql`update store_subscription set move_failed_at = ${later(-1)} where store_id = ${t.storeA1}`
+    const scope = { caller: { kind: 'partner-user' as const, partnerUserId: 'pu' }, partnerId: t.partnerA }
+    await withScope(db.sql, scope, (tx) => scheduleSubscriptionMoves(tx, t.partnerA, plans.big, { planId: plans.small, version: 1 }, { on: later(1) }))
+    expect(await db.sql`select next_plan_id, move_failed_at from store_subscription where store_id = ${t.storeA1}`).toEqual([{ next_plan_id: plans.small, move_failed_at: null }])
+  })
+})
+
 describe('a move that fails', () => {
   it('goes behind the others, never holding them up, and is applied once it can be', async () => {
     await subscribe(t.storeA1, t.partnerA, plans.big)
