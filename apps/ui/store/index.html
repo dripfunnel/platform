@@ -13,39 +13,6 @@
           document.documentElement.dataset.theme = 'dark'
       } catch (e) {}
     </script>
-    <script>
-      ;(function () {
-        if (location.hostname !== 'mystore.dripfunnel.com') return
-        // Staff support and impersonation tabs are never tracked, reloads included (#1978).
-        try {
-          if (/^\/(support|impersonate)\//.test(location.pathname)) sessionStorage.setItem('df-untracked', '1')
-          if (sessionStorage.getItem('df-untracked')) return
-        } catch (e) {
-          return
-        }
-        // s.js replays calls queued in funnel.q before it loaded.
-        var q = []
-        window.funnel = { q: q }
-        ;['identify', 'track', 'consent'].forEach(function (m) {
-          window.funnel[m] = function () { q.push([m, [].slice.call(arguments)]) }
-        })
-        var s = document.createElement('script')
-        s.async = true
-        s.src = 'https://funnel-collect.dripfunnel-dev.workers.dev/s.js'
-        s.dataset.key = 'pk_gQcRGkglZTWEr8XS'
-        s.dataset.consent = 'granted'
-        document.head.appendChild(s)
-
-        var g = document.createElement('script')
-        g.async = true
-        g.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-MFMTTRCQ'
-        document.head.appendChild(g)
-        window.dataLayer = window.dataLayer || []
-        dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' })
-        window.gtag = function () { dataLayer.push(arguments) }
-        gtag('js', new Date())
-      })()
-    </script>
   </head>
   <body>
     <div id="root"></div>

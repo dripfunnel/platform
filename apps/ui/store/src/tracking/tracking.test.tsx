@@ -1,0 +1,93 @@
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { messages } from '../messages'
+import { ConsentBar } from './ConsentBar'
+import { chooseTracking, decide, resetTrackingForTests, startTracking, type Visit } from './tracking'
+
+const words = messages.trackingConsent
+const visit = (over: Partial<Visit> = {}): Visit => ({ hostname: 'mystore.dripfunnel.com', pathname: '/sign-up', timeZone: 'Asia/Kolkata', choice: null, staffTab: false, ...over })
+const loaded = () => [...document.head.querySelectorAll('script[src]')].map((s) => s.getAttribute('src'))
+const collector = 'https://funnel-collect.dripfunnel-dev.workers.dev/s.js'
+const gtm = 'https://www.googletagmanager.com/gtm.js?id=GTM-MFMTTRCQ'
+
+afterEach(() => {
+  cleanup()
+  resetTrackingForTests()
+  document.head.innerHTML = ''
+  localStorage.clear()
+  sessionStorage.clear()
+  for (const key of ['funnel', 'dataLayer', 'gtag']) Reflect.deleteProperty(window, key)
+})
+
+describe('whether a visit is tracked (#1978)', () => {
+  it('tracks India at once, by its time zone under either name', () => {
+    expect(decide(visit())).toBe('on')
+    expect(decide(visit({ timeZone: 'Asia/Calcutta' }))).toBe('on')
+  })
+
+  it('asks everyone else, and then follows their choice', () => {
+    expect(decide(visit({ timeZone: 'Europe/Berlin' }))).toBe('ask')
+    expect(decide(visit({ timeZone: 'Europe/Berlin', choice: 'granted' }))).toBe('on')
+    expect(decide(visit({ timeZone: 'Europe/Berlin', choice: 'denied' }))).toBe('off')
+    expect(decide(visit({ choice: 'denied' }))).toBe('off')
+  })
+
+  it.each(['localhost', 'store.acme.dripfunnel.dev', 'mystore.dripfunnel.com.evil.example', 'portal.other-partner.com'])('never tracks %s', (hostname) => {
+    expect(decide(visit({ hostname }))).toBe('off')
+  })
+
+  it('never tracks a staff support or impersonation tab, nor a reload in it', () => {
+    expect(decide(visit({ pathname: '/support/enter' }))).toBe('off')
+    expect(decide(visit({ pathname: '/impersonate/enter' }))).toBe('off')
+    expect(decide(visit({ pathname: '/home', staffTab: true }))).toBe('off')
+  })
+})
+
+describe('loading the scripts', () => {
+  it('loads the collector with consent granted, and GTM, and queues calls until the collector arrives', () => {
+    expect(startTracking(visit())).toBe('on')
+    expect(loaded()).toEqual([collector, gtm])
+    expect(document.querySelector<HTMLScriptElement>(`script[src="${collector}"]`)?.dataset).toMatchObject({ key: 'pk_gQcRGkglZTWEr8XS', consent: 'granted' })
+    window.funnel?.identify('u1')
+    expect((window.funnel as unknown as { q: unknown[] }).q).toEqual([['identify', ['u1']]])
+  })
+
+  it('loads nothing while it asks, nor for a staff entry, which marks the tab', () => {
+    expect(startTracking(visit({ timeZone: 'Europe/Berlin' }))).toBe('ask')
+    expect(startTracking(visit({ pathname: '/support/enter' }))).toBe('off')
+    expect(loaded()).toEqual([])
+    expect('funnel' in window).toBe(false)
+    expect(sessionStorage.getItem('df-untracked')).toBe('1')
+  })
+
+  it('loads once on Accept, remembers it, and loads nothing on Reject', () => {
+    chooseTracking('denied')
+    expect(loaded()).toEqual([])
+    expect(localStorage.getItem('df-tracking')).toBe('denied')
+    chooseTracking('granted')
+    chooseTracking('granted')
+    expect(loaded()).toEqual([collector, gtm])
+    expect(localStorage.getItem('df-tracking')).toBe('granted')
+  })
+})
+
+describe('the consent bar', () => {
+  it('shows only when asking, with Accept and Reject, and goes once chosen', () => {
+    const { unmount } = render(<ConsentBar asking={false} />)
+    expect(screen.queryByRole('region', { name: words.label })).toBeNull()
+    unmount()
+    render(<ConsentBar asking />)
+    expect(screen.getByRole('region', { name: words.label })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: words.accept }))
+    expect(screen.queryByRole('region', { name: words.label })).toBeNull()
+    expect(loaded()).toEqual([collector, gtm])
+  })
+
+  it('loads nothing when the visitor rejects', () => {
+    render(<ConsentBar asking />)
+    fireEvent.click(screen.getByRole('button', { name: words.reject }))
+    expect(screen.queryByRole('region', { name: words.label })).toBeNull()
+    expect(loaded()).toEqual([])
+  })
+})

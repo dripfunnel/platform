@@ -131,7 +131,7 @@ apps/ui/<app>/
   file; the token font stacks still fall back to the system font.
 - **The one third-party script exception** (#1978, the owner's decision, 2026-12-10): on
   `mystore.dripfunnel.com` only, the merchant portal loads an attribution collector and Google
-  Tag Manager on every page except staff support and impersonation sessions (docs/ui/store/README.md §6). A CSP there must allow both origins,
+  Tag Manager on every page, except in staff support and impersonation sessions, and outside India only after the visitor accepts (docs/ui/store/README.md §6). A CSP there must allow both origins,
   and the GTM container must hold only attribution tags, since any tag can read the signed-in
   page. No other host or app loads a third-party script.
 - **Accessibility is WCAG 2.2 AA**: keyboard, screen reader, visible focus, contrast, reduced

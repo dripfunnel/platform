@@ -216,16 +216,18 @@ The shared structure is in [../README.md](../README.md) §2. On top of it:
 - **Regional by default**: every screen that differs by region is designed for a US, an EU
   and an Indian store; tax words, units and formats come from the store's settings.
 - **Phone first**: every screen works at 360 px, with camera upload for photos.
-- **Ad tracking on `mystore.dripfunnel.com` only** (#1978): `index.html` loads the
-  attribution snippet (`funnel-collect…/s.js`) and Google Tag Manager `GTM-MFMTTRCQ` on that
-  host and nowhere else, and never in a tab opened through `/support/enter` or
-  `/impersonate/enter` (staff sessions), reloads included. Calls made before it loads are queued and replayed. Consent is granted
-  by default (`data-consent`), with no banner: an exception to LOGGING.md §1's "browsing needs
-  consent" for this host only, by the owner's decision (2026-12-10), until a consent banner
-  ships. A sign-up sends `signup` once, when its last step
-  succeeds (the store, or the number's code), and the store chooser sends `identify(me.id)` (no email) after
-  every sign-up and sign-in. The calls use `window.funnel?.`, so they do nothing on
-  other hosts.
+- **Ad tracking on `mystore.dripfunnel.com` only** (#1978): `src/tracking/` loads the
+  attribution collector (`funnel-collect…/s.js`, the production collector on the Cloudflare
+  account's workers.dev subdomain) and Google Tag Manager `GTM-MFMTTRCQ` on that host and
+  nowhere else, and never in a tab opened through `/support/enter` or `/impersonate/enter`
+  (staff sessions), reloads included. A visitor whose browser time zone is India's
+  (`Asia/Kolkata`) is tracked by default, as the owner decided for India (2026-12-10). Anyone
+  else sees a consent bar with Accept and Reject of equal weight, and nothing loads until they
+  accept. The choice is kept in `localStorage` (`df-tracking`). Calls made before the collector
+  loads are queued and replayed. A sign-up sends `signup` once, when its last step succeeds
+  (the store, or the number's code), and the store chooser sends `identify(me.id)` (no email)
+  after every sign-up and sign-in. The calls use `window.funnel?.`, so they do nothing when
+  nothing loaded.
 
 ```
 apps/ui/store/src/
