@@ -1414,7 +1414,7 @@ session token is handed out once and sent back as `X-Shop-Session`; signing in w
 account's. The Store API's `customerAccounts` (the mode and how many accounts have an email, a number, only a number) and
 `saveCustomerAccounts(mode)` are the Owner's (`settings`).
 **Built on #309 (SAPI 10), part 1:** `paymentOptions` (the ways the store takes payment, in its region's order, a
-transfer's bank details with it), `placeOrder(provider, ageConfirmed)` (`AGE_CONFIRMATION_REQUIRED` when the cart holds an age-restricted product and it isn't true, #1443; a ready cart becomes an order numbered `order_prefix` + the
+transfer's bank details with it; PhonePe and cash on delivery only in a market including India, or the store's primary one when the shopper picked none, and `placeOrder` refuses them elsewhere as `METHOD_UNAVAILABLE`, #1933), `placeOrder(provider, ageConfirmed)` (`AGE_CONFIRMATION_REQUIRED` when the cart holds an age-restricted product and it isn't true, #1443; a ready cart becomes an order numbered `order_prefix` + the
 next number, its lines, parts per owner, delivery and tax snapshotted at today's price; cash on delivery and bank transfer
 hold the stock at once, checked again under lock, `OUT_OF_STOCK` when it's gone; a transfer is due in 3 days), and
 `order(id)` (the shopper's own, a guest's by its cart token; `shippingOption` and a courier's `shippingMethod`, worded by the
