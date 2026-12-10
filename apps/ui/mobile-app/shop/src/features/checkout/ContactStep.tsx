@@ -1,17 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { isApiError } from '@dripfunnel/mobile-shared/graphql'
 import { useTheme } from '@dripfunnel/mobile-shared/theme'
 import type { Account } from '../../api/account'
 import { setBusiness, setContact, type Cart, type CartChange } from '../../api/cart'
 import { useShop } from '../../api/ShopContext'
-import { fetchStoreCountry } from '../../api/store'
 import { t } from '../../messages'
 import { compact, emailPattern, isPhone, type Problem } from '../account/validation'
 import { errorKey } from '../common/errors'
 import { Field } from '../common/fields'
 import { Button } from '../common/ui'
 import { useAction } from '../common/useAction'
+import { useStoreCountry } from '../common/useStoreCountry'
 
 type Props = { cart: Cart; account: Account | null; apply: (change: CartChange) => Promise<void>; next: () => void }
 
@@ -31,20 +31,10 @@ export function ContactStep({ cart, account, apply, next }: Props) {
   const [email, setEmail] = useState(cart.email || account?.email || '')
   const [phone, setPhone] = useState(cart.phone || account?.phone || '')
   const [problems, setProblems] = useState<{ email?: Problem; phone?: Problem; businessName?: Problem; taxId?: Problem }>({})
-  const [country, setCountry] = useState<string | null>(null)
+  const country = useStoreCountry(client)
   const [businessOpen, setBusinessOpen] = useState(cart.business !== null)
   const [businessName, setBusinessName] = useState(cart.business?.name ?? '')
   const [taxId, setTaxId] = useState(cart.business?.taxId ?? '')
-
-  useEffect(() => {
-    let live = true
-    void fetchStoreCountry(client)
-      .catch(() => null)
-      .then((found) => live && setCountry(found))
-    return () => {
-      live = false
-    }
-  }, [client])
 
   const save = async () => {
     const found: typeof problems = {}

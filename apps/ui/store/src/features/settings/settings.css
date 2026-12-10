@@ -94,7 +94,7 @@
   margin-top: 4px;
 }
 
-.df-set-grid--aligned > .df-set-field > :is(input, select, .df-set-pair, .df-phone) {
+.df-set-grid--aligned > .df-set-field > :is(input, select, .df-set-pair, .df-phone-input) {
   grid-row: 3;
   min-width: 0;
   margin-top: 4px;

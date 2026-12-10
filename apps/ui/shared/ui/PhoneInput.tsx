@@ -29,7 +29,7 @@ export const PhoneInput = ({ value, onValue, country, invalid, readOnly, disable
   const [picked, setPicked] = useState<string | null>(null)
   const split = splitPhone(value, picked ?? country ?? browserCountry())
   return (
-    <span className="df-phone">
+    <span className="df-phone-input">
       <select
         aria-label={countryLabel}
         value={split.country}
