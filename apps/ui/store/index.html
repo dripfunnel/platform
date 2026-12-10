@@ -16,6 +16,13 @@
     <script>
       ;(function () {
         if (location.hostname !== 'mystore.dripfunnel.com') return
+        // Staff support and impersonation tabs are never tracked, reloads included (#1978).
+        try {
+          if (/^\/(support|impersonate)\//.test(location.pathname)) sessionStorage.setItem('df-untracked', '1')
+          if (sessionStorage.getItem('df-untracked')) return
+        } catch (e) {
+          return
+        }
         // s.js replays calls queued in funnel.q before it loaded.
         var q = []
         window.funnel = { q: q }

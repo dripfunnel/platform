@@ -9,8 +9,8 @@ const loader = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[
 
 type Funnel = { q: unknown[][]; identify: (id: string) => void }
 
-const runOn = (hostname: string) => {
-  vi.stubGlobal('location', { hostname })
+const runOn = (hostname: string, pathname = '/sign-up') => {
+  vi.stubGlobal('location', { hostname, pathname })
   if (!loader) throw new Error('loader script missing from index.html')
   new Function(loader)()
   return [...document.head.querySelectorAll('script[src]')].map((s) => s.getAttribute('src'))
@@ -19,6 +19,7 @@ const runOn = (hostname: string) => {
 afterEach(() => {
   vi.unstubAllGlobals()
   document.head.innerHTML = ''
+  sessionStorage.clear()
   for (const key of ['funnel', 'dataLayer', 'gtag']) Reflect.deleteProperty(window, key)
 })
 
@@ -35,5 +36,11 @@ describe('the tracking loader', () => {
     expect(runOn(host)).toEqual([])
     expect('funnel' in window).toBe(false)
     expect('dataLayer' in window).toBe(false)
+  })
+
+  it.each(['/support/enter', '/impersonate/enter'])('loads nothing in a staff tab opened at %s, nor after a reload in it', (path) => {
+    expect(runOn('mystore.dripfunnel.com', path)).toEqual([])
+    expect(runOn('mystore.dripfunnel.com', '/home')).toEqual([])
+    expect('funnel' in window).toBe(false)
   })
 })

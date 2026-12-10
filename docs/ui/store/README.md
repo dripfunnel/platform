@@ -218,7 +218,8 @@ The shared structure is in [../README.md](../README.md) §2. On top of it:
 - **Phone first**: every screen works at 360 px, with camera upload for photos.
 - **Ad tracking on `mystore.dripfunnel.com` only** (#1978): `index.html` loads the
   attribution snippet (`funnel-collect…/s.js`) and Google Tag Manager `GTM-MFMTTRCQ` on that
-  host and nowhere else. Calls made before it loads are queued and replayed. Consent is granted
+  host and nowhere else, and never in a tab opened through `/support/enter` or
+  `/impersonate/enter` (staff sessions), reloads included. Calls made before it loads are queued and replayed. Consent is granted
   by default (`data-consent`), with no banner: an exception to LOGGING.md §1's "browsing needs
   consent" for this host only, by the owner's decision (2026-12-10), until a consent banner
   ships. A sign-up sends `signup` once, when its last step
