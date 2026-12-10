@@ -260,6 +260,7 @@ export const StoreInfoTab = ({ info, locale: loc, canEdit, onSaved, onMainChange
       title: fill(words.stopTitle, { code: c.code }),
       target: c.code,
       consequence: fill(words.stopBody, { code: c.code }),
+      notes: [words.stopNote],
       confirmLabel: words.stopConfirm,
       onConfirm: () => setCurrencies((list) => list.map((x) => (x.code === c.code ? { ...x, mode: 'manual' } : x))),
     })
