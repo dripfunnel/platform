@@ -194,6 +194,7 @@ export type PublishStep = (typeof publishSteps)[number]
 const runSchema = z.object({
   id: z.string(),
   step: z.enum(publishSteps),
+  error: z.string().nullable(),
   version: z.number().int().nullable(),
   repairAttempts: z.number().int(),
   checks: z.array(z.object({ name: z.string(), passed: z.boolean(), words: text })),
@@ -210,7 +211,7 @@ export const publishBefore = async (messageId: string): Promise<string> =>
 
 /** Null for a publish that isn't this store's. */
 export const loadPublishRun = async (id: string): Promise<PublishRun | null> =>
-  (await query('query P($id: ID!) { publishRun(id: $id) { id step version repairAttempts checks { name passed words } bisectMessageId } }', z.object({ publishRun: runSchema.nullable() }), { id })).publishRun
+  (await query('query P($id: ID!) { publishRun(id: $id) { id step error version repairAttempts checks { name passed words } bisectMessageId } }', z.object({ publishRun: runSchema.nullable() }), { id })).publishRun
 
 // Live progress (storefront AI-STUDIO §4 "Live progress", #1237): the one socket next to GraphQL, one-way, to the store's
 // studio; it never starts or changes anything, so askDesign and cancelDesign stay the only writes.

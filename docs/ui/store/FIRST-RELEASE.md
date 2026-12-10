@@ -824,7 +824,8 @@ through. Your site stays live."), as is a support session.
   styled like that notice, only when catalogue changes wait): what changed and since when
   ("12 products changed since 10:40"), presses left this month, the next automatic publish, and
   **Publish now** (Owner; at zero it explains itself and points to the automatic publish and the
-  upgrade); the live site at Desktop or Phone; "'Powered by DripFunnel' shows in your footer on
+  upgrade; a press that doesn't go live says why at once, in the rollback notice's reasons, else
+  asks to try again in a few minutes, #1931); the live site at Desktop or Phone; "'Powered by DripFunnel' shows in your footer on
   {plan}. Remove it" (the upgrade).
 - **Assets tab** (2026-10-30, drawn in `PortalStorefront`): the store's own images and videos in a grid with name, type, size and
   "Used on your site" or "Not used"; search by name, **Upload** (PNG, JPEG, WebP, MP4), **Rename**, and **Delete**, which a file

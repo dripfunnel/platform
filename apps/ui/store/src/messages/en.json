@@ -8953,7 +8953,8 @@
         "going_live": "Going live…"
       },
       "done": "Your catalogue changes are live",
-      "failed": "That publish didn’t go live. Your site hasn’t changed.",
+      "failed": "That publish didn’t go live. Your site hasn’t changed. Try again in a few minutes.",
+      "failedBecause": "That publish didn’t go live: {reason} Your site hasn’t changed.",
       "seePlans": "See plans",
       "refused": {
         "NOTHING_LIVE": "Publish your design first.",

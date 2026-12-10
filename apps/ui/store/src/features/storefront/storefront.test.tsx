@@ -754,6 +754,26 @@ describe('the Publish now bar', () => {
     vi.useRealTimers()
   })
 
+  it('says why a press didn’t go live, at once, in the rollback notice’s words', async () => {
+    api.loadMeters.mockResolvedValue({ catalogue: waitingCatalogue, usage })
+    api.publishNow.mockResolvedValue('r1')
+    studio.loadPublishRun.mockResolvedValue({ id: 'r1', step: 'rolled_back', error: 'check_payment', version: 13, repairAttempts: 0, checks: [], bisectMessageId: null })
+    await show()
+    fireEvent.click(screen.getByRole('button', { name: pn.button }))
+    await settle()
+    expect(screen.getByRole('alert').textContent).toBe(fill(pn.failedBecause, { reason: o.rolledBackReasons.check_payment }))
+  })
+
+  it('asks to try again when a press failed for no reason it can word', async () => {
+    api.loadMeters.mockResolvedValue({ catalogue: waitingCatalogue, usage })
+    api.publishNow.mockResolvedValue('r1')
+    studio.loadPublishRun.mockResolvedValue({ id: 'r1', step: 'failed', error: 'gate_failed', version: null, repairAttempts: 0, checks: [{ name: 'typecheck', passed: false, words: 'Type errors.' }], bisectMessageId: null })
+    await show()
+    fireEvent.click(screen.getByRole('button', { name: pn.button }))
+    await settle()
+    expect(screen.getByRole('alert').textContent).toBe(pn.failed)
+  })
+
   it('explains itself with no presses left, and shows the Manager the status without a button', async () => {
     api.loadMeters.mockResolvedValue({ catalogue: { ...waitingCatalogue, pressesLeft: 0 }, usage })
     await show()

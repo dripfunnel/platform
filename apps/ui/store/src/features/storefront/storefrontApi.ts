@@ -266,9 +266,9 @@ const sampleFlow = (state: StorefrontState, line: (id: string, role: DesignMessa
 /** pubChecking stays on its checks; pubRefused names a change to publish before; rolledBack went live and was put back. */
 const samplePublish = (state: StorefrontState, id: string): PublishRun => {
   const failed = { name: 'price-visible', passed: false, words: 'On phones, the new buy bar covers the price and its tax label, so shoppers can’t see what they’d pay.' }
-  if (state === 'pubRefused') return { id, step: 'failed', version: 13, repairAttempts: 3, checks: [failed], bisectMessageId: 'm2' }
-  if (state === 'rolledBack') return { id, step: 'rolled_back', version: 13, repairAttempts: 0, checks: [{ ...failed, words: 'Your new version broke the checkout on phones.' }], bisectMessageId: null }
-  return { id, step: state === 'pubChecking' ? 'checking' : 'live', version: 13, repairAttempts: 0, checks: [], bisectMessageId: null }
+  if (state === 'pubRefused') return { id, step: 'failed', error: null, version: 13, repairAttempts: 3, checks: [failed], bisectMessageId: 'm2' }
+  if (state === 'rolledBack') return { id, step: 'rolled_back', error: 'check_checkout', version: 13, repairAttempts: 0, checks: [{ ...failed, words: 'Your new version broke the checkout on phones.' }], bisectMessageId: null }
+  return { id, step: state === 'pubChecking' ? 'checking' : 'live', error: null, version: 13, repairAttempts: 0, checks: [], bisectMessageId: null }
 }
 
 /** `waiting` has catalogue changes for the Publish now bar; `list` has none; every state has a short history. */

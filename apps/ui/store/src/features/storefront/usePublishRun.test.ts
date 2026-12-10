@@ -8,7 +8,7 @@ import { usePublishRun } from './usePublishRun'
 
 // The one poller behind the studio and the Publish now bar (#683).
 
-const runOf = (step: PublishRun['step'], id = 'r1'): PublishRun => ({ id, step, version: 13, repairAttempts: 0, checks: [], bisectMessageId: null })
+const runOf = (step: PublishRun['step'], id = 'r1'): PublishRun => ({ id, step, error: null, version: 13, repairAttempts: 0, checks: [], bisectMessageId: null })
 const tick = (ms = publishPollMs) => act(async () => void vi.advanceTimersByTime(ms))
 
 const follow = (loadPublishRun: (id: string) => Promise<PublishRun | null>, run: string | null = 'r1') => {
