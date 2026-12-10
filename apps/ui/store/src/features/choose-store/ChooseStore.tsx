@@ -77,7 +77,7 @@ export const ChooseStore = ({ next, as }: { next: string | undefined; as?: strin
         await navigate({ to: '/sign-in', search: signInSearch(next, window.location.origin) })
         return
       }
-      window.funnel?.identify(me.id, { email: me.email })
+      window.funnel?.identify(me.id)
       const [stores, paused] = await Promise.all([loadMyStores(), loadMyPausedStores().catch((): string[] => [])])
       const step = chooserStep(stores)
       if (step.kind === 'none') {

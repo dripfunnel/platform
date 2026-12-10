@@ -171,7 +171,6 @@ export const SignUp = ({ fromGoogle = false, google }: SignUpProps = {}) => {
   // The building view stays up while the API makes the store; it answers in the same request.
   useEffect(() => {
     if (view.kind !== 'building' || forced) return
-    window.funnel?.track('signup')
     // The answer is 'enrol' only for a held session, which no sign-up leads to now (#1008).
     const leave = setTimeout(() => void (view.enrol ? navigate({ to: '/sign-in', search: { step: 'enrol', next: '/home' } }) : navigate({ to: '/stores', search: { next: '/home' } })), 1200)
     return () => clearTimeout(leave)
@@ -218,13 +217,16 @@ export const SignUp = ({ fromGoogle = false, google }: SignUpProps = {}) => {
           if (isRefusal(answer)) return refused(answer)
           setWithNumber(answer.step === 'phone')
           if (answer.step === 'phone') return go({ kind: 'phone', sent: null, channels: answer.codeChannels, store: { countries: view.countries, shopDomain: view.shopDomain } })
+          window.funnel?.track('signup')
           return go({ kind: 'building', enrol: answer.step === 'enrol' })
         }
         if (view.kind === 'phone') {
           if (view.sent === null) return await sendPhone(view)
           if (code.length !== 6) return setError(words.secondFactor.incomplete)
           const answer = await verifySignupPhone(code)
-          return isRefusal(answer) ? refused(answer) : go({ kind: 'building', enrol: answer.step === 'enrol' })
+          if (isRefusal(answer)) return refused(answer)
+          window.funnel?.track('signup')
+          return go({ kind: 'building', enrol: answer.step === 'enrol' })
         }
       } finally {
         setBusy(false)

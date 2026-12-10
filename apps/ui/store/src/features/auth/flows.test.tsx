@@ -329,6 +329,8 @@ describe('sign-up’s number (SAAS.md §4.1)', () => {
 
   it('numbers three steps while WhatsApp is off and goes from the store to the building view', async () => {
     serve({ 'sign-up/resume': [resumed('store', { whatsapp: false, sms: true }), resumed('store', { whatsapp: false, sms: true })], 'sign-up/store': [{ ok: true, step: 'done', storeId: 's1' }] })
+    const track = vi.fn()
+    vi.stubGlobal('funnel', { identify: vi.fn(), track, consent: vi.fn() })
     const { SignUp } = await import('./SignUp')
     await show(<SignUp fromGoogle />)
     await settle()
@@ -338,6 +340,7 @@ describe('sign-up’s number (SAAS.md §4.1)', () => {
     await settle()
     expect(screen.getByRole('heading', { name: fillIn(su.building.title, { store: 'Kesari Threads' }) })).toBeTruthy()
     expect(calls.map((c) => c.route)).not.toContain('sign-up/send-phone')
+    expect(track.mock.calls).toEqual([['signup']])
   })
 
   it('numbers three steps from the first when the brand says WhatsApp is off', async () => {
