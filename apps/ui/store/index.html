@@ -27,6 +27,7 @@
         g.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-MFMTTRCQ'
         document.head.appendChild(g)
         window.dataLayer = window.dataLayer || []
+        dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' })
         window.gtag = function () { dataLayer.push(arguments) }
         gtag('js', new Date())
       }
