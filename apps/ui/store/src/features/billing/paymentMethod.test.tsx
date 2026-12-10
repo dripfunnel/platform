@@ -23,6 +23,7 @@ const sub: Subscription = {
   collectedBy: 'partner',
   partnerName: 'Kesari Commerce',
   asOf: null,
+  ownDomain: null,
 }
 
 afterEach(cleanup)
@@ -36,13 +37,13 @@ describe('the card that pays for the plan', () => {
   })
 
   it('says the method is saved with the first plan payment, before there is one', () => {
-    render(<PaymentMethodCard sub={sub} payments={{ available: true, mode: 'test', subscribed: false }} />)
+    render(<PaymentMethodCard sub={sub} payments={{ available: true, provider: 'razorpay', mode: 'test', subscribed: false }} />)
     expect(screen.getByText(words.savedWithPlan)).toBeTruthy()
     expect(screen.getByText(words.testMode)).toBeTruthy()
   })
 
   it('shows the saved method as Razorpay names it, and nothing to change for now', () => {
-    render(<PaymentMethodCard sub={{ ...sub, upiAutoPay: 'ma••••@okhdfc' }} payments={{ available: true, mode: 'live', subscribed: true }} />)
+    render(<PaymentMethodCard sub={{ ...sub, upiAutoPay: 'ma••••@okhdfc' }} payments={{ available: true, provider: 'razorpay', mode: 'live', subscribed: true }} />)
     expect(screen.getByText('UPI AutoPay · ma••••@okhdfc')).toBeTruthy()
     expect(screen.queryByText(words.testMode)).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()

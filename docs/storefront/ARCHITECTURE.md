@@ -607,6 +607,18 @@ with the `path` and what holds it (`heldBy`: `core`, `language`, `market`, `cust
 `content_page` or `blog_post`). `storeContentPaths` (the engine's `content` module) answers the
 validator's `usedPaths`: the studio reads it for each change, and INF 4 freezes it into a build's input.
 
+*As built on #1953:* a market whose web address is its own path (`web_mode = 'path'`, `path_prefix` such as `uk`) has the
+whole shop under `/{prefix}/`: `/uk/`, `/uk/products/{slug}/`, `/uk/cart/`, search and checkout. The build writes no page
+per market: the edge serves the live build's own file for the rest of the path (LIVE-SHOP §5 step 4), so a saved, changed
+or removed prefix takes effect within the edge lookup's minute, with no publish. A prefix that is one of core's reserved
+segments or a language code the store offers keeps its old meaning and is not a market's. In the browser, core's runtime
+finds the prefix (`marketPathAt`: the address's first segment, when the built page's own path doesn't start with it and
+it isn't core's), sets it (`setMarketPath`), and renders the page afresh in the market rather than hydrating the built
+one: `x-shop-market` carries the prefix, which the Shop API takes as that market as it takes its id, so the store's
+language, currency, prices and products are the market's. `Link`, the breadcrumbs, the search box, `navigate()` and the
+payment return address keep the prefix; `useLocation()` gives the theme the path without it. An address under a prefix no
+market holds is the 404 page, as before. The page's canonical stays the main address's.
+
 `routes.json` must map every required route to a page. A missing mapping fails the gate.
 
 *As built on #324 (part 2):* the content routes are `contentPage`, `blog` (`/blog/`) and `blogPost` (`/blog/{slug}/`), and
@@ -1485,7 +1497,7 @@ fault: the store stays on its core, pinned (SAAS §10). The paths written are in
 
 ## 8. Cross-cutting requirements
 
-- **Languages and currencies** follow store settings: locale routing, translated catalogue
+- **Languages and currencies** follow store settings: locale routing (and a market's own path, §3.1), translated catalogue
   content from the Shop API, core messages per locale (the reference ships en, de, hi, tel),
   the theme's words in `content/{locale}/` for every language the store offers, currency
   picker only when there's more than one, RTL layouts where the store offers right-to-left

@@ -32,7 +32,7 @@ const { SettingsPage } = await import('./SettingsPage')
 
 const owner: Acting = { store: { id: 's1', name: 'Kesari' }, role: 'owner', tier: null, seller: null, plan: null, permissions: ['catalog.read', 'settings'] }
 
-const rider = (r: Partial<Rider> & Pick<Rider, 'id' | 'name'>): Rider => ({ phone: '+919829011111', status: 'active', online: false, currentDeliveryId: null, deliveriesDone: 0, ...r })
+const rider = (r: Partial<Rider> & Pick<Rider, 'id' | 'name'>): Rider => ({ phone: '+919829011111', status: 'active', online: false, currentDeliveryId: null, deliveriesDone: 0, pausedByPlan: false, ...r })
 const riders = [
   rider({ id: 'r1', name: 'Ravi Kumar', online: true, currentDeliveryId: 'd1', deliveriesDone: 42 }),
   rider({ id: 'r2', name: 'Deepak Meena', status: 'suspended', phone: '+919829033333' }),
@@ -122,6 +122,13 @@ describe('the list', () => {
     expect(screen.getByText('42 delivered')).toBeTruthy()
     expect(screen.getByText(w.statuses.suspended)).toBeTruthy()
     expect(screen.getByText(w.statuses.invited)).toBeTruthy()
+  })
+
+  it('says a rider the plan paused is over the plan, not suspended (#1841)', async () => {
+    api.loadRiders.mockResolvedValue(page([rider({ id: 'r9', name: 'Kiran Rao', pausedByPlan: true })]))
+    await show('riders')
+    expect(screen.getByText(w.pausedByPlan)).toBeTruthy()
+    expect(screen.queryByText(w.statuses.active)).toBeNull()
   })
 
   it('is empty with an invite button when there are no riders', async () => {

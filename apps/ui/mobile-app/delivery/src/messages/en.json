@@ -141,6 +141,7 @@
     "RATE_LIMITED": "Too many tries. Wait a few minutes and try again.",
     "CODE_REFUSED": "That code didn’t work. Check it, or ask the store to invite this number.",
     "RIDER_SUSPENDED": "The store has paused your account. Ask the store to restore it.",
+    "PLAN_LIMIT": "The store’s plan has no room for you right now. Ask the store’s owner.",
     "STORE_UNAVAILABLE": "The store isn’t available right now. Try again later.",
     "UNAVAILABLE": "The store isn’t available right now. Try again later.",
     "PHOTO_NOT_FOUND": "Upload the photo again, then save.",

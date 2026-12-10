@@ -7,6 +7,7 @@ import { fill, formatCount, messages, plural } from '../../messages'
 import type { Seat } from '../../nav'
 import { useOnline } from '../common/online'
 import { isRunning, useImportRun } from '../imports/importRun'
+import { PlanNoticeBanner } from './PlanNoticeBanner'
 import { SupportBanner } from './SupportBanner'
 import { trialDaysLeft } from './trial'
 
@@ -56,6 +57,7 @@ export const StoreBanners = ({ seat, acting, state, brand, inSupport = false }: 
           <Said title={words.trialEnding.title} body={words.trialEnding.body} />
         </Strip>
       )}
+      {owner && state?.planNotice && <PlanNoticeBanner notice={state.planNotice} />}
       {state?.status === 'suspended' && (
         <Strip tone="danger">
           <Said title={words.suspended.title} body={suspendedBody(brand)} />

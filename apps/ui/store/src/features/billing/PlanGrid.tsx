@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import type { BillingInterval, CataloguePlan, Subscription } from '../../api/billing'
 import { fill, messages } from '../../messages'
-import { dayOf, includesRows, isFree, isUpgrade, money, planPoints, priceOf } from './billingView'
+import { byPrice, dayOf, includesRows, isFree, isUpgrade, money, planPoints, priceOf } from './billingView'
 
 const words = messages.billing.plans
 const includes = messages.billing.includes
@@ -11,13 +11,13 @@ type Action = { label: string; primary: boolean } | null
 /** The button a plan's card offers; the API decides what the change is and refuses what it can't be. */
 const actionOf = (plan: CataloguePlan, sub: Subscription, interval: BillingInterval, current: CataloguePlan | undefined): Action => {
   if (!priceOf(plan, interval) || isFree(plan)) return null
-  if (sub.status === 'trial') return { label: fill(words.choose, { plan: plan.name }), primary: true }
+  if (plan.current && sub.status === 'trial') return { label: fill(words.choose, { plan: plan.name }), primary: true }
   if (plan.current) {
     if (interval !== sub.interval) return { label: words.switchTo[interval], primary: interval === 'YEAR' }
     return sub.scheduled ? { label: fill(words.keep, { plan: plan.name }), primary: true } : null
   }
   if (sub.scheduled?.plan.id === plan.id && sub.scheduled.interval === interval) return null
-  return isUpgrade(plan, current) ? { label: words.upgrade, primary: true } : { label: words.later, primary: false }
+  return isUpgrade(plan, current) ? { label: words.upgrade, primary: true } : { label: words.downgrade, primary: false }
 }
 
 const tagOf = (plan: CataloguePlan, sub: Subscription): { text: string; current: boolean } | null => {
@@ -36,10 +36,11 @@ export interface PlanGridProps {
   onPick: (plan: CataloguePlan) => void
 }
 
-/** The partner's plans, each with its price for the period shown and its limits (decided on #337: plans show their limits and quotas). */
-export const PlanGrid = ({ plans, sub, interval, canChange, pending, onPick }: PlanGridProps) => {
+/** The partner's plans, cheapest first, each with its price for the period shown and its limits (decided on #337: plans show their limits and quotas). */
+export const PlanGrid = ({ plans: unsorted, sub, interval, canChange, pending, onPick }: PlanGridProps) => {
   const [open, setOpen] = useState(false)
   const tableId = useId()
+  const plans = byPrice(unsorted)
   const current = plans.find((p) => p.current)
   if (plans.length === 0) return <p className="df-billing-note">{fill(words.none, { partner: sub.partnerName })}</p>
   return (

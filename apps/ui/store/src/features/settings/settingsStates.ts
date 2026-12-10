@@ -50,12 +50,12 @@ export const sampleLocale: StoreLocale | null = harness
       mainLanguage: 'en-IN',
       offeredLanguages: ['en-IN', 'en-US', 'hi-IN'],
       currencies: [
-        { code: 'USD', mode: 'convert', rounding: 'ends-99', status: 'active' },
-        { code: 'AED', mode: 'manual', rounding: 'none', status: 'active' },
+        { code: 'USD', mode: 'convert', rounding: 'ends-99', status: 'active', pausedByPlan: false },
+        { code: 'AED', mode: 'manual', rounding: 'none', status: 'active', pausedByPlan: false },
       ],
       languages: [
-        { code: 'en-IN', status: 'active' },
-        { code: 'hi-IN', status: 'active' },
+        { code: 'en-IN', status: 'active', pausedByPlan: false },
+        { code: 'hi-IN', status: 'active', pausedByPlan: false },
       ],
       rates: [
         { currency: 'INR', perEuro: '97.12', publishedOn: '2026-10-05' },
@@ -74,18 +74,18 @@ export const sampleLocale: StoreLocale | null = harness
 
 const samplePeople: Person[] = harness
   ? [
-      { id: 'm1', kind: 'member', name: 'Farhan Ali', email: 'farhan@kesarithreads.in', role: 'owner', you: true, since: '2026-06-01T09:00:00Z', expiresAt: null, expired: false },
-      { id: 'm2', kind: 'member', name: 'Meera Joshi', email: 'meera@kesarithreads.in', role: 'manager', you: false, since: '2026-07-12T09:00:00Z', expiresAt: null, expired: false },
-      { id: 'm3', kind: 'member', name: 'Ravi Kumar', email: 'ravi@kesarithreads.in', role: 'staff', you: false, since: '2026-08-02T09:00:00Z', expiresAt: null, expired: false },
-      { id: 'i1', kind: 'invitation', name: null, email: 'asha@example.com', role: 'staff', you: false, since: '2026-10-04T09:00:00Z', expiresAt: '2026-10-11T09:00:00Z', expired: false },
+      { id: 'm1', kind: 'member', name: 'Farhan Ali', email: 'farhan@kesarithreads.in', role: 'owner', you: true, since: '2026-06-01T09:00:00Z', expiresAt: null, expired: false, pausedByPlan: false },
+      { id: 'm2', kind: 'member', name: 'Meera Joshi', email: 'meera@kesarithreads.in', role: 'manager', you: false, since: '2026-07-12T09:00:00Z', expiresAt: null, expired: false, pausedByPlan: false },
+      { id: 'm3', kind: 'member', name: 'Ravi Kumar', email: 'ravi@kesarithreads.in', role: 'staff', you: false, since: '2026-08-02T09:00:00Z', expiresAt: null, expired: false, pausedByPlan: false },
+      { id: 'i1', kind: 'invitation', name: null, email: 'asha@example.com', role: 'staff', you: false, since: '2026-10-04T09:00:00Z', expiresAt: '2026-10-11T09:00:00Z', expired: false, pausedByPlan: false },
     ]
   : []
 
 const sampleSuppliers: Supplier[] = harness
   ? [
-      { id: 'v1', name: 'Northwind Textiles', accessLevel: 'vendor-catalogue', shippingMode: 'to-store', labelAccount: 'store', status: 'active', users: 2, products: 14 },
-      { id: 'v2', name: 'Sanganer Prints', accessLevel: 'vendor-orders-fulfil', shippingMode: 'to-shopper', labelAccount: 'own', status: 'active', users: 1, products: 8 },
-      { id: 'v3', name: 'Moradabad Brass', accessLevel: 'vendor-stock', shippingMode: 'to-store', labelAccount: 'store', status: 'suspended', users: 1, products: 3 },
+      { id: 'v1', name: 'Northwind Textiles', accessLevel: 'vendor-catalogue', shippingMode: 'to-store', labelAccount: 'store', status: 'active', users: 2, products: 14, pausedByPlan: false },
+      { id: 'v2', name: 'Sanganer Prints', accessLevel: 'vendor-orders-fulfil', shippingMode: 'to-shopper', labelAccount: 'own', status: 'active', users: 1, products: 8, pausedByPlan: false },
+      { id: 'v3', name: 'Moradabad Brass', accessLevel: 'vendor-stock', shippingMode: 'to-store', labelAccount: 'store', status: 'suspended', users: 1, products: 3, pausedByPlan: false },
     ]
   : []
 
@@ -256,10 +256,10 @@ const sampleSupport: SupportAccess = {
 }
 
 const sampleRiders: Rider[] = [
-  { id: 'r1', name: 'Ravi Kumar', phone: '+91 98290 11111', status: 'active', online: true, currentDeliveryId: 'd1', deliveriesDone: 42 },
-  { id: 'r2', name: 'Imran Shaikh', phone: '+91 98290 22222', status: 'active', online: false, currentDeliveryId: null, deliveriesDone: 17 },
-  { id: 'r3', name: 'Deepak Meena', phone: '+91 98290 33333', status: 'suspended', online: false, currentDeliveryId: null, deliveriesDone: 6 },
-  { id: 'r4', name: 'Sunil Yadav', phone: '+91 98290 44444', status: 'invited', online: false, currentDeliveryId: null, deliveriesDone: 0 },
+  { id: 'r1', name: 'Ravi Kumar', phone: '+91 98290 11111', status: 'active', online: true, currentDeliveryId: 'd1', deliveriesDone: 42, pausedByPlan: false },
+  { id: 'r2', name: 'Imran Shaikh', phone: '+91 98290 22222', status: 'active', online: false, currentDeliveryId: null, deliveriesDone: 17, pausedByPlan: false },
+  { id: 'r3', name: 'Deepak Meena', phone: '+91 98290 33333', status: 'suspended', online: false, currentDeliveryId: null, deliveriesDone: 6, pausedByPlan: false },
+  { id: 'r4', name: 'Sunil Yadav', phone: '+91 98290 44444', status: 'invited', online: false, currentDeliveryId: null, deliveriesDone: 0, pausedByPlan: false },
 ]
 
 /** The tabs' reads under ?state=: the samples above. */

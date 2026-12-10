@@ -1,6 +1,7 @@
 import type postgres from 'postgres'
 import { selectStoreEntitlement } from '#db/scoped/entitlements'
-import { withSystemScope, type ScopedSql } from '#db/scoped/index'
+import { serialise, withSystemScope, type ScopedSql } from '#db/scoped/index'
+import { roomFor } from '#db/scoped/keepPeople'
 import {
   activateRider,
   countRecentRiderCodes,
@@ -33,7 +34,7 @@ export const maxStoreRiderCodesPer10Min = 50
 const tenMinutes = 10 * 60 * 1000
 
 export type RiderCodeAsked = { ok: true; send: { codeId: string; phone: string; code: string } | null } | { ok: false; reason: 'INVALID_INPUT' | 'RATE_LIMITED' }
-export type RiderSignedIn = { ok: true; token: string; riderId: string } | { ok: false; reason: 'INVALID_INPUT' | 'RATE_LIMITED' | 'CODE_REFUSED' | 'RIDER_SUSPENDED' }
+export type RiderSignedIn = { ok: true; token: string; riderId: string } | { ok: false; reason: 'INVALID_INPUT' | 'RATE_LIMITED' | 'CODE_REFUSED' | 'RIDER_SUSPENDED' | 'PLAN_LIMIT' }
 
 export interface RiderAuthDeps {
   sql: postgres.Sql
@@ -85,7 +86,7 @@ export const createRiderAuth = ({ sql, storeId, partnerId, activity, facts, allo
   const makeCode = async (tx: ScopedSql, phone: string): Promise<{ codeId: string; phone: string; code: string } | null> => {
     const rider = await selectRiderByPhone(tx, storeId, phone)
     if (!rider || (rider.status !== 'invited' && rider.status !== 'active')) return null
-    if (!(await ownDeliveryOn(tx, storeId, now()))) return null
+    if (!rider.on_delivery && !(await ownDeliveryOn(tx, storeId, now()))) return null
     const since = new Date(now().getTime() - tenMinutes)
     if ((await countRecentRiderCodes(tx, storeId, phone, since)) >= maxSmsCodesPer10Min) return null
     if ((await countStoreRiderCodes(tx, storeId, since)) >= maxStoreRiderCodesPer10Min) return null
@@ -121,10 +122,17 @@ export const createRiderAuth = ({ sql, storeId, partnerId, activity, facts, allo
       }
       await spendRiderCode(tx, live.id, now())
       const rider = await selectRiderByPhone(tx, storeId, phone)
-      if (!rider || !(await ownDeliveryOn(tx, storeId, now()))) return refused()
+      // A plan without own delivery still lets a rider back in to finish what they carry (#1843).
+      if (!rider || (!rider.on_delivery && !(await ownDeliveryOn(tx, storeId, now())))) return refused()
       if (rider.status === 'suspended') {
         await activity.record(tx, entry('rider.sign_in_failed', rider, 'failed'))
         return { ok: false, reason: 'RIDER_SUSPENDED' }
+      }
+      // Paused by the plan, or joining with no room on it: the invitation stays (SAAS §6.2, #1841).
+      if (rider.status === 'invited') await serialise(tx, `riders:${storeId}`)
+      if (rider.paused || (rider.status === 'invited' && !(await roomFor(tx, 'riders', storeId, now())))) {
+        await activity.record(tx, { ...entry('rider.sign_in_failed', rider, 'failed'), reason: 'plan_limit' })
+        return { ok: false, reason: 'PLAN_LIMIT' }
       }
       if (rider.status === 'invited') {
         await activateRider(tx, storeId, rider.id, now())

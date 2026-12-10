@@ -531,6 +531,33 @@
         "body": "Choose a plan to keep everything, or pick what to keep on the free plan.",
         "action": "Choose what to keep"
       },
+      "planNotice": {
+        "title": "Your store is now on the {plan} plan.",
+        "included": "Now included or raised: {settings}.",
+        "lowered": "Now lower or not included: {settings}.",
+        "paused": "Paused to fit it: {what}. Nothing is deleted.",
+        "areas": {
+          "products": {
+            "one": "{count} product",
+            "other": "{count} products"
+          },
+          "staff": {
+            "one": "{count} staff account",
+            "other": "{count} staff accounts"
+          },
+          "suppliers": {
+            "one": "{count} supplier",
+            "other": "{count} suppliers"
+          },
+          "riders": {
+            "one": "{count} rider",
+            "other": "{count} riders"
+          }
+        },
+        "action": "Choose what to keep",
+        "dismiss": "Dismiss",
+        "failed": "Couldn’t dismiss this. Try again."
+      },
       "suspended": {
         "title": "This store is suspended.",
         "body": "Nothing can be changed and the shop shows a notice. {contact}",
@@ -644,6 +671,7 @@
       "body": "Your account isn’t a member of any store on this site. If you were invited, open the link in the invitation email.",
       "signOut": "Sign out"
     },
+    "paused": "{store}’s plan has no room for you right now. Ask the store’s owner.",
     "error": {
       "title": "We couldn’t load your stores",
       "body": "The store service didn’t answer. Try again in a moment.",
@@ -672,6 +700,7 @@
     "show": "Show",
     "hide": "Hide",
     "notConnected": "We couldn’t reach the store service. Nothing was changed. Try again in a moment.",
+    "planLimit": "This store’s plan has no room for you right now. Ask the store’s owner.",
     "rateLimited": "Too many tries in a short time. Wait a few minutes, then try again.",
     "google": {
       "button": "Continue with Google",
@@ -679,7 +708,7 @@
       "retry": "Try again",
       "resuming": "Picking up your sign-up from Google…",
       "outcomes": {
-        "noAccount": "There’s no account for that Google address on {product}. Create your store, or sign in with your email and password.",
+        "noAccount": "That Google address can’t start a new store on {product}. If you were invited, open the invitation email to join; otherwise sign in with your email and password.",
         "cancelled": "You cancelled the Google sign-in. Nothing changed.",
         "unavailable": "Google sign-in isn’t working right now. Nothing changed. Try again, or use your email.",
         "refused": "Google’s answer couldn’t be checked, so you weren’t signed in. Try again."
@@ -1545,7 +1574,7 @@
       "abroadFailed": "Prices in your other currencies didn’t load, so they can’t be shown or changed here. Reload to try again.",
       "auto": "{price} · set automatically",
       "autoNone": "Set automatically once the price is saved",
-      "autoNote": "Converted from your price at today’s rate, rounded as Settings › Markets says.",
+      "autoNote": "Converted from your price at today’s rate, rounded as Settings › Store info › Currencies says.",
       "manualLabel": "Price in {currency}",
       "manualMissing": "Not for sale in {currency} until you add a price.",
       "manualInvalid": "Type a price in {currency} above zero",
@@ -3479,6 +3508,7 @@
       "languages": "Languages",
       "languagesSub": "You write products in your main language. Shoppers see it whenever a translation is missing.",
       "mainLanguage": "Main language",
+      "pausedByPlan": "Paused — over your plan",
       "translated": "{done} of {count} products translated",
       "progressLoading": "Counting translations…",
       "progressFailed": "Translations couldn’t be counted right now.",
@@ -3537,6 +3567,7 @@
         "active": "Active",
         "suspended": "Suspended"
       },
+      "pausedByPlan": "Paused — over your plan",
       "online": "Online",
       "offline": "Offline",
       "none": "—",
@@ -3771,6 +3802,7 @@
         "one": "1 product",
         "other": "{count} products"
       },
+      "pausedByPlan": "Paused — over your plan",
       "supplierStatus": {
         "invited": "Invite sent",
         "active": "Active",
@@ -5597,6 +5629,7 @@
       "ending": "Ending soon",
       "scheduled": "Scheduled",
       "off": "Off",
+      "plan_paused": "Paused — over your plan",
       "ended": "Ended",
       "used_up": "Used up"
     },
@@ -5612,6 +5645,7 @@
       },
       "offPassed": "Off · end date passed {day}",
       "off": "Turned off",
+      "planPaused": "Kept as it is — back when your plan has room",
       "ended": "Ended {day}",
       "usedUp": "{used} of {total} used"
     },
@@ -5976,7 +6010,11 @@
         "filterValue": "Choose a filter value.",
         "collection": "Choose a collection.",
         "tierCount": "Give between {low} and {high} steps.",
-        "tiers": "Give every step a discount and an order total above zero.",
+        "tierOff": "Add the % off for this step.",
+        "tierAmount": "Add the amount off for this step.",
+        "tierMinimum": "Add the order total for this step.",
+        "tierName": "Add the name shoppers see for this step.",
+        "tierRow": "Step {n}: {problem}",
         "buy": "Choose what the shopper must buy.",
         "get": "Choose what the shopper gets.",
         "quantity": "Use whole numbers from 1 to {max}.",
@@ -6118,6 +6156,10 @@
       "tierOff": "Discount, step {n}",
       "tierOver": "{unit} off orders over",
       "tierMinimum": "Order total, step {n}",
+      "tierName": "Name shoppers see, step {n}",
+      "tierNameIn": "Name shoppers see in {language}, step {n}",
+      "tierNamePlaceholder": "e.g. VIP {off} off",
+      "tierNamesNote": "Shoppers see the name of the step they reach, in the cart, on receipts and invoices. A step left without a name in another language shows its {language} name.",
       "removeTier": "Remove step {n}",
       "addTier": "Add a step",
       "tiersNote": "The shopper gets the highest step they reach, not all of them.",
@@ -7076,7 +7118,12 @@
     "collected": {
       "dripfunnel": "DripFunnel collects it on {partner}’s behalf.",
       "partner": "{partner} bills you directly, so plan changes go through them.",
-      "razorpay": "{partner} bills you through Razorpay: choose or change your plan here."
+      "razorpay": "{partner} bills you through Razorpay: choose or change your plan here.",
+      "stripe": "{partner} bills you through Stripe: choose or change your plan here."
+    },
+    "stripeReturn": {
+      "confirming": "Checking your payment with Stripe…",
+      "done": "Payment received. You’re on {plan}."
     },
     "asOf": "Payment status as of {time}. It can be a few minutes behind.",
     "loading": "Loading your plan",
@@ -7100,6 +7147,11 @@
       "YEAR": "Yearly"
     },
     "banners": {
+      "ownDomain": {
+        "until": "{host} works until {date}.",
+        "paused": "{host} is paused.",
+        "body": "Your plan doesn’t include your own domain, so once it stops, shoppers there go to your free address. It stays set up: a plan with your own domain brings it back at once."
+      },
       "scheduled": {
         "title": "You move to {plan} on {date}.",
         "body": "Until then nothing changes. After that, anything over its limits is paused — never deleted.",
@@ -7132,7 +7184,7 @@
       "free": "Free",
       "choose": "Choose {plan}",
       "upgrade": "Upgrade",
-      "later": "Switch at period end",
+      "downgrade": "Downgrade",
       "switchTo": {
         "MONTH": "Switch to monthly",
         "YEAR": "Switch to yearly"
@@ -7271,6 +7323,8 @@
       "unavailable": "{partner} hasn’t set up card payments yet. Your shop keeps working; {partner} will tell you how to pay.",
       "testMode": "Test mode: no real money moves.",
       "savedWithPlan": "Your card or UPI AutoPay is saved when you pay for your plan, and renewals are charged to it.",
+      "paidToStripe": "Paid to {partner} through Stripe. Never used for your shoppers’ payments.",
+      "savedWithPlanStripe": "Your card is saved when you pay for your plan on Stripe, and renewals are charged to it.",
       "upi": "UPI AutoPay · {handle}"
     },
     "details": {
@@ -7356,6 +7410,7 @@
       },
       "tax": "Tax is added where it applies.",
       "payNote": "Razorpay opens to take today’s payment and turn on AutoPay with your card or UPI. Razorpay then charges each renewal automatically, and you get an email the day before.",
+      "payNoteStripe": "You go to Stripe to pay today and save your card, then come back here. Stripe charges each renewal to that card automatically.",
       "checkoutLine": "{plan} plan, with AutoPay for renewals",
       "changeNote": "Razorpay opens for you to approve AutoPay on the new plan, as it does for every plan change. It takes what is due today, or only checks your card or UPI when nothing is, and ends your current AutoPay.",
       "noCard": "You’ll need the card that pays for your plan first.",
@@ -7444,13 +7499,80 @@
     "stays": "Stays on sale",
     "paused": "Paused",
     "full": "{plan} keeps {limit} — untick one first.",
+    "fromAreas": "From {date} you’re on {plan}, which has room for less. Pick what stays — or choose a plan and keep everything.",
+    "nowAreas": "You’re on {plan}, which has room for less. Swap what stays any time.",
+    "areas": {
+      "staff": {
+        "title": "Team · {kept} of {limit} can sign in",
+        "note": "The owner never takes a seat. Any room left goes to whoever joined first.",
+        "stays": "Can sign in",
+        "paused": "Can’t sign in",
+        "always": ""
+      },
+      "suppliers": {
+        "title": "Suppliers · {kept} of {limit} stay",
+        "note": "A supplier with an order waiting to ship comes first, then the one who sold most recently. Their products follow the products list.",
+        "stays": "Stays",
+        "paused": "Logins paused",
+        "always": ""
+      },
+      "riders": {
+        "title": "Riders · {kept} of {limit} stay",
+        "note": "A rider with a delivery on the way always stays. Any room left goes to whoever joined first.",
+        "stays": "Stays",
+        "paused": "Can’t sign in",
+        "always": "Has a delivery on the way — always stays"
+      },
+      "offers": {
+        "title": "Live offers · {kept} of {limit} stay live",
+        "note": "Any room goes to the offers that started first. A paused offer gives no discount and its code isn’t accepted; orders already placed keep theirs.",
+        "stays": "Stays live",
+        "paused": "Paused",
+        "always": ""
+      },
+      "currencies": {
+        "title": "Currencies · {kept} of {limit} offered",
+        "note": "Your main currency always stays. Any room left goes to the currencies most used in orders. Shoppers on a paused one see your main currency; its prices are kept.",
+        "stays": "Offered",
+        "paused": "Paused",
+        "always": "Your main currency — always stays"
+      },
+      "languages": {
+        "title": "Languages · {kept} of {limit} offered",
+        "note": "Your main language always stays. Any room left goes to the languages most used in orders. Shoppers on a paused one see your main language; its translations are kept.",
+        "stays": "Offered",
+        "paused": "Paused",
+        "always": "Your main language — always stays"
+      }
+    },
+    "fullArea": "{plan} has room for {limit} here — untick one first.",
+    "features": {
+      "title": "Not on {plan}",
+      "note": "Nothing to pick here: each stops when {plan} starts, is kept as it is, and comes back with a plan that has it.",
+      "effects": {
+        "offers": "Every offer pauses. Orders already placed keep their discount.",
+        "group_offers": "Customer-group offers and tiers pause.",
+        "suppliers_enabled": "Suppliers can’t sign in. Their products follow the products list.",
+        "own_delivery": "Checkout stops offering it. Deliveries on the way finish with their rider.",
+        "custom_domain": "Your own domain works 30 more days, then shoppers go to your free address.",
+        "powered_by_removal": "“Powered by” shows in your footer again from your next publish.",
+        "size_charts": "Hidden on your shop and kept.",
+        "badges": "Hidden on your shop and kept.",
+        "faqs_related": "Hidden on your shop and kept.",
+        "aplus": "Hidden on your shop and kept.",
+        "product_video": "Hidden on your shop and kept.",
+        "other": "Stops, and comes back with a plan that has it."
+      }
+    },
     "more": "Show more",
-    "note": "Nothing is deleted. Paused products are hidden from shoppers and kept as they are. Choose a bigger plan any time and they come back exactly as they were.",
+    "note": "Nothing is deleted. Paused products, currencies and languages are hidden from shoppers and kept as they are; paused offers give no discount; paused people show “Paused — over your plan” and can’t sign in. Choose a bigger plan any time and everything comes back exactly as it was.",
     "back": "Back",
     "saveFrom": "Keep these from {date}",
     "save": "Save what’s kept",
     "saved": "Saved — {kept} stay on sale.",
     "savedFrom": "Saved — from {date}, {kept} stay on sale.",
+    "savedAreas": "Saved — what stays is set.",
+    "savedAreasFrom": "Saved — what stays is set from {date}.",
     "readOnly": "View only: what’s kept can’t change right now.",
     "loading": "Loading your products",
     "error": {
@@ -7460,7 +7582,7 @@
     },
     "nothing": {
       "title": "Nothing to choose",
-      "body": "Your plan holds all your products, so everything stays on sale.",
+      "body": "Your plan has room for everything you have, so everything stays.",
       "action": "Back to Billing"
     },
     "denied": {
@@ -7547,6 +7669,8 @@
       "person.password_changed": "changed their password",
       "member.invited": "invited {target}",
       "member.removed": "removed {target}",
+      "member.plan_paused": "paused {target} — over the plan",
+      "member.plan_restored": "brought back {target} — the plan has room",
       "member.role_changed": "changed {target}’s role",
       "member.invitation_resent": "sent {target}’s invitation again",
       "member.invitation_revoked": "withdrew {target}’s invitation",
@@ -7554,6 +7678,8 @@
       "supplier.access_changed": "changed what {target} can do",
       "supplier.shipping_mode_changed": "changed how {target} ships",
       "supplier.suspended": "suspended {target}",
+      "supplier.plan_paused": "paused supplier {target} — over the plan",
+      "supplier.plan_restored": "brought back supplier {target} — the plan has room",
       "supplier.resumed": "reactivated {target}",
       "supplier.removed": "removed {target}",
       "supplier.person_added": "added a person to {target}",
@@ -7598,6 +7724,8 @@
       "rider.invited": "invited rider {target}",
       "rider.invitation_resent": "texted rider {target} the invitation again",
       "rider.suspended": "suspended rider {target}",
+      "rider.plan_paused": "paused rider {target} — over the plan",
+      "rider.plan_restored": "brought back rider {target} — the plan has room",
       "rider.restored": "restored rider {target}",
       "rider.removed": "removed rider {target}",
       "mobile_app.assets_saved": "saved the mobile apps’ icon, splash and text ({target})",
@@ -7768,6 +7896,17 @@
       "offer.duplicated": "duplicated offer {target}",
       "offer.deleted": "deleted offer {target}",
       "offer.codes_generated": "generated codes for offer {target}",
+      "offer.plan_paused": "paused offer {target} — over the plan",
+      "offer.plan_restored": "brought back offer {target} — the plan has room",
+      "currency.plan_paused": "paused currency {target} — over the plan",
+      "currency.plan_restored": "brought back currency {target} — the plan has room",
+      "language.plan_paused": "paused language {target} — over the plan",
+      "language.plan_restored": "brought back language {target} — the plan has room",
+      "plan.feature_paused": "paused {target} — not on the plan",
+      "plan.feature_restored": "brought back {target} — on the plan again",
+      "domain.plan_ending": "started the 30 days left on {target} — not on the plan",
+      "domain.plan_paused": "stopped serving {target} — not on the plan",
+      "domain.plan_restored": "reconnected {target} — on the plan again",
       "store.setup_step_skipped": "skipped a setup step",
       "shipping.area_replaced": "replaced the delivery areas",
       "courier.connected": "connected a courier",
@@ -7811,6 +7950,13 @@
       "billing.change_scheduled": "scheduled a plan change",
       "billing.change_cancelled": "cancelled a scheduled plan change",
       "billing.products_kept": "chose the products to keep on the new plan",
+      "billing.staff_kept": "chose who on the team stays on the new plan",
+      "billing.suppliers_kept": "chose the suppliers who stay on the new plan",
+      "billing.riders_kept": "chose the riders who stay on the new plan",
+      "billing.offers_kept": "chose the live offers that stay on the new plan",
+      "billing.currencies_kept": "chose the currencies that stay on the new plan",
+      "billing.languages_kept": "chose the languages that stay on the new plan",
+      "billing.plan_notice_dismissed": "dismissed the notice of the partner’s plan change",
       "store.cancelled": "cancelled the store’s plan",
       "billing.payment_method_set": "changed the payment method for the plan",
       "billing.details_saved": "saved the billing details",

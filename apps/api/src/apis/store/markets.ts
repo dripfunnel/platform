@@ -62,7 +62,8 @@ export const registerMarkets = (builder: StoreBuilder) => {
   }
 
   const Language = builder.objectRef<LocaleRow['languages'][number]>('StoreLanguage').implement({
-    fields: (t) => ({ code: t.exposeString('language'), status: t.exposeString('status') }),
+    // pausedByPlan: over a smaller plan's limit, not offered to shoppers and counted against none (SAAS §6.2).
+    fields: (t) => ({ code: t.exposeString('language'), status: t.exposeString('status'), pausedByPlan: t.exposeBoolean('paused_by_plan') }),
   })
   const Currency = builder.objectRef<LocaleRow['currencies'][number]>('StoreCurrency').implement({
     fields: (t) => ({
@@ -71,6 +72,7 @@ export const registerMarkets = (builder: StoreBuilder) => {
       mode: t.exposeString('mode'),
       rounding: t.exposeString('rounding'),
       status: t.exposeString('status'),
+      pausedByPlan: t.exposeBoolean('paused_by_plan'),
     }),
   })
   const Rate = builder.objectRef<RateRow>('ReferenceRate').implement({

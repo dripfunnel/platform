@@ -124,7 +124,11 @@ export const updatePlanStatus = async (tx: ScopedSql, planId: string, partnerId:
     where id = ${planId} and partner_id = ${partnerId} returning id
   `).length > 0
 
-/** SAAS §6.3's move, at each store's first renewal on or after a date, or on one; a store already scheduled keeps its own. */
+const movable = (tx: ScopedSql, partnerId: string, fromPlanId: string) =>
+  tx`partner_id = ${partnerId} and plan_id = ${fromPlanId} and status <> 'cancelled' and (next_plan_id is null or next_plan_id = ${fromPlanId})`
+
+/** SAAS §6.3's move, at each store's first renewal on or after a date, or on one; a store already scheduled keeps its own,
+ * and one a subscription pays for is left to its provider. */
 export const scheduleSubscriptionMoves = (
   tx: ScopedSql,
   partnerId: string,
@@ -133,7 +137,7 @@ export const scheduleSubscriptionMoves = (
   when: { atRenewalAfter: Date } | { on: Date },
 ): Promise<{ store_id: string; change_at: Date }[]> =>
   tx<{ store_id: string; change_at: Date }[]>`
-    update store_subscription set next_plan_id = ${to.planId}, next_plan_version = ${to.version},
+    update store_subscription set next_plan_id = ${to.planId}, next_plan_version = ${to.version}, move_failed_at = null,
       change_at = ${
         'on' in when
           ? tx`${when.on}::timestamptz`
@@ -142,6 +146,15 @@ export const scheduleSubscriptionMoves = (
                  where period_end + n * case interval when 'year' then interval '1 year' else interval '1 month' end >= ${when.atRenewalAfter}::timestamptz)`
       }
     -- A move already scheduled within this plan is re-pointed; one to another plan is the store's own and kept.
-    where partner_id = ${partnerId} and plan_id = ${fromPlanId} and status <> 'cancelled' and (next_plan_id is null or next_plan_id = ${fromPlanId})
+    where ${movable(tx, partnerId, fromPlanId)} and not paid_by_subscription
     returning store_id, change_at
   `
+
+/** The stores a bulk move leaves on their plan: a subscription pays for them, so only its provider moves them (SAAS §7.4). */
+export const countPaidBySubscription = async (tx: ScopedSql, partnerId: string, fromPlanId: string): Promise<number> =>
+  (
+    await tx<{ n: number }[]>`
+      select count(*)::int as n from store_subscription
+      where ${movable(tx, partnerId, fromPlanId)} and paid_by_subscription
+    `
+  )[0]?.n ?? 0

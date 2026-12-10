@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { navigate } from '../../platform/browser/router'
+import { inMarket } from '../../platform/browser/market'
+import { navigate, useStoreHref } from '../../platform/browser/router'
 import { Image } from '../../platform/media/media'
 import { useStorefront } from '../../platform/store/context'
 import type { ProductCard } from '../../products/summary'
@@ -58,11 +59,12 @@ type FieldProps = Omit<SearchFieldProps, 'suggest' | 'onSearch'> & { onSearch: (
 
 const PlainSearch = ({ label, placeholder, button, value, onSearch, className }: FieldProps) => {
   const id = useId()
+  const searchAction = useStoreHref('/search/')
   const [words, setWords] = useState(value)
   useEffect(() => setWords(value), [value])
   return (
     <form
-      action="/search/"
+      action={searchAction}
       role="search"
       className={className}
       onSubmit={(e) => {
@@ -80,6 +82,7 @@ const PlainSearch = ({ label, placeholder, button, value, onSearch, className }:
 // The combobox pattern (WAI-ARIA APG): focus stays in the box, arrows move the highlighted option.
 const SuggestingSearch = ({ label, placeholder, button, value, onSearch, className, first }: FieldProps & { first: number }) => {
   const id = useId()
+  const searchAction = useStoreHref('/search/')
   const listId = `${id}-list`
   const { store, locale, t } = useStorefront()
   const [words, setWords] = useState(value)
@@ -120,7 +123,7 @@ const SuggestingSearch = ({ label, placeholder, button, value, onSearch, classNa
   }
   return (
     <form
-      action="/search/"
+      action={searchAction}
       role="search"
       className={className}
       onSubmit={(e) => {
@@ -158,7 +161,7 @@ const SuggestingSearch = ({ label, placeholder, button, value, onSearch, classNa
         {optionCount
           ? shown.products.map((p, i) => (
               <li key={p.id} id={optionId(i)} role="option" aria-selected={active === i}>
-                <a href={p.href} tabIndex={-1} onClick={() => setOpen(false)}>
+                <a href={inMarket(p.href)} tabIndex={-1} onClick={() => setOpen(false)}>
                   {p.photo ? <Image image={p.photo} alt="" ratio={1} sizes="64px" /> : null}
                   <span>{p.name}</span>
                   {p.price ? <Price money={p.price} compareAt={p.compareAt} includesTax={store.pricesIncludeTax} locale={locale} t={t} /> : null}

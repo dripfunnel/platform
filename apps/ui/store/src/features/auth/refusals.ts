@@ -39,6 +39,8 @@ export const refusalText = (refusal: AuthRefusal): string => {
       return words.rateLimited
     case 'INVALID_PHONE':
       return words.enrol.invalidPhone
+    case 'PLAN_LIMIT':
+      return words.planLimit
     default:
       return words.notConnected
   }

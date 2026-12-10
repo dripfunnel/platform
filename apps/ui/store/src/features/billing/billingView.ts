@@ -19,10 +19,12 @@ const isZero = (m: ApiMoney | null) => m === null || Number(m.amount) === 0
 /** A plan that costs nothing either way: what "Move to Free" moves to (FIRST-RELEASE §16). */
 export const isFree = (plan: CataloguePlan): boolean => isZero(plan.monthly) && isZero(plan.yearly)
 
-/** The API's own ranking (SAAS §7.2): the monthly price, or a twelfth of the yearly. Only the button's wording follows it. */
+/** The API's own ranking (SAAS §7.2): the monthly price, or a twelfth of the yearly. The cards' order and buttons follow it. */
 const rankOf = (plan: CataloguePlan): number => (plan.monthly ? Number(plan.monthly.amount) : plan.yearly ? Number(plan.yearly.amount) / 12 : 0)
 
 export const isUpgrade = (plan: CataloguePlan, current: CataloguePlan | undefined): boolean => !current || rankOf(plan) > rankOf(current)
+
+export const byPrice = (plans: readonly CataloguePlan[]): CataloguePlan[] => [...plans].sort((a, b) => rankOf(a) - rankOf(b))
 
 const valueOf = (plan: CataloguePlan, key: string): PlanValue | undefined => plan.values.find((v) => v.key === key)
 

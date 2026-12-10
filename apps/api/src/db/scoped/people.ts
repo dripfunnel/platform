@@ -15,6 +15,8 @@ export interface PersonRow {
   role_key: MerchantRole
   sort_at: Date
   expires_at: Date | null
+  /** Paused by the store's plan (SAAS §6.2, #1841). */
+  paused_by_plan: boolean
 }
 
 const peopleFilter = (tx: ScopedSql, filter: 'all' | 'staff' | 'waiting') =>
@@ -24,11 +26,11 @@ const peopleFilter = (tx: ScopedSql, filter: 'all' | 'staff' | 'waiting') =>
 export const selectPeople = (tx: ScopedSql, storeId: string, filter: 'all' | 'staff' | 'waiting', window: PageWindow): Promise<PersonRow[]> =>
   tx<PersonRow[]>`
     select * from (
-      select 'member' as kind, m.id, m.user_id, u.name, u.email, m.role_key, m.created_at as sort_at, null::timestamptz as expires_at
+      select 'member' as kind, m.id, m.user_id, u.name, u.email, m.role_key, m.created_at as sort_at, null::timestamptz as expires_at, m.paused_by is not null as paused_by_plan
       from membership m join "user" u on u.id = m.user_id
       where m.store_id = ${storeId} and m.seller_id is null and m.status = 'active'
       union all
-      select 'invitation', i.id, null, null, i.email, i.role_key, i.created_at, i.expires_at
+      select 'invitation', i.id, null, null, i.email, i.role_key, i.created_at, i.expires_at, false
       from invitation i
       where i.store_id = ${storeId} and i.seller_id is null and i.accepted_at is null and i.revoked_at is null
     ) people
@@ -59,7 +61,7 @@ export const countStaffSeats = async (tx: ScopedSql, storeId: string, exceptInvi
   (
     await tx<{ n: number }[]>`
       select (
-        (select count(*) from membership where store_id = ${storeId} and seller_id is null and status = 'active' and role_key <> 'owner')
+        (select count(*) from membership where store_id = ${storeId} and seller_id is null and status = 'active' and paused_by is null and role_key <> 'owner')
         + (select count(*) from invitation where store_id = ${storeId} and seller_id is null and accepted_at is null and revoked_at is null and role_key <> 'owner'
              and id is distinct from ${exceptInvitationId}::uuid)
       )::int as n

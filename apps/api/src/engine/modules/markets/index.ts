@@ -66,6 +66,8 @@ export type MarketsResult<T> =
 
 type Refusal = Exclude<MarketsResult<unknown>, { ok: true }>
 
+const pausedIn = (held: readonly { code: string; status: string; paused_by_plan: boolean }[]) => new Set(held.filter((h) => h.status === 'active' && h.paused_by_plan).map((h) => h.code))
+
 class Refused extends Error {
   constructor(readonly refusal: Refusal) {
     super(refusal.reason)
@@ -131,10 +133,13 @@ export const createMarketsService = ({ sql, context, actor, activity, facts, now
     const cleaned = cleanLanguages(languages, main)
     if (typeof cleaned === 'string') return { ok: false, reason: cleaned }
     const limit = await allowance('languages')
-    if (cleaned.languages.length > limit) return { ok: false, reason: 'PLAN_LIMIT', key: 'languages', wanted: cleaned.languages.length }
     return run(async (tx) => {
       const before = await localeOf(tx)
-      await writeLanguages(tx, storeId, cleaned.languages)
+      // One paused by a smaller plan stays paused and takes no place; the main one always does (SAAS §6.2, #1842).
+      const paused = pausedIn(before.languages.map((l) => ({ code: l.language, ...l })))
+      const counted = cleaned.languages.filter((l) => l === cleaned.main || !paused.has(l)).length
+      if (counted > limit) throw new Refused({ ok: false, reason: 'PLAN_LIMIT', key: 'languages', wanted: counted })
+      await writeLanguages(tx, storeId, cleaned.languages, cleaned.main)
       if (before.main_language !== cleaned.main) {
         await setMainLanguage(tx, cleaned.main)
         await activity.record(tx, { ...entry(marketsAudit.mainLanguageChanged, { type: 'store', id: storeId, label: 'Main language' }, null), changes: [{ field: 'main_language', before: before.main_language, after: cleaned.main }] })
@@ -148,12 +153,14 @@ export const createMarketsService = ({ sql, context, actor, activity, facts, now
   /** CATALOG O9–O10: a removed currency keeps its prices; switching mode keeps typed prices as overrides. */
   const saveCurrencies = async (input: readonly CurrencyInput[]): Promise<MarketsResult<true>> => {
     const limit = await allowance('currencies')
-    // The pricing currency counts as one (the plan page's "1 currency").
-    if (input.length + 1 > limit) return { ok: false, reason: 'PLAN_LIMIT', key: 'currencies', wanted: input.length + 1 }
     return run(async (tx) => {
       const before = await localeOf(tx)
       const cleaned = cleanCurrencies(input, before.pricing_currency)
       if (typeof cleaned === 'string') throw new Refused({ ok: false, reason: cleaned })
+      // The pricing currency counts as one (the plan page's "1 currency"); one paused by a smaller plan takes none (#1842).
+      const paused = pausedIn(before.currencies.map((c) => ({ code: c.currency, ...c })))
+      const counted = cleaned.filter((c) => !paused.has(c.currency)).length + 1
+      if (counted > limit) throw new Refused({ ok: false, reason: 'PLAN_LIMIT', key: 'currencies', wanted: counted })
       await writeCurrencies(tx, storeId, cleaned)
       await moveMarketsOffRemoved(tx, storeId, { currency: before.pricing_currency, language: before.main_language }, now())
       await activity.record(tx, entry(marketsAudit.currenciesSaved, { type: 'store', id: storeId, label: 'Currencies' }, cleaned.map((c) => `${c.currency}:${c.mode}`).join(', ') || 'none'))

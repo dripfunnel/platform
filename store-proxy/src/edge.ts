@@ -2,7 +2,7 @@
 
 export type LiveHost =
   | { kind: 'none' }
-  | { kind: 'store'; storeId: string; partnerId: string; buildId: string | null; state: 'open' | 'suspended' | 'offline'; name: string; language: string; indexNowKey: string; primaryHost: string | null }
+  | { kind: 'store'; storeId: string; partnerId: string; buildId: string | null; state: 'open' | 'suspended' | 'offline'; name: string; language: string; indexNowKey: string; primaryHost: string | null; temporary: boolean; marketPrefixes: string[] }
 
 export type PreviewAccess = { ok: true; storeId: string; userId: string; epoch: number; folder: string | null } | { ok: false }
 
@@ -29,6 +29,8 @@ export type DemoSite = { ok: true; key: string; storeId: string; folder: string 
 const record = (value: unknown): Record<string, unknown> | null => (typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : null)
 const isId = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f-]{36}$/.test(value)
 // The folder names R2 keys under the store's prefix, so it must be one plain name (PREVIEW.md §3).
+// A market's own path (`uk`), as the API saves it; the edge serves the build under it (LIVE-SHOP §5 step 4).
+const isMarketPrefix = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,19}$/.test(value)
 const isFolder = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(value)
 
 // A redirect target must be a plain lowercase hostname, never something that would rewrite the location's meaning.
@@ -53,9 +55,25 @@ export const parseLiveHost = (value: unknown): LiveHost => {
     typeof v['indexNowKey'] === 'string' &&
     /^[a-f0-9]{32}$/.test(v['indexNowKey']) &&
     // An API from before #471 sends none: no redirect then.
-    (v['primaryHost'] === undefined || v['primaryHost'] === null || isHost(v['primaryHost']))
+    (v['primaryHost'] === undefined || v['primaryHost'] === null || isHost(v['primaryHost'])) &&
+    // An API from before #1843 sends none: a permanent redirect then.
+    (v['temporary'] === undefined || typeof v['temporary'] === 'boolean') &&
+    // An API from before #1953 sends none: no market path then.
+    (v['marketPrefixes'] === undefined || (Array.isArray(v['marketPrefixes']) && v['marketPrefixes'].length <= 200 && (v['marketPrefixes'] as unknown[]).every(isMarketPrefix)))
   )
-    return { kind: 'store', storeId: v['storeId'], partnerId: v['partnerId'], buildId: v['buildId'], state, name: v['name'], language: v['language'], indexNowKey: v['indexNowKey'], primaryHost: isHost(v['primaryHost']) ? v['primaryHost'] : null }
+    return {
+      kind: 'store',
+      storeId: v['storeId'],
+      partnerId: v['partnerId'],
+      buildId: v['buildId'],
+      state,
+      name: v['name'],
+      language: v['language'],
+      indexNowKey: v['indexNowKey'],
+      primaryHost: isHost(v['primaryHost']) ? v['primaryHost'] : null,
+      temporary: v['temporary'] === true,
+      marketPrefixes: Array.isArray(v['marketPrefixes']) ? (v['marketPrefixes'] as string[]) : [],
+    }
   throw new EdgeAnswerInvalid('liveHost')
 }
 

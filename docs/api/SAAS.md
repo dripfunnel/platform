@@ -13,7 +13,7 @@ those two win.
 **Status: specification only.** `apps/api/src/saas/` is an empty folder. Nothing below is
 built; which release each part ships in is **(release: decide)** unless it says otherwise.
 
-Last updated: 2026-12-07 (partner sign-up proves the Owner's number and starts with a copy of DripFunnel's default plan, §3.2). Before: 2026-12-07 (partner self sign-up; Go live replaces Submit for approval and Admin's approval, §1, §3.1, §3.2, §13). Before: 2026-12-03 (#1894: a Super admin's Extend trial reopens a trial that ran out, §4.2). Before: 2026-12-03 (#1879: only a Live plan holds its name; drafts and retired plans may share one, §6.1). Before: 2026-12-01 (#1837: a self-signup store starts its trial on the partner's default plan, else the cheapest live plan, §4.1; the default can't be retired, §6.3). Before: 2026-11-30 (the partner console offers a choice of colour themes; the API still stores and checks the two colours, §3.3). Before: 2026-11-30 (#1487: what a publish carried stops waiting once it is live; changes made during it wait from its freeze; the bar never names a past automatic publish, §9.1). Before: 2026-11-27 (#1759: a Razorpay plan payment's invoice is Razorpay's own, recorded in Billing › Invoices, §7.4). Before: 2026-11-26 (#1744: a merchant pays its partner for its plan through the partner's own Razorpay, §7.4; §14's question on how the platform learns a store's status is answered). Before: 2026-11-26 (#1743: every partner bills its own merchants; DripFunnel no longer bills them on a partner's behalf, §7.1). Before: 2026-11-26 (the scheduled domain check also takes portal hosts and merchant domains Cloudflare is still verifying or issuing, §8). Before: 2026-11-24 (#1579: once a partner's Email sender is live, its stores' email comes from it, §3.6). Before: 2026-11-18 (#1581: answerDesignQuestions and changeDesignPlan take a required `run` and start a `DesignRun` too, §9.2). Before: 2026-11-18 (#1563: askDesign and buildDesignPlan take a required `run` and start a `DesignRun` Workflow, read by `designRun`, §9.2; a DeepInfra key's models come from its own list on every call, `/api/v1` and a DeepInfra fallback included, §9.3). Before: 2026-11-17 (#1537: chooseTemplate later brings the template's own images, §9.2). Before: 2026-11-16 (#1506: the number step only while the partner's WhatsApp is on, its code by WhatsApp first and by SMS on request after 20 s, built, §4.1). Before: 2026-11-16 (with Gaurav, not built yet: a portal code goes by the partner's WhatsApp on Meta's Cloud API first, by SMS on request after 20 s; sign-up asks for a number only while the partner's WhatsApp is on, §4.1). Before: 2026-11-13 (DeepInfra's models only from families that call tools, §9). Before: 2026-11-13 (`OUT_OF_CREDIT` for a provider account out of credit, and a model that can't see images gets a note in place of each, §9). Before: 2026-11-13 (a failed tool result reaches the OpenAI formats as `Error:` text, §9.3). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`). Before: 2026-11-11 (#1416: the upgrade's commit refreshes the repo's template files from the new core, §10). Before: 2026-11-10 (#1406: a new store's default Cash on delivery and flat rate, §5 step 2). Before: 2026-11-08 (#1340: `store.domain_connected_at`, §8). Before: 2026-11-06 (#1316: a lost or crashed upgrade pins its store, `upgrade_stuck` and `upgrade_crashed`, §10). Before: 2026-11-06 (#1312: the Admin API's `coreRolloutStores` and the paused-rollouts badge, §10). Before: 2026-11-05 (#1243: a vague request's questions, plan and page-by-page build, one prompt unit with a run per page, §9.2). Before: 2026-11-05 (#1241: the studio's container stops when unused and wakes on `studioActivity`; a change's save follows the frame's swap, §9.2). Before: 2026-11-05 (#1238: the AI designer answers with edits, and its prompt is cached and priced at the cache rates, §9.2, §9.3). Before: 2026-11-05 (#1242: the AI designer's store summary and lookups, §9.2). Before: 2026-11-05 (#1237: the studio's live progress socket, §9.2). Before: 2026-11-02 (#1008: a new store's Owner is no longer held at enrolment, §5). Before: 2026-11-01 (#1107: portal hosts reach the API's default fetch, so its placement applies, §8). Before: 2026-10-31 (a release starts its own rollout, §10). Before: 2026-10-30 (the studio's `askDesign` mode, `cancelDesign`, `importDesignImage`, stock photos and the AI's photo tools, §9.2). Before: 2026-10-29 (#872: dispatch measurements, §12). Before: 2026-10-24 (#895: the house partner is refused only the fallback origins under `edge.`, not the whole environment zone, §3.5). Before: 2026-10-23 (#890: the house partner may add its `dripfunnel.ai` names, §3.5). Before: 2026-10-22 (own_delivery, riders and own_apps plan settings, §6.1, proposed). Before: 2026-10-21 (#428: two edge targets, store-proxy in prod). Before: 2026-10-18 (#790: the one secret a store repo reads is the org's `GHCR_PULL_TOKEN`, for the build image's pull). Before: 2026-10-15 (with Gaurav: every store's free addresses on `my-store.one` by its platform-unique `slug`, the partner's shop wildcard and #519's per-store hostnames removed in #744 and #745, §3.5, §4.1, §5, §8). Before: 2026-10-15 (#720: Remove address in the partner console, §5). Before: 2026-10-14 (#730: Retry and Undo of a failed `create-storefront` job, §5). Before: 2026-10-13 (#637: the portal host lookup kept 60 s in the cache, §8). Before: 2026-10-12 (#485: the upgrade bot, §10). Before: 2026-10-12 (#471: the merchant's domains on the Store API and the primary address, §8). Before: 2026-10-11 (#317: `cache.purge` delivered; before it #518: the partner preview address retired in the code, previews found by
+Last updated: 2026-12-09 (#1939: a partner's scheduled plan move takes effect at its date for a store no subscription pays for, and wins over the free plan at a trial's end, §4.2, §6.3). Before: 2026-12-08 (#1843: a smaller plan pauses what its switches gate, a custom domain after 30 days, §6.2, §8). Before: 2026-12-08 (#1842: a smaller plan pauses the live offers, currencies and languages over it, and the Owner chooses what stays, §6.2). Before: 2026-12-08 (#1942: a partner's Change plan made now tells the Owners what changed, by email and a portal banner until one dismisses it, §6.2). Before: 2026-12-08 (#1943: a merchant pays a plan in any currency but INR through the partner's own Stripe, §7.5). Before: 2026-12-07 (#1841: a smaller plan pauses the staff, suppliers and riders over it, and the Owner chooses who stays; a partner's Change plan runs the same keep step, §6.2). Before: 2026-12-07 (#1840: a partner's Change plan pauses what is over the new plan too, §6.2). Before: 2026-12-07 (partner sign-up proves the Owner's number and starts with a copy of DripFunnel's default plan, §3.2). Before: 2026-12-07 (partner self sign-up; Go live replaces Submit for approval and Admin's approval, §1, §3.1, §3.2, §13). Before: 2026-12-03 (#1894: a Super admin's Extend trial reopens a trial that ran out, §4.2). Before: 2026-12-03 (#1879: only a Live plan holds its name; drafts and retired plans may share one, §6.1). Before: 2026-12-01 (#1837: a self-signup store starts its trial on the partner's default plan, else the cheapest live plan, §4.1; the default can't be retired, §6.3). Before: 2026-11-30 (the partner console offers a choice of colour themes; the API still stores and checks the two colours, §3.3). Before: 2026-11-30 (#1487: what a publish carried stops waiting once it is live; changes made during it wait from its freeze; the bar never names a past automatic publish, §9.1). Before: 2026-11-27 (#1759: a Razorpay plan payment's invoice is Razorpay's own, recorded in Billing › Invoices, §7.4). Before: 2026-11-26 (#1744: a merchant pays its partner for its plan through the partner's own Razorpay, §7.4; §14's question on how the platform learns a store's status is answered). Before: 2026-11-26 (#1743: every partner bills its own merchants; DripFunnel no longer bills them on a partner's behalf, §7.1). Before: 2026-11-26 (the scheduled domain check also takes portal hosts and merchant domains Cloudflare is still verifying or issuing, §8). Before: 2026-11-24 (#1579: once a partner's Email sender is live, its stores' email comes from it, §3.6). Before: 2026-11-18 (#1581: answerDesignQuestions and changeDesignPlan take a required `run` and start a `DesignRun` too, §9.2). Before: 2026-11-18 (#1563: askDesign and buildDesignPlan take a required `run` and start a `DesignRun` Workflow, read by `designRun`, §9.2; a DeepInfra key's models come from its own list on every call, `/api/v1` and a DeepInfra fallback included, §9.3). Before: 2026-11-17 (#1537: chooseTemplate later brings the template's own images, §9.2). Before: 2026-11-16 (#1506: the number step only while the partner's WhatsApp is on, its code by WhatsApp first and by SMS on request after 20 s, built, §4.1). Before: 2026-11-16 (with Gaurav, not built yet: a portal code goes by the partner's WhatsApp on Meta's Cloud API first, by SMS on request after 20 s; sign-up asks for a number only while the partner's WhatsApp is on, §4.1). Before: 2026-11-13 (DeepInfra's models only from families that call tools, §9). Before: 2026-11-13 (`OUT_OF_CREDIT` for a provider account out of credit, and a model that can't see images gets a note in place of each, §9). Before: 2026-11-13 (a failed tool result reaches the OpenAI formats as `Error:` text, §9.3). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`). Before: 2026-11-11 (#1416: the upgrade's commit refreshes the repo's template files from the new core, §10). Before: 2026-11-10 (#1406: a new store's default Cash on delivery and flat rate, §5 step 2). Before: 2026-11-08 (#1340: `store.domain_connected_at`, §8). Before: 2026-11-06 (#1316: a lost or crashed upgrade pins its store, `upgrade_stuck` and `upgrade_crashed`, §10). Before: 2026-11-06 (#1312: the Admin API's `coreRolloutStores` and the paused-rollouts badge, §10). Before: 2026-11-05 (#1243: a vague request's questions, plan and page-by-page build, one prompt unit with a run per page, §9.2). Before: 2026-11-05 (#1241: the studio's container stops when unused and wakes on `studioActivity`; a change's save follows the frame's swap, §9.2). Before: 2026-11-05 (#1238: the AI designer answers with edits, and its prompt is cached and priced at the cache rates, §9.2, §9.3). Before: 2026-11-05 (#1242: the AI designer's store summary and lookups, §9.2). Before: 2026-11-05 (#1237: the studio's live progress socket, §9.2). Before: 2026-11-02 (#1008: a new store's Owner is no longer held at enrolment, §5). Before: 2026-11-01 (#1107: portal hosts reach the API's default fetch, so its placement applies, §8). Before: 2026-10-31 (a release starts its own rollout, §10). Before: 2026-10-30 (the studio's `askDesign` mode, `cancelDesign`, `importDesignImage`, stock photos and the AI's photo tools, §9.2). Before: 2026-10-29 (#872: dispatch measurements, §12). Before: 2026-10-24 (#895: the house partner is refused only the fallback origins under `edge.`, not the whole environment zone, §3.5). Before: 2026-10-23 (#890: the house partner may add its `dripfunnel.ai` names, §3.5). Before: 2026-10-22 (own_delivery, riders and own_apps plan settings, §6.1, proposed). Before: 2026-10-21 (#428: two edge targets, store-proxy in prod). Before: 2026-10-18 (#790: the one secret a store repo reads is the org's `GHCR_PULL_TOKEN`, for the build image's pull). Before: 2026-10-15 (with Gaurav: every store's free addresses on `my-store.one` by its platform-unique `slug`, the partner's shop wildcard and #519's per-store hostnames removed in #744 and #745, §3.5, §4.1, §5, §8). Before: 2026-10-15 (#720: Remove address in the partner console, §5). Before: 2026-10-14 (#730: Retry and Undo of a failed `create-storefront` job, §5). Before: 2026-10-13 (#637: the portal host lookup kept 60 s in the cache, §8). Before: 2026-10-12 (#485: the upgrade bot, §10). Before: 2026-10-12 (#471: the merchant's domains on the Store API and the primary address, §8). Before: 2026-10-11 (#317: `cache.purge` delivered; before it #518: the partner preview address retired in the code, previews found by
 `storefront.preview_key`). Before: 2026-10-09 (#520, with Gaurav: public store repos built by GitHub Actions, files in R2
 served by the edge Worker, previews on `webpreview.store` (since moved), drafts private until their publish is live; #493: no
 in-app purchase in the merchant mobile app).
@@ -318,7 +318,9 @@ remembers the status it had, so Restore returns to it exactly (decided on #20).
   `exportStoreData` works while read-only. The cron ends each trial past `trial_ends_at` with no plan
   chosen: it moves to the partner's free plan in the store's currency, with Choose what to keep
   applied (§6.2), or becomes past due where the partner has none. Each store ends in its own
-  transaction, and one that fails goes behind the others in the next run. *Decided here*: that past-due
+  transaction, and one that fails goes behind the others in the next run. A partner's move scheduled for the
+  trial's end or earlier (§6.3) wins over the free plan: the trial step leaves that store to the move step, which runs
+  first (#1939). *Decided here*: that past-due
   store may still choose a plan while read-only, since paying is how it leaves (ui/store
   FIRST-RELEASE.md §3.3). The 90-day deletion is Closed's, not built here.
 - **A lapsed trial can be reopened** by a Super admin's Extend trial (ui/admin/FIRST-RELEASE.md §5.3): a store past
@@ -509,11 +511,85 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
   override adds.
 - **Built on #329, part 2, for products** (`planKeep`, `keepProducts(ids)`): the picks are for a
   scheduled smaller plan, the free plan a trial ends on, or else the plan the store is on, where
-  they apply at once. What stays is every product with an order waiting to ship, then the Owner's
-  picks, then the best sellers and the most recently changed. The rest gets `hidden_by = 'plan'` when
+  they apply at once, to that area only (each area's save leaves the others as they are). What
+  stays is every product with an order waiting to ship, then the Owner's picks, then the best
+  sellers and the most recently changed. The rest gets `hidden_by = 'plan'` when
   the plan takes effect, and a bigger plan brings it back. `NOTHING_TO_KEEP` answers when the
-  catalogue already fits. *Decided here*: only products pause here, because staff, gateways,
-  couriers and markets get their keep rule with the card that enforces their limit (above).
+  catalogue already fits. Gateways, couriers and markets get their keep rule with the card that
+  enforces their limit (above).
+- **Built on #1841 for staff, suppliers and riders** (`planKeep`'s `staff`, `suppliers` and
+  `riders`, each present only when over its limit; `keepStaff`, `keepSuppliers`, `keepRiders(ids)`,
+  refused as `keepProducts` is). The Owner ticks who stays in each area, capped at its limit; the
+  rest gets `paused_by = 'plan'` (DATA-MODEL §7.1) when the plan takes effect, and a bigger plan
+  clears it. What stays, after the Owner's picks and then whoever is not paused now: **staff**, the
+  earliest added (Owners never take a seat and are never paused); **riders**, every rider with a
+  delivery on the way first (always kept, even past the limit), then the earliest added; **suppliers**,
+  those with an order waiting to ship, then the most recent sale. Their products follow the product
+  rule above. Only active people are ranked: invitations and invited people pause nothing, but
+  accepting an invitation, resuming a supplier and restoring a rider each check the limit,
+  counting invited riders and suppliers as the plan does (`PLAN_LIMIT`); an Owner's Suspend clears the plan's pause, so Resume and Restore check afresh. Each
+  area lists its first 100 with every kept id (`kept`, `always`); `planKeepPeople(area, after)` reads on. A paused person keeps their account and session: the seat stops, so the store
+  drops out of their stores (ACCESS §4) and a rider's sessions end (DELIVERY §9). Each pause and
+  return is an activity entry with actor `Billing` and the plan's name as reason (LOGGING §3).
+  *Decided here* (the card was silent): staff and riders default to the earliest added, as the user
+  asked on the card's work; ranking keeps whoever is not paused now, so a later keep run (a renewal,
+  another area's save) never undoes the Owner's choice.
+- **Built on #1842 for live offers, currencies and languages** (`planKeep`'s `offers`,
+  `currencies` and `languages`; `keepOffers`, `keepCurrencies`, `keepLanguages(ids)`, refused as
+  `keepStaff` is; decided 2026-12-01, reversing #337's "offers keep running"). The Owner ticks what
+  stays in each area, capped at its `live_offers`, `currencies` or `languages` limit; the rest gets
+  `paused_by = 'plan'` (DATA-MODEL §7.1, §8) and a bigger plan clears it. What stays, after the picks
+  and then what is not paused now: **offers**, the earliest started among those running or scheduled
+  (a cart reminder's offer is never counted); **currencies**, the main one always (it fills a slot,
+  as the limit counts it), then the most used in placed orders; **languages**, the main one always,
+  then the most used in placed orders. A paused offer is under **Off**, is not applied at checkout and
+  its code answers `NOT_ELIGIBLE`; orders already placed keep their discount. A paused currency or
+  language keeps its prices and translations but the Shop API stops offering it, and a shopper on
+  one gets the main one. The Owner's Off on a paused offer clears the pause, so On checks the limit
+  afresh; Store info's save counts only the currencies and languages not paused, and removing one
+  clears its pause. Each pause and return is an activity entry (`offer.`, `currency.`,
+  `language.plan_paused` / `plan_restored`, actor `Billing`, LOGGING §3). *Not yet*: the plan notice
+  (#1942) counts only products, staff, suppliers and riders, and a storefront build still carries a
+  paused language's routes.
+- **Built on #1843 for the switches**: every enforced on/off row (§6.1) the new plan turns off pauses
+  what it gates when the plan takes effect, keeps it, and a plan with the switch brings it back; a
+  **Planned** row pauses nothing. The keep step diffs the plan's switches against those it last saw
+  (`store_subscription.switches_on`, DATA-MODEL §7.1), logs `plan.feature_paused` /
+  `plan.feature_restored` per key (actor `Billing`, LOGGING §3), and `planKeep.features` lists the
+  keys the coming plan turns off, which Choose what to keep shows as lines with nothing to tick.
+  **offers** off pauses every live offer and `group_offers` off the group ones (customer-group and
+  chosen-customer conditions, tiers; single-use codes are not counted, as `needsGroupOffers` does not),
+  both through #1842's `paused_by = 'plan'`; **suppliers_enabled** off pauses every supplier through
+  #1841's rule. The catalogue sections (size charts, badges, FAQs and related, A+, product video) are
+  hidden by the Shop API while the plan lacks them (#1847). **powered_by_removal** off shows "Powered by"
+  again: the publish snapshot reads the plan as well as the partner's rule. A site switch that changes
+  marks the storefront changed (`settings`), so the automatic publish carries it within its interval.
+  **own_delivery** off: deliveries already assigned or picked up finish with their rider (DELIVERY §9).
+  **custom_domain** off: a domain not serving yet (not live or expiring) is paused at once, with no email; a live one serves 30 more days (`custom_domain.plan_ends_at`), the Owners get
+  `store-domain-ending` through the outbox and Billing says until when; the daily cron then pauses it
+  (`paused_by = 'plan'`, `domain.plan_paused`) and purges the edge's cache, and the edge answers a 302
+  to the free address (§8). The row is kept; a plan with `custom_domain` clears both columns and the
+  domain answers again (`domain.plan_ending`, `domain.plan_restored`). *Decided here*: the live site
+  waits for the next automatic publish rather than publishing at once; the first keep run after this
+  ships only records the switches. *Not yet*: Site settings › Domains doesn't show the paused state,
+  and the plan notice (#1942) doesn't list paused switches.
+- **A partner's Change plan pauses the same way** (#1840, #1841). A move made **now** runs the
+  merchant's own keep step (`keepWithinPlan`, every area above) in system scope once the partner's
+  change commits, and a `plan.keep` outbox row queued with the change runs it again through the relay, so a failure
+  (logged `partner_plan_keep_failed`) never undoes the plan change and is retried until it applies.
+  0447's `partner_keep_within_plan` is no longer called; it is dropped by a later migration once this code is live,
+  since the Worker before it still calls it (ARCHITECTURE §6). A move at the **next billing date** is not
+  applied yet, so nothing pauses for it (#1939).
+- **The Owners are told a partner's move made now** (#1942). Once its keep step has run (`keepAfterPartnerChange`,
+  in the request or on the `plan.keep` row's retry, which carries the change), the change becomes the store's plan
+  notice (`store_plan_notice`, DATA-MODEL §7.1): the settings the new plan turns on or raises and those it lowers, from
+  the two versions' entitlements (**Planned** rows left out, as nothing checks them), and how many products, staff,
+  suppliers and riders are paused for the plan then. The active Owners get one email, `store-plan-notice`, in the
+  partner's voice, once per change (keyed by the change's time), linking to Choose what to keep only when something is
+  paused; a newer change replaces the notice, and an older change's email that has not gone yet is dropped. The portal
+  shows the notice to Owners only until one dismisses it (`dismissPlanNotice`, LOGGING §3), which hides it for every
+  Owner. `store-plan-changed` now tells only a move at the next billing date. An Owner's own change tells nothing here,
+  and a scheduled move is told when it takes effect (#1939).
 
 ### 6.3 Changing and retiring plans
 
@@ -523,6 +599,26 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
 - **Retiring a plan** (G7) hides it from signup; existing stores keep it or move on a stated
   date. The partner's default plan (§4.1) can't be retired (`DEFAULT_PLAN`) until another live plan is
   made the default (#1837).
+- **A scheduled move takes effect at its date** (#1939, decided 2026-12-07). A partner's Change plan › Next billing
+  date, a plan edit applied to everyone at renewal and a retirement with a move date each write the store's
+  `next_plan_id`, `next_plan_version` and `change_at`. The billing cron's move step (every five minutes, before the
+  trial step) applies each due move for a store **no subscription pays for**: on trial, on a free plan or past due,
+  with no Razorpay or Stripe subscription (decided 2026-12-09: Stripe counts as Razorpay does). The store goes to
+  the new plan version at its price, its period starting at `change_at`; the schedule is cleared, Choose what to keep
+  runs (§6.2), the Owners get the plan notice (#1942; decided 2026-12-09) and the activity log has
+  `billing.plan_changed` by `Billing` with `scheduled` as its reason. A free plan leaves the store active; a paid
+  one with nothing paying for it leaves it **past due**, as a trial without a free plan does (§4.2), and the Owner
+  pays from Billing. Each store is its own transaction; one that fails (`move_failed_at`) goes behind the rest.
+  Running the step twice applies a move once. A suspended or cancelled store keeps its schedule, and a trial keeps
+  its plan to its end, where a move due by then takes the free plan's place (*decided here*, the docs being silent). A move that
+  failed no longer holds the trial's end back: the trial ends as §4.2 says, so it never stays on trial. A move the partner schedules again
+  forgets the earlier failure. A move dated after the trial's end waits for the trial to end first, however late the cron reaches both,
+  and outlives the free plan the trial ends to.
+- **A store a subscription pays for is moved only by its provider** (§7.4: a new price is a new subscription the
+  Owner approves). The partner's Next billing date is refused for it with `PAID_BY_SUBSCRIPTION`, and the console
+  says to move it now instead. A plan edit at renewal and a retirement with a move date skip it; the partner's
+  answer (`leftOnPlan`) counts the stores left on their plan, and the console's confirmation says how many. The
+  Stripe webhook's own scheduled change (§7.2) and the Owner's own Razorpay change are unchanged.
 - Promotions on plans (first months discounted, signup coupons) are open (G8).
 
 ---
@@ -552,7 +648,8 @@ a partner's behalf. Migration 0419 set every partner, the house partner included
 made it the default; the Platform API's `setBillingMode` is removed, and the partner console no
 longer offers the choice. The Stripe merchant-billing path below (§7.2's store subscriptions,
 `merchant_charge`, Connect payouts) stays in the code but is no longer reached; deleting it is a
-card of its own. How a partner charges its merchants through its own Razorpay account is #1744.
+card of its own. How a partner charges its merchants through its own Razorpay account is #1744 (§7.4), and through its own
+Stripe account #1943 (§7.5): a store's plan currency picks which, INR Razorpay and any other Stripe.
 
 **Built on #212**: `partner.billing_mode` (`dripfunnel` | `own`) and `store.billing_status`
 (DATA-MODEL §2.4). When the partner bills its merchants itself, the platform still needs the store's status.
@@ -694,6 +791,41 @@ charged it from the cron (Razorpay's on-demand Recurring Payments API) is kept i
 - **Fees:** Razorpay charges a Subscriptions add-on on top of its payment fee (THIRD-PARTY-ACCESS §3.1).
 - **Not in this card:** emails for receipts and failures, and deleting the Stripe merchant-billing path.
 
+### 7.5 Plan billing through the partner's Stripe (#1943)
+
+**Decided 2026-12-08 (Kshitij, #1943).** Next to Razorpay (§7.4), a partner connects its own Stripe account in Partner
+console › Billing, and its merchants pay their plan into it by card through **Stripe Billing** subscriptions. DripFunnel never
+holds the money. **Which one bills a store is its plan's currency: INR is Razorpay, any other currency Stripe**; a store
+whose provider isn't connected is billed by hand, as before.
+
+- **Keys.** A secret key (`sk_`) or a restricted key (`rk_`) and the webhook's signing secret (`whsec_`), per mode (`live`,
+  `test`), Owner and Finance (`billing.write`), never a staff session. The key must be of the mode it is connected for, and
+  is checked with one read (customers) before it is sealed (THIRD-PARTY-ACCESS §3.1's way); shown back as `sk_live_••••AbCd`.
+  Live where connected, else test, as §7.4. Connecting the same account's new key keeps the stores' subscriptions; another
+  account's key (Stripe answers `resource_missing` for a store's subscription), or disconnecting, forgets them (`stripe_*`
+  cleared): those stores subscribe again. A key Stripe refuses to read the subscriptions with for any other reason (a
+  restricted key without Subscriptions read) is rejected, and the stores keep theirs.
+- **The first payment is Stripe Checkout.** The trial is never charged. The Owner picks a paid plan; the platform makes the
+  store's customer on the partner's account (once) and a Checkout session in subscription mode at the plan's own price
+  (`price_data` on a product per plan, #329's `ensurePlanProduct`, so no price table), and the browser goes to Stripe's page.
+  Stripe comes back to `/billing?stripe_session=…`. Nothing the address says is taken as paid: the session is read back with
+  the partner's key and settles only when it is complete, names this store and partner, and its subscription is active at
+  the plan's current price. Then the plan applies from the period Stripe started, the card's brand and last four are kept, and
+  the store's customer, subscription and mode are saved. The return, a repeated return and the webhook settle it once.
+- **Renewals, failures and changes are #329's.** The partner's Stripe charges and retries; the platform follows the
+  subscription as §7.2 and §7.3 do for DripFunnel's (`applyStoreSubscription`): past due, active again, a scheduled change
+  applied, ended. An upgrade now is prorated and invoiced at once on the same subscription; a downgrade, a shorter period or a
+  free plan is scheduled for the period's end (a free plan as a price-0 phase); Close my store cancels at the period's end.
+- **Outcomes are read back.** The webhook (`hooks.<host>/stripe/partner/<partner id>`, signed with the partner's signing
+  secret: `checkout.session.completed`, `customer.subscription.*`, `invoice.*`), the hourly backstop for stores whose period
+  has ended, and the Owner's return each read the object back from Stripe and settle it once (`billing_event`).
+- **Invoices are Stripe's own**, recorded as #329's are (`upsertStoreInvoice`, once per `stripe_invoice_id`); the PDF opens
+  Stripe's page (`stripe.com` over https only). No `store_plan_charge` rows: Stripe's invoices are the record.
+- **Not offered yet:** changing the card of a running subscription (Stripe's Billing portal or a SetupIntent is a card of its
+  own), and the backstop can't settle a Checkout whose return and webhook were both lost before a subscription is saved:
+  the Owner pays again or the partner sets the status.
+- **Refunds** as §7.4: in the partner's own Stripe dashboard.
+
 ---
 
 ## 8. Domains
@@ -824,10 +956,12 @@ connecting queues the first. Refused: a plan without `custom_domain` (`PLAN_LIMI
 (`DRIPFUNNEL_DOMAIN`; names under `SHOP_DOMAIN` join them, #744), another store's domain or a partner's address or a name under one, a store's free address
 included (`DOMAIN_TAKEN`), and a bare domain (`APEX_NOT_AVAILABLE`, suggesting `www.`). The primary address is the
 store's own domain once made so while live or expiring, else its free address; the edge Worker redirects every other
-address of the store to it with a 301 keeping the path and query (`/shop-api/*` excepted), canonical links and the
+address of the store to it with a 301 keeping the path and query (`/shop-api/*` excepted; a 302 from a domain the plan
+paused, §6.2, so browsers don't remember it), canonical links and the
 sitemap name it from the next publish, and the post-deploy checks probe it. *Decided here (#471): an apex waits on
 "Apex" below, as a partner's portal does; domains already live when primary was built stay the main address, and one
-going live from now on becomes primary only when the Owner makes it so; removing a domain deletes its row.*
+going live from now on becomes primary only when the Owner makes it so; removing a domain deletes its row.* A domain
+the plan paused (§6.2) is never primary, and the Shop API refuses it.
 
 **Verify before building** (USERS-AND-DOMAINS §5):
 - ~~**Wildcards**: can `*.preview.<partnerdomain>` and `*.shops.<partnerdomain>` be wildcard

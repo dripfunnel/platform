@@ -3,6 +3,7 @@ import type { Page } from '#core/paging'
 import type { BillingDetailsRow, StoreInvoiceRow } from '#db/scoped/storeBilling'
 import type { CatalogExportDto } from '#engine/modules/catalog/index'
 import { razorpayBilling } from '#integrations/payments/index'
+import { stripePlanBilling } from '#integrations/stripe/index'
 import { createStoreBillingService, createStoreDataExport, storeBillingAudit, storeDataAudit, type BillingSubscriptionDto, type StoreBillingRefusal, type StoreBillingResult } from '#saas/storeBilling/index'
 import { forbidden } from '../graphql/scope'
 import { actingCaller, supportBlocked, type StoreContext } from './access'
@@ -34,6 +35,9 @@ const words: Record<StoreBillingRefusal, string> = {
   READ_ONLY: 'This store is read-only.',
 }
 
+// Stripe Checkout comes back to the portal's Billing; only a local dev server on a port is plain http.
+const billingUrlOf = (host: string) => `${/(^|\.)localhost:\d+$/.test(host) ? 'http' : 'https'}://${host}/billing`
+
 const answered = <T>(result: StoreBillingResult<T>): T => {
   if (result.ok) return result.value
   throw new GraphQLError(words[result.reason], { extensions: { code: result.reason } })
@@ -46,7 +50,16 @@ export const registerBilling = (builder: StoreBuilder) => {
   const service = (ctx: StoreContext) => {
     if (!ctx.sql) throw forbidden()
     const caller = actingCaller(ctx)
-    return createStoreBillingService({ sql: ctx.sql, caller, facts: ctx.facts, activity: ctx.activity, stripe: ctx.billing ?? null, razorpay: ctx.secrets ? { api: ctx.razorpayBilling ?? razorpayBilling(), secrets: ctx.secrets } : null, now: ctx.now })
+    return createStoreBillingService({
+      sql: ctx.sql,
+      caller,
+      facts: ctx.facts,
+      activity: ctx.activity,
+      stripe: ctx.billing ?? null,
+      razorpay: ctx.secrets ? { api: ctx.razorpayBilling ?? razorpayBilling(), secrets: ctx.secrets } : null,
+      partnerStripe: ctx.host ? { stripe: ctx.stripePlanBilling ?? stripePlanBilling(), returnUrl: billingUrlOf(ctx.host) } : null,
+      now: ctx.now,
+    })
   }
 
   const Interval = builder.enumType('BillingInterval', { values: { MONTH: { value: 'month' }, YEAR: { value: 'year' } } as const })
@@ -58,6 +71,14 @@ export const registerBilling = (builder: StoreBuilder) => {
   const Card = builder.objectRef<NonNullable<BillingSubscriptionDto['card']>>('BillingCard').implement({
     // Stripe's brand and last 4 only (SAAS §7.2); `expires` is YYYY-MM.
     fields: (t) => ({ brand: t.exposeString('brand'), last4: t.exposeString('last4'), expires: t.exposeString('expires', { nullable: true }) }),
+  })
+  const OwnDomain = builder.objectRef<{ host: string; servesUntil: Date | null; paused: boolean }>('BillingOwnDomain').implement({
+    fields: (t) => ({
+      host: t.exposeString('host'),
+      // When it stops serving; null once it has, and shoppers there go to the free address.
+      servesUntil: t.string({ nullable: true, resolve: (d) => d.servesUntil?.toISOString() ?? null }),
+      paused: t.exposeBoolean('paused'),
+    }),
   })
   const Subscription = builder.objectRef<BillingSubscriptionDto>('BillingSubscription').implement({
     fields: (t) => ({
@@ -79,6 +100,8 @@ export const registerBilling = (builder: StoreBuilder) => {
       partnerName: t.exposeString('partnerName'),
       // When Stripe last told us anything: the status may be minutes behind it (SAAS §7.2).
       asOf: t.string({ nullable: true, resolve: (s) => s.asOf?.toISOString() ?? null }),
+      // The store's own domain once its plan no longer includes one (SAAS §8, #1843); null otherwise.
+      ownDomain: t.field({ type: OwnDomain, nullable: true, resolve: (_, __, ctx) => service(ctx).planDomain() }),
     }),
   })
 
@@ -207,9 +230,19 @@ export const registerBilling = (builder: StoreBuilder) => {
     }),
   }))
 
-  // Card or UPI AutoPay paid to the partner through Razorpay Subscriptions on its own account (#1744; SAAS §7.4).
-  const PlanPayments = builder.objectRef<{ available: boolean; mode: string | null; subscribed: boolean }>('PlanPayments').implement({
-    fields: (t) => ({ available: t.exposeBoolean('available'), mode: t.exposeString('mode', { nullable: true }), subscribed: t.exposeBoolean('subscribed') }),
+  // The plan paid to the partner on its own account: Razorpay for INR (#1744; SAAS §7.4), Stripe otherwise (#1943; §7.5).
+  const PlanPayments = builder.objectRef<{ available: boolean; provider: string; mode: string | null; subscribed: boolean }>('PlanPayments').implement({
+    fields: (t) => ({
+      available: t.exposeBoolean('available'),
+      // razorpay or stripe, by the store's currency
+      provider: t.exposeString('provider'),
+      mode: t.exposeString('mode', { nullable: true }),
+      subscribed: t.exposeBoolean('subscribed'),
+    }),
+  })
+  // Stripe's hosted Checkout page on the partner's account, which comes back to Billing; never a key.
+  const StripeCheckout = builder.objectRef<{ url: string; mode: string }>('StripePlanCheckout').implement({
+    fields: (t) => ({ url: t.exposeString('url'), mode: t.exposeString('mode') }),
   })
   // What Razorpay Checkout opens with: the partner's public key id and the subscription; never a secret.
   const Checkout = builder.objectRef<{ keyId: string; subscriptionId: string; amount: number; currency: string; mode: string; upi: boolean }>('PlanCheckout').implement({
@@ -244,6 +277,19 @@ export const registerBilling = (builder: StoreBuilder) => {
       extensions: { access: { ...read, whileReadOnly: true, audit: storeBillingAudit.changePlan } },
       resolve: async (_, args, ctx) => answered(await service(ctx).confirmPlanPayment(args)),
     }),
+    // A first paid plan in Stripe Checkout (#1943); a subscribed store changes plan through changePlan.
+    startStripePlanPayment: t.field({
+      type: StripeCheckout,
+      args: { planId: t.arg.id({ required: true }), interval: t.arg({ type: Interval, required: true }) },
+      extensions: { access: { ...read, whileReadOnly: true, audit: storeBillingAudit.changePlan } },
+      resolve: async (_, args, ctx) => answered(await service(ctx).startStripePayment({ planId: String(args.planId), interval: args.interval })),
+    }),
+    confirmStripePlanPayment: t.field({
+      type: Confirmed,
+      args: { sessionId: t.arg.string({ required: true }) },
+      extensions: { access: { ...read, whileReadOnly: true, audit: storeBillingAudit.changePlan } },
+      resolve: async (_, { sessionId }, ctx) => answered(await service(ctx).confirmStripePayment(sessionId)),
+    }),
   }))
 
   builder.mutationFields((t) => ({
@@ -272,6 +318,39 @@ export const registerBilling = (builder: StoreBuilder) => {
   // ---- Part 2: Choose what to keep, close the store, take the store's data (FIRST-RELEASE §16) ----
 
   type KeepDto = Awaited<ReturnType<ReturnType<typeof createStoreBillingService>['planKeep']>>
+  type KeepAreaDto = NonNullable<NonNullable<KeepDto>['staff']>
+  const KeepPerson = builder.objectRef<KeepAreaDto['people'][number]>('PlanKeepPerson').implement({
+    fields: (t) => ({
+      id: t.exposeID('id'),
+      name: t.exposeString('name'),
+      // Stays whatever is ticked: a rider with a delivery on the way, the main currency or language.
+      always: t.exposeBoolean('always'),
+      // Paused by the plan now.
+      paused: t.exposeBoolean('paused'),
+      // Kept by the Owner's picks, else by the default (SAAS §6.2).
+      kept: t.exposeBoolean('kept'),
+    }),
+  })
+  const KeepArea = builder.objectRef<KeepAreaDto>('PlanKeepArea').implement({
+    fields: (t) => ({
+      limit: t.exposeInt('limit'),
+      total: t.exposeInt('total'),
+      paused: t.exposeInt('paused'),
+      // Every id kept, and those of them who always stay, so ticks hold on pages not read yet.
+      kept: t.exposeIDList('kept'),
+      always: t.exposeIDList('always'),
+      people: t.field({ type: [KeepPerson], resolve: (a) => a.people }),
+      // The offset `planKeepPeople` takes for the next page; null on the last.
+      next: t.exposeInt('next', { nullable: true }),
+    }),
+  })
+  type KeepPageDto = NonNullable<Awaited<ReturnType<ReturnType<typeof createStoreBillingService>['planKeepPeople']>>>
+  const KeepPeoplePage = builder.objectRef<KeepPageDto>('PlanKeepPeoplePage').implement({
+    fields: (t) => ({
+      people: t.field({ type: [KeepPerson], resolve: (p) => p.people }),
+      next: t.exposeInt('next', { nullable: true }),
+    }),
+  })
   const Keep = builder.objectRef<NonNullable<KeepDto>>('PlanKeep').implement({
     fields: (t) => ({
       // The plan the picks are for: a scheduled smaller one, the free plan a trial ends on, or the plan it is on.
@@ -285,6 +364,17 @@ export const registerBilling = (builder: StoreBuilder) => {
       // The products kept (at most 200): those with an order waiting to ship, the Owner's picks, then the best sellers.
       kept: t.exposeIDList('kept'),
       waiting: t.exposeIDList('waiting'),
+      // Each people area over the plan's limit, null when it fits (#1841).
+      staff: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.staff }),
+      suppliers: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.suppliers }),
+      riders: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.riders }),
+      // The enforced on/off settings (plan keys) the plan to come turns off, each paused when it takes effect (#1843).
+      features: t.exposeStringList('features'),
+      // Live offers, currencies and languages over the plan's limit, null when they fit (#1842). A currency's or
+      // language's id is its code; the main one always stays.
+      offers: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.offers }),
+      currencies: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.currencies }),
+      languages: t.field({ type: KeepArea, nullable: true, resolve: (k) => k.languages }),
     }),
   })
   const DataPart = builder.objectRef<CatalogExportDto>('StoreDataPart').implement({
@@ -311,6 +401,13 @@ export const registerBilling = (builder: StoreBuilder) => {
 
   builder.queryFields((t) => ({
     planKeep: t.field({ type: Keep, nullable: true, extensions: { access: read }, resolve: (_, __, ctx) => service(ctx).planKeep() }),
+    planKeepPeople: t.field({
+      type: KeepPeoplePage,
+      nullable: true,
+      args: { area: t.arg.string({ required: true }), after: t.arg.int({ required: true }) },
+      extensions: { access: read },
+      resolve: (_, { area, after }, ctx) => service(ctx).planKeepPeople(area, after),
+    }),
     storeDataExport: t.field({ type: [DataPart], args: { id: t.arg.id({ required: true }) }, extensions: { access: exportAccess }, resolve: (_, { id }, ctx) => dataExport(ctx).read(String(id)) }),
   }))
 
@@ -320,6 +417,49 @@ export const registerBilling = (builder: StoreBuilder) => {
       args: { ids: t.arg.idList({ required: true }) },
       extensions: { access: { ...read, audit: storeBillingAudit.keepProducts } },
       resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepProducts(ids.map(String))),
+    }),
+    // Who stays on a smaller plan, by membership, supplier or rider id, like keepProducts (#1841).
+    keepStaff: t.field({
+      type: Keep,
+      args: { ids: t.arg.idList({ required: true }) },
+      extensions: { access: { ...read, audit: storeBillingAudit.keepStaff } },
+      resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepStaff(ids.map(String))),
+    }),
+    keepSuppliers: t.field({
+      type: Keep,
+      args: { ids: t.arg.idList({ required: true }) },
+      extensions: { access: { ...read, audit: storeBillingAudit.keepSuppliers } },
+      resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepSuppliers(ids.map(String))),
+    }),
+    keepRiders: t.field({
+      type: Keep,
+      args: { ids: t.arg.idList({ required: true }) },
+      extensions: { access: { ...read, audit: storeBillingAudit.keepRiders } },
+      resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepRiders(ids.map(String))),
+    }),
+    // What the store sells with on a smaller plan, by offer id, currency code or language tag (#1842).
+    keepOffers: t.field({
+      type: Keep,
+      args: { ids: t.arg.idList({ required: true }) },
+      extensions: { access: { ...read, audit: storeBillingAudit.keepOffers } },
+      resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepOffers(ids.map(String))),
+    }),
+    keepCurrencies: t.field({
+      type: Keep,
+      args: { ids: t.arg.idList({ required: true }) },
+      extensions: { access: { ...read, audit: storeBillingAudit.keepCurrencies } },
+      resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepCurrencies(ids.map(String))),
+    }),
+    keepLanguages: t.field({
+      type: Keep,
+      args: { ids: t.arg.idList({ required: true }) },
+      extensions: { access: { ...read, audit: storeBillingAudit.keepLanguages } },
+      resolve: async (_, { ids }, ctx) => answered(await service(ctx).keepLanguages(ids.map(String))),
+    }),
+    // Hides the partner's plan-change notice for every Owner (#1942); false when none is open.
+    dismissPlanNotice: t.boolean({
+      extensions: { access: { ...read, whileReadOnly: true, audit: storeBillingAudit.dismissPlanNotice, blockedFor: ['support'] } },
+      resolve: (_, __, ctx) => service(ctx).dismissPlanNotice(),
     }),
     // Close my store: read-only now, the storefront selling until the paid period ends (SAAS §4.2); paying works while read-only.
     cancelStore: t.field({

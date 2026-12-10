@@ -20,9 +20,10 @@
     "country": "Country",
     "countryPlaceholder": "Choose a country",
     "phone": "Mobile number",
-    "phoneHelp": "With your country code, like +91 98123 45678.",
+    "phoneHelp": "The code starts on the country you choose. Pick another if your number is from somewhere else.",
+    "countryCode": "Country code",
     "submit": "Create account",
-    "missing": "Fill in every field, with a valid work email and a mobile number that starts with +.",
+    "missing": "Fill in every field, with a valid work email and your full mobile number.",
     "invalid": "Something in the form isn’t right. Check each field and try again.",
     "haveAccount": "Already a partner? Sign in",
     "code": {
@@ -1717,6 +1718,7 @@
       "BILLING_ROLES_ONLY": "Your role can’t {verb}. Owners, Admins and Finance can.",
       "NOT_STUCK": "Nothing is stuck: the setup is running or finished.",
       "NO_BILLING_DATE": "{name} has no billing date yet, so the change can’t wait for one. Move it now instead.",
+      "PAID_BY_SUBSCRIPTION": "{name} pays for its plan by subscription, so the change can’t wait for its billing date. Move it now instead.",
       "SAME_PLAN": "{name} is already on that plan.",
       "PLAN_NOT_LIVE": "That plan isn’t live, so no store can move to it.",
       "UNPRICED_CURRENCY": "That plan has no price in {name}’s currency yet.",
@@ -2285,6 +2287,10 @@
       "savedRenewal": "{plan} saved for everyone at their next renewal.",
       "live": "Marked Live. Merchants see {plan} at signup.",
       "retired": "{plan} is retired.",
+      "leftOnPlan": {
+        "one": "{count} store pays for its plan by subscription, so it stays on it until its Owner changes plan in Billing.",
+        "other": "{count} stores pay for their plan by subscription, so they stay on it until their Owners change plan in Billing."
+      },
       "madeDefault": "New stores now start their trial on {plan}.",
       "failed": "That didn’t go through. Nothing was changed. Try again in a moment.",
       "refused": "The partner service refused it: {reason}"
@@ -3157,6 +3163,65 @@
         "INVALID_INPUT": "Those keys aren’t the right shape for this mode. Check the Key ID starts with the mode you chose.",
         "KEY_REJECTED": "Razorpay refused these keys. Check the Key ID and secret are a pair, and the key is active. Nothing was saved.",
         "PROVIDER_UNAVAILABLE": "Razorpay didn’t answer. Nothing was saved. Try again in a moment.",
+        "NOT_CONFIGURED": "Keys can’t be stored on this platform yet. Ask DripFunnel support.",
+        "NOT_FOUND": "Those keys are already gone. Reload the page."
+      }
+    },
+    "stripe": {
+      "title": "Stripe account",
+      "lede": "Merchants on a plan in any currency other than INR pay it into your own Stripe account by card, renewed automatically. Plans in INR go through Razorpay. DripFunnel never holds the money.",
+      "loading": "Loading your Stripe account",
+      "error": "We couldn’t load your Stripe account",
+      "errorBody": "Nothing was changed. Try again in a moment.",
+      "retry": "Try again",
+      "modes": {
+        "live": {
+          "label": "Live",
+          "body": "Your merchants’ real payments."
+        },
+        "test": {
+          "label": "Test",
+          "body": "For trying it out on test stores. No real money moves."
+        }
+      },
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "checked": "checked with Stripe {date}",
+      "connect": "Connect",
+      "disconnect": "Disconnect",
+      "cancel": "Cancel",
+      "connectCta": "Check and connect",
+      "connectTitle": {
+        "live": "Connect Stripe live keys",
+        "test": "Connect Stripe test keys"
+      },
+      "connectBody": {
+        "live": "Copy the secret key (or a restricted key) from Stripe › Developers › API keys, in Live mode, and the signing secret of the webhook you add below. We check them with Stripe before saving. They’re stored encrypted and never shown again.",
+        "test": "Copy the secret key (or a restricted key) from Stripe › Developers › API keys, in Test mode, and the signing secret of the webhook you add below. We check them with Stripe before saving. They’re stored encrypted and never shown again."
+      },
+      "fields": {
+        "secretKey": "Secret key",
+        "webhookSecret": "Webhook signing secret"
+      },
+      "incomplete": "Fill in both: a key that starts with sk_{mode}_ or rk_{mode}_, and the webhook signing secret, which starts with whsec_.",
+      "disconnectTitle": "Disconnect Stripe {mode}?",
+      "disconnectBody": {
+        "live": "Merchants can’t start a paid plan, and renewals aren’t followed here, until you connect again. Their subscriptions stay on your Stripe account until you end them there. The keys are deleted here.",
+        "test": "Test stores can’t take test payments until you connect again. The keys are deleted here."
+      },
+      "webhook": "Webhook address",
+      "webhookHint": "In Stripe › Developers › Webhooks, add this address for checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, invoice.paid and invoice.payment_failed, then copy its signing secret here.",
+      "copy": "Copy",
+      "copied": "Webhook address copied.",
+      "copyFailed": "Your browser didn’t allow copying. Select the address and copy it yourself.",
+      "ownersAndFinance": "Only Owners and Finance connect or disconnect Stripe.",
+      "connectedToast": "Stripe {mode} keys connected.",
+      "disconnectedToast": "Stripe {mode} disconnected.",
+      "failed": "That didn’t go through. Nothing was changed. Try again.",
+      "refusals": {
+        "INVALID_INPUT": "Those keys aren’t the right shape for this mode. Check the key starts with sk_ or rk_ and the mode you chose, and the signing secret with whsec_.",
+        "KEY_REJECTED": "Stripe refused this key. Check it’s active and can read customers. Nothing was saved.",
+        "PROVIDER_UNAVAILABLE": "Stripe didn’t answer. Nothing was saved. Try again in a moment.",
         "NOT_CONFIGURED": "Keys can’t be stored on this platform yet. Ask DripFunnel support.",
         "NOT_FOUND": "Those keys are already gone. Reload the page."
       }

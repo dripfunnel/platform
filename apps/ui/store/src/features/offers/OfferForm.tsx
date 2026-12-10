@@ -9,7 +9,8 @@ import type { Market } from '../../api/markets'
 import { fill, formatCount, formatList, messages } from '../../messages'
 import '../common/chips.css'
 import { RadioCards } from '../common/RadioCards'
-import { convertedText, generateCode, localOf, offerLimits, type Amounts, type Field, type Minimum, type OfferDraft, type StoreFacts, type Target, type Who } from './offerDraft'
+import { languageName } from '../common/languageName'
+import { convertedText, generateCode, localOf, newTier, offerLimits, tierProblemsOf, type Amounts, type Field, type Minimum, type OfferDraft, type StoreFacts, type Target, type Tier, type Who } from './offerDraft'
 import { countryName, repeatText, weekdayName, type RegionWords } from './offerView'
 import { moneyText, zoneName } from '../orders/orderView'
 
@@ -164,6 +165,8 @@ export const OfferForm = ({ draft: d, set, errors: e, facts, region, lists, prod
   const hasCodeError = Boolean(e.code)
   const markets = lists.markets.filter((m) => m.active && m.countries.length > 0)
   const marketOf = markets.find((m) => m.countries.length === d.countries.length && m.countries.every((c) => d.countries.includes(c)))
+  const steps = d.type === 'order' && d.tiers.length > 0
+  const problems = tierProblemsOf(d, facts)
 
   const andParts = [
     d.minimum === 'amount' && d.minAmounts[facts.main] ? fill(words.and.amount, { amount: typedMoney(d.minAmounts[facts.main] ?? '', facts.main) }) : '',
@@ -320,32 +323,63 @@ export const OfferForm = ({ draft: d, set, errors: e, facts, region, lists, prod
         {d.type === 'order' && (
           <>
             <label className="df-offer-check">
-              <input type="checkbox" checked={d.tiers.length > 0} disabled={disabled} onChange={() => set({ tiers: d.tiers.length ? [] : [{ off: d.kind === 'percent' ? '10' : '', minimum: '' }, { off: d.kind === 'percent' ? '15' : '', minimum: '' }], capOn: false })} />
+              <input type="checkbox" checked={d.tiers.length > 0} disabled={disabled} onChange={() => set({ tiers: d.tiers.length ? [] : d.kind === 'percent' ? [newTier('10'), newTier('15')] : [newTier(), newTier()], capOn: false })} />
               {words.tiers}
             </label>
             {d.tiers.length > 0 && (
               <div className="df-offer-tiers">
-                {d.tiers.map((t, i) => (
-                  <div key={i} className="df-offer-row">
-                    <input value={t.off} inputMode="decimal" readOnly={disabled} aria-label={fill(words.tierOff, { n: String(i + 1) })} onChange={(ev) => set({ tiers: d.tiers.map((x, j) => (j === i ? { ...x, off: ev.target.value.replace(/[^\d.]/g, '') } : x)) })} />
-                    <span>{fill(words.tierOver, { unit: d.kind === 'percent' ? '%' : facts.main })}</span>
-                    <input value={t.minimum} inputMode="decimal" readOnly={disabled} aria-label={fill(words.tierMinimum, { n: String(i + 1) })} onChange={(ev) => set({ tiers: d.tiers.map((x, j) => (j === i ? { ...x, minimum: ev.target.value.replace(/[^\d.]/g, '') } : x)) })} />
-                    <span>{facts.main}</span>
-                    {!disabled && (
-                      <button type="button" className="df-offer-remove" disabled={d.tiers.length <= 2} aria-label={fill(words.removeTier, { n: String(i + 1) })} onClick={() => set({ tiers: d.tiers.filter((_, j) => j !== i) })}>
-                        <span aria-hidden="true">{words.removeGlyph}</span>
-                      </button>
-                    )}
-                  </div>
-                ))}
+                {d.tiers.map((t, i) => {
+                  const n = String(i + 1)
+                  const problem = e.tiers ? problems[i] : null
+                  const setTier = (patch: Partial<Tier>) => set({ tiers: d.tiers.map((x, j) => (j === i ? { ...x, ...patch } : x)) })
+                  return (
+                    <div key={i} className="df-offer-tier">
+                      <div className="df-offer-row">
+                        <input value={t.off} inputMode="decimal" readOnly={disabled} aria-label={fill(words.tierOff, { n })} aria-invalid={problem?.box === 'off' || undefined} onChange={(ev) => setTier({ off: ev.target.value.replace(/[^\d.]/g, '') })} />
+                        <span>{fill(words.tierOver, { unit: d.kind === 'percent' ? '%' : facts.main })}</span>
+                        <input value={t.minimum} inputMode="decimal" readOnly={disabled} aria-label={fill(words.tierMinimum, { n })} aria-invalid={problem?.box === 'minimum' || undefined} onChange={(ev) => setTier({ minimum: ev.target.value.replace(/[^\d.]/g, '') })} />
+                        <span>{facts.main}</span>
+                        <input
+                          className="df-offer-step-name"
+                          value={t.name}
+                          readOnly={disabled}
+                          maxLength={offerLimits.name}
+                          aria-label={fill(words.tierName, { n })}
+                          placeholder={fill(words.tierNamePlaceholder, { off: t.off ? (d.kind === 'percent' ? `${t.off}%` : t.off) : '' })}
+                          aria-invalid={problem?.box === 'name' || undefined}
+                          onChange={(ev) => setTier({ name: ev.target.value })}
+                        />
+                        {!disabled && (
+                          <button type="button" className="df-offer-remove" disabled={d.tiers.length <= 2} aria-label={fill(words.removeTier, { n })} onClick={() => set({ tiers: d.tiers.filter((_, j) => j !== i) })}>
+                            <span aria-hidden="true">{words.removeGlyph}</span>
+                          </button>
+                        )}
+                      </div>
+                      {facts.otherLanguages.map((language) => (
+                        <input
+                          key={language}
+                          className="df-offer-step-name"
+                          value={t.names[language] ?? ''}
+                          readOnly={disabled}
+                          maxLength={offerLimits.name}
+                          aria-label={fill(words.tierNameIn, { n, language: languageName(language) })}
+                          placeholder={`${languageName(language)}: ${t.name}`}
+                          onChange={(ev) => setTier({ names: { ...t.names, [language]: ev.target.value } })}
+                        />
+                      ))}
+                      <Problem text={problem?.text} />
+                    </div>
+                  )
+                })}
                 {!disabled && d.tiers.length < 5 && (
-                  <button type="button" className="df-button" onClick={() => set({ tiers: [...d.tiers, { off: '', minimum: '' }] })}>
+                  <button type="button" className="df-button" onClick={() => set({ tiers: [...d.tiers, newTier()] })}>
                     {words.addTier}
                   </button>
                 )}
                 <span className="df-offers-sub">{words.tiersNote}</span>
+                <span className="df-offers-sub">{fill(words.tierNamesNote, { language: languageName(facts.mainLanguage) })}</span>
                 {!disabled && d.tiers.length <= 2 && <span className="df-offers-sub">{fill(words.tiersMinimum, { label: words.tiers })}</span>}
-                <Problem text={e.tiers} />
+                {!problems.some(Boolean) && <Problem text={e.tiers} />}
               </div>
             )}
           </>
@@ -501,15 +535,19 @@ export const OfferForm = ({ draft: d, set, errors: e, facts, region, lists, prod
         {d.trigger === 'code' && !isNew && d.singleUse && <span className="df-offers-sub">{words.singleUseNote}</span>}
         {d.trigger === 'automatic' && <span className="df-offers-sub">{words.automaticNote}</span>}
 
-        <label className="df-offer-inline df-offer-wide">
-          <span>{words.name}</span>
-          <input value={d.name} readOnly={disabled} maxLength={offerLimits.name} aria-invalid={Boolean(e.name) || undefined} onChange={(ev) => set({ name: ev.target.value })} />
-        </label>
-        <Problem text={e.name} />
-        <span className="df-offers-sub">
-          {words.nameHelp} {words.namePreview} <span className="df-offer-name-line">{d.name.trim() || words.unnamed}</span>
-        </span>
-        {/test|do not use|don.t use|experiment|internal|tmp/i.test(d.name) && <p className="df-offers-note df-offers-note--warning">{words.nameWarn}</p>}
+        {!steps && (
+          <>
+            <label className="df-offer-inline df-offer-wide">
+              <span>{words.name}</span>
+              <input value={d.name} readOnly={disabled} maxLength={offerLimits.name} aria-invalid={Boolean(e.name) || undefined} onChange={(ev) => set({ name: ev.target.value })} />
+            </label>
+            <Problem text={e.name} />
+            <span className="df-offers-sub">
+              {words.nameHelp} {words.namePreview} <span className="df-offer-name-line">{d.name.trim() || words.unnamed}</span>
+            </span>
+            {/test|do not use|don.t use|experiment|internal|tmp/i.test(d.name) && <p className="df-offers-note df-offers-note--warning">{words.nameWarn}</p>}
+          </>
+        )}
         <label className="df-offer-inline df-offer-wide">
           <span>{words.note}</span>
           <input value={d.note} readOnly={disabled} maxLength={offerLimits.note} placeholder={words.notePlaceholder} aria-invalid={Boolean(e.note) || undefined} onChange={(ev) => set({ note: ev.target.value })} />

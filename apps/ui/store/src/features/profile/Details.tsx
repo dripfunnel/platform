@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { changeEmail, updateProfile, type Profile } from '../../api/profile'
 import { fill, messages } from '../../messages'
+import { useStoreCountry } from '../common/useStoreCountry'
 import { Alert, Card, Field, Primary } from './parts'
 import { profileRefusal } from './profileWords'
 import { looksLikeEmail } from '@dripfunnel/shared/format'
@@ -39,6 +40,7 @@ export const Details = ({ profile, onSaved, onChanged, onToast }: { profile: Pro
   const [name, setName] = useState(profile.name)
   const [email, setEmail] = useState(profile.email)
   const [phone, setPhone] = useState(profile.phone ?? '')
+  const country = useStoreCountry()
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -85,6 +87,7 @@ export const Details = ({ profile, onSaved, onChanged, onToast }: { profile: Pro
             inputMode="tel"
             autoComplete="tel"
             placeholder={words.phonePlaceholder}
+            country={country}
             value={phone}
             onValue={edit(setPhone)}
             readOnly={smsNumber}

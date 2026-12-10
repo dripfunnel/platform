@@ -16,10 +16,11 @@ const riderSchema = z.object({
   online: z.boolean(),
   currentDeliveryId: z.string().nullable(),
   deliveriesDone: z.number().int(),
+  pausedByPlan: z.boolean(),
 })
 export type Rider = z.infer<typeof riderSchema>
 
-const riderFields = 'id name phone status online currentDeliveryId deliveriesDone'
+const riderFields = 'id name phone status online currentDeliveryId deliveriesDone pausedByPlan'
 const pageInfoSchema = z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() })
 
 /** Newest first, fifty a page. */

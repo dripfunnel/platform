@@ -31,6 +31,8 @@ export interface OfferRow {
   created_at: Date
   updated_at: Date
   revision: number
+  /** Paused by a smaller plan (SAAS §6.2): on, but discounting nothing until the plan has room. */
+  paused_by_plan: boolean
   /** The shared code shoppers type now; null for an automatic offer or one with only single-use codes. */
   code: string | null
   conditions: StoredRule[]
@@ -44,24 +46,24 @@ const kinds: Record<OfferKind, readonly string[]> = {
   shipping: ['free_shipping', 'shipping_fixed_discount'],
 }
 
-/** Fact 9's order: off, then ended or used up (one tab, B1), then scheduled, else live. */
+/** Fact 9's order: off, then ended or used up (one tab, B1), then scheduled, else live. One paused by the plan is off until it ends (U3). */
 const statusIs = (tx: ScopedSql, status: OfferStatusFilter, now: Date) => {
   const ended = tx`((p.ends_at is not null and p.ends_at <= ${now}) or (p.total_uses_limit is not null and p.uses_count >= p.total_uses_limit))`
   switch (status) {
     case 'off':
-      return tx`not p.enabled`
+      return tx`(not p.enabled or (p.paused_by is not null and not ${ended}))`
     case 'ended':
       return tx`p.enabled and ${ended}`
     case 'scheduled':
-      return tx`p.enabled and not ${ended} and p.starts_at is not null and p.starts_at > ${now}`
+      return tx`p.enabled and p.paused_by is null and not ${ended} and p.starts_at is not null and p.starts_at > ${now}`
     case 'live':
-      return tx`p.enabled and not ${ended} and (p.starts_at is null or p.starts_at <= ${now})`
+      return tx`p.enabled and p.paused_by is null and not ${ended} and (p.starts_at is null or p.starts_at <= ${now})`
   }
 }
 
 const columns = (tx: ScopedSql) => tx`
   p.id, p.name, p.internal_name, p.description, p.trigger, p.enabled, p.starts_at, p.ends_at, p.total_uses_limit, p.per_customer_limit,
-  p.uses_count, p.combines_with, p.include_customisation, p.created_at, p.updated_at, p.revision,
+  p.uses_count, p.combines_with, p.include_customisation, p.created_at, p.updated_at, p.revision, p.paused_by is not null as paused_by_plan,
   (select c.code from promotion_code c where c.promotion_id = p.id and c.batch_id is null and c.replaced_at is null limit 1) as code,
   coalesce((select json_agg(json_build_object('operation', r.operation, 'args', r.args) order by r.position) from promotion_condition r where r.promotion_id = p.id), '[]'::json) as conditions,
   (select json_build_object('operation', a.operation, 'args', a.args) from promotion_action a where a.promotion_id = p.id order by a.position limit 1) as action
@@ -126,7 +128,7 @@ export const countOnOffers = async (tx: ScopedSql, storeId: string, now: Date): 
   (
     await tx<{ n: number }[]>`
       select count(*)::int as n from promotion p
-      where p.store_id = ${storeId} and p.deleted_at is null and not p.cart_reminder and p.enabled and (p.ends_at is null or p.ends_at > ${now})
+      where p.store_id = ${storeId} and p.deleted_at is null and not p.cart_reminder and p.enabled and p.paused_by is null and (p.ends_at is null or p.ends_at > ${now})
         and (p.total_uses_limit is null or p.uses_count < p.total_uses_limit)
     `
   )[0]?.n ?? 0
@@ -160,7 +162,8 @@ export const updateOffer = async (tx: ScopedSql, id: string, o: OfferWrite, now:
   const [row] = await tx<{ revision: number }[]>`
     update promotion set name = ${o.name}, internal_name = ${o.internalName}, description = ${o.description}, trigger = ${o.trigger}, enabled = ${o.enabled},
       starts_at = ${o.startsAt}, ends_at = ${o.endsAt}, total_uses_limit = ${o.totalUsesLimit}, per_customer_limit = ${o.perCustomerLimit},
-      combines_with = ${tx.json(o.combines)}, include_customisation = ${o.includeCustomisation}, updated_at = ${now}, revision = revision + 1
+      combines_with = ${tx.json(o.combines)}, include_customisation = ${o.includeCustomisation}, updated_at = ${now}, revision = revision + 1,
+      paused_by = ${o.enabled ? tx`paused_by` : null}
     where id = ${id} returning revision
   `
   if (!row) throw new Error('promotion: update found no row')
@@ -181,6 +184,7 @@ export const setOfferState = async (tx: ScopedSql, id: string, change: { enabled
   const [row] = await tx<{ revision: number }[]>`
     update promotion set
       enabled = ${change.enabled ?? tx`enabled`},
+      ${change.enabled === undefined ? tx`` : tx`paused_by = null,`}
       ${change.endNow ? tx`starts_at = case when starts_at >= ${change.endNow} then null else starts_at end, ends_at = ${change.endNow},` : tx``}
       deleted_at = ${change.deletedAt ?? tx`deleted_at`},
       updated_at = ${now}, revision = revision + 1
@@ -361,6 +365,8 @@ export interface CartOfferRow {
   name: string
   trigger: 'automatic' | 'code'
   enabled: boolean
+  /** Paused by a smaller plan (SAAS §6.2): it discounts nothing and its code is not eligible. */
+  paused: boolean
   starts_at: Date | null
   ends_at: Date | null
   uses_count: number
@@ -386,7 +392,7 @@ export interface CartOfferRow {
 /** Every automatic offer on now, and the offer behind each code the cart holds, whatever state it is in. */
 export const selectCartOffers = (tx: ScopedSql, storeId: string, codes: readonly string[], now: Date): Promise<CartOfferRow[]> =>
   tx<CartOfferRow[]>`
-    select p.id, p.name, p.trigger, p.enabled, p.starts_at, p.ends_at, p.uses_count, p.total_uses_limit, p.per_customer_limit, p.combines_with, p.include_customisation, p.created_at,
+    select p.id, p.name, p.trigger, p.enabled, p.paused_by is not null as paused, p.starts_at, p.ends_at, p.uses_count, p.total_uses_limit, p.per_customer_limit, p.combines_with, p.include_customisation, p.created_at,
       p.deleted_at is not null as deleted,
       coalesce((select json_agg(json_build_object('operation', r.operation, 'args', r.args) order by r.position) from promotion_condition r where r.promotion_id = p.id), '[]'::json) as conditions,
       (select json_build_object('operation', a.operation, 'args', a.args) from promotion_action a where a.promotion_id = p.id order by a.position limit 1) as action,
@@ -396,7 +402,7 @@ export const selectCartOffers = (tx: ScopedSql, storeId: string, codes: readonly
     left join promotion_code c on c.promotion_id = p.id and c.store_id = p.store_id and lower(c.code) = any (${pgArray(codes.map((x) => x.toLowerCase()))}::text[])
     where p.store_id = ${storeId}
       and (c.id is not null
-        or (p.trigger = 'automatic' and p.deleted_at is null and p.enabled and (p.starts_at is null or p.starts_at <= ${now}) and (p.ends_at is null or p.ends_at > ${now})
+        or (p.trigger = 'automatic' and p.deleted_at is null and p.enabled and p.paused_by is null and (p.starts_at is null or p.starts_at <= ${now}) and (p.ends_at is null or p.ends_at > ${now})
           and (p.total_uses_limit is null or p.uses_count < p.total_uses_limit)))
     order by p.created_at, p.id
   `
@@ -408,7 +414,7 @@ export const selectCartOffers = (tx: ScopedSql, storeId: string, codes: readonly
 export const selectSharedCodes = async (tx: ScopedSql, storeId: string, now: Date, limit: number): Promise<string[]> => {
   const rows = await tx<{ code: string }[]>`
     select c.code from promotion_code c join promotion p on p.id = c.promotion_id and p.store_id = c.store_id
-    where c.store_id = ${storeId} and p.trigger = 'code' and p.deleted_at is null and p.enabled
+    where c.store_id = ${storeId} and p.trigger = 'code' and p.deleted_at is null and p.enabled and p.paused_by is null
       and (p.starts_at is null or p.starts_at <= ${now}) and (p.ends_at is null or p.ends_at > ${now})
       and (p.total_uses_limit is null or p.uses_count < p.total_uses_limit)
       and not c.single_use and c.batch_id is null and c.order_id is null and c.replaced_at is null and (c.expires_at is null or c.expires_at > ${now})
@@ -555,7 +561,7 @@ export interface ShopOfferRow {
  * a customer group or named customers.
  */
 export const publicOffer = (tx: ScopedSql, storeId: string | ReturnType<ScopedSql>, now: Date) => tx`
-  p.store_id = ${storeId} and p.trigger = 'automatic' and p.enabled and p.deleted_at is null and not p.cart_reminder
+  p.store_id = ${storeId} and p.trigger = 'automatic' and p.enabled and p.paused_by is null and p.deleted_at is null and not p.cart_reminder
   and (p.starts_at is null or p.starts_at <= ${now}) and (p.ends_at is null or p.ends_at > ${now})
   and (p.total_uses_limit is null or p.uses_count < p.total_uses_limit)
   and not exists (

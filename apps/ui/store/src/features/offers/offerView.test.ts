@@ -31,6 +31,7 @@ const offer = (o: Partial<Offer>): Offer => ({
   combines: { product: false, order: false, shipping: false },
   conditions: [],
   action: action({ operation: 'order_percentage_discount', percent: 10 }),
+  pausedByPlan: false,
   revision: 1,
   ...o,
 })

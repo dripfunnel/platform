@@ -302,6 +302,20 @@ describe('saving', () => {
     expect(again.every((s) => s.next_plan_version === 4)).toBe(true)
     expect(await db.sql`select next_plan_id from store_subscription where store_id = ${kept?.store_id ?? ''}`).toEqual([{ next_plan_id: ids.starter }])
   })
+
+  it('leaves a store a subscription pays for on its plan, and answers how many were left (#1939)', async () => {
+    const input = await inputFrom(ids.growth, callerOf(ids.ns, 'partner-owner'))
+    const [paid] = await db.sql<{ store_id: string }[]>`select store_id from store_subscription where plan_id = ${ids.growth} and status <> 'cancelled' and next_plan_id = ${ids.growth} order by store_id limit 1`
+    await db.sql`update store_subscription set razorpay_subscription_id = 'sub_left1939', next_plan_id = null, next_plan_version = null, change_at = null where store_id = ${paid?.store_id ?? ''}`
+    const [left] = await db.sql<{ n: number }[]>`
+      select count(*)::int as n from store_subscription where plan_id = ${ids.growth} and status <> 'cancelled' and (next_plan_id is null or next_plan_id = plan_id)
+        and (razorpay_subscription_id is not null or stripe_subscription_id is not null)`
+    const withCount = `mutation($id: ID!, $input: PlanInput!, $applyTo: String) { updatePlan(id: $id, input: $input, applyTo: $applyTo) { ok leftOnPlan } }`
+    expect((await run<Record<string, unknown>>(withCount, callerOf(ids.ns, 'partner-owner'), { id: ids.growth, input, applyTo: 'renewal' })).data?.['updatePlan']).toEqual({ ok: true, leftOnPlan: left?.n })
+    expect(left?.n).toBeGreaterThan(0)
+    expect(await db.sql`select next_plan_id from store_subscription where store_id = ${paid?.store_id ?? ''}`).toEqual([{ next_plan_id: null }])
+    expect(await db.sql`select 1 from outbox where payload->>'template' = 'plan-change-at-renewal' and store_id = ${paid?.store_id ?? ''} and payload->>'version' = '5'`).toHaveLength(0)
+  })
 })
 
 describe('making live and retiring', () => {

@@ -91,7 +91,7 @@ import { ecbRates } from '#integrations/ecb/rates'
 import { entraProvider } from '#integrations/entra/provider'
 import { localGoogleSignIn } from '#integrations/google/local'
 import { googleSignIn, type GoogleSignIn } from '#integrations/google/provider'
-import { storeBillingStripe, stripeClient, type StoreBillingStripe, type StripeApi } from '#integrations/stripe/index'
+import { storeBillingStripe, stripeClient, stripePlanBilling, type StoreBillingStripe, type StripeApi } from '#integrations/stripe/index'
 import { handleStripeHook, stripeHookPath } from '#hooks/stripe'
 import { githubHookPath, handleGitHubHook } from '#hooks/github'
 import { handleSesHook, sesHookPath } from '#hooks/ses'
@@ -144,6 +144,7 @@ import { courierHookOf, handleCourierHook } from '#hooks/couriers'
 import { handlePaymentHook, paymentHookOf } from '#hooks/payments'
 import { keyedGateways, razorpayBilling } from '#integrations/payments/index'
 import { handleRazorpayBillingHook, razorpayBillingHookOf } from '#hooks/razorpayBilling'
+import { handleStripePlanHook, stripePlanHookOf } from '#hooks/stripePlanBilling'
 import { deleteExpiredCarts } from '#db/scoped/cart'
 import { storeEventKind } from '#db/scoped/storeEvents'
 import { deleteOldDeliveries } from '#db/scoped/webhooks'
@@ -196,8 +197,9 @@ import { localActionsKeys, localStorefrontR2 } from '#integrations/local/builds'
 import type { BuildDeps } from '#saas/storefronts/index'
 import { storefrontCreateKind, storefrontUndoKind, type CreateStorefrontParams, type UndoStorefrontParams } from '#saas/storefronts/index'
 import { activityLog } from '#saas/activity/index'
-import { endTrials, planFollowKind, queueRenewalReminders, queueSubscriptionFollows, suspendOverdueStores } from '#saas/storeBilling/index'
+import { applyDueMoves, endTrials, pauseEndedDomainGrace, planFollowKind, planKeepKind, queueRenewalReminders, queueSubscriptionFollows, suspendOverdueStores } from '#saas/storeBilling/index'
 import { planFollowDeliverer } from '#jobs/queues/deliverers/planFollow'
+import { planKeepDeliverer } from '#jobs/queues/deliverers/planKeep'
 import { createStaffActivityService } from '#saas/staffActivity/index'
 import { createDashboardService } from '#saas/dashboard/index'
 import { createPartnersService, partnerSignUpRequestKind } from '#saas/partners/index'
@@ -391,7 +393,8 @@ const deliverersFor = (sql: postgres.Sql, config: Config, assets: R2Bucket | nul
     ...(sms ? { [smsKind]: smsDeliverer(sql, sms.accounts, sms.senders) } : {}),
     ...(push ? { [pushKind]: pushDeliverer(sql, push), [pushReceiptsKind]: pushReceiptsDeliverer(sql, push) } : {}),
     'domain.recheck': domainRecheckDeliverer(sql, lookup, () => new Date(), cloudflare),
-    ...(secrets ? { [planFollowKind]: planFollowDeliverer({ sql, api: razorpayBilling(), secrets, activity: activityLog, now: () => new Date() }) } : {}),
+    [planKeepKind]: planKeepDeliverer(sql, activityLog),
+    ...(secrets ? { [planFollowKind]: planFollowDeliverer({ sql, api: razorpayBilling(), stripe: stripePlanBilling(), secrets, activity: activityLog, now: () => new Date() }) } : {}),
     ...(cloudflare ? { 'domain.remove': domainRemoveDeliverer(sql, cloudflare) } : {}),
     'custom_domain.recheck': customDomainRecheckDeliverer(sql, lookup, () => new Date(), cloudflare),
     'export.activity': activityExportDeliverer(sql),
@@ -868,7 +871,16 @@ const handleHooks = async (request: Request, url: URL, config: Config, env: Env,
     const limiter = env.SHOP_RATE_LIMITER
     if (!limiter) return misconfigured('SHOP_RATE_LIMITER')
     const allow = async (key: string) => (await limiter.limit({ key })).success
-    return withConnection(config.HYPERDRIVE, ctx, (sql) => handleRazorpayBillingHook(request, planPaymentHook, { sql, api: razorpayBilling(), secrets, activity: activityLog, now: () => new Date() }, allow))
+    return withConnection(config.HYPERDRIVE, ctx, (sql) => handleRazorpayBillingHook(request, planPaymentHook, { sql, api: razorpayBilling(), stripe: stripePlanBilling(), secrets, activity: activityLog, now: () => new Date() }, allow))
+  }
+  const stripePlanHook = stripePlanHookOf(url.pathname)
+  if (stripePlanHook) {
+    if (!config.HYPERDRIVE) return new Response(null, { status: 503 })
+    const secrets = await (secretsFor(config) ?? null)
+    const limiter = env.SHOP_RATE_LIMITER
+    if (!limiter) return misconfigured('SHOP_RATE_LIMITER')
+    const allow = async (key: string) => (await limiter.limit({ key })).success
+    return withConnection(config.HYPERDRIVE, ctx, (sql) => handleStripePlanHook(request, stripePlanHook, { sql, api: razorpayBilling(), stripe: stripePlanBilling(), secrets, activity: activityLog, now: () => new Date() }, allow))
   }
   const courierHook = courierHookOf(url.pathname)
   if (courierHook) {
@@ -1298,6 +1310,16 @@ const publishDuePosts: CronJob = async (sql) => {
   if (published > 0) logEvent({ event: 'scheduled_posts_published', api: 'system', code: 'due', count: published })
 }
 
+// SAAS §6.3 (#1939): a partner's scheduled move takes effect at its date for a store no subscription pays for.
+const applyScheduledMoves: CronJob = async (sql) => {
+  const moves = await applyDueMoves(sql, activityLog, new Date()).catch((error: unknown) => {
+    logEvent({ event: 'plan_moves_failed', api: 'system', code: error instanceof Error ? error.name : 'unknown' })
+    return { applied: 0, failed: 0 }
+  })
+  if (moves.applied > 0) logEvent({ event: 'plan_moves_applied', api: 'system', code: 'applied', count: moves.applied })
+  if (moves.failed > 0) logEvent({ event: 'plan_moves_failed', api: 'system', code: 'store_failed', count: moves.failed })
+}
+
 // FIRST-RELEASE §3.3: a trial that ended without a plan moves to the free plan, or owes one.
 const endDueTrials: CronJob = async (sql) => {
   const trials = await endTrials(sql, activityLog, new Date()).catch((error: unknown) => {
@@ -1306,6 +1328,15 @@ const endDueTrials: CronJob = async (sql) => {
   })
   if (trials.ended > 0) logEvent({ event: 'trials_ended', api: 'system', code: 'ended', count: trials.ended })
   if (trials.failed > 0) logEvent({ event: 'trial_end_failed', api: 'system', code: 'store_failed', count: trials.failed })
+}
+
+// SAAS §8 (#1843): a store's own domain stops serving 30 days after its plan dropped it, and redirects to the free address.
+const endDomainGrace: CronJob = async (sql) => {
+  const paused = await pauseEndedDomainGrace(sql, activityLog, new Date()).catch((error: unknown) => {
+    logEvent({ event: 'domain_grace_failed', api: 'system', code: error instanceof Error ? error.name : 'unknown' })
+    return 0
+  })
+  if (paused > 0) logEvent({ event: 'domain_grace_ended', api: 'system', code: 'paused', count: paused })
 }
 
 // SAAS §7.4 (#1744): Razorpay renews each store's subscription; the Owner is reminded the day before, once a day.
@@ -1459,9 +1490,9 @@ const pruneStorefrontHistory: CronJob = async (sql) => {
 /** wrangler.jsonc's `triggers.crons`, each with the jobs it runs (#477); the outbox relay goes last, since it throws. */
 export const cronGroups: Readonly<Record<string, readonly CronJob[]>> = {
   '* * * * *': [sweepDeliveries, expireSms, expireWhatsAppCodes, advanceCoreRollouts, relayOrHandOff, publishDuePosts],
-  '*/5 * * * *': [queueDomainChecks, queueTracking, failStuckExports, releaseUnpaid, endDueTrials, suspendOverdue, markAbandoned, queueReminders, queueWishlistReminders, autoPublish],
+  '*/5 * * * *': [queueDomainChecks, queueTracking, failStuckExports, releaseUnpaid, applyScheduledMoves, endDueTrials, suspendOverdue, markAbandoned, queueReminders, queueWishlistReminders, autoPublish],
   '0 * * * *': [refreshRates, rankProducts, purgeExpiredExports, purgeShopperSignIns, purgeRiderCodes, purgeSignups, followPlanSubscriptions],
-  '0 3 * * *': [purgeCarts, purgeWebhookLog, pruneStorefrontHistory, cleanStorefrontFiles, readStorefrontVitals, retireOldCoreImages, remindRenewals],
+  '0 3 * * *': [purgeCarts, purgeWebhookLog, pruneStorefrontHistory, cleanStorefrontFiles, readStorefrontVitals, retireOldCoreImages, remindRenewals, endDomainGrace],
 }
 
 const runCron = async (cron: string, env: Env): Promise<void> => {

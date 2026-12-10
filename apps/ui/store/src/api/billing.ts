@@ -30,6 +30,8 @@ const subscriptionSchema = z.object({
   collectedBy: z.enum(['dripfunnel', 'partner']),
   partnerName: z.string(),
   asOf: z.string().nullable(),
+  // The store's own domain once the plan no longer includes one: serving until a date, then paused (SAAS §8, #1843).
+  ownDomain: z.object({ host: z.string(), servesUntil: z.string().nullable(), paused: z.boolean() }).nullable(),
 })
 export type Subscription = z.infer<typeof subscriptionSchema>
 
@@ -99,19 +101,21 @@ export interface BillingRead {
 }
 
 const planPaymentsSchema = z.object({
+  // razorpay for a plan in INR (#1744), stripe for any other currency (#1943)
+  provider: z.enum(['razorpay', 'stripe']),
   available: z.boolean(),
   mode: z.enum(['live', 'test']).nullable(),
   // The store already has its Razorpay subscription: a plan change replaces it with a new one; without one, the first payment starts it.
   subscribed: z.boolean(),
 })
 export type PlanPayments = z.infer<typeof planPaymentsSchema>
-export const noPlanPayments: PlanPayments = { available: false, mode: null, subscribed: false }
+export const noPlanPayments: PlanPayments = { available: false, provider: 'razorpay', mode: null, subscribed: false }
 
 export const invoicePageSize = 10
 
 const invoiceFields = 'nodes { id number kind status amount { amount currency } tax { amount currency } issuedAt paidAt lines { label kind } } pageInfo { hasNextPage endCursor }'
 const subscriptionFields =
-  'plan { id name } status interval price { amount currency } periodStart periodEnd trialEndsAt cancelAt scheduled { plan { id name } interval at } card { brand last4 expires } upiAutoPay collectedBy partnerName asOf'
+  'plan { id name } status interval price { amount currency } periodStart periodEnd trialEndsAt cancelAt scheduled { plan { id name } interval at } card { brand last4 expires } upiAutoPay collectedBy partnerName asOf ownDomain { host servesUntil paused }'
 
 export const loadBilling = async (): Promise<BillingRead> => {
   const r = await query(
@@ -122,7 +126,7 @@ export const loadBilling = async (): Promise<BillingRead> => {
       billingDetails { legalName email address { line1 line2 city region postal country } taxId taxIdKind }
       storeInfo { legalName name contactEmail country taxId address { street city postal region } }
       invoices(first: $first) { ${invoiceFields} }
-      planPayments { available mode subscribed }
+      planPayments { available provider mode subscribed }
     }`,
     z.object({
       subscription: subscriptionSchema.nullable(),
@@ -197,17 +201,76 @@ export const invoicePdf = async (id: string): Promise<string> => {
   return url
 }
 
-const keepSchema = z.object({ plan: named, limit: z.number().int(), from: z.string().nullable(), products: z.number().int(), paused: z.number().int(), kept: z.array(z.string()), waiting: z.array(z.string()) })
+// People (#1841), then what the store sells with (#1842): a currency's or language's id is its code.
+export const keepAreas = ['staff', 'suppliers', 'riders', 'offers', 'currencies', 'languages'] as const
+export type KeepArea = (typeof keepAreas)[number]
+const keepPersonSchema = z.object({ id: z.string(), name: z.string(), always: z.boolean(), paused: z.boolean(), kept: z.boolean() })
+export type KeepPerson = z.infer<typeof keepPersonSchema>
+// `people` is the first page; `kept` and `always` are every kept id, so the ticks hold on pages not yet shown.
+const keepAreaSchema = z.object({
+  limit: z.number().int(),
+  total: z.number().int(),
+  paused: z.number().int(),
+  kept: z.array(z.string()),
+  always: z.array(z.string()),
+  people: z.array(keepPersonSchema),
+  next: z.number().int().nullable(),
+})
+export type KeepAreaView = z.infer<typeof keepAreaSchema>
+const keepSchema = z.object({
+  plan: named,
+  limit: z.number().int(),
+  from: z.string().nullable(),
+  products: z.number().int(),
+  paused: z.number().int(),
+  kept: z.array(z.string()),
+  waiting: z.array(z.string()),
+  staff: keepAreaSchema.nullable(),
+  suppliers: keepAreaSchema.nullable(),
+  riders: keepAreaSchema.nullable(),
+  offers: keepAreaSchema.nullable(),
+  currencies: keepAreaSchema.nullable(),
+  languages: keepAreaSchema.nullable(),
+  // The on/off settings (plan keys) the plan to come turns off: nothing to pick, each paused when it takes effect (#1843).
+  features: z.array(z.string()),
+})
 export type PlanKeep = z.infer<typeof keepSchema>
-const keepFields = 'plan { id name } limit from products paused kept waiting'
+const personFields = 'people { id name always paused kept } next'
+const areaFields = `{ limit total paused kept always ${personFields} }`
+const keepFields = `plan { id name } limit from products paused kept waiting features ${keepAreas.map((a) => `${a} ${areaFields}`).join(' ')}`
 
-/** What a smaller plan keeps (SAAS §6.2); null when the plan has no product limit, so nothing pauses. */
+/** What a smaller plan keeps (SAAS §6.2); null when nothing is over its limit, so nothing pauses. */
 export const loadPlanKeep = async (): Promise<PlanKeep | null> => (await query(`{ planKeep { ${keepFields} } }`, z.object({ planKeep: keepSchema.nullable() }))).planKeep
 
-export const keepProducts = async (ids: readonly string[]): Promise<PlanKeep> => {
-  const { keepProducts: keep } = await query(`mutation K($ids: [ID!]!) { keepProducts(ids: $ids) { ${keepFields} } }`, z.object({ keepProducts: keepSchema.nullable() }), { ids })
+export interface KeepPeoplePage {
+  people: KeepPerson[]
+  next: number | null
+}
+
+/** The area's people after the first `after`, for "Show more". */
+export const loadKeepPeople = async (area: KeepArea, after: number): Promise<KeepPeoplePage> => {
+  const { planKeepPeople: page } = await query(
+    `query P($area: String!, $after: Int!) { planKeepPeople(area: $area, after: $after) { ${personFields} } }`,
+    z.object({ planKeepPeople: z.object({ people: z.array(keepPersonSchema), next: z.number().int().nullable() }).nullable() }),
+    { area, after },
+  )
+  return page ?? { people: [], next: null }
+}
+
+const keepMutation = (field: string) => async (ids: readonly string[]): Promise<PlanKeep> => {
+  const answer = await query(`mutation K($ids: [ID!]!) { ${field}(ids: $ids) { ${keepFields} } }`, z.object({ [field]: keepSchema.nullable() }), { ids })
+  const keep = answer[field]
   if (!keep) throw new ApiError('BAD_RESPONSE', 'The picks answered nothing.')
   return keep
+}
+export const keepProducts = keepMutation('keepProducts')
+export const keepPeople: Record<KeepArea, (ids: readonly string[]) => Promise<PlanKeep>> = {
+  staff: keepMutation('keepStaff'),
+  suppliers: keepMutation('keepSuppliers'),
+  riders: keepMutation('keepRiders'),
+  offers: keepMutation('keepOffers'),
+  currencies: keepMutation('keepCurrencies'),
+  languages: keepMutation('keepLanguages'),
 }
 
 export const cancelStore = async (): Promise<Subscription> => {
@@ -254,3 +317,21 @@ export const confirmPlanPayment = async (answer: { paymentId: string; subscripti
       { p: answer.paymentId, s: answer.subscriptionId, g: answer.signature },
     )
   ).confirmPlanPayment
+
+// ---- Card through Stripe Billing on the partner's account (#1943; SAAS §7.5) ----
+
+const stripeCheckoutSchema = z.object({ url: z.string().regex(/^https:\/\/([a-z0-9-]+\.)*stripe\.com\//), mode: z.enum(['live', 'test']) })
+
+/** A first paid plan through Stripe: the hosted Checkout page to go to, which comes back to Billing with its session. */
+export const startStripePlanPayment = async (planId: string, interval: BillingInterval): Promise<z.infer<typeof stripeCheckoutSchema>> =>
+  (await query('mutation S($p: ID!, $i: BillingInterval!) { startStripePlanPayment(planId: $p, interval: $i) { url mode } }', z.object({ startStripePlanPayment: stripeCheckoutSchema }), { p: planId, i: interval })).startStripePlanPayment
+
+/** Back from Checkout: the API reads the session back from Stripe before anything is saved. */
+export const confirmStripePlanPayment = async (sessionId: string): Promise<{ subscription: Subscription; outcome: string }> =>
+  (
+    await query(
+      `mutation C($s: String!) { confirmStripePlanPayment(sessionId: $s) { outcome subscription { ${subscriptionFields} } } }`,
+      z.object({ confirmStripePlanPayment: z.object({ outcome: z.string(), subscription: subscriptionSchema }) }),
+      { s: sessionId },
+    )
+  ).confirmStripePlanPayment

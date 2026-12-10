@@ -55,6 +55,9 @@ const storesPage = async (after: string | null): Promise<PageOf<StoreChoice>> =>
 /** Every store the person holds under this partner: the switcher and the chooser need the whole list. */
 export const loadMyStores = (): Promise<StoreChoice[]> => allPages(storesPage)
 
+/** The stores whose plan has no room for this person now (SAAS §6.2), by name; the chooser says so. */
+export const loadMyPausedStores = async (): Promise<string[]> => (await query('{ myPausedStores }', z.object({ myPausedStores: z.array(z.string()) }))).myPausedStores
+
 /** Every store from a first page already read (the shell's), the later pages fetched as `loadMyStores` does. */
 export const storesFrom = (first: PageOf<StoreChoice>): Promise<StoreChoice[]> => allPages((after) => (after === null ? Promise.resolve(first) : storesPage(after)))
 
@@ -78,14 +81,30 @@ const stateSchema = z.object({
           extendable: z.boolean().nullable(),
         })
         .nullable(),
+      // The partner's last plan change made now, for an Owner only (#1942): plan keys turned on or raised, and lowered.
+      planNotice: z
+        .object({
+          plan: named,
+          changedAt: z.string(),
+          included: z.array(z.string()),
+          lowered: z.array(z.string()),
+          paused: z.object({ products: z.number().int(), staff: z.number().int(), suppliers: z.number().int(), riders: z.number().int() }),
+        })
+        .nullable(),
     })
     .nullable(),
 })
 
 export type StoreState = NonNullable<z.infer<typeof stateSchema>['storeState']>
+export type PlanNotice = NonNullable<StoreState['planNotice']>
+
+/** Hides the plan-change notice for every Owner of the store; false when it was already gone. */
+export const dismissPlanNotice = async (): Promise<boolean> =>
+  (await query('mutation { dismissPlanNotice }', z.object({ dismissPlanNotice: z.boolean().nullable() }))).dismissPlanNotice ?? false
 
 const supportFields = 'partnerName agentFirstName endsAt sessionId access allowedBy writeRequest { note state } extendable'
-const stateFields = `readOnly status trialEndsAt pastDueSince provisioning { state step } support { ${supportFields} }`
+const planNoticeFields = 'plan { id name } changedAt included lowered paused { products staff suppliers riders }'
+const stateFields = `readOnly status trialEndsAt pastDueSince provisioning { state step } support { ${supportFields} } planNotice { ${planNoticeFields} }`
 
 const badgesSchema = z.object({ navBadges: z.object({ products: z.number().int().nullable(), toShip: z.number().int().nullable() }).nullable() })
 

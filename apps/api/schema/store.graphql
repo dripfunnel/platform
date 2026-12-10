@@ -162,6 +162,12 @@ enum BillingInterval {
   YEAR
 }
 
+type BillingOwnDomain {
+  host: String
+  paused: Boolean
+  servesUntil: String
+}
+
 type BillingPlan {
   current: Boolean
   description: String
@@ -191,6 +197,7 @@ type BillingSubscription {
   card: BillingCard
   collectedBy: String
   interval: BillingInterval
+  ownDomain: BillingOwnDomain
   partnerName: String
   periodEnd: String
   periodStart: String
@@ -1192,6 +1199,7 @@ type Mutation {
   chooseTemplate(keepWords: Boolean!, key: String!): String
   confirmCatalogImport(id: ID!, locations: [CatalogImportLocationInput!], matching: CatalogImportMatching!, warehouseId: ID): Boolean
   confirmPlanPayment(paymentId: String!, signature: String!, subscriptionId: String!): PlanPaymentConfirmed
+  confirmStripePlanPayment(sessionId: String!): PlanPaymentConfirmed
   connectCourier(channelId: String, email: String, password: String, provider: String!, webhookToken: String): String
   connectDomain(host: String!): StorefrontDomain
   connectGateway(bankDetails: String, keys: PaymentGatewayKeysInput, mode: PaymentMode, provider: String!): Boolean
@@ -1222,6 +1230,7 @@ type Mutation {
   disconnectCourier(provider: String!): String
   disconnectGateway(provider: String!): Boolean
   disconnectShopify: Boolean
+  dismissPlanNotice: Boolean
   duplicateOffer(id: ID!): ID
   duplicateProduct(id: ID!): SavedProduct
   endOffer(id: ID!): Boolean
@@ -1247,7 +1256,13 @@ type Mutation {
   inviteSupplierUser(email: String!, role: String!): ID
   issueGiftCard(issueKey: ID!, productId: ID!, recipientEmail: String!, recipientName: String, versionId: ID!): ID
   issueSupportWriteCode(sessionId: ID!): SupportWriteCode
+  keepCurrencies(ids: [ID!]!): PlanKeep
+  keepLanguages(ids: [ID!]!): PlanKeep
+  keepOffers(ids: [ID!]!): PlanKeep
   keepProducts(ids: [ID!]!): PlanKeep
+  keepRiders(ids: [ID!]!): PlanKeep
+  keepStaff(ids: [ID!]!): PlanKeep
+  keepSuppliers(ids: [ID!]!): PlanKeep
   makeDomainPrimary(id: ID): Boolean
   markDeliveryDelivered(cashReceived: Boolean, deliveryId: ID!, reason: String!): Boolean
   markOrderPaid(orderId: ID!): Boolean
@@ -1361,6 +1376,7 @@ type Mutation {
   startPlanPayment(interval: BillingInterval!, planId: ID!, when: PlanChangeWhen): PlanCheckout
   startReturn(lines: [ShipLineInput!]!, note: String, orderId: ID!, reason: ReturnReason!): ID
   startShopifyImport(all: Boolean, productIds: [ID!]): ID
+  startStripePlanPayment(interval: BillingInterval!, planId: ID!): StripePlanCheckout
   stopCartReminders(cartId: ID!, note: String): Boolean
   stopWishlistReminders(customerId: ID!, note: String): Boolean
   studioActivity: Boolean
@@ -1417,6 +1433,7 @@ type Offer {
   includeCustomisation: Boolean
   internalName: String
   name: String
+  pausedByPlan: Boolean
   perCustomerLimit: Int
   revision: Int
   startsAt: String
@@ -1594,6 +1611,16 @@ type OfferResults {
   uses: Int
 }
 
+type OfferStepName {
+  language: String
+  name: String
+}
+
+input OfferStepNameInput {
+  language: String!
+  name: String!
+}
+
 type OfferTargets {
   collectionIds: [ID!]
   filterValueIds: [ID!]
@@ -1609,12 +1636,16 @@ input OfferTargetsInput {
 type OfferTier {
   amounts: [Money!]
   minimum: [Money!]
+  name: String
+  names: [OfferStepName!]
   percent: Int
 }
 
 input OfferTierInput {
   amounts: [MoneyInput!]
   minimum: [MoneyInput!]!
+  name: String
+  names: [OfferStepNameInput!]
   percent: Int
 }
 
@@ -1956,13 +1987,58 @@ type PlanCheckout {
 }
 
 type PlanKeep {
+  currencies: PlanKeepArea
+  features: [String!]
   from: String
   kept: [ID!]
+  languages: PlanKeepArea
   limit: Int
+  offers: PlanKeepArea
   paused: Int
   plan: BillingPlanName
   products: Int
+  riders: PlanKeepArea
+  staff: PlanKeepArea
+  suppliers: PlanKeepArea
   waiting: [ID!]
+}
+
+type PlanKeepArea {
+  always: [ID!]
+  kept: [ID!]
+  limit: Int
+  next: Int
+  paused: Int
+  people: [PlanKeepPerson!]
+  total: Int
+}
+
+type PlanKeepPeoplePage {
+  next: Int
+  people: [PlanKeepPerson!]
+}
+
+type PlanKeepPerson {
+  always: Boolean
+  id: ID
+  kept: Boolean
+  name: String
+  paused: Boolean
+}
+
+type PlanNotice {
+  changedAt: String
+  included: [String!]
+  lowered: [String!]
+  paused: PlanNoticePaused
+  plan: Named
+}
+
+type PlanNoticePaused {
+  products: Int
+  riders: Int
+  staff: Int
+  suppliers: Int
 }
 
 type PlanPaymentConfirmed {
@@ -1973,6 +2049,7 @@ type PlanPaymentConfirmed {
 type PlanPayments {
   available: Boolean
   mode: String
+  provider: String
   subscribed: Boolean
 }
 
@@ -2472,6 +2549,7 @@ type Query {
   menu: Menu
   mobileApps: MobileApps
   myActivity(after: String, before: String, first: Int): MyActivity
+  myPausedStores: [String!]
   mySales(after: String, before: String, first: Int): SupplierSalePage
   mySessions: [SignedInSession!]
   myStores(after: String, before: String, first: Int): StoreChoices
@@ -2493,6 +2571,7 @@ type Query {
   planCatalogue: [BillingPlan!]
   planChangeQuote(interval: BillingInterval!, planId: ID!, when: PlanChangeWhen!): PlanChangeQuote
   planKeep: PlanKeep
+  planKeepPeople(after: Int!, area: String!): PlanKeepPeoplePage
   planPayments: PlanPayments
   pricing(currency: String): [PricingPlan!]
   product(id: ID!): Product
@@ -2726,6 +2805,7 @@ type Rider {
   id: ID
   name: String
   online: Boolean
+  pausedByPlan: Boolean
   phone: String
   status: String
   vehicleNumber: String
@@ -3175,6 +3255,7 @@ type StoreChoices {
 type StoreCurrency {
   code: String
   mode: String
+  pausedByPlan: Boolean
   rounding: String
   status: String
 }
@@ -3263,6 +3344,7 @@ type StoreInvoicePage {
 
 type StoreLanguage {
   code: String
+  pausedByPlan: Boolean
   status: String
 }
 
@@ -3299,6 +3381,7 @@ type StorePerson {
   id: ID
   kind: String
   name: String
+  pausedByPlan: Boolean
   role: String
   since: String
   you: Boolean
@@ -3322,6 +3405,7 @@ type StoreReport {
 
 type StoreState {
   pastDueSince: String
+  planNotice: PlanNotice
   provisioning: Provisioning
   readOnly: Boolean
   status: String
@@ -3610,6 +3694,11 @@ input StoryVideoInput {
   url: String
 }
 
+type StripePlanCheckout {
+  mode: String
+  url: String
+}
+
 type StudioSession {
   access: String
   expiresAt: String
@@ -3627,6 +3716,7 @@ type Supplier {
   id: ID
   labelAccount: String
   name: String
+  pausedByPlan: Boolean
   products: Int
   shippingMode: String
   status: String

@@ -4,6 +4,7 @@ import type { BillingMoney, Invoice } from '../../api/billing'
 import { fill, formatAmount, formatDate, formatTime, messages } from '../../messages'
 import { ShowMore, type More } from '../common/paged'
 import { RazorpayAccount } from './RazorpayAccount'
+import { StripeAccount } from './StripeAccount'
 import './billing.css'
 
 const words = messages.billing
@@ -95,7 +96,7 @@ export interface BillingProps {
   onToast: (message: string) => void
 }
 
-// Every partner bills its own merchants (SAAS §7.1, #1743): DripFunnel's invoices, and the Razorpay they bill with (#1744, §11.4).
+// Every partner bills its own merchants (SAAS §7.1, #1743): DripFunnel's invoices, and the Razorpay (#1744) and Stripe (#1943) they bill with.
 export const Billing = ({ money, invoices, denied, mayChange, onRefresh, onPdf, onToast }: BillingProps) => {
   if (denied || !money) {
     return (
@@ -111,6 +112,7 @@ export const Billing = ({ money, invoices, denied, mayChange, onRefresh, onPdf, 
       {money.staleSince && <StaleNotice title={words.staleTitle} body={fill(words.stale, { time: formatTime(money.staleSince) })} refreshLabel={words.refresh} onRefresh={onRefresh} />}
       <Invoices invoices={invoices} onPdf={onPdf} />
       <RazorpayAccount mayChange={mayChange} onToast={onToast} />
+      <StripeAccount mayChange={mayChange} onToast={onToast} />
     </div>
   )
 }

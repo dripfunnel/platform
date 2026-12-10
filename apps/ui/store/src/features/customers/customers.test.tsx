@@ -35,6 +35,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../../api/customers', async (actual) => ({ ...(await actual<typeof import('../../api/customers')>()), ...api }))
 const orderApi = vi.hoisted(() => ({ loadStoreTimeZone: vi.fn() }))
 vi.mock('../../api/orders', async (actual) => ({ ...(await actual<typeof import('../../api/orders')>()), ...orderApi }))
+vi.mock('../../api/stock', async (actual) => ({ ...(await actual<typeof import('../../api/stock')>()), loadStoreCountry: async () => 'IN' }))
 
 const { CustomersPage } = await import('./CustomersPage')
 
@@ -404,7 +405,7 @@ describe('the Customers screen', () => {
     expect(screen.getByText(words.refused.VERIFIED)).toBeTruthy()
     fireEvent.click(form.getByRole('button', { name: words.editForm.save }))
     await settle()
-    expect(api.updateCustomer).toHaveBeenLastCalledWith('c1', { name: 'Ananya Rao', phone: '+91 90000 00000', address: { name: 'Ananya Rao', line1: '14 3rd Cross', line2: null, city: 'Mysuru', region: 'KA', postalCode: '560038', country: 'IN' } })
+    expect(api.updateCustomer).toHaveBeenLastCalledWith('c1', { name: 'Ananya Rao', phone: '+919000000000', address: { name: 'Ananya Rao', line1: '14 3rd Cross', line2: null, city: 'Mysuru', region: 'KA', postalCode: '560038', country: 'IN' } })
     expect(screen.queryByRole('region', { name: 'Edit Ananya Rao' })).toBeNull()
   })
 
@@ -425,7 +426,7 @@ describe('the Customers screen', () => {
       fireEvent.change(form.getByRole('textbox', { name: words.editForm.phone }), { target: { value: '+91 90000 00000' } })
       fireEvent.click(form.getByRole('button', { name: words.editForm.save }))
       await settle()
-      expect(api.updateCustomer).toHaveBeenCalledWith('c1', { name: 'Ananya Rao', phone: '+91 90000 00000', address: { name: 'Ananya Rao', line1: '#9 matha', line2: null, city: 'bangalore', region: 'Karnataka', postalCode: '560090', country: 'IN' } })
+      expect(api.updateCustomer).toHaveBeenCalledWith('c1', { name: 'Ananya Rao', phone: '+919000000000', address: { name: 'Ananya Rao', line1: '#9 matha', line2: null, city: 'bangalore', region: 'Karnataka', postalCode: '560090', country: 'IN' } })
     })
 
     it('and Cancel changes nothing', async () => {
@@ -452,7 +453,7 @@ describe('the Customers screen', () => {
     await settle()
     const phone = form.getByRole('textbox', { name: words.editForm.phone })
     expect(phone.getAttribute('aria-invalid')).toBe('true')
-    expect(phone.parentElement?.querySelector('[role="alert"]')?.textContent).toBe(words.phoneInvalid)
+    expect(phone.closest('.df-form-field')?.querySelector('[role="alert"]')?.textContent).toBe(words.phoneInvalid)
     expect(screen.queryByText(words.refused.INVALID_INPUT)).toBeNull()
     expect(form.getByRole('textbox', { name: words.editForm.city }).getAttribute('aria-invalid')).toBeNull()
 

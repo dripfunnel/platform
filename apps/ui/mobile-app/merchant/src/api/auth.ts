@@ -30,9 +30,43 @@ export type SignInStep = z.infer<typeof signInAnswer>
 export const signIn = async (rest: RestOptions, email: string, password: string): Promise<SignInStep> =>
   decode(signInAnswer, await postJson(rest, '/api/auth/sign-in', { email: email.trim(), password }))
 
-/** Google's native sign-in: its ID token, issued for the partner's web client, opens a session as a password does (ACCESS.md §2). */
-export const signInWithGoogle = async (rest: RestOptions, idToken: string): Promise<SignInStep> =>
-  decode(signInAnswer, await postJson(rest, '/api/auth/google/token', { idToken }))
+const googleAnswer = z.union([signInAnswer, z.object({ step: z.literal('sign-up'), signupToken: z.string() })])
+
+/** Google's native sign-in: its ID token, issued for the partner's web client, opens a session as a password does, or starts a sign-up for an address with no account (ACCESS.md §2). */
+export const signInWithGoogle = async (rest: RestOptions, idToken: string): Promise<z.infer<typeof googleAnswer>> =>
+  decode(googleAnswer, await postJson(rest, '/api/auth/google/token', { idToken }))
+
+// A Google sign-up, carried by its own token as a bearer, from the store step on (ACCESS.md §2).
+const countrySchema = z.object({ code: z.string(), name: z.string(), currency: z.string() })
+export type SignupCountry = z.infer<typeof countrySchema>
+
+const resumeAnswer = z.object({
+  step: z.enum(['verify-email', 'store', 'phone']),
+  name: z.string(),
+  email: z.string(),
+  countries: z.array(countrySchema),
+  suggestedCountry: z.string().nullable(),
+  shopDomain: z.string().nullable(),
+  codeChannels: codeChannelsSchema,
+})
+export type SignupStanding = z.infer<typeof resumeAnswer>
+
+const madeAnswer = z.object({ step: z.enum(['done', 'enrol']), token: z.string() })
+const storeStepAnswer = z.union([z.object({ step: z.literal('phone'), codeChannels: codeChannelsSchema }), madeAnswer])
+
+export const resumeSignup = async (rest: RestOptions, signupToken: string): Promise<SignupStanding> =>
+  decode(resumeAnswer, await postJson(rest, '/api/auth/sign-up/resume', {}, signupToken))
+
+/** The store's name, web address and country; while the partner's WhatsApp is on the number's step follows, otherwise the store is made. */
+export const signupStore = async (rest: RestOptions, signupToken: string, store: { storeName: string; subdomain: string; country: string }): Promise<z.infer<typeof storeStepAnswer>> =>
+  decode(storeStepAnswer, await postJson(rest, '/api/auth/sign-up/store', store, signupToken))
+
+export const sendSignupPhoneCode = async (rest: RestOptions, signupToken: string, phone: string, channel?: CodeChannel): Promise<CodeSent> =>
+  decode(codeSentAnswer, await postJson(rest, '/api/auth/sign-up/send-phone', { phone, ...channelOf(channel) }, signupToken))
+
+/** The code proves the number and the store is made; the Owner's session comes back. */
+export const verifySignupPhone = async (rest: RestOptions, signupToken: string, code: string): Promise<z.infer<typeof madeAnswer>> =>
+  decode(madeAnswer, await postJson(rest, '/api/auth/sign-up/verify-phone', { code }, signupToken))
 
 /** Sends the code to the person's own number, by the channel asked for or else WhatsApp while it is open; refused CHANNEL_OFF or TOO_SOON (`seconds`). */
 export const sendCode = async (rest: RestOptions, pendingToken: string, channel?: CodeChannel): Promise<CodeSent> =>

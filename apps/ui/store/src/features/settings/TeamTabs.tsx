@@ -181,8 +181,8 @@ export const PeopleTab = ({ people, canEdit, onChanged }: PeopleTabProps) => {
               name={p.name || p.email}
               sub={p.kind === 'invitation' ? `${p.email} · ${p.expired ? words.expiredShort : fill(words.invitedOn, { when: formatTime(p.since) })}` : `${p.email}${p.you ? ` · ${words.you}` : ''}`}
               role={roleName(p.role)}
-              status={p.kind === 'invitation' ? (p.expired ? words.expiredShort : words.waitingStatus) : words.active}
-              tone={p.kind === 'invitation' ? 'wait' : 'ok'}
+              status={p.kind === 'invitation' ? (p.expired ? words.expiredShort : words.waitingStatus) : p.pausedByPlan ? words.pausedByPlan : words.active}
+              tone={p.kind === 'invitation' ? 'wait' : p.pausedByPlan ? 'off' : 'ok'}
               onMenu={canEdit && !busy ? () => menu(p) : null}
               menuLabel={fill(words.manage, { name: p.name || p.email })}
             />
@@ -379,8 +379,8 @@ export const SupplierTab = ({ suppliers, approval, canEdit, onChanged }: Supplie
               name={s.name}
               sub={`${fill(plural(words.users, s.users), { count: formatCount(s.users) })} · ${fill(plural(words.products, s.products), { count: formatCount(s.products) })}`}
               role={accessName(s.accessLevel)}
-              status={words.supplierStatus[s.status]}
-              tone={s.status === 'active' ? 'ok' : s.status === 'invited' ? 'wait' : 'off'}
+              status={s.pausedByPlan ? words.pausedByPlan : words.supplierStatus[s.status]}
+              tone={s.pausedByPlan ? 'off' : s.status === 'active' ? 'ok' : s.status === 'invited' ? 'wait' : 'off'}
               onMenu={canEdit && !busy ? () => menu(s) : null}
               menuLabel={fill(words.manage, { name: s.name })}
             />

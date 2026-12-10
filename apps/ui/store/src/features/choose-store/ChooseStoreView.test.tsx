@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { messages } from '../../messages'
 
-const shell = vi.hoisted(() => ({ loadMe: vi.fn(), loadMyStores: vi.fn(), openStore: vi.fn(), readShell: vi.fn() }))
+const shell = vi.hoisted(() => ({ loadMe: vi.fn(), loadMyStores: vi.fn(), loadMyPausedStores: vi.fn(), openStore: vi.fn(), readShell: vi.fn() }))
 vi.mock('../../api/shell', async (actual) => ({ ...(await actual<typeof import('../../api/shell')>()), ...shell }))
 const auth = vi.hoisted(() => ({ lookUpInvitation: vi.fn(), joinStoreOnce: vi.fn() }))
 vi.mock('../../api/auth', async (actual) => ({ ...(await actual<typeof import('../../api/auth')>()), ...auth }))
@@ -30,10 +30,10 @@ const serveInvitation = () => {
   auth.lookUpInvitation.mockResolvedValue({ ok: true, invitation })
   auth.joinStoreOnce.mockResolvedValue({ ok: true, step: 'done' })
 }
-const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
 
 beforeEach(() => {
   shell.readShell.mockRejectedValue(new Error('not in this test'))
+  shell.loadMyPausedStores.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -71,6 +71,14 @@ describe('the store chooser for a person in no store (#1356)', () => {
     }
   })
 
+  it('says a store’s plan has no room for them, without naming the plan (#1841)', async () => {
+    shell.loadMe.mockResolvedValue(me)
+    shell.loadMyStores.mockResolvedValue([])
+    shell.loadMyPausedStores.mockResolvedValue(['Kesari'])
+    await openChooser()
+    expect(await screen.findByText('Kesari’s plan has no room for you right now. Ask the store’s owner.')).toBeTruthy()
+  })
+
   it('lets them create a store, as a person whose only store was archived needs', async () => {
     shell.loadMe.mockResolvedValue(me)
     shell.loadMyStores.mockResolvedValue([])
@@ -83,9 +91,8 @@ describe('the store chooser for a person in no store (#1356)', () => {
     shell.loadMe.mockResolvedValue(me)
     shell.loadMyStores.mockResolvedValue([])
     const router = await openChooser(`/stores?next=${encodeURIComponent(join)}`)
-    await settle()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/join'))
     expect(screen.queryByRole('heading', { name: words.none.title })).toBeNull()
-    expect(router.state.location.pathname).toBe('/join')
     expect(router.state.location.search).toMatchObject({ token: 'tok-1' })
   })
 

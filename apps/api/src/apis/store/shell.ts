@@ -5,11 +5,12 @@ import { selectMemberships } from '#db/scoped/storeCaller'
 import { pageOf } from '#core/paging'
 import { withScope, withSystemScope } from '#db/scoped/index'
 import { selectPortalBrand } from '#db/scoped/portalBrand'
-import { selectMyMemberships, selectOpenSupportSession, selectStoreState, type MembershipChoiceRow } from '#db/scoped/storeShell'
+import { selectMyMemberships, selectMyPausedStores, selectOpenSupportSession, selectStoreState, type MembershipChoiceRow } from '#db/scoped/storeShell'
 import { selectOpenStoreImpersonation } from '#db/scoped/storeStaff'
 import { selectOpenStoreSupportSession, type StoreSupportRow } from '#db/scoped/storeSupport'
 import { noCodeChannels } from '#saas/portalCodes/index'
 import { writeRequestOf } from '#saas/storeSupport/index'
+import { openPlanNotice, type PlanNoticeDto } from '#saas/storeBilling/index'
 import { supportAccessOf, type SupportSeat } from '#auth/storeSupport'
 import { forbidden } from '../graphql/scope'
 import { actingCaller, readOnlyFor, type StoreContext } from './access'
@@ -209,6 +210,7 @@ export const registerShell = (builder: StoreBuilder) => {
     pastDueSince: string | null
     provisioning: { state: string; step: string } | null
     support: Banner | null
+    planNotice: PlanNoticeDto | null
   }
   const Provisioning = builder.objectRef<NonNullable<StateShape['provisioning']>>('Provisioning').implement({ fields: (t) => ({ state: t.exposeString('state'), step: t.exposeString('step') }) })
   const WriteRequest = builder.objectRef<NonNullable<Banner['writeRequest']>>('SupportWriteRequest').implement({
@@ -228,6 +230,19 @@ export const registerShell = (builder: StoreBuilder) => {
       extendable: t.exposeBoolean('extendable', { nullable: true }),
     }),
   })
+  const PausedCounts = builder.objectRef<PlanNoticeDto['paused']>('PlanNoticePaused').implement({
+    fields: (t) => ({ products: t.exposeInt('products'), staff: t.exposeInt('staff'), suppliers: t.exposeInt('suppliers'), riders: t.exposeInt('riders') }),
+  })
+  const PlanNotice = builder.objectRef<PlanNoticeDto>('PlanNotice').implement({
+    fields: (t) => ({
+      plan: t.field({ type: Named, resolve: (n) => n.plan }),
+      changedAt: t.string({ resolve: (n) => n.changedAt.toISOString() }),
+      // Plan keys (SAAS §6.1) the new plan turns on or raises, and those it turns off or lowers.
+      included: t.exposeStringList('included'),
+      lowered: t.exposeStringList('lowered'),
+      paused: t.field({ type: PausedCounts, resolve: (n) => n.paused }),
+    }),
+  })
   const StateType = builder.objectRef<StateShape>('StoreState').implement({
     fields: (t) => ({
       readOnly: t.exposeBoolean('readOnly'),
@@ -236,6 +251,8 @@ export const registerShell = (builder: StoreBuilder) => {
       pastDueSince: t.exposeString('pastDueSince', { nullable: true }),
       provisioning: t.field({ type: Provisioning, nullable: true, resolve: (s) => s.provisioning }),
       support: t.field({ type: Support, nullable: true, resolve: (s) => s.support }),
+      // The partner's last plan change made now, for the Owner only, until an Owner dismisses it (#1942).
+      planNotice: t.field({ type: PlanNotice, nullable: true, resolve: (s) => s.planNotice }),
     }),
   })
   const StaffNotice = builder.objectRef<{ staffName: string; actingAs: string | null; endsAt: Date }>('StaffSessionNotice').implement({
@@ -312,6 +329,17 @@ export const registerShell = (builder: StoreBuilder) => {
         return { nodes: page.nodes.map(choiceOf).filter((c): c is Choice => c !== null), pageInfo: page.pageInfo }
       },
     }),
+    // The stores whose plan has paused this person's seat, for the chooser to say so without naming the plan (#1841).
+    myPausedStores: t.field({
+      type: ['String'],
+      extensions: { access: { api: 'store', scope: 'session', permission: null } },
+      resolve: async (_, __, ctx) => {
+        const person = standingPerson(ctx.standing)
+        if (!person) throw forbidden()
+        if (ctx.standing.kind === 'acting' && ctx.standing.caller.staff) return []
+        return withSystemScope(sqlOf(ctx), (tx) => selectMyPausedStores(tx, person.id, person.partnerId))
+      },
+    }),
     storeState: t.field({
       type: StateType,
       extensions: { access: { api: 'store', scope: 'store-seller', permission: 'catalog.read', target: 'none' } },
@@ -324,12 +352,15 @@ export const registerShell = (builder: StoreBuilder) => {
         const own = caller.support ? ownBannerOf(caller.support) : null
         if (caller.role.side !== 'merchant') {
           const open = own ? null : await withScope(sql, caller.context, (tx) => selectOpenSupportSession(tx, ctx.now()))
-          return { readOnly: readOnlyFor(caller.role.side, caller.store.status), status: null, trialEndsAt: null, pastDueSince: null, provisioning: null, support: own ?? (open ? bannerOf(open) : null) }
+          return { readOnly: readOnlyFor(caller.role.side, caller.store.status), status: null, trialEndsAt: null, pastDueSince: null, provisioning: null, support: own ?? (open ? bannerOf(open) : null), planNotice: null }
         }
         const { row, support } = await withScope(sql, caller.context, async (tx) => ({
           row: await selectStoreState(tx, caller.store.id),
           support: own ? null : await selectOpenStoreSupportSession(tx, ctx.now()),
         }))
+        // Owners only (#1942): never a Manager, Staff or a partner's support agent.
+        const owner = storeRoleHas(caller.role, 'billing') && !caller.support
+        const planNotice = owner ? await withSystemScope(sql, (tx) => openPlanNotice(tx, caller.store.id)) : null
         const status = row?.status ?? caller.store.status
         return {
           readOnly: readOnlyFor(caller.role.side, status),
@@ -338,6 +369,7 @@ export const registerShell = (builder: StoreBuilder) => {
           pastDueSince: row?.past_due_since ? row.past_due_since.toISOString() : null,
           provisioning: row?.job_state && row.job_step && row.job_state !== 'done' ? { state: row.job_state, step: row.job_step } : null,
           support: own ?? (support ? merchantBannerOf(support) : null),
+          planNotice,
         }
       },
     }),

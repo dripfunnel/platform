@@ -25,11 +25,31 @@ const api = vi.hoisted(() => ({
   exportStoreData: vi.fn(),
   startPlanPayment: vi.fn(),
   confirmPlanPayment: vi.fn(),
+  startStripePlanPayment: vi.fn(),
+  confirmStripePlanPayment: vi.fn(),
   loadStoreDataExport: vi.fn(),
 }))
 vi.mock('../../api/billing', async (actual) => ({ ...(await actual<typeof import('../../api/billing')>()), ...api }))
 const download = vi.hoisted(() => ({ downloadCsv: vi.fn() }))
 vi.mock('../common/download', () => download)
+const profile = vi.hoisted(() => ({ loadProfile: vi.fn() }))
+vi.mock('../../api/profile', () => profile)
+
+// Checkout's script loads once per page (razorpayCheckout.ts), so every test shares this stand-in and sets its answer.
+const checkout = { opened: [] as Record<string, unknown>[], answer: {} as Record<string, string> }
+class StandInCheckout {
+  constructor(private readonly options: Record<string, unknown>) {
+    checkout.opened.push(options)
+  }
+  open() {
+    ;(this.options['handler'] as (r: unknown) => void)(checkout.answer)
+  }
+}
+const standInCheckout = (answer: Record<string, string>) => {
+  checkout.opened = []
+  checkout.answer = answer
+  window.Razorpay = StandInCheckout
+}
 
 const { BillingPage } = await import('./BillingPage')
 
@@ -71,6 +91,7 @@ const sub: Subscription = {
   collectedBy: 'dripfunnel',
   partnerName: 'Kesari Commerce',
   asOf: '2026-10-10T09:00:00.000Z',
+  ownDomain: null,
 }
 
 const invoice = (id: string, number: string): Invoice => ({ id, number, kind: 'subscription', status: 'paid', amount: inr('83300'), tax: inr('14994'), issuedAt: '2026-10-01T00:00:00.000Z', paidAt: null, lines: [{ label: 'Growth plan', kind: 'plan' }] })
@@ -192,6 +213,12 @@ describe('the Billing screen', () => {
     expect(screen.queryByText(/4242 4242/)).toBeNull()
   })
 
+  it('lists the plans cheapest first, whatever order the API sends', async () => {
+    api.loadBilling.mockResolvedValue(read({ plans: [pro, growth, free] }))
+    await show(owner)
+    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Free', 'Growth', 'Growth Pro'])
+  })
+
   it('switches the prices to the yearly ones, and a plan with no yearly price offers nothing', async () => {
     await show(owner)
     fireEvent.click(within(screen.getByRole('group', { name: words.period.label })).getByRole('button', { name: words.period.YEAR }))
@@ -233,19 +260,12 @@ describe('the Billing screen', () => {
 
   it('opens Razorpay on a new subscription for the first plan payment when the partner bills by Razorpay (#1744)', async () => {
     const own = { ...sub, collectedBy: 'partner' as const, card: null, upiAutoPay: null }
-    api.loadBilling.mockResolvedValue(read({ subscription: own, payments: { available: true, mode: 'test', subscribed: false } }))
+    api.loadBilling.mockResolvedValue(read({ subscription: own, payments: { available: true, provider: 'razorpay', mode: 'test', subscribed: false } }))
     api.quotePlanChange.mockResolvedValueOnce(quote({ offered: ['NOW'] }))
     api.startPlanPayment.mockResolvedValue({ keyId: 'rzp_test_AbCdEf123456', subscriptionId: 'sub_T1', amount: inr('116600'), mode: 'test', upi: true })
     api.confirmPlanPayment.mockResolvedValue({ subscription: { ...own, plan: { id: 'pro', name: 'Growth Pro' }, upiAutoPay: 'ja••••@okhdfc' }, outcome: 'captured' })
-    const opened: Record<string, unknown>[] = []
-    window.Razorpay = class {
-      constructor(private readonly options: Record<string, unknown>) {
-        opened.push(options)
-      }
-      open() {
-        ;(this.options['handler'] as (r: unknown) => void)({ razorpay_subscription_id: 'sub_T1', razorpay_payment_id: 'pay_T1', razorpay_signature: 'a'.repeat(64) })
-      }
-    }
+    profile.loadProfile.mockResolvedValue({ name: 'Asha Rao', email: 'asha@example.com', phone: '+919800000000' })
+    standInCheckout({ razorpay_subscription_id: 'sub_T1', razorpay_payment_id: 'pay_T1', razorpay_signature: 'a'.repeat(64) })
     await show(owner)
     fireEvent.click(plan('Growth Pro').getByRole('button', { name: words.plans.upgrade }))
     await settle()
@@ -255,23 +275,20 @@ describe('the Billing screen', () => {
     await settle()
     expect(api.changePlan).not.toHaveBeenCalled()
     expect(api.startPlanPayment).toHaveBeenCalledWith('pro', 'MONTH', 'NOW')
-    expect(opened[0]).toMatchObject({ key: 'rzp_test_AbCdEf123456', subscription_id: 'sub_T1' })
+    expect(checkout.opened).toHaveLength(1)
+    expect(checkout.opened[0]).toMatchObject({ key: 'rzp_test_AbCdEf123456', subscription_id: 'sub_T1', prefill: { name: 'Asha Rao', email: 'asha@example.com', contact: '+919800000000' } })
     expect(api.confirmPlanPayment).toHaveBeenCalledWith({ subscriptionId: 'sub_T1', paymentId: 'pay_T1', signature: 'a'.repeat(64) })
     delete window.Razorpay
   })
 
   it('takes a subscribed store’s plan change through Checkout too, at the period’s end when chosen (#1744)', async () => {
     const own = { ...sub, collectedBy: 'partner' as const, card: { brand: 'visa', last4: '1111', expires: null }, upiAutoPay: null }
-    api.loadBilling.mockResolvedValue(read({ subscription: own, payments: { available: true, mode: 'test', subscribed: true } }))
+    api.loadBilling.mockResolvedValue(read({ subscription: own, payments: { available: true, provider: 'razorpay', mode: 'test', subscribed: true } }))
     api.quotePlanChange.mockResolvedValueOnce(quote()).mockResolvedValueOnce(quote({ charge: inr('0'), credit: inr('0'), today: inr('0'), from: sub.periodEnd }))
     api.startPlanPayment.mockResolvedValue({ keyId: 'rzp_test_AbCdEf123456', subscriptionId: 'sub_T2', amount: inr('0'), mode: 'test', upi: true })
     api.confirmPlanPayment.mockResolvedValue({ subscription: own, outcome: 'captured' })
-    window.Razorpay = class {
-      constructor(private readonly options: Record<string, unknown>) {}
-      open() {
-        ;(this.options['handler'] as (r: unknown) => void)({ razorpay_subscription_id: 'sub_T2', razorpay_payment_id: 'pay_T2', razorpay_signature: 'b'.repeat(64) })
-      }
-    }
+    profile.loadProfile.mockResolvedValue({ name: 'Asha Rao', email: 'asha@example.com', phone: '+919800000000' })
+    standInCheckout({ razorpay_subscription_id: 'sub_T2', razorpay_payment_id: 'pay_T2', razorpay_signature: 'b'.repeat(64) })
     await show(owner)
     fireEvent.click(plan('Growth Pro').getByRole('button', { name: words.plans.upgrade }))
     await settle()
@@ -282,9 +299,63 @@ describe('the Billing screen', () => {
     await settle()
     expect(api.changePlan).not.toHaveBeenCalled()
     expect(api.startPlanPayment).toHaveBeenCalledWith('pro', 'MONTH', 'PERIOD_END')
-    // Checkout's script loads once per page, so the answer is whichever stand-in loaded first.
-    expect(api.confirmPlanPayment).toHaveBeenCalledTimes(1)
+    expect(checkout.opened[0]).toMatchObject({ subscription_id: 'sub_T2' })
+    expect(api.confirmPlanPayment).toHaveBeenCalledWith({ subscriptionId: 'sub_T2', paymentId: 'pay_T2', signature: 'b'.repeat(64) })
     delete window.Razorpay
+  })
+
+  it.each([
+    { profileIs: 'unreadable', load: () => profile.loadProfile.mockRejectedValue(new Error('offline')), prefill: undefined },
+    { profileIs: 'missing', load: () => profile.loadProfile.mockResolvedValue(null), prefill: undefined },
+    { profileIs: 'without a phone', load: () => profile.loadProfile.mockResolvedValue({ name: 'Asha Rao', email: 'asha@example.com', phone: null }), prefill: { name: 'Asha Rao', email: 'asha@example.com', contact: undefined } },
+  ])('opens Razorpay and takes the payment when the payer’s profile is $profileIs (#1970)', async ({ load, prefill }) => {
+    const own = { ...sub, collectedBy: 'partner' as const, card: null, upiAutoPay: null }
+    api.loadBilling.mockResolvedValue(read({ subscription: own, payments: { available: true, provider: 'razorpay', mode: 'test', subscribed: false } }))
+    api.quotePlanChange.mockResolvedValueOnce(quote({ offered: ['NOW'] }))
+    api.startPlanPayment.mockResolvedValue({ keyId: 'rzp_test_AbCdEf123456', subscriptionId: 'sub_T3', amount: inr('116600'), mode: 'test', upi: true })
+    api.confirmPlanPayment.mockResolvedValue({ subscription: own, outcome: 'captured' })
+    load()
+    standInCheckout({ razorpay_subscription_id: 'sub_T3', razorpay_payment_id: 'pay_T3', razorpay_signature: 'c'.repeat(64) })
+    await show(owner)
+    fireEvent.click(plan('Growth Pro').getByRole('button', { name: words.plans.upgrade }))
+    await settle()
+    fireEvent.click(dialog().getByRole('button', { name: 'Switch to Growth Pro' }))
+    await settle()
+    await settle()
+    expect(checkout.opened).toHaveLength(1)
+    expect(checkout.opened[0]?.['prefill']).toEqual(prefill)
+    expect(api.confirmPlanPayment).toHaveBeenCalledWith({ subscriptionId: 'sub_T3', paymentId: 'pay_T3', signature: 'c'.repeat(64) })
+    delete window.Razorpay
+  })
+
+  it('sends a store billed through Stripe to Stripe Checkout for its first paid plan, never to Razorpay (#1943)', async () => {
+    const usd = (amount: string) => ({ amount, currency: 'USD' })
+    const own = { ...sub, collectedBy: 'partner' as const, card: null, upiAutoPay: null, price: usd('2900') }
+    api.loadBilling.mockResolvedValue(read({ subscription: own, payments: { available: true, provider: 'stripe', mode: 'test', subscribed: false } }))
+    api.quotePlanChange.mockResolvedValueOnce(quote({ offered: ['NOW'], today: usd('9900') }))
+    api.startStripePlanPayment.mockResolvedValue({ url: 'https://checkout.stripe.com/c/pay/cs_test_a1', mode: 'test' })
+    const assign = vi.fn()
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign })
+    await show(owner)
+    fireEvent.click(plan('Growth Pro').getByRole('button', { name: words.plans.upgrade }))
+    await settle()
+    expect(dialog().getByText(words.change.payNoteStripe)).toBeTruthy()
+    fireEvent.click(dialog().getByRole('button', { name: 'Switch to Growth Pro' }))
+    await settle()
+    expect(api.changePlan).not.toHaveBeenCalled()
+    expect(api.startPlanPayment).not.toHaveBeenCalled()
+    expect(api.startStripePlanPayment).toHaveBeenCalledWith('pro', 'MONTH')
+    expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_a1')
+  })
+
+  it('confirms the session Stripe comes back with once, says the plan is on, and drops it from the address (#1943)', async () => {
+    api.confirmStripePlanPayment.mockResolvedValue({ subscription: { ...sub, plan: { id: 'pro', name: 'Growth Pro' } }, outcome: 'captured' })
+    const router = await show(owner, { readOnly: false, support: null }, '/billing?stripe_session=cs_test_a1B2c3')
+    await settle()
+    expect(api.confirmStripePlanPayment).toHaveBeenCalledTimes(1)
+    expect(api.confirmStripePlanPayment).toHaveBeenCalledWith('cs_test_a1B2c3')
+    expect(screen.getByRole('status').textContent).toContain('You’re on Growth Pro.')
+    expect(router.state.location.search).not.toHaveProperty('stripe_session')
   })
 
   it('takes a smaller plan at the period’s end only, and says when', async () => {
@@ -292,7 +363,7 @@ describe('the Billing screen', () => {
     api.loadBilling.mockResolvedValue(read({ plans: [free, { ...growth, current: false }, { ...pro, current: true }], subscription: { ...sub, plan: { id: 'pro', name: 'Growth Pro' } } }))
     api.changePlan.mockResolvedValue({ ...sub, scheduled: { plan: { id: 'growth', name: 'Growth' }, interval: 'MONTH', at: sub.periodEnd } })
     await show(owner)
-    fireEvent.click(plan('Growth').getByRole('button', { name: words.plans.later }))
+    fireEvent.click(plan('Growth').getByRole('button', { name: words.plans.downgrade }))
     await settle()
     expect(dialog().queryByLabelText(words.change.when)).toBeNull()
     fireEvent.click(dialog().getByRole('button', { name: 'Switch to Growth' }))
@@ -325,11 +396,22 @@ describe('the Billing screen', () => {
     await show(owner)
     expect(plan('Growth Pro').getByText(words.plans.trial)).toBeTruthy()
     expect(screen.getByText(words.invoices.noneTrial)).toBeTruthy()
-    fireEvent.click(plan('Growth').getByRole('button', { name: 'Choose Growth' }))
+    expect(plan('Growth Pro').getByRole('button', { name: 'Choose Growth Pro' })).toBeTruthy()
+    fireEvent.click(plan('Growth').getByRole('button', { name: words.plans.downgrade }))
     await settle()
     expect(dialog().getByText('It starts today. Charged today: ₹833.00, then ₹833.00 a month.')).toBeTruthy()
     expect(dialog().getByText(words.change.noCard)).toBeTruthy()
     expect((dialog().getByRole('button', { name: 'Switch to Growth' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('says until when the own domain works without it in the plan, and once it is paused', async () => {
+    api.loadBilling.mockResolvedValue(read({ subscription: { ...sub, ownDomain: { host: 'shop.kesari.in', servesUntil: '2026-11-10T00:00:00.000Z', paused: false } } }))
+    await show(owner)
+    expect(screen.getByText('shop.kesari.in works until Nov 10, 2026.')).toBeTruthy()
+    cleanup()
+    api.loadBilling.mockResolvedValue(read({ subscription: { ...sub, ownDomain: { host: 'shop.kesari.in', servesUntil: null, paused: true } } }))
+    await show(owner)
+    expect(screen.getByText('shop.kesari.in is paused.')).toBeTruthy()
   })
 
   it('keeps the plan it is on when a smaller one is scheduled', async () => {

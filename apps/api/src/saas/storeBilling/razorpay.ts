@@ -17,7 +17,6 @@ import {
   selectPlanPrice,
   selectRazorpayPlan,
   selectRazorpayStoresEnding,
-  type RazorpayStoreEnding,
   selectSealedBillingGateway,
   selectStoreByRazorpaySubscription,
   selectSubscribeCharge,
@@ -26,11 +25,14 @@ import {
 import { insertOutboxMany } from '#db/scoped/outbox'
 import { applyPlan, clearScheduledChange, insertRazorpayInvoice, scheduleChange, selectBillingSubscription, type RazorpayInvoiceInsert } from '#db/scoped/storeBilling'
 import { selectStoreForUpdate } from '#db/scoped/stores'
+import { selectStripeStoresEnding } from '#db/scoped/stripeBilling'
 import { dateOf, methodOf, razorpayKeysSchema, type PlanMethod, type RazorpayBilling, type RazorpayInvoice, type RazorpayKeys, type RazorpaySubscription } from '#integrations/payments/index'
+import type { StripePlanBilling } from '#integrations/stripe/index'
 import { transitionStore } from '#saas/stores/index'
 import { dunningLabel } from './dunning'
 import { keepWithinPlan } from './keep'
 import { addInterval } from './quote'
+import { followStripeStore } from './stripe'
 
 // A store's plan paid to its partner through Razorpay Subscriptions on the partner's own account (#1744; SAAS §7.4):
 // every outcome is read back from Razorpay, whatever told the platform to look (a webhook, the hourly run, the Owner).
@@ -49,6 +51,8 @@ const backstopMs = 7 * dayMs
 export interface PlanBillingDeps {
   sql: postgres.Sql
   api: RazorpayBilling
+  /** Stripe on the partner's own key (#1943; SAAS §7.5); absent where only Razorpay is wired. */
+  stripe?: StripePlanBilling | null
   secrets: SecretBox | null
   activity: ActivityLog
   now: () => Date
@@ -166,7 +170,7 @@ const toActive = async (deps: PlanBillingDeps, tx: ScopedSql, storeId: string, a
     const restored = await selectStoreForUpdate(tx, storeId)
     if (restored) await transitionStore(tx, restored, { to: 'active' }, at)
   }
-  await keepWithinPlan(tx, storeId, at)
+  await keepWithinPlan(tx, deps.activity, storeId, at)
 }
 
 const toPastDue = async (deps: PlanBillingDeps, tx: ScopedSql, storeId: string, reason: string, at: Date): Promise<void> => {
@@ -384,16 +388,19 @@ export const planFollowKind = 'plan.follow'
  * The hourly backstop for a missed webhook: one job per store whose period ended in the last week, keyed by the hour,
  * so the Razorpay calls run on the queue with its retries, never in the cron.
  */
-export const queueSubscriptionFollows = (sql: postgres.Sql, now: Date): Promise<number> => {
+export const queueSubscriptionFollows = async (sql: postgres.Sql, now: Date): Promise<number> => {
   const hour = Math.floor(now.getTime() / 3_600_000)
-  return sweep(sql, new Date(now.getTime() - backstopMs), now, (tx, rows) =>
-    insertOutboxMany(tx, rows.map((r) => ({ kind: planFollowKind, idempotencyKey: `${r.store_id}:${hour}`, payload: { storeId: r.store_id }, partnerId: r.partner_id, storeId: r.store_id }))),
-  )
+  const queue = (tx: ScopedSql, rows: { store_id: string; partner_id: string }[]) =>
+    insertOutboxMany(tx, rows.map((r) => ({ kind: planFollowKind, idempotencyKey: `${r.store_id}:${hour}`, payload: { storeId: r.store_id }, partnerId: r.partner_id, storeId: r.store_id })))
+  const from = new Date(now.getTime() - backstopMs)
+  // Stores on their partner's Stripe (#1943) are followed by the same job.
+  return (await sweep(sql, selectRazorpayStoresEnding, from, now, queue)) + (await sweep(sql, selectStripeStoresEnding, from, now, queue))
 }
 
-/** One store's subscription read back from Razorpay and followed; nothing when it has none or its keys are gone. */
-export const followStoreSubscription = async (deps: PlanBillingDeps, storeId: string): Promise<'renewed' | 'changed' | 'past_due' | 'unchanged' | 'unknown'> => {
+/** One store's subscription read back from Razorpay or its partner's Stripe and followed; nothing when it has none or its keys are gone. */
+export const followStoreSubscription = async (deps: PlanBillingDeps, storeId: string): Promise<'renewed' | 'changed' | 'past_due' | 'unchanged' | 'followed' | 'unknown'> => {
   const sub = await withSystemScope(deps.sql, (tx) => selectBillingSubscription(tx, storeId))
+  if (sub?.stripe_mode) return followStripeStore(deps, sub)
   if (!sub?.razorpay_subscription_id || !sub.razorpay_mode) return 'unknown'
   const gateway = await openGateway(deps, sub.partner_id, sub.razorpay_mode)
   if (!gateway) return 'unknown'
@@ -402,7 +409,7 @@ export const followStoreSubscription = async (deps: PlanBillingDeps, storeId: st
 
 /** The reminder the day before a renewal, once per period, naming a change scheduled for it (SAAS §7.4). */
 export const queueRenewalReminders = (sql: postgres.Sql, now: Date): Promise<number> =>
-  sweep(sql, new Date(now.getTime() + dayMs), new Date(now.getTime() + remindAheadMs), (tx, rows) =>
+  sweep(sql, selectRazorpayStoresEnding, new Date(now.getTime() + dayMs), new Date(now.getTime() + remindAheadMs), (tx, rows) =>
     insertOutboxMany(
       tx,
       rows
@@ -418,13 +425,20 @@ export const queueRenewalReminders = (sql: postgres.Sql, now: Date): Promise<num
   )
 
 /** Every store ending in the window, a page per transaction (keyset on period end and store), up to sweepPages. */
-const sweep = async (sql: postgres.Sql, from: Date, until: Date, each: (tx: ScopedSql, rows: RazorpayStoreEnding[]) => Promise<void>): Promise<number> => {
-  let after: { periodEnd: Date; storeId: string } | null = null
+type Cursor = { periodEnd: Date; storeId: string } | null
+const sweep = async <R extends { store_id: string; period_end: Date }>(
+  sql: postgres.Sql,
+  select: (tx: ScopedSql, from: Date, until: Date, limit: number, after: Cursor) => Promise<R[]>,
+  from: Date,
+  until: Date,
+  each: (tx: ScopedSql, rows: R[]) => Promise<void>,
+): Promise<number> => {
+  let after: Cursor = null
   let total = 0
   for (let page = 0; page < sweepPages; page += 1) {
     const cursor = after
     const rows = await withSystemScope(sql, async (tx) => {
-      const found = await selectRazorpayStoresEnding(tx, from, until, sweepSize, cursor)
+      const found = await select(tx, from, until, sweepSize, cursor)
       await each(tx, found)
       return found
     })

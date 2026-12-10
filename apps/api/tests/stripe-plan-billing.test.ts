@@ -1,0 +1,489 @@
+import { graphql, type GraphQLSchema } from 'graphql'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import type { StoreContext } from '#apis/store/access'
+import { storeSchema } from '#apis/store/schema'
+import { platformSchema } from '#apis/platform/schema'
+import type { PartnerCaller } from '#auth/partnerCaller'
+import type { PartnerRole } from '#auth/partnerPermissions'
+import { secretBox, type SecretBox } from '#auth/secretBox'
+import { resolveStoreStanding, storeHeader } from '#auth/storeCaller'
+import { createUserSession, storeCookieName } from '#auth/storeSession'
+import { withSystemScope } from '#db/scoped/index'
+import { razorpayBilling } from '#integrations/payments/index'
+import { signPayload, stripePlanBilling, StripeRefused, type StripeCheckoutSession, type StripeInvoice, type StripePlanApi, type StripePlanBilling, type StripeSubscription } from '#integrations/stripe/index'
+import { activityLog } from '#saas/activity/index'
+import { createPartnerStripeService } from '#saas/billing/index'
+import { handleStripePlanHook } from '#hooks/stripePlanBilling'
+import { followStoreSubscription, planFollowKind, queueSubscriptionFollows } from '#saas/storeBilling/index'
+import { createTestDatabase, type TestDatabase } from './support/database'
+import { seedTenants, type Tenants } from './support/fixtures'
+
+// Card #1943 (SAAS §7.5): a merchant whose plan is in any currency but INR pays its partner through Stripe Billing on the
+// partner's own account. The partner connects its key; the Owner's first payment is Stripe Checkout; changes are #329's
+// Stripe path with the partner's key; Stripe renews, and the platform follows it, read back from Stripe.
+
+let db: TestDatabase
+let t: Tenants
+let secrets: SecretBox
+let clock = new Date('2026-11-10T00:00:00Z')
+const day = 86_400_000
+const facts = { requestId: 'r', ip: null, userAgent: null }
+const plans = { free: '', growth: '', big: '', inr: '', other: '' }
+const people = { owner: '', trialOwner: '', otherOwner: '' }
+const cookies = { owner: '', trialOwner: '', otherOwner: '' }
+type Who = keyof typeof people
+const keys = { secretKey: 'sk_test_AbCdEf1234567890', webhookSecret: 'whsec_TestSecretValue123' }
+const otherKeys = { secretKey: 'sk_test_OtherAccount0000', webhookSecret: 'whsec_OtherSecretValue12' }
+
+// ---- Stripe, as far as plan billing reads and writes it ----
+
+let n = 0
+const seconds = (d: Date) => Math.floor(d.getTime() / 1000)
+const sid = (prefix: string) => `${prefix}_T${String((n += 1)).padStart(12, '0')}`
+const st = {
+  sessions: new Map<string, StripeCheckoutSession & { price: { amount: number; currency: string; interval: string } }>(),
+  subs: new Map<string, StripeSubscription>(),
+  invoices: new Map<string, StripeInvoice>(),
+  calls: [] as string[],
+  refuseKeys: false,
+  /** A restricted key without Subscriptions read: Stripe refuses it, though the subscription is on its account. */
+  noSubscriptionRead: false,
+  declineChange: false,
+  /** Objects the key of another account can't read. */
+  account: new Map<string, string>(),
+}
+const invoiceFor = (sub: StripeSubscription, amount: number, reason: string, start: Date, end: Date): StripeInvoice => {
+  const invoice: StripeInvoice = {
+    id: sid('in'),
+    number: `NS-${n}`,
+    customer: sub.customer,
+    status: 'paid',
+    billing_reason: reason,
+    amount_due: amount,
+    amount_paid: amount,
+    currency: 'usd',
+    attempt_count: 1,
+    created: seconds(clock),
+    status_transitions: { paid_at: seconds(clock), finalized_at: seconds(clock) },
+    metadata: {},
+    lines: { data: [{ id: sid('il'), description: 'Growth plan', amount, proration: reason === 'subscription_update', period: { start: seconds(start), end: seconds(end) } }], has_more: false },
+  }
+  st.invoices.set(invoice.id, invoice)
+  st.account.set(invoice.id, keys.secretKey)
+  sub.latest_invoice = invoice.id
+  return invoice
+}
+const own = (secretKey: string, id: string) => {
+  if (st.account.get(id) !== secretKey) throw new StripeRefused('resource_missing')
+}
+const fakeFor: StripePlanBilling = (secretKey) => {
+  const real = stripePlanBilling({ fetchImpl: () => Promise.reject(new Error('test: no network')) })(secretKey)
+  const api: StripePlanApi = {
+    ...real,
+    verify: async () => {
+      if (st.refuseKeys) throw new StripeRefused('api_key_expired')
+    },
+    createStoreCustomer: async ({ storeId }) => {
+      const id = `cus_${storeId.replaceAll('-', '').slice(0, 12)}`
+      st.account.set(id, secretKey)
+      return { id }
+    },
+    updateCustomer: async () => undefined,
+    ensurePlanProduct: async ({ id }) => `dfplan_${id.replaceAll('-', '')}`,
+    createCheckout: async ({ customer, price, metadata }) => {
+      const session = { id: sid('cs_test'), status: 'open' as const, payment_status: 'unpaid', customer, subscription: null, url: `https://checkout.stripe.com/c/pay/${n}`, metadata, price: { amount: price.amount, currency: price.currency, interval: price.interval } }
+      st.sessions.set(session.id, session)
+      st.account.set(session.id, secretKey)
+      return session
+    },
+    checkoutSession: async (id) => {
+      own(secretKey, id)
+      const s = st.sessions.get(id)
+      if (!s) throw new StripeRefused('resource_missing')
+      return { ...s }
+    },
+    subscription: async (id) => {
+      if (st.noSubscriptionRead) throw new StripeRefused('invalid_request_error')
+      own(secretKey, id)
+      const s = st.subs.get(id)
+      if (!s) throw new StripeRefused('resource_missing')
+      return structuredClone(s)
+    },
+    subscriptionCard: async () => ({ brand: 'visa', last4: '4242', exp_month: 12, exp_year: 2030 }),
+    invoice: async (id) => {
+      own(secretKey, id)
+      const i = st.invoices.get(id)
+      if (!i) throw new StripeRefused('resource_missing')
+      return structuredClone({ ...i, invoice_pdf: `https://pay.stripe.com/invoice/${id}/pdf` })
+    },
+    changeSubscription: async (current, { price, metadata }) => {
+      st.calls.push(`change:${current.id}:${price.amount}`)
+      if (st.declineChange) throw new StripeRefused('card_declined')
+      const s = st.subs.get(current.id)
+      if (!s) throw new StripeRefused('resource_missing')
+      s.metadata = metadata
+      const item = s.items.data[0]
+      if (item) item.price = { id: sid('price'), currency: price.currency.toLowerCase(), unit_amount: price.amount }
+      invoiceFor(s, price.amount, 'subscription_update', clock, new Date((s.current_period_end ?? 0) * 1000))
+      return structuredClone(s)
+    },
+    scheduleChange: async (current) => {
+      st.calls.push(`schedule:${current.id}`)
+      const s = st.subs.get(current.id)
+      if (s) s.schedule = sid('sub_sched')
+      return s?.schedule ?? ''
+    },
+    releaseSchedule: async (id) => {
+      st.calls.push(`release:${id}`)
+      for (const s of st.subs.values()) if (s.schedule === id) s.schedule = null
+    },
+    cancelAtPeriodEnd: async (id) => {
+      st.calls.push(`cancel_at_period_end:${id}`)
+      const s = st.subs.get(id)
+      if (!s) throw new StripeRefused('resource_missing')
+      s.cancel_at_period_end = true
+      return structuredClone(s)
+    },
+  }
+  return api
+}
+
+/** The Owner pays on Stripe's page: the session completes, with an active subscription at the price it was made with. */
+const pay = (sessionId: string, override: { amount?: number } = {}) => {
+  const session = st.sessions.get(sessionId)
+  if (!session?.customer) throw new Error('no session')
+  const amount = override.amount ?? session.price.amount
+  const end = new Date(clock.getTime() + 30 * day)
+  const sub: StripeSubscription = {
+    id: sid('sub'),
+    customer: session.customer,
+    status: 'active',
+    current_period_start: seconds(clock),
+    current_period_end: seconds(end),
+    metadata: session.metadata ?? {},
+    schedule: null,
+    latest_invoice: null,
+    items: { data: [{ id: sid('si'), price: { id: sid('price'), currency: session.price.currency.toLowerCase(), unit_amount: amount } }] },
+  }
+  st.subs.set(sub.id, sub)
+  st.account.set(sub.id, keys.secretKey)
+  invoiceFor(sub, amount, 'subscription_create', clock, end)
+  Object.assign(session, { status: 'complete', payment_status: 'paid', subscription: sub.id })
+  return sub.id
+}
+
+const signed = async (event: Record<string, unknown>, secret = keys.webhookSecret) => {
+  const body = JSON.stringify(event)
+  const ts = seconds(clock)
+  return { body, header: `t=${ts},v1=${await signPayload(secret, ts, body)}` }
+}
+const hook = async (partnerId: string, event: Record<string, unknown>, secret = keys.webhookSecret) => {
+  const { body, header } = await signed(event, secret)
+  const request = new Request(`https://hooks.example/stripe/partner/${partnerId}`, { method: 'POST', body, headers: { 'stripe-signature': header } })
+  return handleStripePlanHook(request, { partnerId }, deps(), async () => true)
+}
+const event = (type: string, objectId: string, object = 'subscription') => ({ id: sid('evt'), type, data: { object: { id: objectId, object } } })
+
+// ---- The world ----
+
+const user = async (partnerId: string, email: string) => (await db.sql<{ id: string }[]>`insert into "user" (partner_id, email, name, status) values (${partnerId}, ${email}, 'Owner', 'active') returning id`)[0]?.id ?? ''
+const plan = async (partnerId: string, name: string, monthly: number, currency = 'USD') => {
+  const pid = (await db.sql<{ id: string }[]>`insert into plan (partner_id, name, status) values (${partnerId}, ${name}, 'live') returning id`)[0]?.id ?? ''
+  await db.sql`insert into plan_price (plan_id, partner_id, version, currency, monthly_amount, yearly_amount) values (${pid}, ${partnerId}, 1, ${currency}, ${monthly}, ${monthly * 10})`
+  await db.sql`insert into plan_entitlement (plan_id, partner_id, version, key, amount) values (${pid}, ${partnerId}, 1, 'products', 1000), (${pid}, ${partnerId}, 1, 'staff', 2147483647)`
+  return pid
+}
+const subscribe = async (storeId: string, partnerId: string, planId: string, status: 'trial' | 'active', amount: number, periodStart: Date, periodEnd: Date, currency = 'USD') => {
+  await db.sql`update store set plan_id = ${planId}, status = ${status}, past_due_since = null where id = ${storeId}`
+  await db.sql`
+    insert into store_subscription (store_id, partner_id, plan_id, plan_version, status, interval, currency, amount, period_start, period_end, trial_ends_at)
+    values (${storeId}, ${partnerId}, ${planId}, 1, ${status}, 'month', ${currency}, ${amount}, ${periodStart}, ${periodEnd}, ${status === 'trial' ? periodEnd : null})
+    on conflict (store_id) do update set plan_id = excluded.plan_id, plan_version = 1, status = excluded.status, amount = excluded.amount, interval = 'month', currency = excluded.currency,
+      period_start = excluded.period_start, period_end = excluded.period_end, trial_ends_at = excluded.trial_ends_at, next_plan_id = null, next_plan_version = null,
+      next_interval = null, change_at = null, cancel_at = null, razorpay_subscription_id = null, razorpay_customer_id = null, razorpay_mode = null, stripe_customer_id = null,
+      stripe_subscription_id = null, stripe_mode = null, payment_method_label = null, payment_method_brand = null, payment_method_last4 = null, payment_method_expires = null,
+      billing_claim = null, billing_claim_until = null`
+}
+
+const callerOf = (partnerId: string, role: PartnerRole): PartnerCaller => ({
+  role,
+  user: { id: crypto.randomUUID(), name: 'Maya Chen', email: 'maya@a.example' },
+  staff: null,
+  partner: { id: partnerId, name: partnerId === t.partnerA ? 'Northstar Commerce' : 'Bazaar Cloud', product: 'Shops', host: null, state: 'live' },
+})
+const platform = async <T>(source: string, caller: PartnerCaller, variables: Record<string, unknown> = {}) => {
+  const stripeBilling = createPartnerStripeService({ sql: db.sql, caller, facts, activity: activityLog, secrets, stripe: fakeFor, hooksHost: 'hooks.example', now: () => clock })
+  const result = await graphql({ schema: platformSchema as GraphQLSchema, source, variableValues: variables, contextValue: { caller, stripeBilling } })
+  return { data: (result.data ?? null) as T | null, code: result.errors?.[0]?.extensions['code'] as string | undefined }
+}
+const connect = (partnerId: string, role: PartnerRole = 'partner-finance', k = keys, mode = 'test') =>
+  platform<{ connectStripeBilling: { ok: boolean; reason: string | null } }>(
+    'mutation C($m: String!, $s: String!, $w: String!) { connectStripeBilling(mode: $m, secretKey: $s, webhookSecret: $w) { ok reason } }',
+    callerOf(partnerId, role),
+    { m: mode, s: k.secretKey, w: k.webhookSecret },
+  )
+
+const storeOf = (who: Who) => (who === 'trialOwner' ? t.storeA2 : who === 'otherOwner' ? t.storeB1 : t.storeA1)
+const store = async (source: string, who: Who, variables: Record<string, unknown> = {}) => {
+  const partnerId = who === 'otherOwner' ? t.partnerB : t.partnerA
+  const headers = { cookie: `${storeCookieName}=${cookies[who]}`, [storeHeader]: storeOf(who) }
+  const standing = await resolveStoreStanding(db.sql, new Request('https://store.example/api/', { headers }), partnerId, clock, activityLog, facts)
+  const contextValue: StoreContext = { standing, partnerId, sql: db.sql, activity: activityLog, facts, secrets, host: 'store.example', razorpayBilling: razorpayBilling(), stripePlanBilling: fakeFor, now: () => clock }
+  const result = await graphql({ schema: storeSchema as GraphQLSchema, source, contextValue, variableValues: variables })
+  return { data: result.data as Record<string, unknown> | null | undefined, code: result.errors?.[0]?.extensions['code'] as string | undefined }
+}
+const q = {
+  start: 'mutation S($p: ID!) { startStripePlanPayment(planId: $p, interval: MONTH) { url mode } }',
+  confirm: 'mutation C($s: String!) { confirmStripePlanPayment(sessionId: $s) { outcome subscription { status plan { id } card { brand last4 } } } }',
+  razorpayStart: 'mutation R($p: ID!) { startPlanPayment(planId: $p, interval: MONTH) { keyId } }',
+  change: 'mutation P($p: ID!, $w: PlanChangeWhen!) { changePlan(planId: $p, interval: MONTH, when: $w) { status plan { id } scheduled { plan { id } } } }',
+  payments: '{ planPayments { available provider mode subscribed } }',
+  invoices: '{ invoices { nodes { id kind status amount { amount currency } } } }',
+  close: 'mutation { cancelStore { cancelAt } }',
+}
+const deps = () => ({ sql: db.sql, api: razorpayBilling(), stripe: fakeFor, secrets, activity: activityLog, now: () => clock })
+
+const sessionOf = (url: string) => [...st.sessions.values()].find((s) => s.url === url)?.id ?? ''
+/** The Owner picks a plan, pays on Stripe's page and comes back: the store is on it, with its subscription. */
+const subscribeVia = async (who: Who, planId: string) => {
+  const started = (await store(q.start, who, { p: planId })).data?.['startStripePlanPayment'] as { url: string }
+  const session = sessionOf(started.url)
+  const subscriptionId = pay(session)
+  await store(q.confirm, who, { s: session })
+  return subscriptionId
+}
+const subRow = async (storeId: string) =>
+  (await db.sql<{ status: string; plan_id: string; period_end: Date; stripe_subscription_id: string | null; stripe_customer_id: string | null; stripe_mode: string | null; payment_method_last4: string | null; next_plan_id: string | null; cancel_at: Date | null }[]>`
+    select status, plan_id, period_end, stripe_subscription_id, stripe_customer_id, stripe_mode, payment_method_last4, next_plan_id, cancel_at from store_subscription where store_id = ${storeId}`)[0]
+const storeStatus = async (storeId: string) => (await db.sql<{ status: string }[]>`select status from store where id = ${storeId}`)[0]?.status
+const invoiceCount = async (storeId: string) => (await db.sql`select 1 from invoice where store_id = ${storeId}`).length
+
+beforeAll(async () => {
+  db = await createTestDatabase()
+  t = await seedTenants(db.sql)
+  secrets = await secretBox(Buffer.alloc(32, 7).toString('base64'))
+  plans.free = await plan(t.partnerA, 'Free', 0)
+  plans.growth = await plan(t.partnerA, 'Growth', 2_900)
+  plans.big = await plan(t.partnerA, 'Big', 9_900)
+  plans.inr = await plan(t.partnerA, 'Rupee', 99_900, 'INR')
+  plans.other = await plan(t.partnerB, 'Other', 1_900)
+  people.owner = await user(t.partnerA, 'owner@a1.example')
+  people.trialOwner = await user(t.partnerA, 'owner@a2.example')
+  people.otherOwner = await user(t.partnerB, 'owner@b1.example')
+  await db.sql`insert into membership (user_id, store_id, role_key, status) values (${people.owner}, ${t.storeA1}, 'owner', 'active'), (${people.trialOwner}, ${t.storeA2}, 'owner', 'active'), (${people.otherOwner}, ${t.storeB1}, 'owner', 'active')`
+  for (const who of Object.keys(people) as Who[]) cookies[who] = await withSystemScope(db.sql, (tx) => createUserSession(tx, { id: people[who], partnerId: who === 'otherOwner' ? t.partnerB : t.partnerA }, clock))
+}, 120_000)
+
+afterAll(async () => {
+  await db?.drop()
+})
+
+beforeEach(async () => {
+  clock = new Date('2026-11-10T00:00:00Z')
+  Object.assign(st, { sessions: new Map(), subs: new Map(), invoices: new Map(), calls: [], refuseKeys: false, noSubscriptionRead: false, declineChange: false, account: new Map() })
+  await db.sql`delete from outbox where kind = ${planFollowKind}`
+  await db.sql`delete from invoice`
+  await db.sql`delete from billing_event`
+  await db.sql`delete from partner_credential where kind = 'billing'`
+  await db.sql`update partner set billing_mode = 'own'`
+  await subscribe(t.storeA1, t.partnerA, plans.growth, 'trial', 2_900, new Date('2026-11-01T00:00:00Z'), new Date('2026-11-15T00:00:00Z'))
+  await subscribe(t.storeA2, t.partnerA, plans.growth, 'trial', 2_900, new Date('2026-11-01T00:00:00Z'), new Date('2026-11-15T00:00:00Z'))
+  await subscribe(t.storeB1, t.partnerB, plans.other, 'trial', 1_900, new Date('2026-11-01T00:00:00Z'), new Date('2026-11-15T00:00:00Z'))
+})
+
+describe('the partner’s Stripe account', () => {
+  it('lets Owner and Finance connect a key Stripe accepts, sealed, shown only as its kind, mode and last four, and logged', async () => {
+    expect((await connect(t.partnerA)).data?.connectStripeBilling).toEqual({ ok: true, reason: null })
+    const account = (await platform<{ stripeBillingAccount: { webhookUrl: string; modes: { mode: string; connected: boolean; keyHint: string | null }[] } }>('{ stripeBillingAccount { webhookUrl modes { mode connected keyHint } } }', callerOf(t.partnerA, 'partner-read-only'))).data?.stripeBillingAccount
+    expect(account?.webhookUrl).toBe(`https://hooks.example/stripe/partner/${t.partnerA}`)
+    expect(account?.modes).toEqual([{ mode: 'live', connected: false, keyHint: null }, { mode: 'test', connected: true, keyHint: 'sk_test_••••7890' }])
+    const [row] = await db.sql<{ key_enc: string; provider: string }[]>`select key_enc, provider from partner_credential where partner_id = ${t.partnerA} and kind = 'billing'`
+    expect(row?.provider).toBe('stripe')
+    expect(row?.key_enc).not.toContain(keys.secretKey)
+    expect(JSON.stringify(account)).not.toContain(keys.secretKey)
+    expect(await db.sql`select 1 from activity_log where partner_id = ${t.partnerA} and action = 'partner.stripe_connected'`).toHaveLength(1)
+  })
+
+  it('refuses a key of the other mode, a key Stripe refuses, and everyone but Owner and Finance', async () => {
+    expect((await connect(t.partnerA, 'partner-finance', keys, 'live')).data?.connectStripeBilling.reason).toBe('INVALID_INPUT')
+    expect((await connect(t.partnerA, 'partner-finance', { ...keys, webhookSecret: 'not-a-secret' })).data?.connectStripeBilling.reason).toBe('INVALID_INPUT')
+    st.refuseKeys = true
+    expect((await connect(t.partnerA)).data?.connectStripeBilling.reason).toBe('KEY_REJECTED')
+    st.refuseKeys = false
+    for (const role of ['partner-admin', 'partner-read-only', 'partner-support'] as const) expect((await connect(t.partnerA, role)).code).toBe('FORBIDDEN')
+    expect(await db.sql`select 1 from partner_credential where kind = 'billing'`).toHaveLength(0)
+  })
+
+  it('shows one partner nothing of another’s, disconnects only its own, and forgets its stores’ subscriptions', async () => {
+    await connect(t.partnerA)
+    await subscribeVia('owner', plans.growth)
+    const theirs = (await platform<{ stripeBillingAccount: { modes: { connected: boolean }[] } }>('{ stripeBillingAccount { modes { connected } } }', callerOf(t.partnerB, 'partner-owner'))).data?.stripeBillingAccount
+    expect(theirs?.modes.every((m) => !m.connected)).toBe(true)
+    const off = 'mutation D($m: String!) { disconnectStripeBilling(mode: $m) { ok reason } }'
+    expect((await platform<{ disconnectStripeBilling: { reason: string } }>(off, callerOf(t.partnerB, 'partner-owner'), { m: 'test' })).data?.disconnectStripeBilling.reason).toBe('NOT_FOUND')
+    expect((await subRow(t.storeA1))?.stripe_subscription_id).not.toBeNull()
+    expect((await platform<{ disconnectStripeBilling: { ok: boolean } }>(off, callerOf(t.partnerA, 'partner-owner'), { m: 'test' })).data?.disconnectStripeBilling.ok).toBe(true)
+    expect(await subRow(t.storeA1)).toMatchObject({ stripe_subscription_id: null, stripe_customer_id: null, stripe_mode: null })
+  })
+
+  it('keeps the stores’ subscriptions when the key is rotated on the same account, and forgets them for another account’s key', async () => {
+    await connect(t.partnerA)
+    const subscriptionId = await subscribeVia('owner', plans.growth)
+    await connect(t.partnerA)
+    expect((await subRow(t.storeA1))?.stripe_subscription_id).toBe(subscriptionId)
+    await connect(t.partnerA, 'partner-finance', otherKeys)
+    expect((await subRow(t.storeA1))?.stripe_subscription_id).toBeNull()
+  })
+
+  it('rejects a key Stripe refuses to read the subscriptions with, keeping the stores’ subscriptions', async () => {
+    await connect(t.partnerA)
+    const subscriptionId = await subscribeVia('owner', plans.growth)
+    st.noSubscriptionRead = true
+    expect((await connect(t.partnerA, 'partner-finance', { ...keys, secretKey: 'rk_test_NoSubsRead123456' })).data?.connectStripeBilling).toEqual({ ok: false, reason: 'KEY_REJECTED' })
+    expect((await subRow(t.storeA1))?.stripe_subscription_id).toBe(subscriptionId)
+    const [row] = await db.sql<{ key_prefix: string }[]>`select key_prefix from partner_credential where partner_id = ${t.partnerA} and kind = 'billing' and provider = 'stripe'`
+    expect(row?.key_prefix).toBe('sk_test_••••7890')
+  })
+})
+
+describe('which provider bills a store', () => {
+  it('is Stripe for a plan in any currency but INR, and Razorpay for INR, whatever else is connected', async () => {
+    expect((await store(q.payments, 'owner')).data?.['planPayments']).toEqual({ available: false, provider: 'stripe', mode: null, subscribed: false })
+    expect((await store(q.start, 'owner', { p: plans.growth })).code).toBe('BILLED_BY_PARTNER')
+    await connect(t.partnerA)
+    expect((await store(q.payments, 'owner')).data?.['planPayments']).toEqual({ available: true, provider: 'stripe', mode: 'test', subscribed: false })
+    // A USD store never goes through Razorpay's Checkout.
+    expect((await store(q.razorpayStart, 'owner', { p: plans.growth })).code).toBe('INVALID_INPUT')
+    await subscribe(t.storeA1, t.partnerA, plans.inr, 'trial', 99_900, new Date('2026-11-01T00:00:00Z'), new Date('2026-11-15T00:00:00Z'), 'INR')
+    expect((await store(q.payments, 'owner')).data?.['planPayments']).toEqual({ available: false, provider: 'razorpay', mode: null, subscribed: false })
+    expect((await store(q.start, 'owner', { p: plans.inr })).code).toBe('BILLED_BY_PARTNER')
+  })
+})
+
+describe('the first payment', () => {
+  it('opens Stripe Checkout on the plan’s own price; paid, the store is on the plan with its card and invoice', async () => {
+    await connect(t.partnerA)
+    const started = (await store(q.start, 'trialOwner', { p: plans.growth })).data?.['startStripePlanPayment'] as { url: string; mode: string }
+    expect(started).toMatchObject({ mode: 'test', url: expect.stringMatching(/^https:\/\/checkout\.stripe\.com\//) })
+    expect(JSON.stringify(started)).not.toContain(keys.secretKey)
+    const session = st.sessions.get(sessionOf(started.url))
+    expect(session?.price).toEqual({ amount: 2_900, currency: 'USD', interval: 'month' })
+    expect(session?.metadata).toMatchObject({ store_id: t.storeA2, plan_id: plans.growth })
+    expect(await storeStatus(t.storeA2)).toBe('trial')
+    // Not paid yet: the return alone changes nothing.
+    expect((await store(q.confirm, 'trialOwner', { s: session?.id })).code).toBe('PAYMENT_FAILED')
+    const subscriptionId = pay(session?.id ?? '')
+    const confirmed = await store(q.confirm, 'trialOwner', { s: session?.id })
+    expect(confirmed.data?.['confirmStripePlanPayment']).toEqual({ outcome: 'captured', subscription: { status: 'active', plan: { id: plans.growth }, card: { brand: 'visa', last4: '4242' } } })
+    expect(await subRow(t.storeA2)).toMatchObject({ stripe_subscription_id: subscriptionId, stripe_mode: 'test', payment_method_last4: '4242' })
+    expect(await storeStatus(t.storeA2)).toBe('active')
+    expect(await invoiceCount(t.storeA2)).toBe(1)
+    expect((await store(q.payments, 'trialOwner')).data?.['planPayments']).toEqual({ available: true, provider: 'stripe', mode: 'test', subscribed: true })
+    // Once subscribed, a paid plan is a change, never a second Checkout.
+    expect((await store(q.start, 'trialOwner', { p: plans.big })).code).toBe('INVALID_INPUT')
+  })
+
+  it('settles once, whether the return, a repeated return or the webhook reports it first', async () => {
+    await connect(t.partnerA)
+    const paid = async () => (await db.sql`select 1 from activity_log where store_id = ${t.storeA1} and action = 'store.paid'`).length
+    const paidBefore = await paid()
+    const started = (await store(q.start, 'owner', { p: plans.growth })).data?.['startStripePlanPayment'] as { url: string }
+    const session = sessionOf(started.url)
+    pay(session)
+    expect((await hook(t.partnerA, event('checkout.session.completed', session, 'checkout.session'))).status).toBe(200)
+    expect(await storeStatus(t.storeA1)).toBe('active')
+    expect(((await store(q.confirm, 'owner', { s: session })).data?.['confirmStripePlanPayment'] as { outcome: string }).outcome).toBe('already')
+    expect(await invoiceCount(t.storeA1)).toBe(1)
+    expect(await paid()).toBe(paidBefore + 1)
+  })
+
+  it('takes nothing a session could be made to say: another price, or another store’s session, saves nothing', async () => {
+    await connect(t.partnerA)
+    const mine = sessionOf(((await store(q.start, 'owner', { p: plans.growth })).data?.['startStripePlanPayment'] as { url: string }).url)
+    pay(mine, { amount: 100 })
+    expect((await store(q.confirm, 'owner', { s: mine })).code).toBe('PAYMENT_FAILED')
+    expect(await storeStatus(t.storeA1)).toBe('trial')
+    const theirs = sessionOf(((await store(q.start, 'trialOwner', { p: plans.growth })).data?.['startStripePlanPayment'] as { url: string }).url)
+    pay(theirs)
+    expect((await store(q.confirm, 'owner', { s: theirs })).code).toBe('PAYMENT_FAILED')
+    expect(await storeStatus(t.storeA1)).toBe('trial')
+    expect((await store(q.confirm, 'otherOwner', { s: theirs })).code).toBe('NOT_FOUND')
+  })
+})
+
+describe('changes on a running subscription', () => {
+  it('upgrades now through the partner’s key, prorated and invoiced at once; a declined card leaves the plan', async () => {
+    await connect(t.partnerA)
+    const subscriptionId = await subscribeVia('owner', plans.growth)
+    st.declineChange = true
+    expect((await store(q.change, 'owner', { p: plans.big, w: 'NOW' })).code).toBe('PAYMENT_FAILED')
+    expect((await subRow(t.storeA1))?.plan_id).toBe(plans.growth)
+    st.declineChange = false
+    const changed = await store(q.change, 'owner', { p: plans.big, w: 'NOW' })
+    expect(changed.data?.['changePlan']).toMatchObject({ status: 'active', plan: { id: plans.big } })
+    expect(st.calls.filter((c) => c.startsWith(`change:${subscriptionId}:9900`))).toHaveLength(2)
+    expect(await hook(t.partnerA, event('invoice.paid', st.subs.get(subscriptionId)?.latest_invoice ?? '', 'invoice'))).toHaveProperty('status', 200)
+    const kinds = ((await store(q.invoices, 'owner')).data?.['invoices'] as { nodes: { kind: string }[] }).nodes.map((i) => i.kind).sort()
+    expect(kinds).toEqual(['proration', 'subscription'])
+  })
+
+  it('schedules a downgrade for the period’s end, and keeping the plan calls it off', async () => {
+    await connect(t.partnerA)
+    const subscriptionId = await subscribeVia('owner', plans.big)
+    expect((await store(q.change, 'owner', { p: plans.growth, w: 'PERIOD_END' })).data?.['changePlan']).toMatchObject({ plan: { id: plans.big }, scheduled: { plan: { id: plans.growth } } })
+    expect(st.calls).toContain(`schedule:${subscriptionId}`)
+    expect((await store(q.change, 'owner', { p: plans.big, w: 'NOW' })).data?.['changePlan']).toMatchObject({ plan: { id: plans.big }, scheduled: null })
+    expect(st.calls.some((c) => c.startsWith('release:'))).toBe(true)
+  })
+
+  it('cancels at the period’s end on the partner’s Stripe when the store closes', async () => {
+    await connect(t.partnerA)
+    const subscriptionId = await subscribeVia('owner', plans.growth)
+    expect((await store(q.close, 'owner')).data?.['cancelStore']).toBeTruthy()
+    expect(st.calls).toContain(`cancel_at_period_end:${subscriptionId}`)
+  })
+})
+
+describe('following Stripe', () => {
+  it('makes the store past due when a renewal fails, and active again once it is paid, from the webhook or the backstop', async () => {
+    await connect(t.partnerA)
+    const subscriptionId = await subscribeVia('owner', plans.growth)
+    const sub = st.subs.get(subscriptionId)
+    if (!sub) throw new Error('no subscription')
+    sub.status = 'past_due'
+    expect((await hook(t.partnerA, event('customer.subscription.updated', subscriptionId))).status).toBe(200)
+    expect(await storeStatus(t.storeA1)).toBe('past_due')
+    // The webhook for the payment never arrives; the hourly run reads it back after the period ends.
+    const end = new Date((sub.current_period_end ?? 0) * 1000)
+    clock = new Date(end.getTime() + 3_600_000)
+    Object.assign(sub, { status: 'active', current_period_start: seconds(end), current_period_end: seconds(new Date(end.getTime() + 30 * day)) })
+    await queueSubscriptionFollows(db.sql, clock)
+    const jobs = await db.sql<{ store_id: string }[]>`select store_id from outbox where kind = ${planFollowKind} and delivered_at is null`
+    expect(jobs.map((j) => j.store_id)).toContain(t.storeA1)
+    expect(await followStoreSubscription(deps(), t.storeA1)).toBe('followed')
+    expect(await storeStatus(t.storeA1)).toBe('active')
+    expect((await subRow(t.storeA1))?.period_end.getTime()).toBe(end.getTime() + 30 * day)
+  })
+
+  it('counts an event once, and answers 400 to a signature that isn’t the partner’s own', async () => {
+    await connect(t.partnerA)
+    const subscriptionId = await subscribeVia('owner', plans.growth)
+    const e = event('customer.subscription.updated', subscriptionId)
+    expect((await hook(t.partnerA, e)).status).toBe(200)
+    expect((await hook(t.partnerA, e)).status).toBe(200)
+    expect(await db.sql`select 1 from billing_event where id = ${e.id as string}`).toHaveLength(1)
+    expect((await hook(t.partnerA, event('customer.subscription.updated', subscriptionId), otherKeys.webhookSecret)).status).toBe(400)
+    // Another partner's address with no keys answers the same as a bad signature.
+    expect((await hook(t.partnerB, event('customer.subscription.updated', subscriptionId))).status).toBe(400)
+  })
+
+  it('never follows another partner’s store from this partner’s account', async () => {
+    await connect(t.partnerA)
+    await connect(t.partnerB)
+    const subscriptionId = await subscribeVia('owner', plans.growth)
+    const sub = st.subs.get(subscriptionId)
+    if (sub) sub.status = 'past_due'
+    await hook(t.partnerB, event('customer.subscription.updated', subscriptionId))
+    expect(await storeStatus(t.storeA1)).toBe('active')
+  })
+})

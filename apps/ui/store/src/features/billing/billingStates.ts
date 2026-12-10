@@ -56,6 +56,7 @@ const active: Subscription | null = harness
       collectedBy: 'dripfunnel',
       partnerName: 'Kesari Commerce',
       asOf: inDays(0),
+      ownDomain: null,
     }
   : null
 

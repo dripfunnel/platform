@@ -408,11 +408,15 @@ export interface SnapshotSourceRow {
   powered_by: string | null
 }
 
-/** The store's address and its partner's "Powered by" brand, beside the Shop API's own store read. */
+/** The store's address and its partner's "Powered by" brand, beside the Shop API's own store read; a plan with
+ *  `powered_by_removal` removes the line, and one without it shows it again (#1843). */
 export const selectSnapshotSource = async (tx: ScopedSql, storeId: string, shopDomain: string | null): Promise<SnapshotSourceRow | null> =>
   (
     await tx<SnapshotSourceRow[]>`
-      select case when p.powered_by = 'off' then null else p.product_name end as powered_by,
+      select case when p.powered_by = 'off' or exists (
+          select 1 from store_subscription sub join plan_entitlement e on e.plan_id = sub.plan_id and e.version = sub.plan_version
+          where sub.store_id = s.id and e.key = 'powered_by_removal' and e.enabled
+        ) then null else p.product_name end as powered_by,
         ${primaryHostOf(tx, shopDomain)} as primary_host
       from store s join partner p on p.id = s.partner_id
       where s.id = ${storeId}`

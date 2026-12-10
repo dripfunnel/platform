@@ -30,9 +30,9 @@ let attempts: { allow: boolean; keys: string[] } = { allow: true, keys: [] }
 /** The signed-in shopper's session the next calls present (X-Shop-Session); null for a guest. */
 let session: string | null = null
 
-const shop = async (source: string, cart: string | null = null, o: { noLimiter?: boolean; on?: string } = {}) => {
+const shop = async (source: string, cart: string | null = null, o: { noLimiter?: boolean; on?: string; language?: string } = {}) => {
   const on = o.on ?? host
-  const headers: Record<string, string> = { ...(cart ? { 'x-shop-cart': cart } : {}), ...(session ? { 'x-shop-session': session } : {}) }
+  const headers: Record<string, string> = { ...(cart ? { 'x-shop-cart': cart } : {}), ...(session ? { 'x-shop-session': session } : {}), ...(o.language ? { 'x-shop-language': o.language } : {}) }
   const found = await resolveShopper(db.sql, new Request(`https://${on}/shop-api`, { headers }), on, 'shop.example')
   if (found.kind !== 'found') throw new Error('no store')
   const allowCodeAttempt = async (key: string) => {
@@ -91,7 +91,7 @@ const signIn = async (email: string, proven = true) => {
 
 type Cart = { subtotal: { amount: string }; discount: { amount: string }; shipping: { amount: string } | null; shippingDiscount: { amount: string } | null; total: { amount: string }; discounts: { name: string; code: string | null; amount: { amount: string } }[]; codes: { code: string; state: string }[]; lines: { discount: { amount: string } | null; lineTotal: { amount: string } }[] }
 const cartFields = 'subtotal { amount } discount { amount } shipping { amount } shippingDiscount { amount } total { amount } discounts { name code amount { amount } } codes { code state } lines { discount { amount } lineTotal { amount } }'
-const cartOf = async (token: string) => (await shop(`{ cart { ${cartFields} } }`, token)).data?.['cart'] as Cart
+const cartOf = async (token: string, language?: string) => (await shop(`{ cart { ${cartFields} } }`, token, language ? { language } : {})).data?.['cart'] as Cart
 const add = async (versionId: string, quantity: number, token: string | null = null) => {
   const r = await shop(`mutation { addToCart(versionId: "${versionId}", quantity: ${quantity}) { cartToken } }`, token)
   return token ?? ((r.data?.['addToCart'] as { cartToken: string }).cartToken)
@@ -172,6 +172,28 @@ describe('offers in the cart (OFFERS fact 16)', () => {
     const big = await ready(2)
     const cart = await cartOf(big)
     expect([cart.shipping?.amount, cart.shippingDiscount?.amount, cart.total.amount]).toEqual(['5000', '5000', '200000'])
+  })
+})
+
+describe('a step offer’s names (#1948)', () => {
+  const step = (rupees: number, percent: number, name: string, names?: Record<string, string>) => ({ minimum: { INR: String(rupees * 100) }, percent, name, ...(names ? { names } : {}) })
+  const named = (cart: Cart) => cart.discounts.map((d) => [d.name, d.amount.amount])
+
+  it('names the step reached, in the shopper’s language, an edit from the next read, and a placed order keeps its own', async () => {
+    await off()
+    await db.sql`insert into store_language (store_id, language) values (${store}, 'hi-IN') on conflict do nothing`
+    const id = await offer({ name: 'VIP 10% off', action: { operation: 'tiered_discount', kind: 'percent', tiers: [step(5000, 10, 'VIP 10% off', { 'hi-IN': 'वीआईपी 10% छूट' }), step(10000, 15, 'VIP 15% off')] } })
+    const six = await ready(6)
+    expect(named(await cartOf(six))).toEqual([['VIP 10% off', '60000']])
+    expect(named(await cartOf(six, 'hi-IN'))).toEqual([['वीआईपी 10% छूट', '60000']])
+    const twelve = await add(kurta, 12)
+    expect(named(await cartOf(twelve))).toEqual([['VIP 15% off', '180000']])
+    expect(named(await cartOf(twelve, 'hi-IN'))).toEqual([['VIP 15% off', '180000']])
+
+    const placed = (await place(six)).data?.['placeOrder'] as { orderId: string }
+    await db.sql`update promotion_action set args = ${db.sql.json({ kind: 'percent', tiers: [step(5000, 10, 'Gold 10% off'), step(10000, 15, 'Gold 15% off')] })} where promotion_id = ${id}`
+    expect(named(await cartOf(twelve))).toEqual([['Gold 15% off', '180000']])
+    expect(await db.sql`select label from order_adjustment where order_id = ${placed.orderId} and kind = 'discount'`).toEqual([{ label: 'VIP 10% off' }])
   })
 })
 

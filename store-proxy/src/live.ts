@@ -116,11 +116,14 @@ const storedRedirect = async (url: URL, store: Store, deps: Deps): Promise<strin
   return redirectFor(redirects, path)
 }
 
-/** A path the build has no file for: a recorded redirect, a fallback page the browser fills in, or the build's 404. */
-const missing = async (url: URL, store: Store & { buildId: string }, deps: Deps): Promise<Response> => {
+/**
+ * A path the build has no file for: a recorded redirect, a fallback page the browser fills in, or the build's 404.
+ * `market` is the market path the page was asked under (`/uk`), which a redirect keeps.
+ */
+const missing = async (url: URL, store: Store & { buildId: string }, deps: Deps, market: string): Promise<Response> => {
   const rules = await edgeRules(url.hostname, store, deps)
   const redirect = rules.redirects.find((r) => r.from === url.pathname)?.to ?? (await storedRedirect(url, store, deps))
-  if (redirect) return new Response(null, { status: 301, headers: { location: redirect } })
+  if (redirect) return new Response(null, { status: 301, headers: { location: `${market}${redirect}` } })
   const fallback = rules.fallbacks.find((f) => url.pathname.startsWith(f.prefix))
   const fallbackKey = fallback ? relativeKey(fallback.page) : null
   if (fallbackKey) {
@@ -154,11 +157,22 @@ const serveStore = async (request: Request, url: URL, store: Store, deps: Deps):
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } })
   // IndexNow's proof that the key is this host's (ARCHITECTURE §8); the key is public by design.
   if (url.pathname === `/${store.indexNowKey}.txt`) return new Response(store.indexNowKey, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'max-age=3600' } })
-  // SAAS §8: every other address of the store redirects to its primary one, keeping the path and query.
-  if (store.primaryHost !== null && url.hostname !== store.primaryHost) return new Response(null, { status: 301, headers: { location: `https://${store.primaryHost}${url.pathname}${url.search}` } })
+  // SAAS §8: every other address of the store redirects to its primary one, keeping the path and query; a domain the
+  // plan paused, for now only (#1843).
+  if (store.primaryHost !== null && url.hostname !== store.primaryHost) return new Response(null, { status: store.temporary ? 302 : 301, headers: { location: `https://${store.primaryHost}${url.pathname}${url.search}` } })
   if (store.buildId === null) return page('missing', 404, { language: store.language })
   const live = { ...store, buildId: store.buildId }
-  const rel = relativeKey(url.pathname)
+  const { market, inBuild } = marketPathOf(url, store)
+  const rel = relativeKey(inBuild.pathname)
   if (rel === null) return page('missing', 404, { language: store.language })
-  return (await buildObject(url.hostname, live, rel, deps)) ?? missing(url, live, deps)
+  return (await buildObject(url.hostname, live, rel, deps)) ?? missing(inBuild, live, deps, market)
+}
+
+/** `/uk/products/x/` on a store with a UK market at `uk` is the build's `/products/x/`; the page itself picks the market (ARCHITECTURE §3.1). */
+const marketPathOf = (url: URL, store: Store): { market: string; inBuild: URL } => {
+  const [, prefix, rest] = /^\/([a-z0-9][a-z0-9-]{0,19})(\/.*)?$/.exec(url.pathname) ?? []
+  if (!prefix || !store.marketPrefixes.includes(prefix)) return { market: '', inBuild: url }
+  const inBuild = new URL(url)
+  inBuild.pathname = rest ?? '/'
+  return { market: `/${prefix}`, inBuild }
 }

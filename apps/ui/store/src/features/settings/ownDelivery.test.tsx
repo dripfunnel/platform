@@ -52,7 +52,7 @@ const shipping: ShippingSettings = {
   labelSizes: [],
   couriers: [],
 }
-const rider = (status: Rider['status']): Rider => ({ id: 'r1', name: 'Asha', phone: null, status, online: false, currentDeliveryId: null, deliveriesDone: 0 })
+const rider = (status: Rider['status']): Rider => ({ id: 'r1', name: 'Asha', phone: null, status, online: false, currentDeliveryId: null, deliveriesDone: 0, pausedByPlan: false })
 const place = (p: Partial<Place> & Pick<Place, 'id' | 'name'>): Place => ({ isDefault: false, units: 0, revision: 2, latitude: 12.9, longitude: 77.6, supplierId: null, supplierName: null, address: null, ...p })
 const readyPlaces = [place({ id: 'w1', name: 'Workshop', isDefault: true, ownDelivery: true, deliveryRadiusM: 8000, riderRadiusM: 5000, deliveryFeeAmount: '250' })]
 const onePage = (nodes: Rider[]) => ({ nodes, pageInfo: { hasNextPage: false, endCursor: null } })

@@ -4,9 +4,12 @@ import type { ActivityEntry, ActivityLog, RequestFacts } from '#auth/activity'
 import { agentOf, type PartnerCaller, partnerContextOf } from '#auth/partnerCaller'
 import type { StoreRow, StoreStatus } from '#db/schema/saas'
 import { partnerEntry } from '#saas/activity/index'
-import { withScope, type ScopedSql } from '#db/scoped/index'
+import { withScope, withSystemScope, type ScopedSql } from '#db/scoped/index'
+import { logEvent } from '#core/log'
+import { keepAfterPartnerChange, planKeepKind, type PlanChangeMade } from '#saas/storeBilling/index'
 import { selectCurrentVersions, selectLivePlanChoices } from '#db/scoped/partnerPlans'
 import { amountKeys } from '#db/scoped/plans'
+import { selectPlanVersion } from '#db/scoped/planNotice'
 import {
   extendSubscriptionTrial,
   insertLimitOverride,
@@ -52,7 +55,7 @@ export const storeActionAudit = {
 } as const
 
 export type StateRefusal = 'NOT_ON_TRIAL' | 'ALREADY_SUSPENDED' | 'NOT_SUSPENDED' | 'CANCELLED' | 'NOT_STUCK' | 'NO_PENDING_INVITATION'
-export type InputRefusal = 'NOT_FOUND' | 'INVALID_INPUT' | 'PLAN_NOT_LIVE' | 'SAME_PLAN' | 'UNPRICED_CURRENCY' | 'NO_BILLING_DATE' | 'PROVIDER_UNAVAILABLE'
+export type InputRefusal = 'NOT_FOUND' | 'INVALID_INPUT' | 'PLAN_NOT_LIVE' | 'SAME_PLAN' | 'UNPRICED_CURRENCY' | 'NO_BILLING_DATE' | 'PAID_BY_SUBSCRIPTION' | 'PROVIDER_UNAVAILABLE'
 export type StoreActionRefusal = ActionRefusal | StateRefusal | InputRefusal
 export type StoreActionResult<T = object> = ({ ok: true } & T) | { ok: false; reason: StoreActionRefusal }
 
@@ -156,11 +159,12 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
   const changePlanOptions = (storeId: string): Promise<StoreActionResult<Options>> =>
     act(storeId, 'changePlan', async (tx, store, _row, at) => ({ ok: true, ...(await planOptions(tx, store, (await selectStoreAccount(tx, store.id)).subscription, at)) }))
 
-  const changeStorePlan = (storeId: string, raw: unknown): Promise<StoreActionResult<{ proration: Proration; currency: string }>> => {
+  const changeStorePlan = async (storeId: string, raw: unknown): Promise<StoreActionResult<{ proration: Proration; currency: string }>> => {
     const parsed = planChange.safeParse(raw)
-    if (!parsed.success) return Promise.resolve({ ok: false, reason: 'INVALID_INPUT' })
+    if (!parsed.success) return { ok: false, reason: 'INVALID_INPUT' }
     const { planId, when, reason } = parsed.data
-    return act<{ proration: Proration; currency: string }>(storeId, 'changePlan', async (tx, store, _row, at) => {
+    const told: { change: PlanChangeMade | null } = { change: null }
+    const done = await act<{ proration: Proration; currency: string }>(storeId, 'changePlan', async (tx, store, _row, at) => {
       if (planId === store.plan_id) return { ok: false, reason: 'SAME_PLAN' }
       const sub = await selectSubscriptionForUpdate(tx, store.id)
       const live = (await selectLivePlanChoices(tx, partnerId, null)).find((p) => p.id === planId)
@@ -170,12 +174,18 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
       // Without a subscription there is no billing date to move on: "now" takes the plan, and
       // billing (#201) subscribes the store to its version then.
       if (!sub && when === 'next') return { ok: false, reason: 'NO_BILLING_DATE' }
+      // Only the Owner's approval of a new subscription moves a store its provider charges (SAAS §7.4).
+      if (sub?.paid_by_subscription && when === 'next') return { ok: false, reason: 'PAID_BY_SUBSCRIPTION' }
       const proration = sub && when === 'now' ? option.proration : { kind: 'none' as const }
       if (sub && when === 'next') {
         await scheduleSubscriptionMove(tx, store.id, planId, option.version, nextBillingOf(sub))
       } else {
         if (sub) await moveSubscriptionNow(tx, store.id, planId, signed(proration), at)
         await updateStorePlan(tx, store.id, planId)
+        // Without a subscription there is no plan limit to read, so nothing pauses (SAAS §6.2); the Owners are still told (#1942).
+        const from = sub ? { plan: sub.plan_id, version: sub.plan_version } : store.plan_id ? { plan: store.plan_id, version: await selectPlanVersion(tx, store.plan_id) } : null
+        told.change = { fromPlanId: from?.plan ?? null, fromVersion: from?.version ?? null, toPlanId: planId, toVersion: option.version, at: at.toISOString() }
+        await queueSideEffect(tx, { kind: planKeepKind, idempotencyKey: `plan-keep:${store.id}:${at.toISOString()}`, payload: { storeId: store.id, change: told.change }, partnerId, storeId: store.id })
       }
       await activity.record(
         tx,
@@ -186,15 +196,27 @@ export const createPartnerStoreActions = ({ sql, caller, facts, activity, billin
           ],
         }),
       )
-      await queueSideEffect(tx, {
-        kind: 'email',
-        idempotencyKey: `store-plan-changed:${store.id}:${at.toISOString()}`,
-        payload: { template: 'store-plan-changed', storeId: store.id, planId, when, contact: 'partner-support' },
-        partnerId,
-        storeId: store.id,
-      })
+      // A move made now is told once its keep step has run, with what it paused (#1942).
+      if (when === 'next') {
+        await queueSideEffect(tx, {
+          kind: 'email',
+          idempotencyKey: `store-plan-changed:${store.id}:${at.toISOString()}`,
+          payload: { template: 'store-plan-changed', storeId: store.id, planId, when, contact: 'partner-support' },
+          partnerId,
+          storeId: store.id,
+        })
+      }
       return { ok: true, proration, currency: option.price.currency }
     })
+    // The merchant's own keep step, in system scope once the change committed (#1841); if this attempt fails, the
+    // `plan.keep` row queued with the change runs it again through the relay.
+    const change = told.change
+    if (done.ok && change) {
+      await withSystemScope(sql, (tx) => keepAfterPartnerChange(tx, activity, storeId, new Date(change.at), { partnerId, change })).catch((error: unknown) =>
+        logEvent({ event: 'partner_plan_keep_failed', api: 'platform', partnerId, storeId, code: error instanceof Error ? error.name : 'unknown' }),
+      )
+    }
+    return done
   }
 
   const extendTrial = (storeId: string, raw: unknown): Promise<StoreActionResult<{ trialEndsAt: Date }>> => {

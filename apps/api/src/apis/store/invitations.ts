@@ -6,6 +6,7 @@ import { readUserSession } from '#auth/storeSession'
 import { userPasswordResetRequestKind } from '#auth/storeTokens'
 import { withSystemScope } from '#db/scoped/index'
 import { insertOutbox } from '#db/scoped/outbox'
+import { lockStorePeople } from '#db/scoped/people'
 import {
   acceptAsExistingPerson,
   acceptAsNewPerson,
@@ -15,6 +16,7 @@ import {
   type StoreInvitationByToken,
 } from '#db/scoped/userInvitations'
 import { selectSignInCandidate } from '#db/scoped/userSignIn'
+import { roomFor } from '#db/scoped/keepPeople'
 import { admit, admitted, type Admission, type StoreAuthDeps } from './admission'
 import { json, readBody, refuse, type Refusal } from './authHttp'
 
@@ -43,6 +45,16 @@ const findOpen = async (tx: Parameters<typeof selectStoreInvitationByToken>[0], 
 }
 
 const isRefusal = (value: Refusal | StoreInvitationByToken): value is Refusal => 'code' in value
+
+/** A seat the store's plan has no room for is refused, and the invitation stays (SAAS §6.2, #1841). */
+const noRoom = async (tx: Parameters<typeof roomFor>[0], i: StoreInvitationByToken, now: Date): Promise<Refusal | null> => {
+  // Held to the transaction's end, so the seat counted is still free when it is taken, as resume does.
+  await lockStorePeople(tx, i.store_id)
+  const full = i.seller_id
+    ? i.seller_paused === true || (i.seller_status === 'invited' && !(await roomFor(tx, 'suppliers', i.store_id, now)))
+    : i.role_key !== 'owner' && !(await roomFor(tx, 'staff', i.store_id, now))
+  return full ? { code: 'PLAN_LIMIT' } : null
+}
 
 /** What the invite screen shows before anything is set: the store, the role, the address, and which path. */
 export const lookUpStoreInvitation = async (request: Request, deps: StoreAuthDeps): Promise<Response> => {
@@ -77,6 +89,8 @@ export const acceptStoreInvitation = async (request: Request, deps: StoreAuthDep
     if (isRefusal(found)) return found
     // The existing account's path is /join: a password here would change an account without its owner.
     if (found.user_status !== 'invited' || !found.user_id) return { code: 'INVITATION_INVALID' }
+    const full = await noRoom(tx, found, now)
+    if (full) return full
     const userId = found.user_id
     if (!(await acceptAsNewPerson(tx, found, userId, name, passwordHash, now))) return { code: 'INVITATION_INVALID' }
     await deps.activity.record(tx, personJoinedStore({ id: userId, partnerId: deps.partnerId }, facts, { id: found.store_id, name: found.store_name }, found.seller_id, found.role_key))
@@ -99,6 +113,8 @@ export const joinStore = async (request: Request, deps: StoreAuthDeps, facts: Re
     if (isRefusal(found)) return found
     // Someone else's link reads as any other bad link: it never says whose it is.
     if (found.user_id !== session.userId || found.user_status !== 'active') return { code: 'INVITATION_INVALID' }
+    const full = await noRoom(tx, found, now)
+    if (full) return full
     if (!(await acceptAsExistingPerson(tx, found, session.userId, now))) return { code: 'INVITATION_INVALID' }
     await deps.activity.record(tx, personJoinedStore({ id: session.userId, partnerId: deps.partnerId }, facts, { id: found.store_id, name: found.store_name }, found.seller_id, found.role_key))
     return null

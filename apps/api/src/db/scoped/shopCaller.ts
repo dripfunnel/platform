@@ -14,7 +14,7 @@ export interface StorefrontRow {
   pricing_currency: string | null
   languages: string[]
   currencies: string[]
-  markets: { id: string; currency: string; language: string | null }[]
+  markets: { id: string; currency: string; language: string | null; path_prefix: string | null }[]
   /** Settings › Catalogue's section switches the store has set (catalogListing.ts has the defaults). */
   features: Record<string, boolean>
   /** Reached on its preview host, `{slug}-preview.<SHOP_DOMAIN>`: checkout there is in each provider's test mode (storefront PREVIEW.md §5). */
@@ -29,9 +29,10 @@ const storefrontColumns = (tx: ScopedSql) => tx`
   -- A store converting prices shows a new rate's prices: the rate's date moves its version too, as it has no store to touch.
   f.catalog_version::text || case when exists (select 1 from store_currency c where c.store_id = s.id and c.mode = 'convert' and c.status = 'active')
     then '.' || coalesce((select max(r.published_on)::text from exchange_rate r), '') else '' end as catalog_version, s.main_language, s.country, s.pricing_currency::text as pricing_currency,
-  coalesce((select json_agg(l.language order by l.position, l.language) from store_language l where l.store_id = s.id and l.status = 'active'), '[]'::json) as languages,
-  coalesce((select json_agg(c.currency order by c.position, c.currency) from store_currency c where c.store_id = s.id and c.status = 'active'), '[]'::json) as currencies,
-  coalesce((select json_agg(json_build_object('id', m.id, 'currency', m.currency, 'language', m.language)) from market m
+  -- One paused by a smaller plan is not offered, so a shopper asking for it, or in a market selling it, gets the main one (SAAS §6.2).
+  coalesce((select json_agg(l.language order by l.position, l.language) from store_language l where l.store_id = s.id and l.status = 'active' and l.paused_by is null), '[]'::json) as languages,
+  coalesce((select json_agg(c.currency order by c.position, c.currency) from store_currency c where c.store_id = s.id and c.status = 'active' and c.paused_by is null), '[]'::json) as currencies,
+  coalesce((select json_agg(json_build_object('id', m.id, 'currency', m.currency, 'language', m.language, 'path_prefix', m.path_prefix)) from market m
     where m.store_id = s.id and m.deleted_at is null and m.status = 'active'), '[]'::json) as markets,
   coalesce((select json_object_agg(sf.key, sf.enabled) from store_feature sf where sf.store_id = s.id), '{}'::json) as features
 `
@@ -57,20 +58,21 @@ const hostLabelUnder = (host: string, shopDomain: string | null): string | null 
   const label = name.slice(0, -suffix.length)
   return /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label) ? label : null
 }
-/** The condition on `store s` that its storefront answers on `host`; shared with the edge Worker's lookup (storefrontEdge.ts). */
-export const storefrontHostMatch = (tx: ScopedSql, host: string, shopDomain: string | null) => {
+/** The condition on `store s` that its storefront answers on `host`; shared with the edge Worker's lookup (storefrontEdge.ts),
+ *  which also finds a domain the plan paused, to redirect it (SAAS §8). */
+export const storefrontHostMatch = (tx: ScopedSql, host: string, shopDomain: string | null, planPaused = false) => {
   const name = host.toLowerCase()
   const slug = liveSlugOf(name, shopDomain)
   return tx`(
       ${slug === null ? tx`false` : tx`lower(s.slug) = ${slug} and s.status <> 'closed' and exists (select 1 from partner p where p.id = s.partner_id and p.state <> 'closed')`}
     ) or exists (
       select 1 from custom_domain c join partner p on p.id = s.partner_id
-      where c.store_id = s.id and lower(c.host) = ${name} and c.status in ('live', 'expiring') and p.state <> 'closed'
+      where c.store_id = s.id and lower(c.host) = ${name} and c.status in ('live', 'expiring') and p.state <> 'closed' ${planPaused ? tx`` : tx`and c.paused_by is null`}
     )`
 }
 /** The address a store's others redirect to (SAAS §8): its own domain once made primary and live, else its free address. */
 export const primaryHostOf = (tx: ScopedSql, shopDomain: string | null) => tx`coalesce(
-  (select lower(c.host) from custom_domain c where c.store_id = s.id and c.is_primary and c.status in ('live', 'expiring') order by c.created_at, c.id limit 1),
+  (select lower(c.host) from custom_domain c where c.store_id = s.id and c.is_primary and c.status in ('live', 'expiring') and c.paused_by is null order by c.created_at, c.id limit 1),
   ${shopDomain === null ? tx`null` : tx`lower(s.slug) || ${`.${shopDomain.toLowerCase()}`}`}
 )`
 /** A store's own storefront host: `{slug}.<SHOP_DOMAIN>`, or its live custom domain. */

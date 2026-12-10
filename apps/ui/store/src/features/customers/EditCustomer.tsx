@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { updateCustomer, type Customer } from '../../api/customers'
 import { fill, messages } from '../../messages'
+import { PhoneInput } from '../common/PhoneInput'
+import { useStoreCountry } from '../common/useStoreCountry'
 import { AddressFields, addressDraftOf, addressInputOf, addressProblem } from './AddressFields'
 import { CustomerFormField, type FieldAttrs } from './CustomerFormField'
 import { customerFault, defaultAddress, type CustomerFault, type CustomerField } from './customerView'
@@ -11,6 +13,7 @@ const words = messages.customers.editForm
 export const EditCustomer = ({ customer, busy, act, onDone }: { customer: Customer; busy: boolean; act: (work: () => Promise<void>, done: string, onRefused?: (error: unknown) => boolean) => Promise<boolean>; onDone: () => void }) => {
   const [name, setName] = useState(customer.name ?? '')
   const [phone, setPhone] = useState(customer.phone ?? '')
+  const country = useStoreCountry()
   const [address, setAddress] = useState(() => addressDraftOf(defaultAddress(customer) ?? customer.lastShipTo?.address ?? null))
   const [fault, setFault] = useState<CustomerFault | null>(null)
   const first = useRef<HTMLInputElement>(null)
@@ -34,9 +37,9 @@ export const EditCustomer = ({ customer, busy, act, onDone }: { customer: Custom
     void act(() => updateCustomer(customer.id, edit), words.saved, refused).then((ok) => ok && onDone())
   }
 
-  const field = (which: CustomerField | null, label: string, value: string, set: (v: string) => void, extra: { hint?: string; ref?: typeof first; type?: string } = {}): ReactNode => (
+  const field = (which: CustomerField | null, label: string, value: string, set: (v: string) => void, extra: { hint?: string; ref?: typeof first } = {}): ReactNode => (
     <CustomerFormField label={label} {...(extra.hint ? { hint: extra.hint } : {})} error={fault?.field === which ? fault.text : null} focusKey={fault}>
-      {(attrs: FieldAttrs) => <input {...attrs} ref={extra.ref} type={extra.type ?? 'text'} value={value} onChange={(event) => set(event.target.value)} />}
+      {(attrs: FieldAttrs) => <input {...attrs} ref={extra.ref} type="text" value={value} onChange={(event) => set(event.target.value)} />}
     </CustomerFormField>
   )
 
@@ -46,7 +49,9 @@ export const EditCustomer = ({ customer, busy, act, onDone }: { customer: Custom
       <h2>{fill(words.title, { name: customer.name ?? '' })}</h2>
       <div className="df-form-grid">
         {field('name', words.name, name, setName, { ref: first })}
-        {field('phone', words.phone, phone, setPhone, { type: 'tel' })}
+        <CustomerFormField label={words.phone} error={fault?.field === 'phone' ? fault.text : null} focusKey={fault}>
+          {({ 'aria-invalid': invalid, ...attrs }) => <PhoneInput {...attrs} invalid={invalid} country={country} value={phone} onValue={setPhone} />}
+        </CustomerFormField>
       </div>
       <AddressFields draft={address} fault={fault} onChange={setAddress} />
       {shown && (

@@ -38,6 +38,8 @@ export interface CartOffersInput {
   lines: readonly CartOfferLine[]
   shipping: bigint | null
   now: Date
+  /** The shopper's language: a step offer is named in it (OFFERS-DESIGN S2). */
+  language: string
 }
 
 export interface CartDiscount {
@@ -104,7 +106,8 @@ export const availableOffersOf = (facts: CartOfferFacts, input: CartOffersInput)
     const priced = priceCartOffers(facts, { ...input, codes: [...input.codes, row.code] })
     const state = priced.codes.find((c) => c.code === row.code)?.state
     const saves = priced.pricing.discount - before
-    if (state === 'APPLIED' && saves > 0n) listed.push({ offerId: row.id, name: row.name, code: row.code, saves })
+    const name = priced.discounts.find((d) => d.offerId === row.id)?.name ?? row.name
+    if (state === 'APPLIED' && saves > 0n) listed.push({ offerId: row.id, name, code: row.code, saves })
   }
   return listed.sort((a, b) => (a.saves === b.saves ? 0 : a.saves > b.saves ? -1 : 1)).slice(0, maxListed)
 }
@@ -124,6 +127,11 @@ export const priceCartOffers = ({ rows, uses, shopper, targets }: CartOfferFacts
       const answer = row.trigger === 'code' && (row.code_order_id === null || row.code_order_id === input.cartId) ? codeAnswerOf(row, status, now) : 'INVALID'
       if (answer !== 'WORKS') states.set(row.code, answer)
       if (answer !== 'WORKS' && row.trigger === 'code') continue
+    }
+    // Paused by a smaller plan (SAAS §6.2): kept for an upgrade, applied to nothing until then.
+    if (row.paused) {
+      if (row.code && row.trigger === 'code') states.set(row.code, 'NOT_ELIGIBLE')
+      continue
     }
     if ((row.trigger === 'automatic' && status !== 'live') || offers.some((o) => o.id === row.id)) continue
     const offer = pricingOf(row.trigger === 'code' ? row : { ...row, code_id: null })
@@ -159,6 +167,7 @@ export const priceCartOffers = ({ rows, uses, shopper, targets }: CartOfferFacts
     shopper: { customerId, groupIds: shopper.group_ids, firstOrder: customerId !== null && !shopper.has_ordered, country: input.country },
     local: localTimeIn(now, shopper.time_zone),
     offers,
+    language: input.language,
   })
   const codeOf = new Map(rows.filter((r) => r.code_id).map((r) => [r.code_id, r.code]))
   for (const a of pricing.applied) {

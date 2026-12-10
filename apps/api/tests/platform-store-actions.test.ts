@@ -4,6 +4,7 @@ import { platformSchema } from '#apis/platform/schema'
 import type { PartnerCaller } from '#auth/partnerCaller'
 import { withScope } from '#db/scoped/index'
 import { partnerRoleHas, partnerRoles, type PartnerRole } from '#auth/partnerPermissions'
+import { planKeepDeliverer } from '#jobs/queues/deliverers/planKeep'
 import { activityLog } from '#saas/activity/index'
 import { createPartnerStoreActions } from '#saas/partnerStores/actions'
 import { createPartnerStoresService, storeActionPermission } from '#saas/partnerStores/index'
@@ -96,7 +97,9 @@ describe('change plan', () => {
     ])
     expect(await db.sql`select plan_id from store where id = ${store}`).toEqual([{ plan_id: target?.id }])
     expect(await entries(store, 'store.plan_changed')).toBe(1)
-    expect((await db.sql`select 1 from outbox where store_id = ${store} and payload->>'template' = 'store-plan-changed'`).length).toBe(1)
+    // A move made now is told by the plan notice once its keep step has run (#1942), not by store-plan-changed.
+    expect((await db.sql`select 1 from outbox where store_id = ${store} and payload->>'template' = 'store-plan-changed'`).length).toBe(0)
+    expect((await db.sql`select 1 from outbox where store_id = ${store} and payload->>'template' = 'store-plan-notice'`).length).toBe(1)
 
     // Retiring the plan afterwards leaves the store on the version it moved to.
     await db.sql`update plan set status = 'retired' where id = ${target?.id ?? ''}`
@@ -110,6 +113,8 @@ describe('change plan', () => {
     expect(await act('changePlan', owner(), { id: store, planId: target?.id, when: 'next', reason: 'From renewal' })).toMatchObject({ ok: true })
     expect(await db.sql`select next_plan_id, change_at from store_subscription where store_id = ${store}`).toEqual([{ next_plan_id: target?.id, change_at: sub?.period_end }])
     expect(await db.sql`select plan_id from store where id = ${store}`).toEqual([{ plan_id: sub?.plan_id }])
+    // A scheduled move is told when it takes effect (#1939), never by the plan notice (#1942).
+    expect(await db.sql`select 1 from store_plan_notice where store_id = ${store}`).toHaveLength(0)
     const [retired] = await db.sql<{ id: string }[]>`select id from plan where partner_id = ${ids.ns} and status <> 'live' limit 1`
     expect(await act('changePlan', owner(), { id: store, planId: retired?.id, when: 'now', reason: 'x' })).toMatchObject({ ok: false, reason: 'PLAN_NOT_LIVE' })
     expect(await act('changePlan', owner(), { id: store, planId: sub?.plan_id, when: 'now', reason: 'x' })).toMatchObject({ ok: false, reason: 'SAME_PLAN' })
@@ -118,6 +123,65 @@ describe('change plan', () => {
     await db.sql`delete from store_subscription where store_id = ${store}`
     expect(await act('changePlan', owner(), { id: store, planId: target?.id, when: 'next', reason: 'x' })).toMatchObject({ ok: false, reason: 'NO_BILLING_DATE' })
     expect(await db.sql`select plan_id from store where id = ${store}`).toEqual([{ plan_id: sub?.plan_id }])
+    // "Now" still takes the plan, with no keep step to run (#1840).
+    expect(await act('changePlan', owner(), { id: store, planId: target?.id, when: 'now', reason: 'x' })).toMatchObject({ ok: true })
+    expect(await db.sql`select plan_id from store where id = ${store}`).toEqual([{ plan_id: target?.id }])
+  })
+
+  it('pauses the products over a smaller plan it moves to now, and brings them back on a bigger one (SAAS §6.2, #1840)', async () => {
+    const store = await storeWith(
+      `s.status = 'active' and exists (select 1 from store_subscription x where x.store_id = s.id) and exists (select 1 from plan p where p.id = s.plan_id and p.status = 'live')
+       and s.id not in (select store_id from activity_log where action = 'store.plan_changed' and store_id is not null)`,
+    )
+    const [from] = await db.sql<{ plan_id: string }[]>`select plan_id from store where id = ${store}`
+    const target = (await run<Options>(optionsQuery, owner(), { id: store })).data?.changePlanOptions.plans[0]
+    for (const name of ['Keep One', 'Keep Two', 'Keep Three']) {
+      const [p] = await db.sql<{ id: string }[]>`insert into product (store_id, name, slug, visibility) values (${store}, ${name}, ${name.toLowerCase().replaceAll(' ', '-')}, 'visible') returning id`
+      await db.sql`insert into product_version (store_id, product_id, sku, position) values (${store}, ${p?.id ?? ''}, ${name.replaceAll(' ', '-')}, 0)`
+    }
+    const [{ n } = { n: 0 }] = await db.sql<{ n: number }[]>`select count(*)::int as n from product where store_id = ${store} and deleted_at is null and not is_sample`
+    const limitProducts = async (planId: string, amount: number) => {
+      await db.sql`delete from plan_entitlement where plan_id = ${planId} and key = 'products'`
+      await db.sql`insert into plan_entitlement (plan_id, partner_id, version, key, amount) select id, partner_id, version, 'products', ${amount} from plan where id = ${planId}`
+    }
+    await limitProducts(from?.plan_id ?? '', 20_000)
+    await limitProducts(target?.id ?? '', n - 2)
+    // Two staff added last, over a staff limit that holds those already here: the earliest added stay (#1841).
+    const [{ staff } = { staff: 0 }] = await db.sql<{ staff: number }[]>`select count(*)::int as staff from membership where store_id = ${store} and seller_id is null and status = 'active' and role_key <> 'owner'`
+    const late: string[] = []
+    for (const email of ['late-one@keep.example', 'late-two@keep.example']) {
+      const [u] = await db.sql<{ id: string }[]>`insert into "user" (partner_id, email, name, status) select partner_id, ${email}, ${email}, 'active' from store where id = ${store} returning id`
+      const [m] = await db.sql<{ id: string }[]>`insert into membership (user_id, store_id, role_key, status, created_at) values (${u?.id ?? ''}, ${store}, 'staff', 'active', now() + interval '1 day') returning id`
+      late.push(m?.id ?? '')
+    }
+    const limitStaff = async (planId: string, amount: number) => {
+      await db.sql`delete from plan_entitlement where plan_id = ${planId} and key = 'staff'`
+      await db.sql`insert into plan_entitlement (plan_id, partner_id, version, key, amount) select id, partner_id, version, 'staff', ${amount} from plan where id = ${planId}`
+    }
+    await limitStaff(from?.plan_id ?? '', 25)
+    await limitStaff(target?.id ?? '', staff)
+    const paused = async () => (await db.sql`select 1 from product where store_id = ${store} and hidden_by = 'plan'`).length
+    const pausedStaff = async () => (await db.sql<{ id: string }[]>`select id from membership where store_id = ${store} and paused_by = 'plan' order by id`).map((r) => r.id)
+    expect(await paused()).toBe(0)
+
+    expect(await act('changePlan', owner(), { id: store, planId: target?.id, when: 'now', reason: 'Smaller plan' })).toMatchObject({ ok: true })
+    expect(await paused()).toBe(2)
+    expect(await pausedStaff()).toEqual([...late].sort())
+    expect(await db.sql`select 1 from product where store_id = ${store} and deleted_at is not null`).toHaveLength(0)
+    expect(await db.sql`select actor_kind, actor_label from activity_log where store_id = ${store} and action = 'member.plan_paused'`).toEqual(late.map(() => ({ actor_kind: 'job', actor_label: 'Billing' })))
+
+    // Had the keep step after the commit failed, the plan.keep row queued with the change runs it again.
+    const [queued] = await db.sql<{ kind: string; payload: unknown; partner_id: string; store_id: string }[]>`select kind, payload, partner_id, store_id from outbox where store_id = ${store} and kind = 'plan.keep'`
+    expect(queued?.payload).toMatchObject({ storeId: store, change: { fromPlanId: from?.plan_id, toPlanId: target?.id } })
+    await db.sql`update membership set paused_by = null where id in ${db.sql(late)}`
+    const effect = { id: 'x', kind: 'plan.keep', idempotencyKey: 'x', payload: queued?.payload, partnerId: queued?.partner_id ?? null, storeId: queued?.store_id ?? null, attempt: 1 }
+    await planKeepDeliverer(db.sql, activityLog).deliver(effect, AbortSignal.timeout(5000))
+    expect(await pausedStaff()).toEqual([...late].sort())
+
+    expect(await act('changePlan', owner(), { id: store, planId: from?.plan_id, when: 'now', reason: 'Back to the bigger plan' })).toMatchObject({ ok: true })
+    expect(await paused()).toBe(0)
+    expect(await pausedStaff()).toEqual([])
+    expect(await entries(store, 'member.plan_restored')).toBe(2)
   })
 })
 
@@ -320,5 +384,12 @@ describe('isolation', () => {
     const outside = ((price?.monthly ?? 0) - (sub?.amount ?? 0)) * 2 + 1
     await expect(withScope(db.sql, scope, (tx) => tx`select partner_move_subscription(${mine}, ${live?.id ?? ''}, ${outside}, ${now})`)).rejects.toThrow(/proration outside/)
     await expect(withScope(db.sql, scope, (tx) => tx`update store_subscription set plan_id = ${live?.id ?? ''} where store_id = ${mine}`)).rejects.toThrow(/permission denied/i)
+  })
+
+  it('keeps within the plan only through 0447’s function, and only on its own store', async () => {
+    const scope = { caller: { kind: 'partner-user' as const, partnerUserId: 'pu' }, partnerId: ids.ns }
+    const theirs = await storeWith(`exists (select 1 from store_subscription x where x.store_id = s.id)`, ids.bz)
+    await expect(withScope(db.sql, scope, (tx) => tx`select partner_keep_within_plan(${theirs}, ${now})`)).rejects.toThrow(/no such store/)
+    await expect(withScope(db.sql, scope, (tx) => tx`update product set hidden_by = 'plan' where store_id = ${theirs}`)).rejects.toThrow(/permission denied/i)
   })
 })

@@ -101,6 +101,8 @@ describe('the store actions', () => {
     expect(answer.mock.calls[0]?.[0]).toMatchObject({ variables: { id: 's1', limit: 'ai_prompts', amount: 50, duration: 'month', reason: 'Launch' } })
     answer.mockReturnValueOnce({ data: { changeStorePlan: { ok: false, reason: 'NO_BILLING_DATE' } } })
     expect(await runStoreAction('s1', { action: 'changePlan', planId: 'p2', when: 'next', reason: 'Upgrade' })).toEqual({ ok: false, reason: 'NO_BILLING_DATE' })
+    answer.mockReturnValueOnce({ data: { changeStorePlan: { ok: false, reason: 'PAID_BY_SUBSCRIPTION' } } })
+    expect(await runStoreAction('s1', { action: 'changePlan', planId: 'p2', when: 'next', reason: 'Upgrade' })).toEqual({ ok: false, reason: 'PAID_BY_SUBSCRIPTION' })
   })
 
   it('archives with the reason, and reads Stripe being down as its own refusal', async () => {

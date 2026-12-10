@@ -42,6 +42,7 @@ const welcome: Offer = {
   combines: { product: false, order: false, shipping: false },
   conditions: [],
   action: action({ operation: 'order_percentage_discount', percent: 10 }),
+  pausedByPlan: false,
   revision: 3,
 }
 const owner: Acting = { store: { id: 's1', name: 'Kesari Threads' }, role: 'owner', tier: null, seller: null, plan: null, permissions: ['offers.read', 'offers.write', 'offers.export', 'billing'] }
@@ -70,7 +71,7 @@ const dialog = () => screen.getByRole('dialog')
 const touch = () => fireEvent.change(screen.getByRole('textbox', { name: /^Note for your team/ }), { target: { value: 'checked' } })
 
 beforeEach(() => {
-  api.loadOfferFacts.mockResolvedValue({ timeZone: 'Asia/Kolkata', country: 'IN', main: 'INR', others: [], perEuro: {}, hasCustomisation: false })
+  api.loadOfferFacts.mockResolvedValue({ timeZone: 'Asia/Kolkata', country: 'IN', main: 'INR', others: [], perEuro: {}, hasCustomisation: false, mainLanguage: 'en-IN', otherLanguages: [] })
   api.loadOffer.mockResolvedValue(welcome)
   api.loadProductNames.mockResolvedValue(new Map())
   api.loadCustomerNames.mockResolvedValue(new Map())
@@ -285,7 +286,7 @@ describe('a new offer', () => {
   })
 
   it('stops the product picker at the most one offer can name', async () => {
-    const draft = { ...(await import('./offerDraft')).blankDraft('products', null, { facts: { timeZone: 'Asia/Kolkata', country: 'IN', main: 'INR', others: [], perEuro: {}, hasCustomisation: false }, now: new Date(), ship: 'delivery', season: null }), productIds: Array.from({ length: 250 }, (_, i) => `x${i}`) }
+    const draft = { ...(await import('./offerDraft')).blankDraft('products', null, { facts: { timeZone: 'Asia/Kolkata', country: 'IN', main: 'INR', others: [], perEuro: {}, hasCustomisation: false, mainLanguage: 'en-IN', otherLanguages: [] }, now: new Date(), ship: 'delivery', season: null }), productIds: Array.from({ length: 250 }, (_, i) => `x${i}`) }
     sessionStorage.setItem('df-draft:offer:s1:new', JSON.stringify({ revision: null, draft }))
     await show(owner, '/offers/new?type=products')
     fireEvent.click(screen.getByRole('button', { name: words.chooseProducts }))
@@ -547,8 +548,8 @@ describe('a step offer’s remove buttons (#1751)', () => {
       operation: 'tiered_discount',
       kind: 'percent',
       tiers: [
-        { minimum: [{ amount: '100000', currency: 'INR' }], percent: 10, amounts: [] },
-        { minimum: [{ amount: '200000', currency: 'INR' }], percent: 15, amounts: [] },
+        { minimum: [{ amount: '100000', currency: 'INR' }], percent: 10, amounts: [], name: 'VIP 10% off', names: [] },
+        { minimum: [{ amount: '200000', currency: 'INR' }], percent: 15, amounts: [], name: 'VIP 15% off', names: [] },
       ],
     }),
   }
@@ -583,5 +584,68 @@ describe('a step offer’s remove buttons (#1751)', () => {
     expect(screen.getByRole('checkbox', { name: words.tiers })).toHaveProperty('checked', true)
     expect(removes()).toHaveLength(0)
     expect(hint()).toBeNull()
+  })
+})
+
+describe('a step offer’s names (#1948)', () => {
+  const box = (name: string) => screen.getByRole('textbox', { name }) as HTMLInputElement
+  const type = (name: string, value: string) => fireEvent.change(box(name), { target: { value } })
+  const step = (n: number, off: string, minimum: string, name: string) => {
+    type(`Discount, step ${n}`, off)
+    type(`Order total, step ${n}`, minimum)
+    type(`Name shoppers see, step ${n}`, name)
+  }
+
+  it('gives each step its own name and hides the offer’s, drops an empty step and marks a half-filled one', async () => {
+    await show(owner, '/offers/new?type=order')
+    expect(screen.getByRole('textbox', { name: words.name })).toBeTruthy()
+    fireEvent.click(screen.getByRole('checkbox', { name: words.tiers }))
+    expect(screen.queryByRole('textbox', { name: words.name })).toBeNull()
+    type(words.codeLabel, 'VIP')
+    step(1, '10', '5000', 'VIP 10% off')
+    step(2, '15', '10000', 'VIP 15% off')
+    fireEvent.click(screen.getByRole('button', { name: words.addTier }))
+    fireEvent.click(screen.getByRole('button', { name: words.addTier }))
+    type('Discount, step 4', '20')
+    fireEvent.click(saveButton())
+    expect(api.saveOffer).not.toHaveBeenCalled()
+    expect(screen.getAllByText('Add the order total for this step.').length).toBeGreaterThan(0)
+    expect(box('Order total, step 4').getAttribute('aria-invalid')).toBe('true')
+    expect(box('Order total, step 3').getAttribute('aria-invalid')).toBeNull()
+    expect(screen.queryByText('Give every step a discount and an order total above zero.')).toBeNull()
+    type('Discount, step 4', '')
+    fireEvent.click(saveButton())
+    fireEvent.click(within(dialog()).getByRole('button', { name: words.ask.confirm }))
+    await settle()
+    expect(api.saveOffer).toHaveBeenCalledWith(null, null, expect.objectContaining({
+      name: 'VIP 10% off',
+      action: { operation: 'tiered_discount', kind: 'percent', tiers: [
+        { minimum: [{ currency: 'INR', amount: '500000' }], percent: 10, name: 'VIP 10% off', names: [] },
+        { minimum: [{ currency: 'INR', amount: '1000000' }], percent: 15, name: 'VIP 15% off', names: [] },
+      ] },
+    }))
+  })
+
+  it('needs every step’s name, and takes one per language when the store has more than one', async () => {
+    api.loadOfferFacts.mockResolvedValue({ timeZone: 'Asia/Kolkata', country: 'IN', main: 'INR', others: [], perEuro: {}, hasCustomisation: false, mainLanguage: 'en-IN', otherLanguages: ['hi-IN'] })
+    await show(owner, '/offers/new?type=order')
+    fireEvent.click(screen.getByRole('checkbox', { name: words.tiers }))
+    type(words.codeLabel, 'VIP')
+    step(1, '10', '5000', 'VIP 10% off')
+    step(2, '15', '10000', '')
+    type('Name shoppers see in Hindi (India), step 1', 'वीआईपी 10% छूट')
+    fireEvent.click(saveButton())
+    expect(api.saveOffer).not.toHaveBeenCalled()
+    expect(box('Name shoppers see, step 2').getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getAllByText('Add the name shoppers see for this step.').length).toBeGreaterThan(0)
+    type('Name shoppers see, step 2', 'VIP 15% off')
+    fireEvent.click(saveButton())
+    fireEvent.click(within(dialog()).getByRole('button', { name: words.ask.confirm }))
+    await settle()
+    const sent = api.saveOffer.mock.calls[0]?.[2] as { action: { tiers: { name: string; names: unknown[] }[] } }
+    expect(sent.action.tiers.map((t) => [t.name, t.names])).toEqual([
+      ['VIP 10% off', [{ language: 'hi-IN', name: 'वीआईपी 10% छूट' }]],
+      ['VIP 15% off', []],
+    ])
   })
 })

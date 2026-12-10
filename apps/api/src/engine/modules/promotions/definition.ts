@@ -78,7 +78,19 @@ export type LeafCondition = z.output<typeof leafSchema>
 const conditionSchema = z.union([...leafConditions, z.object({ operation: z.literal('any_of'), conditions: z.array(leafSchema).min(2).max(10) }).strict()])
 export type Condition = z.output<typeof conditionSchema>
 
-const tierSchema = z.object({ minimum: amountsSchema, percent: percent.optional(), amounts: amountsSchema.optional() }).strict()
+const maxName = 120
+const stepName = z
+  .string()
+  .transform((s) => s.trim())
+  .refine((s) => s.length > 0 && s.length <= maxName)
+/** A step's name in the store's other languages, by language tag (OFFERS-DESIGN S2). */
+const stepNames = z
+  .record(z.string().regex(/^[a-z]{2,3}(-[A-Z]{2})?$/), z.string().transform((s) => s.trim()))
+  .transform((names) => Object.fromEntries(Object.entries(names).filter(([, name]) => name !== '')))
+  .refine((names) => Object.keys(names).length <= 50 && Object.values(names).every((name) => name.length <= maxName))
+// A step saved before #1948 has no name and is shown by the offer's; offerSchema requires one on every save.
+const tierSchema = z.object({ minimum: amountsSchema, percent: percent.optional(), amounts: amountsSchema.optional(), name: stepName.optional(), names: stepNames.optional() }).strict()
+export type Tier = z.output<typeof tierSchema>
 
 const actionSchema = z.union([
   z.object({ operation: z.literal('order_percentage_discount'), percent, cap: amountsSchema.nullable().default(null) }).strict(),
@@ -145,7 +157,7 @@ const optionalText = (max: number) =>
 
 export const offerSchema = z
   .object({
-    name: text(120).refine((s) => s.length > 0),
+    name: text(maxName).refine((s) => s.length > 0),
     internalName: optionalText(120),
     description: optionalText(500),
     trigger: z.enum(['automatic', 'code']),
@@ -176,6 +188,7 @@ export const offerSchema = z
   .strict()
   .refine((o) => !(o.startsAt && o.endsAt) || o.endsAt > o.startsAt, 'dates')
   .refine((o) => o.trigger === 'code' || o.code === null, 'code')
+  .refine((o) => o.action.operation !== 'tiered_discount' || o.action.tiers.every((t) => t.name !== undefined), 'step name')
 export type OfferDefinition = z.output<typeof offerSchema>
 export type OfferInput = z.input<typeof offerSchema>
 

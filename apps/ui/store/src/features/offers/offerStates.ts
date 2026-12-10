@@ -14,7 +14,7 @@ const day = 86_400_000
 const at = (days: number) => new Date(Date.now() + days * day).toISOString()
 const inr = (amount: string) => [{ amount, currency: 'INR' }]
 const none = { product: false, order: false, shipping: false }
-const base = { internalName: null, description: null, code: null, enabled: true, startsAt: null, endsAt: null, totalUsesLimit: null, perCustomerLimit: null, usesCount: 0, combines: none, conditions: [], revision: 1 }
+const base = { internalName: null, description: null, code: null, enabled: true, startsAt: null, endsAt: null, totalUsesLimit: null, perCustomerLimit: null, usesCount: 0, combines: none, conditions: [], pausedByPlan: false, revision: 1 }
 
 const offers: Offer[] = harness
   ? [
@@ -78,7 +78,7 @@ export interface EditorSample {
 
 export const editorSample = (state: EditorState | null): EditorSample | null => {
   if (!harness || !state || state === 'loading' || state === 'error' || state === 'denied' || state === 'staff') return null
-  const facts: StoreFacts = { timeZone: 'Asia/Kolkata', country: 'IN', main: 'INR', others: [], perEuro: {}, hasCustomisation: false }
+  const facts: StoreFacts = { timeZone: 'Asia/Kolkata', country: 'IN', main: 'INR', others: [], perEuro: {}, hasCustomisation: false, mainLanguage: 'en-IN', otherLanguages: [] }
   const lists: FormLists = {
     filters: [{ id: 'f1', name: 'Fabric', position: 0, revision: 1, shopperVisible: true, values: [{ id: 'fv-linen', name: 'Linen', products: 12 }, { id: 'fv-cotton', name: 'Cotton', products: 30 }] }],
     collections: [{ id: 'c1', name: 'Festive edit', visible: true, parentId: null, inheritParent: false, imageAssetId: null, rules: [], products: 24, computedAt: null }],

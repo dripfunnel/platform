@@ -14,9 +14,16 @@ export type Amounts = Record<string, string>
 export interface Tier {
   off: string
   minimum: string
+  /** The name shoppers see for this step (#1948), and in the store's other languages, by language. */
+  name: string
+  names: Record<string, string>
   savedOff?: ApiMoney[]
   savedMinimum?: ApiMoney[]
 }
+export const newTier = (off = ''): Tier => ({ off, minimum: '', name: '', names: {} })
+const emptyTier = (t: Tier) => !t.off.trim() && !t.minimum.trim() && !t.name.trim() && Object.values(t.names).every((n) => !n.trim())
+/** The steps Save sends: a row left wholly empty is dropped (#1948). */
+const stepsOf = (d: OfferDraft): Tier[] => d.tiers.filter((t) => !emptyTier(t))
 export type Target = 'products' | 'filter' | 'collection'
 export type Minimum = 'none' | 'amount' | 'these' | 'items'
 export type Who = 'all' | 'groups' | 'first' | 'customers' | 'market'
@@ -90,6 +97,9 @@ export interface StoreFacts {
   perEuro: Record<string, number>
   /** The store has a product with questions, so the extras switch shows (OFFERS §3.1). */
   hasCustomisation: boolean
+  /** The store's main language, and its other active ones: a step's name is given in each (OFFERS S2). */
+  mainLanguage: string
+  otherLanguages: string[]
 }
 
 export const noTargets: OfferTargets = { productIds: [], collectionIds: [], filterValueIds: [] }
@@ -140,11 +150,13 @@ const majorOf = (minor: string, currency: string) => moneyText({ amount: Number(
 // Rates are units per euro to six places, as integers; money is converted once, on integer minor units.
 const rateScale = 1_000_000n
 const scaledRate = (rate: number | undefined): bigint | null => (rate && rate > 0 ? BigInt(Math.round(rate * Number(rateScale))) : null)
+// EUR is the base, so it is never in the list (markets/pricing.ts rateIn).
+const perEuroOf = (facts: StoreFacts, currency: string) => (currency === 'EUR' ? 1 : facts.perEuro[currency])
 
 /** Main-currency minor units in another currency's minor units at today's reference rate, half up (#337). */
 export const convertedMinor = (minor: number, facts: StoreFacts, currency: string): number | null => {
-  const from = scaledRate(facts.perEuro[facts.main])
-  const to = scaledRate(facts.perEuro[currency])
+  const from = scaledRate(perEuroOf(facts, facts.main))
+  const to = scaledRate(perEuroOf(facts, currency))
   if (from === null || to === null || !Number.isInteger(minor) || minor < 0) return null
   const num = BigInt(minor) * 10n ** BigInt(moneyDigits(currency)) * to
   const den = from * 10n ** BigInt(moneyDigits(facts.main))
@@ -238,6 +250,8 @@ const blank = (type: OfferKind): OfferDraft => ({
 /** Whether something kept in storage still has a form's shape (every field, of the same kind): an older build's draft doesn't. */
 export const fitsDraft = (x: unknown, template: OfferDraft): x is OfferDraft => {
   const kind = (v: unknown) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v)
+  // A step kept by a build before steps had names has none to type into.
+  if (x !== null && typeof x === 'object' && Array.isArray((x as OfferDraft).tiers) && !(x as OfferDraft).tiers.every((t) => typeof t.name === 'string' && typeof t.names === 'object')) return false
   const same = (a: unknown, b: unknown): boolean => {
     if (kind(b) === 'null') return kind(a) === 'null' || kind(a) === 'object'
     if (kind(a) !== kind(b)) return false
@@ -360,7 +374,7 @@ export const draftOf = (offer: Offer, facts: StoreFacts): OfferDraft => {
       Object.assign(d, fixed, a.operation === 'shipping_fixed_discount' ? { shipMode: 'off' } : {})
       break
     case 'tiered_discount':
-      Object.assign(d, { kind: a.kind === 'fixed' ? 'fixed' : 'percent', tiers: a.tiers.map((t) => ({ off: a.kind === 'fixed' ? mainOf(t.amounts, facts) : String(t.percent ?? ''), minimum: mainOf(t.minimum, facts), savedOff: t.amounts, savedMinimum: t.minimum })) })
+      Object.assign(d, { kind: a.kind === 'fixed' ? 'fixed' : 'percent', tiers: a.tiers.map((t) => ({ off: a.kind === 'fixed' ? mainOf(t.amounts, facts) : String(t.percent ?? ''), minimum: mainOf(t.minimum, facts), name: t.name ?? '', names: Object.fromEntries(t.names.map((n) => [n.language, n.name])), savedOff: t.amounts, savedMinimum: t.minimum })) })
       break
     case 'buy_x_get_y':
       Object.assign(d, { buyQuantity: String(a.buy?.quantity ?? 1), buyIds: a.buy?.targets?.productIds ?? [], buyKept: keptTargets(a.buy?.targets ?? null), getQuantity: String(a.get?.quantity ?? 1), getSame: !a.get?.targets, getIds: a.get?.targets?.productIds ?? [], getKept: keptTargets(a.get?.targets ?? null), getPercent: String(a.percent ?? 100), oncePerOrder: a.oncePerOrder })
@@ -409,7 +423,16 @@ const actionOf = (d: OfferDraft, facts: StoreFacts): OfferAction => {
         return blankAction({
           operation: 'tiered_discount',
           kind: d.kind,
-          tiers: d.tiers.map((t) => ({ minimum: keptOr(t.minimum, t.savedMinimum ?? [], facts), percent: d.kind === 'percent' ? whole(t.off) : null, amounts: d.kind === 'fixed' ? keptOr(t.off, t.savedOff ?? [], facts) : [] })),
+          tiers: stepsOf(d).map((t) => ({
+            minimum: keptOr(t.minimum, t.savedMinimum ?? [], facts),
+            percent: d.kind === 'percent' ? whole(t.off) : null,
+            amounts: d.kind === 'fixed' ? keptOr(t.off, t.savedOff ?? [], facts) : [],
+            name: t.name.trim(),
+            names: facts.otherLanguages.flatMap((language) => {
+              const name = t.names[language]?.trim()
+              return name ? [{ language, name }] : []
+            }),
+          })),
         })
       return d.kind === 'percent' ? blankAction({ operation: 'order_percentage_discount', percent: whole(d.percent), cap }) : blankAction({ operation: 'order_fixed_discount', amounts: amountsOf(d.amounts, facts) })
     case 'bxgy':
@@ -450,7 +473,8 @@ const conditionsOf = (d: OfferDraft, facts: StoreFacts): OfferCondition[] => {
 
 /** The offer as the form stands, in the API's own shape: what the summary words and what Save sends. */
 export const offerOf = (d: OfferDraft, facts: StoreFacts) => ({
-  name: d.name.trim(),
+  // With steps, the offer goes by its first step's name: the list, the summary and the activity log show it (#1948).
+  name: (d.type === 'order' && d.tiers.length ? (stepsOf(d)[0]?.name ?? '') : d.name).trim(),
   internalName: d.note.trim() || null,
   trigger: d.trigger,
   code: d.trigger === 'code' && !d.singleUse ? d.code.trim().toUpperCase() || null : null,
@@ -503,7 +527,7 @@ const actionInput = (a: OfferAction): Record<string, unknown> => {
     case 'order_percentage_discount':
       return { operation: a.operation, percent: a.percent, cap: some(a.cap) }
     case 'tiered_discount':
-      return { operation: a.operation, kind: a.kind, tiers: a.tiers.map((t) => (a.kind === 'fixed' ? { minimum: t.minimum, amounts: t.amounts } : { minimum: t.minimum, percent: t.percent })) }
+      return { operation: a.operation, kind: a.kind, tiers: a.tiers.map((t) => ({ minimum: t.minimum, ...(a.kind === 'fixed' ? { amounts: t.amounts } : { percent: t.percent }), name: t.name, names: t.names })) }
     case 'buy_x_get_y':
       return { operation: a.operation, buy: { quantity: a.buy?.quantity, targets: targetsInput(a.buy?.targets ?? null) }, get: { quantity: a.get?.quantity, targets: targetsInput(a.get?.targets ?? null) ?? undefined }, percent: a.percent, oncePerOrder: a.oncePerOrder }
     case 'free_shipping':
@@ -538,7 +562,7 @@ const othersOk = (typed: Amounts, facts: StoreFacts) => facts.others.every((c) =
 const unrated = (typed: Amounts, facts: StoreFacts): string[] => facts.others.filter((c) => !(typed[c] ?? '').trim() && convertedMinor(1, facts, c) === null)
 const noRate = (currencies: readonly string[]) => fill(words.noRate, { currencies: currencies.join(', ') })
 const tiersUnrated = (d: OfferDraft, facts: StoreFacts): string[] => [
-  ...new Set(d.tiers.flatMap((t) => [...unrated(keptTyped(t.minimum, t.savedMinimum ?? [], facts), facts), ...(d.kind === 'fixed' ? unrated(keptTyped(t.off, t.savedOff ?? [], facts), facts) : [])])),
+  ...new Set(stepsOf(d).flatMap((t) => [...unrated(keptTyped(t.minimum, t.savedMinimum ?? [], facts), facts), ...(d.kind === 'fixed' ? unrated(keptTyped(t.off, t.savedOff ?? [], facts), facts) : [])])),
 ]
 const tooMany = () => fill(words.tooMany, { max: String(offerLimits.ids) })
 
@@ -546,6 +570,20 @@ const between = (text: string, low: number, high: number) => {
   const n = whole(text)
   return n !== null && n >= low && n <= high
 }
+
+/** Each step row's problem, the first one it has, and the box it's in; a row left wholly empty has none (it's dropped). */
+export const tierProblemsOf = (d: OfferDraft, facts: StoreFacts): ({ box: 'off' | 'minimum' | 'name'; text: string } | null)[] =>
+  d.tiers.map((t) => {
+    const main = facts.main
+    if (emptyTier(t)) return null
+    if (!t.off.trim()) return { box: 'off', text: d.kind === 'percent' ? words.tierOff : words.tierAmount }
+    if (d.kind === 'percent' ? !between(t.off, 1, 100) : !amountOk(t.off, main)) return { box: 'off', text: d.kind === 'percent' ? words.percent : words.amount }
+    if (!t.minimum.trim()) return { box: 'minimum', text: words.tierMinimum }
+    if (!amountOk(t.minimum, main)) return { box: 'minimum', text: words.minimumAmount }
+    if (!t.name.trim()) return { box: 'name', text: words.tierName }
+    if ([t.name, ...Object.values(t.names)].some((n) => n.trim().length > offerLimits.name)) return { box: 'name', text: fill(words.nameLong, { max: String(offerLimits.name) }) }
+    return null
+  })
 
 export const errorsOf = (d: OfferDraft, facts: StoreFacts): Partial<Record<Field, string>> => {
   const e: Partial<Record<Field, string>> = {}
@@ -570,8 +608,10 @@ export const errorsOf = (d: OfferDraft, facts: StoreFacts): Partial<Record<Field
   else if (d.capOn && d.kind === 'percent' && !d.tiers.length && unrated(keptTyped(d.cap, d.capSaved, facts), facts).length) e.cap = noRate(unrated(keptTyped(d.cap, d.capSaved, facts), facts))
   if (d.type === 'order' && d.tiers.length) {
     const [low, high] = offerLimits.tiers
-    if (d.tiers.length < low || d.tiers.length > high) e.tiers = fill(words.tierCount, { low: String(low), high: String(high) })
-    else if (d.tiers.some((t) => !amountOk(t.minimum, main) || (d.kind === 'percent' ? !between(t.off, 1, 100) : !amountOk(t.off, main)))) e.tiers = words.tiers
+    const problems = tierProblemsOf(d, facts)
+    const row = problems.findIndex((p) => p !== null)
+    if (row >= 0) e.tiers = fill(words.tierRow, { n: String(row + 1), problem: problems[row]?.text ?? '' })
+    else if (stepsOf(d).length < low || stepsOf(d).length > high) e.tiers = fill(words.tierCount, { low: String(low), high: String(high) })
     else if (tiersUnrated(d, facts).length) e.tiers = noRate(tiersUnrated(d, facts))
   }
   if (d.type === 'bxgy') {
@@ -592,8 +632,10 @@ export const errorsOf = (d: OfferDraft, facts: StoreFacts): Partial<Record<Field
     else if (!codePrefixPattern.test(d.batch.prefix.trim().toUpperCase())) e.batch = fill(words.batchPrefix, { max: String(offerLimits.prefix) })
     else if (!between(d.batch.length, ...offerLimits.codeLength)) e.batch = fill(words.batchLength, { low: String(offerLimits.codeLength[0]), high: String(offerLimits.codeLength[1]) })
   }
-  if (!d.name.trim()) e.name = words.name
-  else if (d.name.trim().length > offerLimits.name) e.name = fill(words.nameLong, { max: String(offerLimits.name) })
+  // With steps on, each step has its own name and the offer's is hidden (#1948).
+  const named = !(d.type === 'order' && d.tiers.length)
+  if (named && !d.name.trim()) e.name = words.name
+  else if (named && d.name.trim().length > offerLimits.name) e.name = fill(words.nameLong, { max: String(offerLimits.name) })
   if (d.note.trim().length > offerLimits.note) e.note = fill(words.noteLong, { max: String(offerLimits.note) })
   if (d.minimum === 'amount' && !amountOk(d.minAmounts[main] ?? '', main)) e.minimum = words.minimumAmount
   else if (d.minimum === 'amount' && !othersOk(d.minAmounts, facts)) e.minimum = words.otherAmount

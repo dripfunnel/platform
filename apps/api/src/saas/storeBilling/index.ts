@@ -42,21 +42,32 @@ import {
   type CataloguePlanRow,
 } from '#db/scoped/storeBilling'
 import { isRazorpayInvoiceUrl, type PlanMethod, type RazorpayBilling } from '#integrations/payments/index'
-import { StripeRefused, StripeUnavailable, type StoreBillingStripe, type StripeApi, type StripeSubscription } from '#integrations/stripe/index'
+import { isStripeUrl, StripeRefused, StripeUnavailable, type StoreBillingStripe, type StripeApi, type StripePlanBilling, type StripeSubscription } from '#integrations/stripe/index'
 import { taxIdOf } from '#engine/modules/storeInfo/index'
 import { transitionStore } from '#saas/stores/index'
 import { queueSideEffect } from '#saas/outbox/index'
-import { keepWithinPlan, productLimitOf } from './keep'
+import { keepAreaWithinPlan, keepWithinPlan } from './keep'
+import { dismissPlanNotice as dismissNoticeRow } from '#db/scoped/planNotice'
+import { countKeepPeople, keepAreas, saveKeepPeoplePicks, selectKeepPeople, selectKeepPeopleIds, selectKeepPeoplePicks, selectKeptPeople, type KeepArea } from '#db/scoped/keepPeople'
+import { countKeepSelling, planKeyOf, saveKeepSellingPicks, selectKeepSelling, selectKeepSellingIds, selectKeepSellingPicks, selectKeptSelling, sellingAreas, type SellingArea } from '#db/scoped/keepSelling'
+import { selectPlanDomain, selectSwitchesOnNow, selectVersionSwitchesOn } from '#db/scoped/planFeatures'
+import { enforcedSwitches } from './features'
 import { addInterval, offeredWays, quoteChange, type CurrentPlan, type Interval, type When } from './quote'
 import { cancelSubscription, confirmSubscription, savedMethodOf, startSubscription, type CheckoutAnswer, type PlanBillingDeps, type PlanChange, type SubscriptionCheckout } from './razorpay'
+import { confirmStripeCheckout, onPartnerStripe, openStripeGateway, planProviderOf, startStripeCheckout } from './stripe'
 
 export { addInterval, offeredWays, quoteChange } from './quote'
 export type { Interval, Quote, When } from './quote'
 export { applyStoreSubscription, dunningLabel, suspendOverdueStores, suspendAfterDays } from './dunning'
-export { endTrials, keepWithinPlan } from './keep'
+export { endTrials, keepWithinPlan, planKeepKind } from './keep'
+export { applyDueMoves } from './moves'
+export { domainGraceDays, pauseEndedDomainGrace } from './features'
+export { keepAfterPartnerChange, openPlanNotice, planChangeSchema, type PlanChangeMade, type PlanNoticeDto } from './planNotice'
 export { createStoreDataExport, storeDataAudit, storeDataParts } from './exportData'
 export { followStoreSubscription, planFollowKind, queueRenewalReminders, queueSubscriptionFollows, settleFromRazorpayWebhook } from './razorpay'
 export type { PlanBillingDeps } from './razorpay'
+export { planProviderOf, settleFromStripePlanWebhook } from './stripe'
+export { storeInvoiceOf } from './stripeInvoice'
 
 // The store's Billing (FIRST-RELEASE §16, SAAS §7; card #329): the partner's plans, the plan change with its
 // proration, the card that pays for the plan, the details on invoices, the invoices and this month's usage. The
@@ -67,9 +78,16 @@ export const storeBillingAudit = {
   scheduleChange: 'billing.change_scheduled',
   cancelChange: 'billing.change_cancelled',
   keepProducts: 'billing.products_kept',
+  keepStaff: 'billing.staff_kept',
+  keepSuppliers: 'billing.suppliers_kept',
+  keepRiders: 'billing.riders_kept',
+  keepOffers: 'billing.offers_kept',
+  keepCurrencies: 'billing.currencies_kept',
+  keepLanguages: 'billing.languages_kept',
   cancelStore: 'store.cancelled',
   setPaymentMethod: 'billing.payment_method_set',
   saveBillingDetails: 'billing.details_saved',
+  dismissPlanNotice: 'billing.plan_notice_dismissed',
 } as const
 
 export type StoreBillingRefusal =
@@ -133,6 +151,8 @@ export interface StoreBillingDeps {
   stripe: (StripeApi & StoreBillingStripe) | null
   /** Plan billing through the partner's own Razorpay account (#1744); absent where the Worker has no credentials key. */
   razorpay?: { api: RazorpayBilling; secrets: SecretBox | null } | null
+  /** Plan billing through the partner's own Stripe account (#1943), with the Billing address Checkout comes back to. */
+  partnerStripe?: { stripe: StripePlanBilling; returnUrl: string } | null
   now: () => Date
 }
 
@@ -174,13 +194,19 @@ export type BillingSubscriptionDto = ReturnType<typeof subscriptionDto>
 
 const usageKeys = ['products', 'staff', 'suppliers', 'ai_prompts', 'publish_now'] as const
 
-export const createStoreBillingService = ({ sql, caller, facts, activity, stripe, razorpay = null, now }: StoreBillingDeps) => {
+export const createStoreBillingService = ({ sql, caller, facts, activity, stripe, razorpay = null, partnerStripe = null, now }: StoreBillingDeps) => {
   const storeId = caller.store.id
   const partnerId = caller.context.partnerId
   const system = <T>(work: (tx: ScopedSql) => Promise<T>) => withSystemScope(sql, work)
   const inStore = <T>(work: (tx: ScopedSql) => Promise<T>) => withScope(sql, caller.context, work)
   const subscriptionRow = () => system((tx) => selectBillingSubscription(tx, storeId))
-  const planBilling: PlanBillingDeps | null = razorpay ? { sql, api: razorpay.api, secrets: razorpay.secrets, activity, now } : null
+  const planBilling: PlanBillingDeps | null = razorpay ? { sql, api: razorpay.api, stripe: partnerStripe?.stripe ?? null, secrets: razorpay.secrets, activity, now } : null
+  // The Stripe a store's plan is on: the partner's own key where its subscription is there (#1943), else DripFunnel's (#329).
+  const stripeOf = async (sub: BillingSubscriptionRow): Promise<(StripeApi & StoreBillingStripe) | null> => {
+    if (sub.billing_mode !== 'own') return stripe
+    if (!sub.stripe_mode || !planBilling) return null
+    return (await openStripeGateway(planBilling, partnerId, sub.stripe_mode))?.api ?? null
+  }
 
   const entry = (action: string, changes: NonNullable<ActivityEntry['changes']>): ActivityEntry => ({
     category: 'write',
@@ -205,14 +231,22 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
     return row ? subscriptionDto(row) : null
   }
 
-  // Whether the partner takes card or UPI AutoPay through Razorpay, and whether the store already has its subscription (#1744).
+  /** The store's own domain the plan counts down or has paused (SAAS §8). */
+  const planDomain = async () => {
+    const row = await system((tx) => selectPlanDomain(tx, storeId))
+    return row ? { host: row.host, servesUntil: row.paused ? null : row.plan_ends_at, paused: row.paused } : null
+  }
+
+  // Whether the partner takes the plan through Razorpay (#1744) or Stripe (#1943), by the store's currency, and whether
+  // the store already has its subscription there.
   const planPayments = async () => {
     const row = await subscriptionRow()
-    if (!row || row.billing_mode !== 'own') return { available: false, mode: null, subscribed: false }
-    const mode = planBilling ? await system((tx) => billingGatewayMode(tx, partnerId)) : null
-    const subscribed = mode !== null && row.razorpay_subscription_id !== null
+    const provider = row ? planProviderOf(row.currency) : 'razorpay'
+    if (!row || row.billing_mode !== 'own') return { available: false, provider, mode: null, subscribed: false }
+    const mode = planBilling && (provider === 'razorpay' || planBilling.stripe) ? await system((tx) => billingGatewayMode(tx, partnerId, provider)) : null
+    const subscribed = mode !== null && (provider === 'stripe' ? onPartnerStripe(row) : row.razorpay_subscription_id !== null)
     // A subscribed store is charged in its subscription's mode; a new payment in the mode its partner's keys give.
-    return { available: mode !== null, mode: subscribed ? row.razorpay_mode : mode, subscribed }
+    return { available: mode !== null, provider, mode: subscribed ? (provider === 'stripe' ? row.stripe_mode : row.razorpay_mode) : mode, subscribed }
   }
 
   // The partner's Live plans priced in the store's billing currency, each with everything it includes (SAAS §6.1).
@@ -348,7 +382,7 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
     return system(async (tx) => {
       const sub = await selectBillingSubscription(tx, storeId)
       if (!sub) return refused('NO_SUBSCRIPTION')
-      if (sub.billing_mode === 'own' && !(planBilling && (await hasBillingGateway(tx, partnerId)))) return refused('BILLED_BY_PARTNER')
+      if (sub.billing_mode === 'own' && !(planBilling && (await hasBillingGateway(tx, partnerId, planProviderOf(sub.currency))))) return refused('BILLED_BY_PARTNER')
       if (sub.status === 'cancelled' || sub.cancel_at) return refused('CANCELLED')
       // Read-only, the only plan change is the one that pays: a trial that ended with no plan choosing one (SAAS §4.2).
       if (sub.store_status === 'past_due' && paidOf(sub)) return refused('READ_ONLY')
@@ -358,8 +392,8 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
       const prices = versions.get(plan.id)?.prices ?? []
       const amount = priceOf(prices, sub.currency, interval)
       if (amount === null) return refused('NOT_PRICED')
-      // Billed by hand before Razorpay was connected, a paid plan is a first payment, from today (SAAS §7.4).
-      const paid = paidOf(sub) && !(sub.billing_mode === 'own' && !sub.razorpay_subscription_id && amount > 0)
+      // Billed by hand before Razorpay or Stripe was connected, a paid plan is a first payment, from today (SAAS §7.4).
+      const paid = paidOf(sub) && !(sub.billing_mode === 'own' && !sub.razorpay_subscription_id && !onPartnerStripe(sub) && amount > 0)
       if (paid && plan.id === sub.plan_id && interval === sub.interval && !sub.next_plan_id) return refused('SAME_PLAN')
       const currentRank = rankOf(versions.get(sub.plan_id)?.prices ?? [], sub.currency, sub.interval === 'year' ? Math.round(sub.amount / 12) : sub.amount)
       const current: CurrentPlan = { paid, amount: sub.amount, interval: sub.interval, rank: currentRank, periodStart: sub.period_start, periodEnd: sub.period_end }
@@ -425,7 +459,7 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
       await applyPlan(tx, storeId, { ...move, subscriptionId: null, periodStart: at, periodEnd: addInterval(at, interval), activate: true })
       const store = await selectStoreForUpdate(tx, storeId)
       if (store?.status === 'trial' || store?.status === 'past_due') await transitionStore(tx, store, { to: 'active' }, at)
-      await keepWithinPlan(tx, storeId, at)
+      await keepWithinPlan(tx, activity, storeId, at)
       await activity.record(tx, entry(storeBillingAudit.changePlan, changes))
     })
     return done()
@@ -445,7 +479,10 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
         { field: 'when', before: null, after: when },
       ]
       const at = now()
-      if (sub.billing_mode === 'own') return changeByRazorpay(p.value, changes, at)
+      // On the partner's Stripe a change is #329's, made with the partner's key (#1943; SAAS §7.5).
+      const partnerApi = sub.billing_mode === 'own' && onPartnerStripe(sub) ? await stripeOf(sub) : null
+      if (sub.billing_mode === 'own' && !partnerApi) return changeByRazorpay(p.value, changes, at)
+      const api = partnerApi ?? stripe
       let applied: { subscriptionId: string | null; periodStart: Date; periodEnd: Date } | null = null
       let released = false
       // Asking for the plan it has, with a change scheduled, keeps it: the change is cancelled (SAAS §6.3).
@@ -454,30 +491,30 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
         // A free plan out of the trial needs no card and nothing on Stripe (FIRST-RELEASE §16 "Move to Free").
         applied = { subscriptionId: null, periodStart: at, periodEnd: addInterval(at, interval) }
       } else {
-        if (!stripe) return refused('NOT_CONNECTED')
+        if (!api) return refused('NOT_CONNECTED')
         if (amount > 0 && !sub.payment_method_last4) return refused('NO_CARD')
         try {
-          const price = { product: await stripe.ensurePlanProduct({ id: plan.id, name: plan.name }), currency: sub.currency, amount, interval }
+          const price = { product: await api.ensurePlanProduct({ id: plan.id, name: plan.name }), currency: sub.currency, amount, interval }
           if (!paidOf(sub) || !sub.stripe_subscription_id) {
-            const customer = await customerOf(stripe, sub)
-            const made = await stripe.createSubscription({ customer, price, metadata: metadataOf(plan, interval) }, key('plan-start'))
+            const customer = await customerOf(api, sub)
+            const made = await api.createSubscription({ customer, price, metadata: metadataOf(plan, interval) }, key('plan-start'))
             const period = periodOf(made)
             applied = { subscriptionId: made.id, periodStart: period?.periodStart ?? at, periodEnd: period?.periodEnd ?? addInterval(at, interval) }
           } else {
-            const current = await stripe.subscription(sub.stripe_subscription_id)
+            const current = await api.subscription(sub.stripe_subscription_id)
             // A change already scheduled gives way to this one.
             if (current.schedule) {
-              await stripe.releaseSchedule(current.schedule)
+              await api.releaseSchedule(current.schedule)
               released = true
             }
             if (keeps) {
               // Nothing more on Stripe: the release was the change.
             } else if (when === 'now') {
-              const changed = await stripe.changeSubscription(current, { price, metadata: metadataOf(plan, interval) }, key('plan-change'))
+              const changed = await api.changeSubscription(current, { price, metadata: metadataOf(plan, interval) }, key('plan-change'))
               const period = periodOf(changed)
               applied = { subscriptionId: changed.id, periodStart: period?.periodStart ?? sub.period_start, periodEnd: period?.periodEnd ?? sub.period_end }
             } else {
-              await stripe.scheduleChange(current, { price, metadata: metadataOf(plan, interval) }, key('plan-schedule'))
+              await api.scheduleChange(current, { price, metadata: metadataOf(plan, interval) }, key('plan-schedule'))
             }
           }
         } catch (error) {
@@ -499,7 +536,7 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
           const store = paidOf(sub) ? null : await selectStoreForUpdate(tx, storeId)
           if (store?.status === 'trial' || store?.status === 'past_due') await transitionStore(tx, store, { to: 'active' }, at)
           // A smaller limit pauses what is over it, a larger one brings it back (SAAS §6.2).
-          await keepWithinPlan(tx, storeId, at)
+          await keepWithinPlan(tx, activity, storeId, at)
         } else if (keeps) await clearScheduledChange(tx, storeId)
         else await scheduleChange(tx, storeId, { ...move, at: sub.period_end })
         await activity.record(tx, entry(applied ? storeBillingAudit.changePlan : keeps ? storeBillingAudit.cancelChange : storeBillingAudit.scheduleChange, changes))
@@ -518,10 +555,11 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
     const sub = await subscriptionRow()
     if (!sub) return refused('NO_SUBSCRIPTION')
     const clean = Object.fromEntries(Object.entries(address).filter((e): e is [string, string] => typeof e[1] === 'string'))
-    if (sub.stripe_customer_id) {
-      if (!stripe) return refused('NOT_CONNECTED')
+    if (sub.stripe_customer_id && (sub.billing_mode === 'dripfunnel' || sub.stripe_mode)) {
+      const api = await stripeOf(sub)
+      if (!api) return refused('NOT_CONNECTED')
       try {
-        await stripe.updateCustomer(sub.stripe_customer_id, {
+        await api.updateCustomer(sub.stripe_customer_id, {
           name: legalName,
           email,
           address: { line1: address.line1, line2: address.line2 ?? '', city: address.city, state: address.region ?? '', postal_code: address.postal, country: address.country },
@@ -551,10 +589,13 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
     if (!invoice) return refused('NOT_FOUND')
     if (invoice.razorpay_invoice_id) return invoice.invoice_url && isRazorpayInvoiceUrl(invoice.invoice_url) ? { ok: true, value: invoice.invoice_url } : refused('NO_PDF')
     if (!invoice.stripe_invoice_id) return refused('NO_PDF')
-    if (!stripe) return refused('NOT_CONNECTED')
+    const sub = await subscriptionRow()
+    // A partner's Stripe invoice is read with its key; after another account is connected, its old PDFs are Stripe's to give.
+    const api = sub ? await stripeOf(sub) : stripe
+    if (!api) return refused(sub?.billing_mode === 'own' ? 'NO_PDF' : 'NOT_CONNECTED')
     try {
-      const url = (await stripe.invoice(invoice.stripe_invoice_id)).invoice_pdf ?? null
-      if (!url || !/^https:\/\/([a-z0-9-]+\.)*stripe\.com\//.test(url)) return refused('NO_PDF')
+      const url = (await api.invoice(invoice.stripe_invoice_id)).invoice_pdf ?? null
+      if (!url || !isStripeUrl(url)) return refused('NO_PDF')
       return { ok: true, value: url }
     } catch (error) {
       return providerRefusal(error, 'NO_PDF')
@@ -562,56 +603,187 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
   }
 
   // Choose what to keep (SAAS §6.2): the plan the picks are for is a scheduled smaller one, the free plan a trial
-  // ends on, or else the plan the store is on now, whose limit applies at once.
-  const keepTarget = async (tx: ScopedSql, sub: BillingSubscriptionRow): Promise<{ plan: { id: string; name: string }; limit: number; from: Date | null } | null> => {
-    if (sub.next_plan_id && sub.next_plan_version !== null && sub.change_at) {
-      const limit = await selectPlanVersionAmount(tx, sub.next_plan_id, sub.next_plan_version, 'products')
-      return limit === null ? null : { plan: { id: sub.next_plan_id, name: sub.next_plan_name ?? '' }, limit, from: sub.change_at }
-    }
+  // ends on, or else the plan the store is on now, whose limits apply at once.
+  type ListArea = KeepArea | SellingArea
+  type KeepKey = 'products' | ListArea
+  const listAreas = [...keepAreas, ...sellingAreas] as const
+  const isSelling = (area: ListArea): area is SellingArea => (sellingAreas as readonly string[]).includes(area)
+  const planKey = (key: KeepKey) => (key !== 'products' && isSelling(key) ? planKeyOf[key] : key)
+  const keptAudit = { products: 'keepProducts', staff: 'keepStaff', suppliers: 'keepSuppliers', riders: 'keepRiders', offers: 'keepOffers', currencies: 'keepCurrencies', languages: 'keepLanguages' } as const
+  interface KeepTarget {
+    plan: { id: string; name: string }
+    from: Date | null
+    limitOf: (key: KeepKey) => Promise<number | null>
+    /** The enforced switches the plan has on (#1843). */
+    switchesOn: () => Promise<string[]>
+  }
+  const keepTarget = async (tx: ScopedSql, sub: BillingSubscriptionRow): Promise<KeepTarget | null> => {
+    const version = (planId: string, v: number) => ({
+      limitOf: async (key: KeepKey) => selectPlanVersionAmount(tx, planId, v, planKey(key)),
+      switchesOn: () => selectVersionSwitchesOn(tx, planId, v, enforcedSwitches),
+    })
+    if (sub.next_plan_id && sub.next_plan_version !== null && sub.change_at) return { plan: { id: sub.next_plan_id, name: sub.next_plan_name ?? '' }, from: sub.change_at, ...version(sub.next_plan_id, sub.next_plan_version) }
     if (sub.status === 'trial') {
       const free = await selectFreePlan(tx, partnerId, sub.currency)
-      const limit = free ? await selectPlanVersionAmount(tx, free.id, free.version, 'products') : null
-      return free && limit !== null ? { plan: { id: free.id, name: free.name }, limit, from: sub.trial_ends_at } : null
+      return free ? { plan: { id: free.id, name: free.name }, from: sub.trial_ends_at, ...version(free.id, free.version) } : null
     }
-    const limit = await productLimitOf(tx, storeId, now())
-    return limit === null ? null : { plan: { id: sub.plan_id, name: sub.plan_name }, limit, from: null }
+    return {
+      plan: { id: sub.plan_id, name: sub.plan_name },
+      from: null,
+      limitOf: async (key) => (await selectStoreEntitlement(tx, storeId, planKey(key), now())).amount,
+      switchesOn: () => selectSwitchesOnNow(tx, storeId, enforcedSwitches),
+    }
   }
+  /** A plan without offers or suppliers at all pauses every one, with nothing to choose; without `group_offers`, group offers aren't listed. */
+  interface KeepScope {
+    off: ListArea[]
+    groupOffers: boolean
+  }
+  const scopeOf = async (target: KeepTarget): Promise<KeepScope> => {
+    const on = await target.switchesOn()
+    const off: ListArea[] = [...(on.includes('offers') ? [] : ['offers' as const]), ...(on.includes('suppliers_enabled') ? [] : ['suppliers' as const])]
+    return { off, groupOffers: on.includes('group_offers') }
+  }
+  const groupOf = (scope: KeepScope, area: ListArea) => area !== 'offers' || scope.groupOffers
+  const capped = (limit: number | null) => Math.min(limit ?? UNLIMITED, UNLIMITED)
 
   const keepListMax = 200
+  const keepPeoplePage = 100
+  const keepPeopleKeptMax = 10_000
+
+  // Each listed area's reads: people (#1841), or live offers, currencies and languages (#1842).
+  const countIn = (tx: ScopedSql, area: ListArea, groupOffers = true) => (isSelling(area) ? countKeepSelling(tx, area, storeId, now(), groupOffers) : countKeepPeople(tx, area, storeId))
+  const keptOf = (tx: ScopedSql, area: ListArea, picks: readonly string[], limit: number, max: number, groupOffers = true) =>
+    isSelling(area) ? selectKeptSelling(tx, area, storeId, picks, limit, now(), max, groupOffers) : selectKeptPeople(tx, area, storeId, picks, limit, max)
+  const picksOf = async (tx: ScopedSql): Promise<Record<ListArea, string[]>> => ({ ...(await selectKeepPeoplePicks(tx, storeId)), ...(await selectKeepSellingPicks(tx, storeId)) })
+
+  // A page of the area from `offset`, and the offset of the next one, or null on the last.
+  const pageOf = async (tx: ScopedSql, area: ListArea, picks: readonly string[], limit: number, offset: number, groupOffers = true) => {
+    const rows = isSelling(area)
+      ? await selectKeepSelling(tx, area, storeId, picks, limit, now(), offset, keepPeoplePage + 1, groupOffers)
+      : await selectKeepPeople(tx, area, storeId, picks, limit, offset, keepPeoplePage + 1)
+    return { people: rows.slice(0, keepPeoplePage), next: rows.length > keepPeoplePage ? offset + keepPeoplePage : null }
+  }
+
+  const listArea = async (tx: ScopedSql, area: ListArea, limitOf: (key: KeepKey) => Promise<number | null>, picks: readonly string[], scope: KeepScope) => {
+    if (scope.off.includes(area)) return null
+    const group = groupOf(scope, area)
+    const limit = capped(await limitOf(area))
+    const total = await countIn(tx, area, group)
+    if (total <= limit) return null
+    const kept = await keptOf(tx, area, picks, limit, keepPeopleKeptMax, group)
+    const page = await pageOf(tx, area, picks, limit, 0, group)
+    return { limit, total, paused: total - kept.length, kept: kept.map((p) => p.id), always: kept.filter((p) => p.always).map((p) => p.id), ...page }
+  }
+
+  /** The next page of one area of Choose what to keep, after the first `planKeep` gives; null when it fits. */
+  const planKeepPeople = (rawArea: unknown, rawAfter: unknown) =>
+    system(async (tx) => {
+      const area = z.enum(listAreas).safeParse(rawArea)
+      const after = z.number().int().min(0).max(1_000_000).safeParse(rawAfter)
+      if (!area.success || !after.success) return null
+      const sub = await selectBillingSubscription(tx, storeId)
+      const target = sub ? await keepTarget(tx, sub) : null
+      if (!target) return null
+      const scope = await scopeOf(target)
+      const group = groupOf(scope, area.data)
+      const limit = capped(await target.limitOf(area.data))
+      if (scope.off.includes(area.data) || (await countIn(tx, area.data, group)) <= limit) return null
+      return pageOf(tx, area.data, (await picksOf(tx))[area.data], limit, after.data, group)
+    })
 
   const planKeep = () =>
     system(async (tx) => {
       const sub = await selectBillingSubscription(tx, storeId)
       const target = sub ? await keepTarget(tx, sub) : null
       if (!sub || !target) return null
-      const summary = await selectKeepSummary(tx, storeId, sub.keep_products ?? [], Math.min(target.limit, UNLIMITED), keepListMax)
-      return { ...target, limit: target.limit, products: summary.products, paused: summary.over, kept: summary.kept, waiting: summary.waiting }
+      const productLimit = await target.limitOf('products')
+      const picks = await picksOf(tx)
+      const scope = await scopeOf(target)
+      const [staff, suppliers, riders, offers, currencies, languages] = await Promise.all(listAreas.map((a) => listArea(tx, a, target.limitOf, picks[a], scope)))
+      const areas = { staff: staff ?? null, suppliers: suppliers ?? null, riders: riders ?? null, offers: offers ?? null, currencies: currencies ?? null, languages: languages ?? null }
+      // The on/off features a plan to come turns off, each paused when it takes effect (#1843); one already on applied them.
+      const targetOn = target.from === null ? null : await target.switchesOn()
+      const features = targetOn ? (await selectSwitchesOnNow(tx, storeId, enforcedSwitches)).filter((k) => !targetOn.includes(k)) : []
+      if (productLimit === null && features.length === 0 && Object.values(areas).every((a) => a === null)) return null
+      const limit = capped(productLimit)
+      const summary = await selectKeepSummary(tx, storeId, sub.keep_products ?? [], limit, keepListMax)
+      return { plan: target.plan, from: target.from, limit, products: summary.products, paused: summary.over, kept: summary.kept, waiting: summary.waiting, features, ...areas }
     })
 
-  const keepInput = z.array(z.guid()).max(10_000)
+  const keepInput = z.array(z.guid().transform((id) => id.toLowerCase())).max(10_000)
+  const codesInput = { currencies: z.array(z.string().regex(/^[A-Z]{3}$/)).max(200), languages: z.array(z.string().regex(/^[a-z]{2,3}-[A-Z]{2}$/)).max(200) }
 
-  const keepProducts = async (raw: unknown): Promise<StoreBillingResult<NonNullable<Awaited<ReturnType<typeof planKeep>>>>> => {
-    const ids = keepInput.safeParse(raw)
+  /** One area's picks: refused like keepProducts, applied now on the plan the store is on, else when the smaller plan takes effect. */
+  const keepIn = async (
+    raw: unknown,
+    area: KeepKey,
+    check: (tx: ScopedSql, picks: string[], limit: number, groupOffers: boolean) => Promise<StoreBillingRefusal | null>,
+    save: (tx: ScopedSql, picks: string[]) => Promise<void>,
+    input: z.ZodType<string[], unknown> = keepInput,
+  ): Promise<StoreBillingResult<NonNullable<Awaited<ReturnType<typeof planKeep>>>>> => {
+    const ids = input.safeParse(raw)
     if (!ids.success) return refused('INVALID_INPUT')
     const picks = [...new Set(ids.data)]
     const done = await system(async (tx): Promise<StoreBillingResult<null>> => {
       const sub = await selectBillingSubscription(tx, storeId, true)
       if (!sub) return refused('NO_SUBSCRIPTION')
       const target = await keepTarget(tx, sub)
-      if (!target || target.limit >= UNLIMITED) return refused('NOTHING_TO_KEEP')
-      if ((await selectKeepSummary(tx, storeId, [], target.limit, 0)).products <= target.limit) return refused('NOTHING_TO_KEEP')
-      if (picks.length > target.limit) return refused('TOO_MANY')
-      if ((await selectStoreProductIds(tx, storeId, picks)).length !== picks.length) return refused('NOT_FOUND')
-      await saveKeepPicks(tx, storeId, picks)
+      const limit = target ? capped(await target.limitOf(area)) : UNLIMITED
+      if (!target || limit >= UNLIMITED) return refused('NOTHING_TO_KEEP')
+      const scope = area === 'products' ? null : await scopeOf(target)
+      if (scope && area !== 'products' && scope.off.includes(area)) return refused('NOTHING_TO_KEEP')
+      const refusal = await check(tx, picks, limit, scope === null || area === 'products' || groupOf(scope, area))
+      if (refusal) return refused(refusal)
+      await save(tx, picks)
       // On the plan it is on, the picks apply now; a smaller plan to come applies them when it takes effect.
-      if (target.from === null) await keepWithinPlan(tx, storeId, now())
-      await activity.record(tx, entry(storeBillingAudit.keepProducts, [{ field: 'kept', before: null, after: String(picks.length) }]))
+      if (target.from === null) await keepAreaWithinPlan(tx, activity, storeId, area, now())
+      await activity.record(tx, entry(storeBillingAudit[keptAudit[area]], [{ field: 'kept', before: null, after: String(picks.length) }]))
       return { ok: true, value: null }
     })
     if (!done.ok) return done
     const after = await planKeep()
     return after ? { ok: true, value: after } : refused('NOTHING_TO_KEEP')
   }
+
+  const keepProducts = (raw: unknown) =>
+    keepIn(
+      raw,
+      'products',
+      async (tx, picks, limit) => {
+        if ((await selectKeepSummary(tx, storeId, [], limit, 0)).products <= limit) return 'NOTHING_TO_KEEP'
+        if (picks.length > limit) return 'TOO_MANY'
+        return (await selectStoreProductIds(tx, storeId, picks)).length !== picks.length ? 'NOT_FOUND' : null
+      },
+      (tx, picks) => saveKeepPicks(tx, storeId, picks),
+    )
+
+  const keepPeopleOf = (area: KeepArea) => (raw: unknown) =>
+    keepIn(
+      raw,
+      area,
+      async (tx, picks, limit) => {
+        if ((await countKeepPeople(tx, area, storeId)) <= limit) return 'NOTHING_TO_KEEP'
+        if (picks.length > limit) return 'TOO_MANY'
+        return (await selectKeepPeopleIds(tx, area, storeId, picks)).length !== picks.length ? 'NOT_FOUND' : null
+      },
+      (tx, picks) => saveKeepPeoplePicks(tx, area, storeId, picks),
+    )
+
+  // The main currency or language always stays and takes one of the limit's places, picked or not.
+  const keepSellingOf = (area: SellingArea) => (raw: unknown) =>
+    keepIn(
+      raw,
+      area,
+      async (tx, picks, limit, group) => {
+        if ((await countKeepSelling(tx, area, storeId, now(), group)) <= limit) return 'NOTHING_TO_KEEP'
+        if ((await selectKeepSellingIds(tx, area, storeId, picks, now(), group)).length !== picks.length) return 'NOT_FOUND'
+        const always = await selectKeptSelling(tx, area, storeId, [], 0, now(), keepListMax, group)
+        return new Set([...always.map((a) => a.id), ...picks]).size > limit ? 'TOO_MANY' : null
+      },
+      (tx, picks) => saveKeepSellingPicks(tx, area, storeId, picks),
+      area === 'offers' ? keepInput : codesInput[area],
+    )
 
   // Close my store (SAAS §4.2): cancelled now and read-only; a paid plan ends at its period's end on Stripe, and the
   // storefront sells until then; a trial ends at once. Data is kept 90 days, with the export offered (#337).
@@ -626,12 +798,13 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
         const cancelled = await cancelSubscription(planBilling, partnerId, sub.razorpay_subscription_id, sub.razorpay_mode)
         if (!cancelled.ok) return refused(cancelled.reason === 'PROVIDER_UNAVAILABLE' ? 'PROVIDER_UNAVAILABLE' : 'PAYMENT_FAILED')
         until = cancelled.value ?? sub.period_end
-      } else if (paidOf(sub) && sub.stripe_subscription_id && sub.billing_mode === 'dripfunnel') {
-        if (!stripe) return refused('NOT_CONNECTED')
+      } else if (paidOf(sub) && sub.stripe_subscription_id && (sub.billing_mode === 'dripfunnel' || onPartnerStripe(sub))) {
+        const api = await stripeOf(sub)
+        if (!api) return refused('NOT_CONNECTED')
         try {
-          const current = await stripe.subscription(sub.stripe_subscription_id)
-          if (current.schedule) await stripe.releaseSchedule(current.schedule)
-          const cancelled = await stripe.cancelAtPeriodEnd(current.id, `cancel:${storeId}:${sub.billing_revision}`)
+          const current = await api.subscription(sub.stripe_subscription_id)
+          if (current.schedule) await api.releaseSchedule(current.schedule)
+          const cancelled = await api.cancelAtPeriodEnd(current.id, `cancel:${storeId}:${sub.billing_revision}`)
           until = periodOf(cancelled)?.periodEnd ?? sub.period_end
         } catch (error) {
           return providerRefusal(error, 'PROVIDER_UNAVAILABLE')
@@ -662,7 +835,8 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
       if (!p.ok) return p
       const { sub, plan, current, amount, rank, interval, when } = p.value
       if (sub.billing_mode !== 'own') return refused('BILLED_BY_PARTNER')
-      if (amount === 0) return refused('INVALID_INPUT')
+      // A plan in any currency but INR is paid through Stripe (startStripeCheckout).
+      if (amount === 0 || planProviderOf(sub.currency) !== 'razorpay') return refused('INVALID_INPUT')
       const pick = { planId: plan.id, planVersion: plan.version, planName: plan.name, interval, currency: sub.currency, amount }
       if (!sub.razorpay_subscription_id) return when === 'now' ? startSubscription(billing, storeId, partnerId, pick) : refused('INVALID_INPUT')
       const at = now()
@@ -710,7 +884,56 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
     })
   }
 
-  return { subscription, planPayments, planCatalogue, usage, billingDetails, invoices, quotePlanChange, changePlan, setPaymentMethod, startPlanPayment, confirmPlanPayment, saveBillingDetails, downloadInvoice, planKeep, keepProducts, cancelStore }
+  /** Hides the partner's plan-change notice for every Owner (#1942); false when none is open. */
+  const dismissPlanNotice = () =>
+    system(async (tx) => {
+      const at = now()
+      if (!(await dismissNoticeRow(tx, storeId, caller.person.id, at))) return false
+      await activity.record(tx, entry(storeBillingAudit.dismissPlanNotice, [{ field: 'plan_notice', before: 'open', after: 'dismissed' }]))
+      return true
+    })
+
+  /** A first paid plan through Stripe Checkout on the partner's account (#1943; SAAS §7.5); later changes are changePlan's. */
+  const startStripePayment = async (raw: unknown) => {
+    const input = z.strictObject({ planId: z.guid(), interval: z.enum(['month', 'year']) }).safeParse(raw)
+    if (!input.success) return refused('INVALID_INPUT')
+    const billing = planBilling
+    if (!billing || !partnerStripe) return refused('BILLED_BY_PARTNER')
+    return claimed(async () => {
+      const p = await planned({ ...input.data, when: 'now' })
+      if (!p.ok) return p
+      const { sub, plan, amount, interval } = p.value
+      if (sub.billing_mode !== 'own') return refused('BILLED_BY_PARTNER')
+      if (amount === 0 || planProviderOf(sub.currency) !== 'stripe' || onPartnerStripe(sub)) return refused('INVALID_INPUT')
+      const details = await billingDetails()
+      const store = { id: storeId, partnerId, name: details?.legal_name ?? caller.store.name, email: details?.email ?? caller.person.email }
+      return startStripeCheckout(billing, { store, sub, plan, interval, amount, returnUrl: partnerStripe.returnUrl })
+    })
+  }
+
+  /** Back from Checkout: the session read back from Stripe; only then is the plan on (SAAS §7.5). */
+  const confirmStripePayment = async (raw: unknown) => {
+    const sessionId = z.string().regex(/^cs_(live|test)_[A-Za-z0-9]{10,200}$/).safeParse(raw)
+    if (!sessionId.success) return refused('INVALID_INPUT')
+    const billing = planBilling
+    if (!billing) return refused('BILLED_BY_PARTNER')
+    return claimed(async () => {
+      const before = await subscriptionRow()
+      if (!before?.stripe_mode) return refused('NOT_FOUND')
+      const result = await confirmStripeCheckout(billing, storeId, partnerId, before.stripe_mode, sessionId.data)
+      if (!result.ok) return result
+      const after = await subscriptionRow()
+      if (!after) return refused('NO_SUBSCRIPTION')
+      if (result.value === 'started') {
+        await system((tx) =>
+          activity.record(tx, entry(storeBillingAudit.changePlan, [{ field: 'plan', before: before.plan_id, after: after.plan_id }, { field: 'payment_method', before: null, after: after.payment_method_last4 ? `${after.payment_method_brand ?? ''} ${after.payment_method_last4}` : null }])),
+        )
+      }
+      return { ok: true as const, value: { subscription: subscriptionDto(after), outcome: result.value === 'started' ? 'captured' : 'already' } }
+    })
+  }
+
+  return { subscription, planDomain, planPayments, planCatalogue, usage, billingDetails, invoices, quotePlanChange, changePlan, setPaymentMethod, startPlanPayment, confirmPlanPayment, startStripePayment, confirmStripePayment, saveBillingDetails, downloadInvoice, planKeep, planKeepPeople, keepProducts, keepStaff: keepPeopleOf('staff'), keepSuppliers: keepPeopleOf('suppliers'), keepRiders: keepPeopleOf('riders'), keepOffers: keepSellingOf('offers'), keepCurrencies: keepSellingOf('currencies'), keepLanguages: keepSellingOf('languages'), cancelStore, dismissPlanNotice }
 }
 
 export type StoreBillingService = ReturnType<typeof createStoreBillingService>
