@@ -249,6 +249,21 @@ describe('store info', () => {
 })
 
 describe('currencies', () => {
+  const expectStopDialog = (code: string) => {
+    expect(dialog().getByRole('heading', { name: `Stop automatic ${code} conversion?` })).toBeTruthy()
+    expect(dialog().getByText(`${code} prices will no longer update automatically. You’ll need to enter a ${code} price for each product manually. Until you add a ${code} price, those products won’t be available for purchase in ${code}.`)).toBeTruthy()
+    expect(dialog().getByText('Note: Previously converted prices will be kept as starting prices, so you can edit them if needed.')).toBeTruthy()
+    expect(dialog().getAllByRole('button').map((b) => b.textContent)).toEqual([w.cancel, w.stopConfirm])
+  }
+
+  it('name the currency being added in the dialog that stops converting it', async () => {
+    await show()
+    const c = card(w.currencies)
+    fireEvent.change(c.getByRole('combobox', { name: w.addCurrency }), { target: { value: 'GBP' } })
+    fireEvent.click(c.getByRole('switch', { name: fillWords(w.convertNamed, { code: 'GBP' }) }))
+    expectStopDialog('GBP')
+  })
+
   it('show each one’s mode and a converted example at the reference rate, the removed ones left out', async () => {
     await show()
     const c = card(w.currencies)
@@ -263,7 +278,7 @@ describe('currencies', () => {
     // Each switch names its own currency, so a screen reader can tell them apart.
     expect(['USD', 'AED'].map((code) => c.getByRole('switch', { name: fillWords(w.convertNamed, { code }) }).getAttribute('aria-checked'))).toEqual(['true', 'false'])
     fireEvent.click(c.getByRole('switch', { name: fillWords(w.convertNamed, { code: 'USD' }) }))
-    expect(dialog().getByText(/You’ll type a USD price on each product/)).toBeTruthy()
+    expectStopDialog('USD')
     fireEvent.click(dialog().getByRole('button', { name: w.stopConfirm }))
     fireEvent.click(c.getByRole('button', { name: 'Remove AED' }))
     // Any currency with a rate can be added, the euro among them, and shows its example before it's saved.
