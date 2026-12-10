@@ -171,6 +171,7 @@ export const SignUp = ({ fromGoogle = false, google }: SignUpProps = {}) => {
   // The building view stays up while the API makes the store; it answers in the same request.
   useEffect(() => {
     if (view.kind !== 'building' || forced) return
+    window.funnel?.track('signup')
     // The answer is 'enrol' only for a held session, which no sign-up leads to now (#1008).
     const leave = setTimeout(() => void (view.enrol ? navigate({ to: '/sign-in', search: { step: 'enrol', next: '/home' } }) : navigate({ to: '/stores', search: { next: '/home' } })), 1200)
     return () => clearTimeout(leave)

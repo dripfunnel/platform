@@ -21,7 +21,7 @@ controls reach the states. `designs/DF Store Pricing.dc.html` says what each pla
 which is what the portal's plan gates and upgrade prompts follow. The prototype decides
 **behaviour**, `docs/` decides **scope and rules** ([../../README.md](../../README.md) §3).
 
-Last updated: 2026-12-01 (#1356: a join asked again after signing in, not answered from before). Before: 2026-11-25 (#1717: a supplier shows and hides its own product). Before: 2026-11-09 (#1367: a supplier sees its own lines' answers in either shipping mode, the access table's Orders row). Before: 2026-11-02 (#1008: 2-factor optional for everyone, Owners included, My profile, the settled 2-factor question). Before: 2026-11-01 (#1112: `/support/enter`, §6). Before: 2026-11-01 (#1111: the shell's reads in one request). Before: 2026-10-05.
+Last updated: 2026-12-10 (#1978: ad tracking on mystore.dripfunnel.com, §6). Before: 2026-12-01 (#1356: a join asked again after signing in, not answered from before). Before: 2026-11-25 (#1717: a supplier shows and hides its own product). Before: 2026-11-09 (#1367: a supplier sees its own lines' answers in either shipping mode, the access table's Orders row). Before: 2026-11-02 (#1008: 2-factor optional for everyone, Owners included, My profile, the settled 2-factor question). Before: 2026-11-01 (#1112: `/support/enter`, §6). Before: 2026-11-01 (#1111: the shell's reads in one request). Before: 2026-10-05.
 
 | Document | Covers |
 |---|---|
@@ -216,6 +216,12 @@ The shared structure is in [../README.md](../README.md) §2. On top of it:
 - **Regional by default**: every screen that differs by region is designed for a US, an EU
   and an Indian store; tax words, units and formats come from the store's settings.
 - **Phone first**: every screen works at 360 px, with camera upload for photos.
+- **Ad tracking on `mystore.dripfunnel.com` only** (#1978): `index.html` loads the
+  attribution snippet (`funnel-collect…/s.js`) and Google Tag Manager `GTM-MFMTTRCQ` on that
+  host and nowhere else. Consent is granted on load, with no banner. A sign-up sends `signup`
+  when it reaches the building view, and the store chooser sends `identify(me.id, { email })`
+  after every sign-up and sign-in. The calls use `window.funnel?.`, so they do nothing on
+  other hosts.
 
 ```
 apps/ui/store/src/

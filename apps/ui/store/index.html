@@ -13,6 +13,24 @@
           document.documentElement.dataset.theme = 'dark'
       } catch (e) {}
     </script>
+    <script>
+      if (location.hostname === 'mystore.dripfunnel.com') {
+        var s = document.createElement('script')
+        s.async = true
+        s.src = 'https://funnel-collect.dripfunnel-dev.workers.dev/s.js'
+        s.dataset.key = 'pk_gQcRGkglZTWEr8XS'
+        s.onload = function () { window.funnel && window.funnel.consent('granted') }
+        document.head.appendChild(s)
+
+        var g = document.createElement('script')
+        g.async = true
+        g.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-MFMTTRCQ'
+        document.head.appendChild(g)
+        window.dataLayer = window.dataLayer || []
+        window.gtag = function () { dataLayer.push(arguments) }
+        gtag('js', new Date())
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
