@@ -37,8 +37,10 @@ const loadCheckout = (): Promise<RazorpayConstructor> => {
 const answerSchema = z.object({ razorpay_payment_id: z.string(), razorpay_subscription_id: z.string(), razorpay_signature: z.string() })
 export type CheckoutAnswer = { paymentId: string; subscriptionId: string; signature: string }
 
+export type Payer = { name: string; email: string; phone: string | null }
+
 /** Opens Checkout on the subscription; the answer once paid, or null when the Owner closed it. */
-export const openCheckout = async (start: PlanCheckout, shop: { name: string; description: string }): Promise<CheckoutAnswer | null> => {
+export const openCheckout = async (start: PlanCheckout, shop: { name: string; description: string }, payer: Payer | null): Promise<CheckoutAnswer | null> => {
   const Razorpay = await loadCheckout()
   return new Promise((resolve, reject) => {
     const checkout = new Razorpay({
@@ -46,6 +48,8 @@ export const openCheckout = async (start: PlanCheckout, shop: { name: string; de
       subscription_id: start.subscriptionId,
       name: shop.name,
       description: shop.description,
+      // Editable on purpose: someone else may pay with their own card or UPI; billing keys on the store, not these.
+      ...(payer ? { prefill: { name: payer.name, email: payer.email, contact: payer.phone ?? undefined } } : {}),
       handler: (raw: unknown) => {
         const answer = answerSchema.safeParse(raw)
         if (answer.success) resolve({ paymentId: answer.data.razorpay_payment_id, subscriptionId: answer.data.razorpay_subscription_id, signature: answer.data.razorpay_signature })

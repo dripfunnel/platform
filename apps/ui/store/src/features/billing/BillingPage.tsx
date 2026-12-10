@@ -5,6 +5,7 @@ import '@dripfunnel/shared/ui/states.css'
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cancelStore, changePlan, confirmPlanPayment, confirmStripePlanPayment, invoicePdf, startPlanPayment, startStripePlanPayment, loadAllInvoices, loadBilling, loadMoreInvoices, quotePlanChange, type BillingDetails, type BillingInterval, type BillingRead, type CataloguePlan, type PlanChangeQuote, type PlanChangeWhen, type PlanPayments, type Subscription } from '../../api/billing'
+import { loadProfile } from '../../api/profile'
 import { harnessEnabled, harnessSearch } from '../../harness'
 import { fill, formatCount, formatTime, messages, plural } from '../../messages'
 import { downloadCsv } from '../common/download'
@@ -144,11 +145,11 @@ export const BillingPage = () => {
     }
     let inCheckout = false
     const changed = pay
-      ? startPlanPayment(change.plan.id, change.interval, when)
-          .then((start) => {
+      ? Promise.all([startPlanPayment(change.plan.id, change.interval, when), loadProfile().catch(() => null)])
+          .then(([start, payer]) => {
             inCheckout = true
             openChange(null)
-            return openCheckout(start, { name: sub.partnerName, description: fill(words.change.checkoutLine, { plan: change.plan.name }) })
+            return openCheckout(start, { name: sub.partnerName, description: fill(words.change.checkoutLine, { plan: change.plan.name }) }, payer)
           })
           .then(async (answer) => (answer ? (await confirmPlanPayment(answer)).subscription : Promise.reject(new Error('closed'))))
       : changePlan(change.plan.id, change.interval, when)
