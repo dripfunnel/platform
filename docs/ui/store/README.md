@@ -218,8 +218,9 @@ The shared structure is in [../README.md](../README.md) §2. On top of it:
 - **Phone first**: every screen works at 360 px, with camera upload for photos.
 - **Ad tracking on `mystore.dripfunnel.com` only** (#1978): `index.html` loads the
   attribution snippet (`funnel-collect…/s.js`) and Google Tag Manager `GTM-MFMTTRCQ` on that
-  host and nowhere else. Consent is granted on load, with no banner. A sign-up sends `signup`
-  once, when the store is made, and the store chooser sends `identify(me.id)` (no email) after
+  host and nowhere else. Calls made before it loads are queued and replayed. Consent is granted
+  by default (`data-consent`), with no banner. A sign-up sends `signup` once, when its last step
+  succeeds (the store, or the number's code), and the store chooser sends `identify(me.id)` (no email) after
   every sign-up and sign-in. The calls use `window.funnel?.`, so they do nothing on
   other hosts.
 
