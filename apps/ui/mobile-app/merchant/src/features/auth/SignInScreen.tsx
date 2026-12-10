@@ -29,6 +29,7 @@ export function SignInScreen() {
   const go = (next: NextScreen) => {
     if (next === 'second-factor') router.push('/two-step')
     if (next === 'enrol') router.push('/enrol')
+    if (next === 'sign-up') router.push('/sign-up')
   }
 
   const withGoogle = async () => {

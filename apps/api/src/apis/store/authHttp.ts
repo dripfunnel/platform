@@ -11,7 +11,7 @@ export type Refusal =
   // A portal code's channel (ACCESS.md §4, #1506): one that is off, SMS within 20 s of WhatsApp, or a sign-up step skipped.
   | { code: 'CHANNEL_OFF' | 'STEP_SKIPPED' }
   | { code: 'TOO_SOON'; seconds: number }
-  // Google sign-in (#1046): no account for Google's address, Google's answer refused, or no Google here.
+  // Google sign-in (#1046): an invited address not yet joined, Google's answer refused, or no Google here.
   | { code: 'NO_ACCOUNT' | 'GOOGLE_REFUSED' | 'GOOGLE_UNAVAILABLE' }
   | { code: 'INVALID_INPUT' | 'INVALID_EMAIL' | 'INVALID_SUBDOMAIN' | 'COUNTRY_UNAVAILABLE' | 'SIGNUP_CLOSED' | 'SIGNUP_EXPIRED' }
   | { code: 'NAME_REQUIRED' | 'WEAK_PASSWORD' | 'RESET_INVALID' | 'INVITATION_USED' | 'INVITATION_REPLACED' | 'INVITATION_INVALID' | 'EMAIL_CHANGE_INVALID' }

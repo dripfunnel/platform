@@ -191,9 +191,19 @@
       "UNAUTHENTICATED": "Your sign-in timed out. Start again."
     },
     "google": {
-      "NO_ACCOUNT": "There’s no account for that Google address here. Sign in with your email and password instead.",
+      "NO_ACCOUNT": "That Google address can’t start a new store here. If you were invited, open the invitation email to join; otherwise sign in with your email and password.",
       "GOOGLE_REFUSED": "Google’s answer couldn’t be checked, so you weren’t signed in. Try again.",
-      "GOOGLE_UNAVAILABLE": "Google sign-in is off for this app right now. Sign in with your email and password."
+      "GOOGLE_UNAVAILABLE": "Google sign-in is off for this app right now. Sign in with your email and password.",
+      "SIGNUP_CLOSED": "New stores can’t be created here right now."
+    },
+    "signUp": {
+      "SIGNUP_CLOSED": "New stores can’t be created here right now.",
+      "SIGNUP_EXPIRED": "This sign-up timed out. Go back and continue with Google again.",
+      "NAME_REQUIRED": "Give your store a name.",
+      "INVALID_SUBDOMAIN": "Use letters, numbers and hyphens for the web address.",
+      "SUBDOMAIN_TAKEN": "That address is taken. Try another.",
+      "COUNTRY_UNAVAILABLE": "Choose a country.",
+      "WRONG_CODE_TRIES": "That code doesn’t match. {triesLeft} tries left."
     },
     "password": {
       "INVALID_CREDENTIALS": "That isn’t your current password."
@@ -608,7 +618,37 @@
     "signOutLink": "Sign out",
     "signOutTitle": "Sign out?",
     "signOutBody": "Signs you out of every store on this device.",
-    "signOutConfirm": "Sign out"
+    "signOutConfirm": "Sign out",
+    "signUp": {
+      "stepStore": "Step 3 of 4 · Your store",
+      "stepStoreLast": "Step 3 of 3 · Your store",
+      "stepPhone": "Step 4 of 4 · Verify phone",
+      "storeTitle": "Tell us about your store",
+      "storeSub": "There’s no account for {email} yet, so let’s create your store. Just the basics — you can change all of it later.",
+      "storeName": "Store name",
+      "storePlaceholder": "e.g. Juniper & Co.",
+      "storeHelp": "Shoppers see this everywhere.",
+      "address": "Web address",
+      "addressPlaceholder": "juniper",
+      "addressHelp": "Your shop will be at {address}. You can connect your own domain later.",
+      "addressHelpNone": "You can connect your own domain later.",
+      "country": "Country",
+      "storeContinue": "Continue",
+      "storeBuild": "Create my store",
+      "nameMissing": "Give your store a name.",
+      "taken": "That address is taken. Try {suggestions}.",
+      "or": "or",
+      "phoneTitle": "Last step: your phone",
+      "phoneSub": "We send you a code on WhatsApp so nobody else can open a store in your name. We won’t call or share your number.",
+      "phoneSend": "Send me a code",
+      "codeTitle": "Enter the code we sent",
+      "codeSub": "Type the 6-digit code we sent to your phone.",
+      "codeVerify": "Verify and build my store",
+      "skipped": "Your number isn’t needed any more. Check your store’s details, then create your store.",
+      "buildingTitle": "Setting up {store}",
+      "buildingSub": "Opening your store…",
+      "yourStore": "your store"
+    }
   },
   "profile": {
     "title": "My profile",

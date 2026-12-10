@@ -35,6 +35,13 @@ export const knownErrorCodes = [
   // A portal code's channel (ACCESS.md §4, #1506): one that is off, or SMS asked for within 20 s of WhatsApp (with `seconds`).
   'CHANNEL_OFF',
   'TOO_SOON',
+  // A Google sign-up's steps (ACCESS.md §2): SUBDOMAIN_TAKEN carries `suggestions`.
+  'SIGNUP_CLOSED',
+  'SIGNUP_EXPIRED',
+  'INVALID_SUBDOMAIN',
+  'SUBDOMAIN_TAKEN',
+  'COUNTRY_UNAVAILABLE',
+  'STEP_SKIPPED',
   // The catalogue's refusals (apps/api src/apis/store/products.ts, inventory.ts, approval.ts, story.ts, assets.ts).
   'CATEGORY_REFUSED',
   'TOO_MANY_OPTIONS',

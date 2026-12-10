@@ -2,6 +2,7 @@ import { createSessionStore, type SessionStorage } from '../../session/sessionSt
 import { t } from '../../messages'
 import { createPendingStore } from './pending'
 import { confirmEnrolCode, failureOf, finishEnrol, sendEnrolCode, sendSignInCode, signOut, startGoogleSignIn, startSignIn, submitBackupCode, submitCode } from './signInFlow'
+import { sendSignupCode, signUpErrorText, storeDraftProblem, submitSignupCode, submitStore } from './signUpFlow'
 
 type Call = { path: string; body: Record<string, unknown>; authorization: string | null; credentials: string | undefined }
 
@@ -282,8 +283,8 @@ describe('signing in with Google', () => {
     await expect(startGoogleSignIn(owner.deps, 'id')).resolves.toBe('enrol')
   })
 
-  it('words no account, a refused token and Google turned off, and takes the lock to its screen', async () => {
-    for (const [code, key] of [['NO_ACCOUNT', 'NO_ACCOUNT'], ['GOOGLE_REFUSED', 'GOOGLE_REFUSED'], ['GOOGLE_UNAVAILABLE', 'GOOGLE_UNAVAILABLE']] as const) {
+  it('words an invited address, a refused token, Google turned off and sign-up closed, and takes the lock to its screen', async () => {
+    for (const [code, key] of [['NO_ACCOUNT', 'NO_ACCOUNT'], ['GOOGLE_REFUSED', 'GOOGLE_REFUSED'], ['GOOGLE_UNAVAILABLE', 'GOOGLE_UNAVAILABLE'], ['SIGNUP_CLOSED', 'SIGNUP_CLOSED']] as const) {
       const { deps } = setup({ '/api/auth/google/token': () => refusal(code) })
       const failed = await startGoogleSignIn(deps, 'id').catch((e: unknown) => e)
       expect(failureOf(failed, 'google').message).toBe(t(`errors.google.${key}`))
@@ -293,3 +294,49 @@ describe('signing in with Google', () => {
   })
 })
 
+
+describe('a Google sign-up from Sign in', () => {
+  const standing = { ok: true, step: 'store', name: 'Nadia Khan', email: 'nadia@gmail.example', countries: [{ code: 'DE', name: 'Germany', currency: 'EUR' }, { code: 'IN', name: 'India', currency: 'INR' }], suggestedCountry: 'IN', shopDomain: 'northstar.shop', codeChannels: { whatsapp: true, sms: true } }
+  const started = (routes: Parameters<typeof portal>[0] = {}) =>
+    setup({ '/api/auth/google/token': () => ({ ok: true, step: 'sign-up', signupToken: 'signup-token' }), '/api/auth/sign-up/resume': () => standing, ...routes })
+  const draft = { storeName: 'Nadia’s Café', subdomain: '', country: 'IN' }
+
+  it('starts at the store step on the API’s country, carrying the sign-up as a bearer', async () => {
+    const { deps, pending, calls, session } = started()
+    await expect(startGoogleSignIn(deps, 'id')).resolves.toBe('sign-up')
+    expect(pending.get()).toMatchObject({ step: 'sign-up', token: 'signup-token', phase: 'store', email: 'nadia@gmail.example', draft: { country: 'IN' } })
+    expect(calls[1]).toMatchObject({ path: '/api/auth/sign-up/resume', authorization: 'Bearer signup-token' })
+    expect(session.token()).toBeNull()
+  })
+
+  it('sends the address the name suggests, then the number’s code, and opens the Owner’s session with the store made', async () => {
+    const { deps, pending, calls, session } = started({
+      '/api/auth/sign-up/store': () => ({ ok: true, step: 'phone', codeChannels: { whatsapp: true, sms: true } }),
+      '/api/auth/sign-up/send-phone': () => ({ ok: true, hint: '•••• 1234', channel: 'whatsapp', codeChannels: { whatsapp: true, sms: true } }),
+      '/api/auth/sign-up/verify-phone': () => ({ ok: true, step: 'done', storeId: 's1', token: 'owner-token' }),
+    })
+    await startGoogleSignIn(deps, 'id')
+    await expect(submitStore(deps, draft)).resolves.toBe('phone')
+    expect(calls.at(-1)).toMatchObject({ body: { storeName: 'Nadia’s Café', subdomain: 'nadia-s-cafe', country: 'IN' }, authorization: 'Bearer signup-token' })
+    await expect(sendSignupCode(deps, ' +919845011234 ')).resolves.toBeNull()
+    expect(pending.get()).toMatchObject({ phase: 'phone', sent: { channel: 'whatsapp', hint: '•••• 1234' } })
+    await expect(submitSignupCode(deps, '123456')).resolves.toBe('done')
+    expect(session.token()).toBe('owner-token')
+    expect(pending.get()).toBeNull()
+  })
+
+  it('makes the store at the store step while the partner’s WhatsApp is off', async () => {
+    const { deps, session } = started({ '/api/auth/sign-up/store': () => ({ ok: true, step: 'done', storeId: 's1', token: 'owner-token' }) })
+    await startGoogleSignIn(deps, 'id')
+    await expect(submitStore(deps, draft)).resolves.toBe('done')
+    expect(session.token()).toBe('owner-token')
+  })
+
+  it('names the free addresses when one is taken, and checks the store step before sending it', async () => {
+    const { deps } = started({ '/api/auth/sign-up/store': () => refusal('SUBDOMAIN_TAKEN', { suggestions: ['nadia-co', 'nadia-shop'] }) })
+    await startGoogleSignIn(deps, 'id')
+    expect(signUpErrorText(await submitStore(deps, draft).catch((e: unknown) => e))).toBe(t('auth.signUp.taken', { suggestions: `nadia-co ${t('auth.signUp.or')} nadia-shop` }))
+    expect(storeDraftProblem({ ...draft, storeName: ' ' })).toBe(t('auth.signUp.nameMissing'))
+    expect(storeDraftProblem({ ...draft, storeName: '!!!' })).toBe(t('errors.signUp.INVALID_SUBDOMAIN'))
+  })
+})
