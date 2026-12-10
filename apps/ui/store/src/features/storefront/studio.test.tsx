@@ -672,7 +672,7 @@ describe('discarding in the studio', () => {
 
 describe('publishing from the studio', () => {
   const p = words.publish
-  const runOf = (step: PublishRun['step'], more: Partial<PublishRun> = {}): PublishRun => ({ id: 'r1', step, version: 13, repairAttempts: 0, checks: [], bisectMessageId: null, ...more })
+  const runOf = (step: PublishRun['step'], more: Partial<PublishRun> = {}): PublishRun => ({ id: 'r1', step, error: null, version: 13, repairAttempts: 0, checks: [], bisectMessageId: null, ...more })
 
   it('asks first, naming the version, the address and the way back, then follows the publish', async () => {
     const { onRun } = await show()

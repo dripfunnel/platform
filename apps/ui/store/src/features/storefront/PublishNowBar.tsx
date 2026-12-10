@@ -4,6 +4,7 @@ import type { StorefrontMeters } from '../../api/storefront'
 import type { PublishRun, PublishStep } from '../../api/studio'
 import { fill, formatTime, messages, plural } from '../../messages'
 import { refusalIn } from '../common/refusal'
+import { publishFailedReason } from './overviewView'
 import type { StorefrontApi } from './storefrontApi'
 import { usePublishRun } from './usePublishRun'
 
@@ -32,7 +33,10 @@ export const PublishNowBar = ({ catalogue, canEdit, canUpgrade, api, run, onRun,
     (answer: PublishRun | null) => {
       onRun(null)
       setStep(null)
-      if (answer?.step === 'failed' || answer?.step === 'rolled_back') setError(words.failed)
+      if (answer?.step === 'failed' || answer?.step === 'rolled_back') {
+        const reason = publishFailedReason(answer.error)
+        setError(reason ? fill(words.failedBecause, { reason }) : words.failed)
+      }
       onDone(answer?.step === 'live' ? words.done : null)
     },
     [onRun, onDone],

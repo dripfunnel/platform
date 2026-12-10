@@ -18,11 +18,16 @@ export const liveHost = (domains: StorefrontDomains): string | null =>
 /** A build from before #680 refuses every frame, as does one made for another portal (storefront ARCHITECTURE §3.5). */
 export const canFrameLive = (portalOrigin: string | null, here: string): boolean => portalOrigin !== null && portalOrigin === here
 
+/** Why a publish didn't stay live, from its error code; null when the code names no reason we word. */
+export const publishFailedReason = (error: string | null | undefined): string | null => {
+  const reasons: Record<string, string | undefined> = words.overview.rolledBackReasons
+  return reasons[error ?? ''] ?? null
+}
+
 /** "We put version N−1 back: …" until a later publish goes live; it names the version live again, as `PortalStorefront` does. */
 export const rolledBackNotice = ({ lastPublish, live }: StorefrontOverview): string | null => {
   if (lastPublish?.state !== 'rolled_back' || !live) return null
-  const reasons: Record<string, string | undefined> = words.overview.rolledBackReasons
-  return fill(words.studio.publish.rolledBack, { number: String(live.number), reason: reasons[lastPublish.error ?? ''] ?? words.studio.publish.rolledBackFallback })
+  return fill(words.studio.publish.rolledBack, { number: String(live.number), reason: publishFailedReason(lastPublish.error) ?? words.studio.publish.rolledBackFallback })
 }
 
 /** A first site starts from the category's own template (store_category.template_key); without one the gallery opens. */
