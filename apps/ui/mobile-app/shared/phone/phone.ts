@@ -18,17 +18,6 @@ export const callingCodes: readonly { country: string; dial: string }[] = byCode
 
 export const dialOf = (country: string): string | null => callingCodes.find((c) => c.country === country)?.dial ?? null
 
-const sorted = new Map<string, readonly { country: string; dial: string; name: string }[]>()
-
-/** The countries by name in the shopper's language, worked out once per language. */
-export const countryOptions = (locale: string) => {
-  const known = sorted.get(locale)
-  if (known) return known
-  const names = new Intl.DisplayNames([locale], { type: 'region' })
-  const options = callingCodes.map((c) => ({ ...c, name: names.of(c.country) ?? c.country })).sort((a, b) => a.name.localeCompare(b.name, locale))
-  sorted.set(locale, options)
-  return options
-}
 
 /**
  * A number split into its country and the rest. The longest calling code that fits wins; `preferred` breaks a tie (+1

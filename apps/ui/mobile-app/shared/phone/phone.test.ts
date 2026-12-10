@@ -36,8 +36,13 @@ describe('a phone field that starts on the store’s country', () => {
 })
 
 describe('the copy of storefront-core’s table', () => {
+  // The mobile apps have no country list, so the copy leaves out core's countryOptions.
   it('stays the same as core’s, from the calling codes down', () => {
-    const below = (file: string) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n').split('// ITU-T E.164 calling codes')[1]
+    const below = (file: string) =>
+      readFileSync(file, 'utf8')
+        .replaceAll('\r\n', '\n')
+        .split('// ITU-T E.164 calling codes')[1]
+        ?.replace(/\nconst sorted[\s\S]*?\n}\n/, '\n')
     const core = below(join(__dirname, '../../../../../packages/storefront-core/src/checkout/phone.ts'))
     expect(core).toBeTruthy()
     expect(below(join(__dirname, 'phone.ts'))).toBe(core)
