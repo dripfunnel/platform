@@ -20,9 +20,10 @@
     "country": "Country",
     "countryPlaceholder": "Choose a country",
     "phone": "Mobile number",
-    "phoneHelp": "With your country code, like +91 98123 45678.",
+    "phoneHelp": "The code starts on the country you choose. Pick another if your number is from somewhere else.",
+    "countryCode": "Country code",
     "submit": "Create account",
-    "missing": "Fill in every field, with a valid work email and a mobile number that starts with +.",
+    "missing": "Fill in every field, with a valid work email and your full mobile number.",
     "invalid": "Something in the form isn’t right. Check each field and try again.",
     "haveAccount": "Already a partner? Sign in",
     "code": {

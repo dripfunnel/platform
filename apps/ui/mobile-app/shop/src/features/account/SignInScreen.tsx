@@ -10,6 +10,7 @@ import { Field } from '../common/fields'
 import { Button, Resource, ScreenHeader, StateMessage } from '../common/ui'
 import { useAction } from '../common/useAction'
 import { useOperation } from '../common/useOperation'
+import { useStoreCountry } from '../common/useStoreCountry'
 import { compact, emailPattern, isPhone, type Problem } from './validation'
 
 /** Back to where the shopper came from (Account, or later the checkout), as the website goes on to `?next=`. */
@@ -96,6 +97,7 @@ function EmailSignIn() {
 
 function PhoneSignIn() {
   const { client, startSession } = useShop()
+  const country = useStoreCountry(client)
   const leave = useLeaveAuth()
   const { colors } = useTheme()
   const action = useAction()
@@ -129,8 +131,8 @@ function PhoneSignIn() {
   if (sentTo === null) {
     return (
       <View style={styles.form}>
-        <Field label={t('auth.phone')} value={phone} onChangeText={setPhone} error={problemText(problem, t('form.invalidPhone'))} autoComplete="tel" keyboardType="phone-pad" textContentType="telephoneNumber" />
-        <Text style={{ color: colors.muted, fontSize: 13 }}>{t('auth.phoneHelp')}</Text>
+        <Field label={t('auth.phone')} dialCountry={country} value={phone} onChangeText={setPhone} error={problemText(problem, t('form.invalidPhone'))} autoComplete="tel" keyboardType="phone-pad" textContentType="telephoneNumber" />
+        <Text style={{ color: colors.muted, fontSize: 13 }}>{t(country ? 'auth.phoneHelp' : 'auth.phoneHelpWithCode')}</Text>
         <Refusal code={action.error} />
         <Button saves label={t('auth.sendCode')} busy={action.busy} onPress={() => void send()} />
         <Text style={{ color: colors.muted, fontSize: 13 }}>{t('auth.phoneNote')}</Text>

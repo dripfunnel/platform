@@ -304,7 +304,7 @@ export const SignUp = ({ fromGoogle = false, google }: SignUpProps = {}) => {
                 <CodeResend sent={view.sent} channels={view.channels} wait={wait} busy={busy} onSend={(channel) => resend(view, channel)} />
               </>
             ) : (
-              <Field label={words.fields.phone} type="tel" inputMode="tel" autoComplete="tel" placeholder={words.fields.phonePlaceholder} value={phone} onValue={setPhone} />
+              <Field label={words.fields.phone} type="tel" inputMode="tel" autoComplete="tel" placeholder={words.fields.phonePlaceholder} country={draft.country || undefined} value={phone} onValue={setPhone} />
             )}
             <Primary busy={busy}>{view.sent ? su.su4.primaryVerify : su.su4.primarySend}</Primary>
           </form>

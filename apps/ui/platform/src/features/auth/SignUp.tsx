@@ -1,7 +1,7 @@
 // States (?state=): code, sent, invalid, notConnected, rateLimited. The prototype has no partner sign-up,
 // so this is the sign-in card's form (SignIn.tsx) with the fields SAAS.md §3.2 asks for, then the number's code.
 import { looksLikeEmail, sellingCountries } from '@dripfunnel/shared/format'
-import { afterRefusedSend, CodeResend, useResendWait, useScreenState, type CodeChannel, type CodeChannels, type SentCode } from '@dripfunnel/shared/ui'
+import { afterRefusedSend, CodeResend, PhoneInput, useResendWait, useScreenState, type CodeChannel, type CodeChannels, type SentCode } from '@dripfunnel/shared/ui'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useId, useState } from 'react'
 import { sendSignUpCode, signUp, verifySignUpCode, type AuthRefusal, type SignUpForm } from '../../api/auth'
@@ -183,7 +183,7 @@ export const SignUp = () => {
         </div>
         <div className="df-field">
           <label htmlFor={ids.phone}>{words.phone}</label>
-          <input id={ids.phone} type="tel" inputMode="tel" autoComplete="tel" maxLength={24} aria-describedby={ids.phoneHelp} value={form.phone} onChange={set('phone')} />
+          <PhoneInput id={ids.phone} aria-describedby={ids.phoneHelp} value={form.phone} onValue={(phone) => setForm((f) => ({ ...f, phone }))} country={form.country || undefined} locale={locale} countryLabel={words.countryCode} />
           <p id={ids.phoneHelp} className="df-field-hint">
             {words.phoneHelp}
           </p>

@@ -1,17 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { isApiError } from '@dripfunnel/mobile-shared/graphql'
 import { useTheme } from '@dripfunnel/mobile-shared/theme'
 import type { Account } from '../../api/account'
 import { setBusiness, setContact, type Cart, type CartChange } from '../../api/cart'
 import { useShop } from '../../api/ShopContext'
-import { fetchStoreCountry } from '../../api/store'
 import { t } from '../../messages'
 import { compact, emailPattern, isPhone, type Problem } from '../account/validation'
 import { errorKey } from '../common/errors'
 import { Field } from '../common/fields'
 import { Button } from '../common/ui'
 import { useAction } from '../common/useAction'
+import { useStoreCountry } from '../common/useStoreCountry'
 
 type Props = { cart: Cart; account: Account | null; apply: (change: CartChange) => Promise<void>; next: () => void }
 
@@ -31,20 +31,10 @@ export function ContactStep({ cart, account, apply, next }: Props) {
   const [email, setEmail] = useState(cart.email || account?.email || '')
   const [phone, setPhone] = useState(cart.phone || account?.phone || '')
   const [problems, setProblems] = useState<{ email?: Problem; phone?: Problem; businessName?: Problem; taxId?: Problem }>({})
-  const [india, setIndia] = useState(false)
+  const country = useStoreCountry(client)
   const [businessOpen, setBusinessOpen] = useState(cart.business !== null)
   const [businessName, setBusinessName] = useState(cart.business?.name ?? '')
   const [taxId, setTaxId] = useState(cart.business?.taxId ?? '')
-
-  useEffect(() => {
-    let live = true
-    void fetchStoreCountry(client)
-      .catch(() => null)
-      .then((country) => live && setIndia(country === 'IN'))
-    return () => {
-      live = false
-    }
-  }, [client])
 
   const save = async () => {
     const found: typeof problems = {}
@@ -83,9 +73,9 @@ export function ContactStep({ cart, account, apply, next }: Props) {
       </Text>
       <Field label={t('checkout.contact.email')} value={email} onChangeText={setEmail} error={message(problems.email, 'form.invalidEmail')} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
       <Text style={{ color: colors.muted, fontSize: 13 }}>{t('checkout.contact.emailHelp')}</Text>
-      <Field label={t('checkout.contact.phone')} value={phone} onChangeText={setPhone} error={message(problems.phone, 'form.invalidPhone')} optional autoComplete="tel" keyboardType="phone-pad" textContentType="telephoneNumber" />
+      <Field label={t('checkout.contact.phone')} dialCountry={country} value={phone} onChangeText={setPhone} error={message(problems.phone, 'form.invalidPhone')} optional autoComplete="tel" keyboardType="phone-pad" textContentType="telephoneNumber" />
       <Text style={{ color: colors.muted, fontSize: 13 }}>{t('checkout.contact.phoneHelp')}</Text>
-      {(india || cart.business) && !businessOpen ? (
+      {(country === 'IN' || cart.business) && !businessOpen ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: false }} onPress={() => setBusinessOpen(true)} style={styles.link}>
           <Text style={{ color: colors.link, fontWeight: '700' }}>{t('checkout.contact.business.open')}</Text>
         </Pressable>

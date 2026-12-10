@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
 import { t } from '../../messages'
+import { DialCode, useFixedDial } from '@dripfunnel/mobile-shared/phone'
 import { useTheme } from '@dripfunnel/mobile-shared/theme'
 
 type Props = {
@@ -13,20 +14,24 @@ type Props = {
   secret?: boolean
   /** Digits and codes: wide letter-spacing in a monospace face. */
   code?: boolean
+  /** A phone number: the store's flag and code in front of it, and the value given back as E.164. */
+  dialCountry?: string | null | undefined
 } & Pick<TextInputProps, 'keyboardType' | 'autoComplete' | 'textContentType' | 'maxLength' | 'placeholder' | 'autoCapitalize' | 'returnKeyType' | 'onSubmitEditing' | 'editable'>
 
 // A labelled field 50 px tall (DESIGN.md §4), so the label is the accessibility name and the keyboard type fits the value.
-export function TextField({ label, value, onChangeText, help, invalid = false, secret = false, code = false, autoCapitalize = 'none', ...input }: Props) {
+export function TextField({ label, value, onChangeText, help, invalid = false, secret = false, code = false, dialCountry, autoCapitalize = 'none', ...input }: Props) {
   const { colors, radii } = useTheme()
   const [shown, setShown] = useState(false)
+  const dial = useFixedDial(value, dialCountry, onChangeText)
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <View style={[styles.box, { borderColor: invalid ? colors.danger : colors.fieldBorder, backgroundColor: colors.surface, borderRadius: radii.button }]}>
+        {dial.code ? <DialCode code={dial.code} /> : null}
         <TextInput
           accessibilityLabel={label}
-          value={value}
-          onChangeText={onChangeText}
+          value={dial.shown}
+          onChangeText={dial.onChangeText}
           secureTextEntry={secret && !shown}
           autoCapitalize={autoCapitalize}
           autoCorrect={false}

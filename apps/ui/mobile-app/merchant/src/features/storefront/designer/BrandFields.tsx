@@ -6,6 +6,7 @@ import { Chip } from '../../common/Chip'
 import { SectionCard } from '../../common/SectionCard'
 import { TextArea } from '../../common/TextArea'
 import { TextField } from '../../common/TextField'
+import { useStoreCountry } from '../../common/useStoreCountry'
 import type { BrandForm, FormProblem } from './brandDraft'
 import { ImageField } from './ImageField'
 
@@ -15,6 +16,7 @@ const voices = ['warm', 'calm', 'bold', 'elegant', 'expert'] as const
 
 // The brand's fields (FIRST-RELEASE (store) §14), for the first-visit step and Site settings › Brand: name and logo, favicon and colours, the words about the shop, social links and public contact.
 export function BrandFields({ form, onChange, editable, problem }: Props) {
+  const country = useStoreCountry()
   const { colors } = useTheme()
   const at = (field: string) => (problem?.field === field ? problem.text : undefined)
   const setAddress = (key: keyof BrandForm['contactAddress'], value: string) => onChange({ contactAddress: { ...form.contactAddress, [key]: value } })
@@ -61,7 +63,7 @@ export function BrandFields({ form, onChange, editable, problem }: Props) {
       </SectionCard>
       <SectionCard title={t('storefront.brand.sections.contact')} sub={t('storefront.brand.sections.contactHelp')}>
         <TextField label={t('storefront.brand.email')} value={form.contactEmail} onChangeText={(contactEmail) => onChange({ contactEmail })} editable={editable} maxLength={brandLimits.email} keyboardType="email-address" autoComplete="email" invalid={at('contactEmail') !== undefined} help={at('contactEmail')} />
-        <TextField label={t('storefront.brand.phone')} value={form.contactPhone} onChangeText={(contactPhone) => onChange({ contactPhone })} editable={editable} maxLength={brandLimits.phone} keyboardType="phone-pad" autoComplete="tel" />
+        <TextField label={t('storefront.brand.phone')} dialCountry={country} value={form.contactPhone} onChangeText={(contactPhone) => onChange({ contactPhone })} editable={editable} maxLength={brandLimits.phone} keyboardType="phone-pad" autoComplete="tel" />
         <TextField label={t('storefront.brand.street')} value={form.contactAddress.street} onChangeText={(value) => setAddress('street', value)} editable={editable} maxLength={brandLimits.street} autoCapitalize="words" invalid={at('contactAddress') !== undefined} help={at('contactAddress')} />
         <TextField label={t('storefront.brand.city')} value={form.contactAddress.city} onChangeText={(value) => setAddress('city', value)} editable={editable} maxLength={brandLimits.city} autoCapitalize="words" />
         <TextField label={t('storefront.brand.postal')} value={form.contactAddress.postal} onChangeText={(value) => setAddress('postal', value)} editable={editable} maxLength={brandLimits.postal} />

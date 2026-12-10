@@ -34,7 +34,7 @@ describe('a mobile number field', () => {
     fireEvent.change(code(), { target: { value: 'IN' } })
     fireEvent.change(number(), { target: { value: '98765 43210' } })
     expect(seen.at(-1)).toBe('+919876543210')
-    expect(code().selectedOptions[0]?.textContent).toBe('+91')
+    expect(code().selectedOptions[0]?.textContent).toBe('🇮🇳 +91')
   })
 
   it('shows a saved number under its own country', () => {

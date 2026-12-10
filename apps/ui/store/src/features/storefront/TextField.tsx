@@ -18,12 +18,14 @@ export interface TextFieldProps {
   counted?: boolean
   placeholder?: string
   type?: 'text' | 'email' | 'tel'
+  /** For `type="tel"`: the country a new number starts in. */
+  country?: string | undefined
   autoComplete?: string
   wide?: boolean
 }
 
 /** One labelled field of the brand, with its help or its refusal under it. */
-export const TextField = ({ label, value, onValue, readOnly, max, help, problem, required = false, multiline = false, counted = false, placeholder, type = 'text', autoComplete, wide = false }: TextFieldProps) => {
+export const TextField = ({ label, value, onValue, readOnly, max, help, problem, required = false, multiline = false, counted = false, placeholder, type = 'text', country, autoComplete, wide = false }: TextFieldProps) => {
   const id = useId()
   const below = problem ?? help
   const shared = {
@@ -49,7 +51,7 @@ export const TextField = ({ label, value, onValue, readOnly, max, help, problem,
       {multiline ? (
         <textarea rows={3} {...shared} onChange={(e) => onValue(e.target.value)} />
       ) : type === 'tel' ? (
-        <PhoneInput {...shared} onValue={onValue} invalid={Boolean(problem)} />
+        <PhoneInput {...shared} country={country} onValue={onValue} invalid={Boolean(problem)} />
       ) : (
         <input type={type} {...shared} onChange={(e) => onValue(e.target.value)} />
       )}

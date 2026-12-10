@@ -10,6 +10,7 @@ import { Button } from '../../common/Button'
 import { Notice } from '../../common/Notice'
 import { SectionCard } from '../../common/SectionCard'
 import { TextField } from '../../common/TextField'
+import { useStoreCountry } from '../../common/useStoreCountry'
 import { useFeedback } from '../../shell/Feedback'
 import { dotted } from '../dotted'
 import { FormSheet } from '../FormSheet'
@@ -141,8 +142,9 @@ function RiderList({ riders, client, canEdit, refresh }: Props) {
 }
 
 function InviteSheet({ client, onClose, onDone }: { client: ApiClient; onClose: () => void; onDone: () => Promise<void> }) {
+  const country = useStoreCountry()
   const [name, setName] = useState('')
-  const [phone, setPhone] = useState('+')
+  const [phone, setPhone] = useState('')
   const [tried, setTried] = useState(false)
   return (
     <FormSheet
@@ -153,7 +155,7 @@ function InviteSheet({ client, onClose, onDone }: { client: ApiClient; onClose: 
       onClose={onClose}
       check={() => {
         setTried(true)
-        return name.trim() === '' ? t('settings.riders.nameMissing') : isMobile(phone) ? null : t('settings.riders.mobileInvalid')
+        return name.trim() === '' ? t('settings.riders.nameMissing') : isMobile(phone) ? null : t(country ? 'settings.riders.mobileInvalid' : 'settings.riders.mobileInvalidWithCode')
       }}
       onSubmit={async () => {
         await inviteRider(client, name.trim(), toE164(phone))
@@ -162,7 +164,7 @@ function InviteSheet({ client, onClose, onDone }: { client: ApiClient; onClose: 
       }}
     >
       <TextField label={t('settings.riders.name')} value={name} onChangeText={setName} placeholder={t('settings.riders.namePlaceholder')} autoCapitalize="words" maxLength={120} invalid={tried && name.trim() === ''} />
-      <TextField label={t('settings.riders.mobile')} value={phone} onChangeText={setPhone} placeholder={t('settings.riders.mobilePlaceholder')} keyboardType="phone-pad" help={t('settings.riders.mobileBody')} invalid={tried && !isMobile(phone)} />
+      <TextField label={t('settings.riders.mobile')} dialCountry={country} value={phone} onChangeText={setPhone} placeholder={t(country ? 'settings.riders.mobilePlaceholder' : 'settings.riders.mobilePlaceholderWithCode')} keyboardType="phone-pad" help={t(country ? 'settings.riders.mobileBody' : 'settings.riders.mobileBodyWithCode')} invalid={tried && !isMobile(phone)} />
     </FormSheet>
   )
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { callingCodes, countryOptions, dialOf, joinPhone, splitPhone } from './phone'
+import { callingCodes, countryOptions, dialOf, flagOf, joinPhone, splitPhone } from './phone'
 
 describe('phone', () => {
   it('lists each country once, by name in the shopper’s language', () => {
@@ -8,6 +8,7 @@ describe('phone', () => {
     expect(dialOf('IN')).toBe('91')
     expect(dialOf('JM')).toBe('1876')
     expect(dialOf('ZZ')).toBeNull()
+    expect(flagOf('IN')).toBe('🇮🇳')
     expect(countryOptions('en-US')[0]?.name).toBe('Afghanistan')
     expect(countryOptions('en-US')).toBe(countryOptions('en-US'))
   })
@@ -54,7 +55,7 @@ describe('phone', () => {
 describe('the copy of storefront-core’s table', () => {
   it('stays the same as core’s, from the calling codes down', () => {
     const below = (file: URL) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n').split('// ITU-T E.164 calling codes')[1]
-    const core = below(new URL('../../../../../../packages/storefront-core/src/checkout/phone.ts', import.meta.url))
+    const core = below(new URL('../../../../packages/storefront-core/src/checkout/phone.ts', import.meta.url))
     expect(core).toBeTruthy()
     expect(below(new URL('./phone.ts', import.meta.url))).toBe(core)
   })

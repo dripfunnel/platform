@@ -117,7 +117,7 @@ or Local strip as the admin console, from one shared `environmentFor` (#65, #111
 
 **Sign up** (`/sign-up`, decided 2026-12-07; the prototype has no screen for it, so it is the
 sign-in card): "Become a DripFunnel partner", with company name, your name, work email, mobile
-number (with its country code) and country (one DripFunnel sells in). While DripFunnel's WhatsApp
+number (a flag-and-code dropdown that starts on the country chosen, while no number is typed) and country (one DripFunnel sells in). While DripFunnel's WhatsApp
 sends codes, "Confirm your number" comes next: the 6-digit code, the merchant portal's resend
 panel (Send again on WhatsApp, Send by SMS instead after 20 seconds) and "Start again". Then
 "Check your email": the invitation link to choose a password, which works for 7 days. Every
