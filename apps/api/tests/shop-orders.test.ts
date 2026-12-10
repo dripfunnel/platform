@@ -126,8 +126,25 @@ describe('ways to pay by the shopper’s market (#1933)', () => {
     expect(await reserved()).toBe(0)
   })
 
-  it('never takes another store’s market: the shopper stays in this store’s Home', async () => {
-    expect(await options(surat)).toEqual(['cod', 'bank_transfer'])
+  it('never takes another store’s market: the shopper gets this store’s primary market, here outside India', async () => {
+    await db.sql`update market set countries = '["FR"]' where store_id = ${stores.india} and is_primary`
+    try {
+      expect(await options(surat)).toEqual(['bank_transfer'])
+      expect(await options(null)).toEqual(['bank_transfer'])
+    } finally {
+      await db.sql`update market set countries = '["IN"]' where store_id = ${stores.india} and is_primary`
+    }
+  })
+
+  it('falls back to the primary market when the picked one is inactive or deleted', async () => {
+    for (const change of [db.sql`update market set status = 'inactive' where id = ${uk}`, db.sql`update market set deleted_at = now() where id = ${uk}`]) {
+      await change
+      try {
+        expect(await options(uk)).toEqual(['cod', 'bank_transfer'])
+      } finally {
+        await db.sql`update market set status = 'active', deleted_at = null where id = ${uk}`
+      }
+    }
   })
 })
 

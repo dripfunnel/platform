@@ -237,7 +237,7 @@ export interface PaymentAccountRow {
 
 export interface PayableRow {
   accounts: PaymentAccountRow[]
-  /** The shopper's market's countries, or the primary market's with none picked; null when there is none. */
+  /** The shopper's live market's countries, else the primary market's; null when the store has neither. */
   market_countries: string[] | null
 }
 
@@ -250,7 +250,12 @@ export const selectPayable = async (tx: ScopedSql, storeId: string, marketId: st
           select json_agg(json_build_object('id', a.id, 'provider', a.provider, 'mode', a.mode, 'public_key', a.public_key, 'bank_details', a.bank_details, 'position', a.position) order by a.position, a.provider)
           from payment_provider_account a where a.store_id = ${storeId} and a.status = 'live' and not a.paused_by_plan
         ), '[]'::json) as accounts,
-        (select m.countries from market m where m.store_id = ${storeId} and ${marketId ? tx`m.id = ${marketId}` : tx`m.is_primary`}) as market_countries
+        -- The picked market when it is live, else the primary one (is_primary sorts the picked one first).
+        (
+          select m.countries from market m
+          where m.store_id = ${storeId} and m.deleted_at is null and m.status = 'active' and (m.is_primary ${marketId ? tx`or m.id = ${marketId}` : tx``})
+          order by m.is_primary limit 1
+        ) as market_countries
     `
   )[0] ?? { accounts: [], market_countries: null }
 
