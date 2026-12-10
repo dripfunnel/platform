@@ -144,7 +144,7 @@ describe('Settings › Riders', () => {
     await type(renderer, 'Name', ' Ravi K. ')
     await type(renderer, 'Mobile number', '98111 00000')
     await clickLast(renderer, 'Send invitation')
-    expect(hasText(renderer, 'Enter the full mobile number with its country code, such as +91 98765 43210')).toBe(true)
+    expect(hasText(renderer, 'Enter their full mobile number, such as 98765 43210')).toBe(true)
     expect(asked(calls, 'mutation InviteRider')).toEqual([])
 
     await type(renderer, 'Mobile number', '+91 98111-00000')

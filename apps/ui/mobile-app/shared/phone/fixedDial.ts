@@ -11,6 +11,11 @@ export const fixedDial = (value: string, country: string | null | undefined) => 
   return {
     code: own && country ? `${flagOf(country)} +${dial}` : null,
     shown: own && split ? split.national : value,
-    toValue: (typed: string) => (country && dial ? joinPhone(country, typed) : typed),
+    toValue: (typed: string) => {
+      if (!country || !dial) return typed
+      const joined = joinPhone(country, typed)
+      // A lone trunk 0 is nothing typed yet, not the bare code.
+      return joined === `+${dial}` ? '' : joined
+    },
   }
 }

@@ -3120,7 +3120,7 @@
       "mobileBody": "Use the number they’ll sign in with. For a number in another country, start with + and its code.",
       "mobile": "Mobile number",
       "mobilePlaceholder": "98765 43210",
-      "mobileInvalid": "Enter the full mobile number with its country code, such as +91 98765 43210",
+      "mobileInvalid": "Enter their full mobile number, such as 98765 43210",
       "send": "Send invitation",
       "invited": "Invitation texted to {phone}",
       "resend": "Resend invitation",

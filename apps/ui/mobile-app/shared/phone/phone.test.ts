@@ -15,6 +15,7 @@ describe('a phone field that starts on the store’s country', () => {
   it('drops the trunk 0 except where the country keeps it', () => {
     expect(fixedDial('', 'GB').toValue('07946 095800')).toBe('+447946095800')
     expect(fixedDial('', 'IT').toValue('06 1234 5678')).toBe('+390612345678')
+    expect(fixedDial('', 'IN').toValue('0')).toBe('')
   })
 
   it('shows a number with another code whole, without the code', () => {
