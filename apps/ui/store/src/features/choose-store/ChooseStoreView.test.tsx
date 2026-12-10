@@ -39,6 +39,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.resetAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('the store chooser while it loads', () => {
@@ -56,6 +57,16 @@ describe('the store chooser while it loads', () => {
     expect(await screen.findByRole('heading', { name: words.title })).toBeTruthy()
     expect(screen.getByText('Juniper & Co.')).toBeTruthy()
     expect(screen.getByText('Aurelia Home')).toBeTruthy()
+  })
+
+  it('names the signed-in person to the attribution snippet by id only (#1978)', async () => {
+    const identify = vi.fn()
+    vi.stubGlobal('funnel', { identify, track: vi.fn(), consent: vi.fn() })
+    shell.loadMe.mockResolvedValue(me)
+    shell.loadMyStores.mockResolvedValue([store('a', 'Juniper & Co.'), store('b', 'Aurelia Home')])
+    await openChooser()
+    await screen.findByRole('heading', { name: words.title })
+    expect(identify.mock.calls).toEqual([['u1']])
   })
 })
 
