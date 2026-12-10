@@ -35,7 +35,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../../api/customers', async (actual) => ({ ...(await actual<typeof import('../../api/customers')>()), ...api }))
 const orderApi = vi.hoisted(() => ({ loadStoreTimeZone: vi.fn() }))
 vi.mock('../../api/orders', async (actual) => ({ ...(await actual<typeof import('../../api/orders')>()), ...orderApi }))
-vi.mock('../../api/storeCountry', () => ({ loadStoreCountry: async () => 'IN' }))
+vi.mock('../../api/stock', async (actual) => ({ ...(await actual<typeof import('../../api/stock')>()), loadStoreCountry: async () => 'IN' }))
 
 const { CustomersPage } = await import('./CustomersPage')
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
-import { DialCode, fixedDial } from '@dripfunnel/mobile-shared/phone'
+import { DialCode, useFixedDial } from '@dripfunnel/mobile-shared/phone'
 import { useTheme } from '@dripfunnel/mobile-shared/theme'
 import { t } from '../../messages'
 
@@ -21,7 +21,7 @@ type FieldProps = Pick<TextInputProps, 'autoCapitalize' | 'autoComplete' | 'keyb
 export function Field({ label, value, onChangeText, error = null, optional = false, editable = true, secure = false, dialCountry, ...input }: FieldProps) {
   const { colors, radii, controlHeight } = useTheme()
   const [shown, setShown] = useState(false)
-  const dial = fixedDial(value, dialCountry)
+  const dial = useFixedDial(value, dialCountry, onChangeText)
   const full = optional ? `${label} (${t('form.optional')})` : label
   return (
     <View style={styles.field}>
@@ -36,7 +36,7 @@ export function Field({ label, value, onChangeText, error = null, optional = fal
           accessibilityLabel={full}
           editable={editable}
           value={dial.shown}
-          onChangeText={(typed) => onChangeText(dial.toValue(typed))}
+          onChangeText={dial.onChangeText}
           secureTextEntry={secure && !shown}
           autoCorrect={false}
           placeholderTextColor={colors.muted}

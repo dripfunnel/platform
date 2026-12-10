@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { Text, TextInput } from 'react-native'
 import { Field } from './fields'
@@ -30,5 +31,25 @@ describe('a phone Field with the store’s country', () => {
     const renderer = await draw('+447946095800', jest.fn())
     expect(texts(renderer)).not.toContain('🇮🇳 +91')
     expect(renderer.root.findByType(TextInput).props.value).toBe('+447946095800')
+  })
+
+  it('gives back E.164 for a number typed before the country arrives', async () => {
+    const seen: string[] = []
+    const Phone = ({ country }: { country: string | null }) => {
+      const [value, setValue] = useState('')
+      return <Field label="Mobile number" value={value} onChangeText={(next) => {
+            seen.push(next)
+            setValue(next)
+          }} dialCountry={country} />
+    }
+    let renderer: ReactTestRenderer | undefined
+    await act(async () => {
+      renderer = create(<Phone country={null} />)
+    })
+    if (!renderer) throw new Error('not rendered')
+    act(() => renderer?.root.findByType(TextInput).props.onChangeText('98450 11234'))
+    expect(seen.at(-1)).toBe('98450 11234')
+    await act(async () => renderer?.update(<Phone country="IN" />))
+    expect(seen.at(-1)).toBe('+919845011234')
   })
 })

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
 import { t } from '../../messages'
-import { DialCode, fixedDial } from '@dripfunnel/mobile-shared/phone'
+import { DialCode, useFixedDial } from '@dripfunnel/mobile-shared/phone'
 import { useTheme } from '@dripfunnel/mobile-shared/theme'
 
 type Props = {
@@ -22,7 +22,7 @@ type Props = {
 export function TextField({ label, value, onChangeText, help, invalid = false, secret = false, code = false, dialCountry, autoCapitalize = 'none', ...input }: Props) {
   const { colors, radii } = useTheme()
   const [shown, setShown] = useState(false)
-  const dial = fixedDial(value, dialCountry)
+  const dial = useFixedDial(value, dialCountry, onChangeText)
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
@@ -31,7 +31,7 @@ export function TextField({ label, value, onChangeText, help, invalid = false, s
         <TextInput
           accessibilityLabel={label}
           value={dial.shown}
-          onChangeText={(typed) => onChangeText(dial.toValue(typed))}
+          onChangeText={dial.onChangeText}
           secureTextEntry={secret && !shown}
           autoCapitalize={autoCapitalize}
           autoCorrect={false}
