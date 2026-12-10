@@ -155,7 +155,7 @@ function InviteSheet({ client, onClose, onDone }: { client: ApiClient; onClose: 
       onClose={onClose}
       check={() => {
         setTried(true)
-        return name.trim() === '' ? t('settings.riders.nameMissing') : isMobile(phone) ? null : t('settings.riders.mobileInvalid')
+        return name.trim() === '' ? t('settings.riders.nameMissing') : isMobile(phone) ? null : t(country ? 'settings.riders.mobileInvalid' : 'settings.riders.mobileInvalidWithCode')
       }}
       onSubmit={async () => {
         await inviteRider(client, name.trim(), toE164(phone))
@@ -164,7 +164,7 @@ function InviteSheet({ client, onClose, onDone }: { client: ApiClient; onClose: 
       }}
     >
       <TextField label={t('settings.riders.name')} value={name} onChangeText={setName} placeholder={t('settings.riders.namePlaceholder')} autoCapitalize="words" maxLength={120} invalid={tried && name.trim() === ''} />
-      <TextField label={t('settings.riders.mobile')} dialCountry={country} value={phone} onChangeText={setPhone} placeholder={t('settings.riders.mobilePlaceholder')} keyboardType="phone-pad" help={t('settings.riders.mobileBody')} invalid={tried && !isMobile(phone)} />
+      <TextField label={t('settings.riders.mobile')} dialCountry={country} value={phone} onChangeText={setPhone} placeholder={t(country ? 'settings.riders.mobilePlaceholder' : 'settings.riders.mobilePlaceholderWithCode')} keyboardType="phone-pad" help={t(country ? 'settings.riders.mobileBody' : 'settings.riders.mobileBodyWithCode')} invalid={tried && !isMobile(phone)} />
     </FormSheet>
   )
 }

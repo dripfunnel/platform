@@ -132,7 +132,7 @@ function PhoneSignIn() {
     return (
       <View style={styles.form}>
         <Field label={t('auth.phone')} dialCountry={country} value={phone} onChangeText={setPhone} error={problemText(problem, t('form.invalidPhone'))} autoComplete="tel" keyboardType="phone-pad" textContentType="telephoneNumber" />
-        <Text style={{ color: colors.muted, fontSize: 13 }}>{t('auth.phoneHelp')}</Text>
+        <Text style={{ color: colors.muted, fontSize: 13 }}>{t(country ? 'auth.phoneHelp' : 'auth.phoneHelpWithCode')}</Text>
         <Refusal code={action.error} />
         <Button saves label={t('auth.sendCode')} busy={action.busy} onPress={() => void send()} />
         <Text style={{ color: colors.muted, fontSize: 13 }}>{t('auth.phoneNote')}</Text>

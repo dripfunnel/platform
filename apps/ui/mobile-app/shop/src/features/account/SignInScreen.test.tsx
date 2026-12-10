@@ -43,6 +43,17 @@ describe('getting in', () => {
     expect(hasText(screen, t('auth.password'))).toBe(false)
     expect(screen.root.findAll((node) => node.props.accessibilityRole === 'tab')).toHaveLength(0)
     expect(hasText(screen, t('auth.forgot'))).toBe(false)
+    expect(hasText(screen, t('auth.phoneHelpWithCode'))).toBe(true)
+  })
+
+  it('starts the number on the store’s country once it is known, with its flag and code', async () => {
+    const shop = fakeShop(store({ email: false, phone: true }, (request) => (request.query.includes('address { country }') ? { store: { address: { country: 'IN' } } } : { requestSignInCode: true })))
+    const screen = await render(<SignInScreen />, shop)
+    expect(hasText(screen, '🇮🇳 +91')).toBe(true)
+    expect(hasText(screen, t('auth.phoneHelp'))).toBe(true)
+    await fill(screen, t('auth.phone'), '98765 43210')
+    await press(screen, t('auth.sendCode'))
+    expect(calls(shop.requests, 'requestSignInCode')[0]?.variables).toEqual({ channel: 'PHONE', to: '+919876543210' })
   })
 
   it('offers both ways when the store allows both, and switches between them', async () => {
