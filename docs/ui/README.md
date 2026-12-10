@@ -7,7 +7,7 @@ own guide says what that app is for, who uses it and what it may do.
 **Status: skeleton.** Each app has a sign-in route and a home route; `shared/` has a button,
 design tokens, the GraphQL client and money formatting.
 
-Last updated: 2026-11-05 (#1237: the studio's one live socket, §1 and §3). Before: 2026-11-01 (#1122: signed-in visitors on sign-in pages, §5). Before: 2026-10-11.
+Last updated: 2026-12-10 (#1978: the third-party script exception, §2). Before: 2026-11-05 (#1237: the studio's one live socket, §1 and §3). Before: 2026-11-01 (#1122: signed-in visitors on sign-in pages, §5). Before: 2026-10-11.
 
 | App | Guide | Host | Users | API | Look |
 |---|---|---|---|---|---|
@@ -129,6 +129,11 @@ apps/ui/<app>/
   request for a font, so no visitor's IP address or User-Agent reaches a font host, and
   `font-src 'self'` keeps working when a CSP lands. Add a weight by adding it to that one
   file; the token font stacks still fall back to the system font.
+- **The one third-party script exception** (#1978, the owner's decision, 2026-12-10): on
+  `mystore.dripfunnel.com` only, the merchant portal loads an attribution collector and Google
+  Tag Manager on every page (docs/ui/store/README.md §6). A CSP there must allow both origins,
+  and the GTM container must hold only attribution tags, since any tag can read the signed-in
+  page. No other host or app loads a third-party script.
 - **Accessibility is WCAG 2.2 AA**: keyboard, screen reader, visible focus, contrast, reduced
   motion. Phone first in the merchant portal; desktop first in the consoles, which must
   still work on a phone for the essentials.
