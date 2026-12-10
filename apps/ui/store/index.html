@@ -14,7 +14,8 @@
       } catch (e) {}
     </script>
     <script>
-      if (location.hostname === 'mystore.dripfunnel.com') {
+      ;(function () {
+        if (location.hostname !== 'mystore.dripfunnel.com') return
         // s.js replays calls queued in funnel.q before it loaded.
         var q = []
         window.funnel = { q: q }
@@ -36,7 +37,7 @@
         dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' })
         window.gtag = function () { dataLayer.push(arguments) }
         gtag('js', new Date())
-      }
+      })()
     </script>
   </head>
   <body>
