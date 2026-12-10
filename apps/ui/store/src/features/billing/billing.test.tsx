@@ -35,6 +35,22 @@ vi.mock('../common/download', () => download)
 const profile = vi.hoisted(() => ({ loadProfile: vi.fn() }))
 vi.mock('../../api/profile', () => profile)
 
+// Checkout's script loads once per page (razorpayCheckout.ts), so every test shares this stand-in and sets its answer.
+const checkout = { opened: [] as Record<string, unknown>[], answer: {} as Record<string, string> }
+class StandInCheckout {
+  constructor(private readonly options: Record<string, unknown>) {
+    checkout.opened.push(options)
+  }
+  open() {
+    ;(this.options['handler'] as (r: unknown) => void)(checkout.answer)
+  }
+}
+const standInCheckout = (answer: Record<string, string>) => {
+  checkout.opened = []
+  checkout.answer = answer
+  window.Razorpay = StandInCheckout
+}
+
 const { BillingPage } = await import('./BillingPage')
 
 const inr = (amount: string) => ({ amount, currency: 'INR' })
@@ -249,15 +265,7 @@ describe('the Billing screen', () => {
     api.startPlanPayment.mockResolvedValue({ keyId: 'rzp_test_AbCdEf123456', subscriptionId: 'sub_T1', amount: inr('116600'), mode: 'test', upi: true })
     api.confirmPlanPayment.mockResolvedValue({ subscription: { ...own, plan: { id: 'pro', name: 'Growth Pro' }, upiAutoPay: 'ja••••@okhdfc' }, outcome: 'captured' })
     profile.loadProfile.mockResolvedValue({ name: 'Asha Rao', email: 'asha@example.com', phone: '+919800000000' })
-    const opened: Record<string, unknown>[] = []
-    window.Razorpay = class {
-      constructor(private readonly options: Record<string, unknown>) {
-        opened.push(options)
-      }
-      open() {
-        ;(this.options['handler'] as (r: unknown) => void)({ razorpay_subscription_id: 'sub_T1', razorpay_payment_id: 'pay_T1', razorpay_signature: 'a'.repeat(64) })
-      }
-    }
+    standInCheckout({ razorpay_subscription_id: 'sub_T1', razorpay_payment_id: 'pay_T1', razorpay_signature: 'a'.repeat(64) })
     await show(owner)
     fireEvent.click(plan('Growth Pro').getByRole('button', { name: words.plans.upgrade }))
     await settle()
@@ -267,7 +275,8 @@ describe('the Billing screen', () => {
     await settle()
     expect(api.changePlan).not.toHaveBeenCalled()
     expect(api.startPlanPayment).toHaveBeenCalledWith('pro', 'MONTH', 'NOW')
-    expect(opened[0]).toMatchObject({ key: 'rzp_test_AbCdEf123456', subscription_id: 'sub_T1', prefill: { name: 'Asha Rao', email: 'asha@example.com', contact: '+919800000000' } })
+    expect(checkout.opened).toHaveLength(1)
+    expect(checkout.opened[0]).toMatchObject({ key: 'rzp_test_AbCdEf123456', subscription_id: 'sub_T1', prefill: { name: 'Asha Rao', email: 'asha@example.com', contact: '+919800000000' } })
     expect(api.confirmPlanPayment).toHaveBeenCalledWith({ subscriptionId: 'sub_T1', paymentId: 'pay_T1', signature: 'a'.repeat(64) })
     delete window.Razorpay
   })
@@ -278,14 +287,8 @@ describe('the Billing screen', () => {
     api.quotePlanChange.mockResolvedValueOnce(quote()).mockResolvedValueOnce(quote({ charge: inr('0'), credit: inr('0'), today: inr('0'), from: sub.periodEnd }))
     api.startPlanPayment.mockResolvedValue({ keyId: 'rzp_test_AbCdEf123456', subscriptionId: 'sub_T2', amount: inr('0'), mode: 'test', upi: true })
     api.confirmPlanPayment.mockResolvedValue({ subscription: own, outcome: 'captured' })
-    // Without the profile Checkout still opens, only asking for the contact itself.
-    profile.loadProfile.mockRejectedValue(new Error('offline'))
-    window.Razorpay = class {
-      constructor(private readonly options: Record<string, unknown>) {}
-      open() {
-        ;(this.options['handler'] as (r: unknown) => void)({ razorpay_subscription_id: 'sub_T2', razorpay_payment_id: 'pay_T2', razorpay_signature: 'b'.repeat(64) })
-      }
-    }
+    profile.loadProfile.mockResolvedValue({ name: 'Asha Rao', email: 'asha@example.com', phone: '+919800000000' })
+    standInCheckout({ razorpay_subscription_id: 'sub_T2', razorpay_payment_id: 'pay_T2', razorpay_signature: 'b'.repeat(64) })
     await show(owner)
     fireEvent.click(plan('Growth Pro').getByRole('button', { name: words.plans.upgrade }))
     await settle()
@@ -296,8 +299,32 @@ describe('the Billing screen', () => {
     await settle()
     expect(api.changePlan).not.toHaveBeenCalled()
     expect(api.startPlanPayment).toHaveBeenCalledWith('pro', 'MONTH', 'PERIOD_END')
-    // Checkout's script loads once per page, so the answer is whichever stand-in loaded first.
-    expect(api.confirmPlanPayment).toHaveBeenCalledTimes(1)
+    expect(checkout.opened[0]).toMatchObject({ subscription_id: 'sub_T2' })
+    expect(api.confirmPlanPayment).toHaveBeenCalledWith({ subscriptionId: 'sub_T2', paymentId: 'pay_T2', signature: 'b'.repeat(64) })
+    delete window.Razorpay
+  })
+
+  it.each([
+    { profileIs: 'unreadable', load: () => profile.loadProfile.mockRejectedValue(new Error('offline')), prefill: undefined },
+    { profileIs: 'missing', load: () => profile.loadProfile.mockResolvedValue(null), prefill: undefined },
+    { profileIs: 'without a phone', load: () => profile.loadProfile.mockResolvedValue({ name: 'Asha Rao', email: 'asha@example.com', phone: null }), prefill: { name: 'Asha Rao', email: 'asha@example.com', contact: undefined } },
+  ])('opens Razorpay and takes the payment when the payer’s profile is $profileIs (#1970)', async ({ load, prefill }) => {
+    const own = { ...sub, collectedBy: 'partner' as const, card: null, upiAutoPay: null }
+    api.loadBilling.mockResolvedValue(read({ subscription: own, payments: { available: true, provider: 'razorpay', mode: 'test', subscribed: false } }))
+    api.quotePlanChange.mockResolvedValueOnce(quote({ offered: ['NOW'] }))
+    api.startPlanPayment.mockResolvedValue({ keyId: 'rzp_test_AbCdEf123456', subscriptionId: 'sub_T3', amount: inr('116600'), mode: 'test', upi: true })
+    api.confirmPlanPayment.mockResolvedValue({ subscription: own, outcome: 'captured' })
+    load()
+    standInCheckout({ razorpay_subscription_id: 'sub_T3', razorpay_payment_id: 'pay_T3', razorpay_signature: 'c'.repeat(64) })
+    await show(owner)
+    fireEvent.click(plan('Growth Pro').getByRole('button', { name: words.plans.upgrade }))
+    await settle()
+    fireEvent.click(dialog().getByRole('button', { name: 'Switch to Growth Pro' }))
+    await settle()
+    await settle()
+    expect(checkout.opened).toHaveLength(1)
+    expect(checkout.opened[0]?.['prefill']).toEqual(prefill)
+    expect(api.confirmPlanPayment).toHaveBeenCalledWith({ subscriptionId: 'sub_T3', paymentId: 'pay_T3', signature: 'c'.repeat(64) })
     delete window.Razorpay
   })
 
