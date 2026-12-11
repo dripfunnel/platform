@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Cookies } from '../features/profile/Cookies'
 import { messages } from '../messages'
-import { decide, identifyOnce, offersChoice, resetTrackingForTests, startTracking, trackActivated, type Visit } from './tracking'
+import { decide, identifyOnce, trackSignup, offersChoice, resetTrackingForTests, startTracking, trackActivated, type Visit } from './tracking'
 
 const words = messages.profile.cookies
 const visit = (over: Partial<Visit> = {}): Visit => ({ hostname: 'www.shopevy.com', pathname: '/sign-up', timeZone: 'Asia/Kolkata', staffTab: false, ...over })
@@ -85,6 +85,14 @@ describe('the events', () => {
       ['u1', { email: 'farhan@example.com', plan: 'Growth' }],
       ['u1', { email: 'farhan@example.com' }],
     ])
+  })
+
+  it('sends signup, and does nothing when the collector never loaded', () => {
+    expect(() => trackSignup()).not.toThrow()
+    const track = vi.fn()
+    window.funnel = { identify: vi.fn(), track, consent: vi.fn(), showConsent: vi.fn() }
+    trackSignup()
+    expect(track.mock.calls).toEqual([['signup']])
   })
 
   it('sends activated once per user', () => {

@@ -129,9 +129,12 @@ apps/ui/<app>/
   request for a font, so no visitor's IP address or User-Agent reaches a font host, and
   `font-src 'self'` keeps working when a CSP lands. Add a weight by adding it to that one
   file; the token font stacks still fall back to the system font.
-- **The one third-party script exception** (#1986; consent rules decided 2026-12-10 on #1978): on
+- **The one third-party script exception** (#1986; India's default decided 2026-12-10 on #1978): on
   `www.shopevy.com` only, the merchant portal loads an attribution collector and Google
-  Tag Manager on every page, except in staff support and impersonation sessions; outside India both start with consent denied until the visitor accepts the collector's banner (docs/ui/store/README.md §6). A CSP there must allow both origins,
+  Tag Manager on every page, except in staff support and impersonation sessions. Outside India
+  both load before the visitor chooses (decided 2026-12-11 on #1986, replacing "nothing loads
+  until the visitor accepts"), with consent denied until they accept the collector's banner: no
+  cookie, only id-less events, GTM's tags held (docs/ui/store/README.md §6, api/LOGGING.md §1). A CSP there must allow both origins,
   and the GTM container must hold only attribution tags, since any tag can read the signed-in
   page. No other host or app loads a third-party script.
 - **Accessibility is WCAG 2.2 AA**: keyboard, screen reader, visible focus, contrast, reduced
