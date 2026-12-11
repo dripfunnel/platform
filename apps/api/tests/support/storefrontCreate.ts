@@ -17,7 +17,7 @@ const preview = { 'index.html': '<!doctype html><title>Bloom</title>', 'assets/a
 export const uploadTemplates = async (sites: FakeSites) => {
   await putText(sites, 'templates/current.json', JSON.stringify({ core }))
   const skeleton = [
-    { path: 'package.json', content: JSON.stringify({ name: '@dripfunnel/storefront-template', private: true, dependencies: { '@dripfunnel/storefront-core': 'workspace:*', next: '^16.3.6' } }) },
+    { path: 'package.json', content: JSON.stringify({ name: '@dripfunnel/storefront-template', private: true, dependencies: { '@shopevy/storefront-core': 'workspace:*', next: '^16.3.6' } }) },
     { path: '.github/workflows/build.yml', content: lockedWorkflow },
     { path: 'next.config.ts', content: 'export default {}\n' },
     { path: 'src/app/layout.tsx', content: 'export default function Layout() { return null }\n' },

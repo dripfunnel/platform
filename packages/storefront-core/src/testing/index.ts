@@ -3,7 +3,7 @@ import { sealedOnPage } from '../sealed/element'
 import { minimumSize, visibilityProblem, type VisibilityProblem } from '../sealed/visibility'
 
 // The contract checks store repos run in CI (storefront ARCHITECTURE §3.2, §10), exported as
-// @dripfunnel/storefront-core/testing.
+// @shopevy/storefront-core/testing.
 
 const missing = (route: CoreRoute, part: string) => `The ${route} page must render the required "${part}" component.`
 

@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useStorefront } from '@shopevy/storefront-core/theme'
 
 export const Track = ({ wide, open, keys }: { wide: boolean; open: boolean; keys: readonly string[] }) => {
   const { t } = useStorefront()

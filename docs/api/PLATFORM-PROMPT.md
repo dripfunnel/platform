@@ -166,7 +166,7 @@ in [SAAS.md](SAAS.md), DESIGN-BRIEF, CATALOG-DESIGN-PROMPT and OFFERS-DESIGN-PRO
 **Storefront and AI**
 11. **A repo per store** from a shared template, an AI-written theme vs locked commerce.
     [SAAS-PLAN §1–2] **Now decided and specified in `../storefront/`**:
-    commerce ships as a versioned package, `@dripfunnel/storefront-core`, which the AI
+    commerce ships as a versioned package, `@shopevy/storefront-core`, which the AI
     can't edit; the AI writes the store's **theme code** inside a file allowlist, a code
     validator, sealed components and gates (decided 2026-10-08 on #470, "Plan A"), and changes
     **look and front-end behaviour, not commerce**; the template is internal and fully
@@ -578,7 +578,7 @@ or admin console (ACCESS.md §8), integrations and apps:
   scopes; the app gets a per-store grant, receives webhooks, and may add UI to the portal
   *(ask: embedded pages, or links only)*. Apps are **out-of-process**, unlike in-process
   framework plugins: a multi-tenant engine never runs third-party code in its own process.
-- **A Shop API client** inside `@dripfunnel/storefront-core`, typed from the Shop API
+- **A Shop API client** inside `@shopevy/storefront-core`, typed from the Shop API
   schema. No separate SDK for now: merchants building their own storefront use the Shop
   API's GraphQL directly, with a starter example.
 - **Developer docs**: schema reference, guides for a custom storefront, keys, webhooks and

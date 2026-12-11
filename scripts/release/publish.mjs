@@ -8,6 +8,8 @@ import { corePackage } from './changesets.mjs'
 // isn't published yet, `publish` publishes that same tarball, and `tag` tags any published version.
 
 export const tagFor = (version) => `${corePackage}@${version}`
+/** Versions up to 4.0.0 were published as @dripfunnel/storefront-core, which the registry no longer serves (#1996). */
+export const oldTagFor = (version) => `@dripfunnel/storefront-core@${version}`
 
 /** The newest commit whose own change set core's version to `version`; `history` is newest first. */
 export const releaseCommit = (history, version) => history.find((c) => c.version === version && c.parentVersion !== version)?.sha
@@ -66,6 +68,11 @@ const pack = () => {
   }
   if (publishedVersion(npmView(`${corePackage}@${version}`)) === version) {
     console.log(`${tagFor(version)} is already published; nothing to release.`)
+    output({ release: 'false' })
+    return
+  }
+  if (!devRun() && run('git', ['ls-remote', '--tags', 'origin', `refs/tags/${oldTagFor(version)}`]).trim()) {
+    console.log(`${oldTagFor(version)} was released before core's new name; nothing to release until a release card bumps it.`)
     output({ release: 'false' })
     return
   }

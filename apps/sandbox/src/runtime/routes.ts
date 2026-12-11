@@ -1,4 +1,4 @@
-import { contentAddresses, coreRoutes, reservedPathSegments, routeAddresses, type ThemeRoute } from '@dripfunnel/storefront-core'
+import { contentAddresses, coreRoutes, reservedPathSegments, routeAddresses, type ThemeRoute } from '@shopevy/storefront-core'
 
 // The preview is one page for every address (PREVIEW §5 step 4), so the runtime picks the route the address names:
 // a core route's page, then the longest item prefix, then the theme's own path (ARCHITECTURE §3.1).

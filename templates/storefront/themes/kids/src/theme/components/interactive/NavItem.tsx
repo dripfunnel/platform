@@ -2,7 +2,7 @@
 
 import { clsx } from 'clsx'
 import { useRef, useState } from 'react'
-import { Link, useStorefront, type MenuItem } from '@dripfunnel/storefront-core/theme'
+import { Link, useStorefront, type MenuItem } from '@shopevy/storefront-core/theme'
 import { layout as styles } from '../styles/layout'
 
 export const NavItem = ({ item }: { item: MenuItem }) => {

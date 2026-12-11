@@ -2,7 +2,7 @@ import ts from 'typescript'
 import { brandCopied } from './brand.js'
 import { interactiveFolder } from './files.js'
 import { animated, isThemeImageSrc, jsxProblems } from './jsx.js'
-import { coreThemeModule, inTheme, isOpen, lineOf, literalStrings, parts, themeProgram } from './program.js'
+import { coreThemeModule, inTheme, isOpen, lineOf, literalStrings, oldCoreThemeModule, parts, themeProgram } from './program.js'
 import { problem, type GuardContext, type Problem, type RuleId } from './rules.js'
 import { clsxNames, inClassPosition } from './tailwind.js'
 import { productImageProblems, urlClassesOf } from './productImage.js'
@@ -25,6 +25,7 @@ const motion: Library = {
 const libraries = new Map<string, Library>([
   ['react', { names: new Set(['Fragment', 'Suspense', 'createContext', 'forwardRef', 'memo', 'startTransition', 'use', 'useCallback', 'useContext', 'useDeferredValue', 'useEffect', 'useId', 'useLayoutEffect', 'useMemo', 'useReducer', 'useRef', 'useState', 'useTransition']), defaultImport: false, interactiveOnly: false }],
   [coreThemeModule, { names: 'any', defaultImport: false, interactiveOnly: false }],
+  [oldCoreThemeModule, { names: 'any', defaultImport: false, interactiveOnly: false }],
   ['clsx', { names: new Set(['clsx']), defaultImport: true, interactiveOnly: false }],
   ['motion', motion],
   ['motion/react', motion],

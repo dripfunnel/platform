@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { applyCodemods, coreUpgradeNotes, notesBetween } from '@dripfunnel/storefront-core/guard'
+import { applyCodemods, coreUpgradeNotes, notesBetween } from '@shopevy/storefront-core/guard'
 import { themeDir } from './test/themeDir'
 
 // #1462: the 0.14.0 codemods turn the Classic theme as it was before #1326 into the one the template ships now.

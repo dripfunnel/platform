@@ -127,5 +127,5 @@ From [../../code/DESIGN.md](../../code/DESIGN.md) §5:
 - **Tests** beside the code (`money.test.ts`), especially for formatting across currencies
   and locales (zero- and three-decimal currencies).
 
-`@dripfunnel/storefront-core` never imports from here: the published package carries its
+`@shopevy/storefront-core` never imports from here: the published package carries its
 own small helpers (../../code/ARCHITECTURE.md §1).

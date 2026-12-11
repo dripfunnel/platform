@@ -10,7 +10,9 @@ if (!/^\d+\.\d+\.\d+$/.test(version)) {
   console.error('Usage: node scripts/release/upgrade-fixture.mjs <version>, e.g. 3.4.0')
   process.exit(1)
 }
-const tag = `@dripfunnel/storefront-core@${version}`
+// Versions released before #1996 are tagged under core's old name.
+const tagExists = (name) => execFileSync('git', ['tag', '--list', name], { encoding: 'utf8' }).trim() !== ''
+const tag = [`@shopevy/storefront-core@${version}`, `@dripfunnel/storefront-core@${version}`].find(tagExists) ?? `@shopevy/storefront-core@${version}`
 const themesDir = 'templates/storefront/themes/'
 const out = `packages/storefront-core/src/guard/fixtures/upgrade-from/${version}.json.br`
 const maxBuffer = 1 << 30

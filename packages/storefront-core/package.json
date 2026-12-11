@@ -1,5 +1,5 @@
 {
-  "name": "@dripfunnel/storefront-core",
+  "name": "@shopevy/storefront-core",
   "version": "4.0.0",
   "description": "The locked commerce core every Shopevy storefront runs on.",
   "license": "MIT",

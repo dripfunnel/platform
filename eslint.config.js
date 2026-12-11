@@ -110,7 +110,7 @@ export default tseslint.config(
     files: ['packages/storefront-core/**/*.{ts,tsx}'],
     languageOptions: { globals: { ...globals.browser } },
     rules: {
-      'no-restricted-imports': ['error', { patterns: [{ group: ['@dripfunnel/*', '!@dripfunnel/storefront-core', '**/apps/**', '**/shared/**'], message: 'storefront-core is published and imports nothing else from this repo.' }] }],
+      'no-restricted-imports': ['error', { patterns: [{ group: ['@dripfunnel/*', '**/apps/**', '**/shared/**'], message: 'storefront-core is published and imports nothing else from this repo.' }] }],
     },
   },
 )

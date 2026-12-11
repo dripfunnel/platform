@@ -1,5 +1,5 @@
-import type { ProductCard } from '@dripfunnel/storefront-core/theme'
-import { Link } from '@dripfunnel/storefront-core/theme'
+import type { ProductCard } from '@shopevy/storefront-core/theme'
+import { Link } from '@shopevy/storefront-core/theme'
 import { Art } from './Art'
 
 export const Bad = ({ product }: { product: ProductCard }) => (

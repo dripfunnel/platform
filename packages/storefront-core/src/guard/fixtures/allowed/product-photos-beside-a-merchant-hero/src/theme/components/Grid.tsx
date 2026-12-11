@@ -1,4 +1,4 @@
-import { Image, Link, MerchantImage, useProducts, useStorefront, type ProductCard } from '@dripfunnel/storefront-core/theme'
+import { Image, Link, MerchantImage, useProducts, useStorefront, type ProductCard } from '@shopevy/storefront-core/theme'
 import styles from '../styles/hero.module.css'
 
 const Card = ({ product }: { product: ProductCard }) => (

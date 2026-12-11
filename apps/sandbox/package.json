@@ -11,7 +11,7 @@
     "start:local": "env -i PATH=\"$PATH\" PORT=8790 SANDBOX_SLOTS=50 SANDBOX_WORK=\"${TMPDIR:-/tmp}/dripfunnel-sandbox\" tsx src/main.ts"
   },
   "dependencies": {
-    "@dripfunnel/storefront-core": "workspace:*",
+    "@shopevy/storefront-core": "workspace:*",
     "@stripe/stripe-js": "^10.0.0",
     "@types/react": "^19.3.0",
     "axe-core": "~4.13.0",

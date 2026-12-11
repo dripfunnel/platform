@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
-import { validateTheme, type GuardContext, type ThemeFile } from '@dripfunnel/storefront-core/guard'
+import { validateTheme, type GuardContext, type ThemeFile } from '@shopevy/storefront-core/guard'
 import { bundle, WarmBundle, type ClientBundle } from './bundle'
 import { overBudget, weigh, type Weight } from './budgets'
 import type { Lane } from './lanes'

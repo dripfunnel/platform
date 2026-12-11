@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { applyCodemods, coreUpgradeNotes, notesBetween, validateTheme } from '@dripfunnel/storefront-core/guard'
+import { applyCodemods, coreUpgradeNotes, notesBetween, validateTheme } from '@shopevy/storefront-core/guard'
 import { themeDir } from './test/themeDir'
 
 // #1598: the 2.0.0 codemods turn each starting theme as it was before its loading skeletons into the one the template ships now.

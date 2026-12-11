@@ -22,7 +22,7 @@
     "dev:shop": "pnpm --filter @dripfunnel/mobile-shop start",
     "dev:delivery": "pnpm --filter @dripfunnel/mobile-delivery start",
     "dev:storefront": "turbo run dev --filter=@dripfunnel/storefront-template",
-    "dev:storefront-core": "turbo run dev --filter=@dripfunnel/storefront-core",
+    "dev:storefront-core": "turbo run dev --filter=@shopevy/storefront-core",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",

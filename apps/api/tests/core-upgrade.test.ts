@@ -99,7 +99,7 @@ const sandbox = (answers: ('busy' | 'commit')[] = ['commit']) => {
     if (answer === 'busy') return 'busy'
     const c = commit(9000 + (made += 1))
     await putText(drafts, upgradeBundle(storeId, c), `upgrade ${c}`)
-    await putText(drafts, upgradeFiles(storeId, c), JSON.stringify({ files: [{ path: 'package.json', content: `{"dependencies":{"@dripfunnel/storefront-core":"${ask.to}"}}` }, { path: 'src/theme/pages/OldPage.tsx', content: null }] }))
+    await putText(drafts, upgradeFiles(storeId, c), JSON.stringify({ files: [{ path: 'package.json', content: `{"dependencies":{"@shopevy/storefront-core":"${ask.to}"}}` }, { path: 'src/theme/pages/OldPage.tsx', content: null }] }))
     return { commit: c, notes: [] }
   }
   return { prepare, asks }
@@ -418,7 +418,7 @@ describe('the push once live', () => {
     await repos.create('sf-u1u1u1u1u1')
     const first = (await repos.head('sf-u1u1u1u1u1')) ?? ''
     const tree = await repos.writeTree('sf-u1u1u1u1u1', null, [
-      { path: 'package.json', content: '{"dependencies":{"@dripfunnel/storefront-core":"1.0.0"}}' },
+      { path: 'package.json', content: '{"dependencies":{"@shopevy/storefront-core":"1.0.0"}}' },
       { path: '.github/workflows/build.yml', content: 'on: workflow_dispatch\n' },
       { path: 'src/theme/pages/OldPage.tsx', content: 'export const OldPage = () => null' },
       { path: 'src/app/old.ts', content: 'export const old = true\n' },
@@ -431,7 +431,7 @@ describe('the push once live', () => {
     await putText(drafts, upgradeBundle(t.storeA1, c), 'bundle')
     // The template files of the new core ride along (#1416): AGENTS.md changed, a new route, a dropped file removed.
     const skeleton = [{ path: 'AGENTS.md', content: '# A store repo\n\n## Adding an image\n' }, { path: 'src/app/theme-media/route.dev.ts', content: 'export const GET = () => null\n' }, { path: 'src/app/old.ts', content: null }]
-    await putText(drafts, upgradeFiles(t.storeA1, c), JSON.stringify({ files: [{ path: 'package.json', content: '{"dependencies":{"@dripfunnel/storefront-core":"1.1.0"}}' }, { path: 'src/theme/pages/OldPage.tsx', content: null }, ...skeleton] }))
+    await putText(drafts, upgradeFiles(t.storeA1, c), JSON.stringify({ files: [{ path: 'package.json', content: '{"dependencies":{"@shopevy/storefront-core":"1.1.0"}}' }, { path: 'src/theme/pages/OldPage.tsx', content: null }, ...skeleton] }))
     const pushed = await pushUpgrade({ sql: db.sql, repos, drafts, now: () => new Date() }, { storeId: t.storeA1, commit: c, version: '1.1.0', key: 'upgrade:test' })
     expect(pushed.ok).toBe(true)
     const paths = await repos.paths('sf-u1u1u1u1u1', await repos.treeOf('sf-u1u1u1u1u1', (await repos.head('sf-u1u1u1u1u1')) ?? ''))

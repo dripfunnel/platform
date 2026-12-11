@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, context, type BuildContext, type BuildOptions, type Message, type Metafile, type OutputFile, type Plugin } from 'esbuild'
 import { z } from 'zod'
-import { readThemeStyling, themeStylesheet } from '@dripfunnel/storefront-core/guard'
+import { readThemeStyling, themeStylesheet } from '@shopevy/storefront-core/guard'
 import { imageMapSource, readImages, themeImagePlugin, writeImages, type ThemeImageFile } from './media'
 import type { GateProblem } from './problems'
 
@@ -17,11 +17,14 @@ const ownResolve = Symbol('own')
 export const runtimeModules: Readonly<Record<string, string>> = {
   react: 'react.js',
   'react/jsx-runtime': 'jsx-runtime.js',
+  '@shopevy/storefront-core/theme': 'theme.js',
   '@dripfunnel/storefront-core/theme': 'theme.js',
   clsx: 'clsx.js',
   motion: 'motion.js',
   'motion/react': 'motion.js',
 }
+/** Core's name before #1996, which a store's theme keeps until its next upgrade renames it. */
+export const oldModuleNames: Readonly<Record<string, string>> = { '@dripfunnel/storefront-core/theme': '@shopevy/storefront-core/theme' }
 /** Libraries a theme may import that go into its own bundle, so only the parts it uses load: icons, for one. */
 export const bundledModules: ReadonlySet<string> = new Set(['lucide-react'])
 export const bootModule = 'boot.js'

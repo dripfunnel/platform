@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ConsentBanner, PoweredBy, useStorefront } from '@dripfunnel/storefront-core/theme'
+import { ConsentBanner, PoweredBy, useStorefront } from '@shopevy/storefront-core/theme'
 import styles from '../styles/shell.module.css'
 
 export const Shell = ({ title, children }: { title: string; children: ReactNode }) => {

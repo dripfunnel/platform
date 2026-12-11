@@ -1,4 +1,4 @@
-import { useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useStorefront } from '@shopevy/storefront-core/theme'
 
 const ease = (t: number) => 1 - Math.exp(-5 * t) + Math.log1p(t) * Math.E * Math.tan(Math.PI / 8)
 

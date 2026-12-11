@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs'
 import type { ReactNode } from 'react'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { applyCodemods, coreUpgradeNotes, notesBetween } from '@dripfunnel/storefront-core/guard'
+import { applyCodemods, coreUpgradeNotes, notesBetween } from '@shopevy/storefront-core/guard'
 import { themeDir } from './test/themeDir'
-import { completeStore, createShopClient, StorefrontProvider } from '@dripfunnel/storefront-core'
+import { completeStore, createShopClient, StorefrontProvider } from '@shopevy/storefront-core'
 
 // #1490: the sign-in and create-account pages draw only their heading until the store's setting is known, then the right
 // form once; a store made before it gets the same view from core's upgrade.

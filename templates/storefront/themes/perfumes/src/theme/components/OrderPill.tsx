@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { useStorefront, type Order } from '@dripfunnel/storefront-core/theme'
+import { useStorefront, type Order } from '@shopevy/storefront-core/theme'
 import { order as styles } from './styles/order'
 
 /** Where an order stands, as the order page and the account's list both show it. */

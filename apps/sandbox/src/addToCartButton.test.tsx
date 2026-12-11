@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import type { ReactNode } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { completeStore, createShopClient, StorefrontProvider } from '@dripfunnel/storefront-core'
+import { completeStore, createShopClient, StorefrontProvider } from '@shopevy/storefront-core'
 import { themeDir } from './test/themeDir'
 
 // #1292: the Classic theme's Add to cart button says "Adding…", with a spinner, from the press until the engine answers.

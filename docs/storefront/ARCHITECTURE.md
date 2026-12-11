@@ -33,7 +33,7 @@ infrastructure moved to LIVE-SHOP, PREVIEW and AI-STUDIO); 2026-10-10 (#480: the
 | Decision | Rejected | Why |
 |---|---|---|
 | **Internal, fully automated.** Merchants never see this template, its repos or any code. | A public starter merchants' developers fork (as open-source commerce starters are) | The merchant is non-technical. The split between core and theme exists so the AI can produce a completely different design for every store without being able to break commerce. Merchants who want their own frontend use the Shop API directly (PLATFORM-PROMPT §5.5), not this template. |
-| **Commerce behaviour ships as a versioned package, `@dripfunnel/storefront-core`.** | A `core/` folder inside each repo, guarded by a CI path check (SAAS-PLAN §2) | The AI physically cannot edit a dependency. A fleet upgrade is a version bump rather than a merge into 1,000 diverged folders. The file allowlist (§3.4) stays as a second line for the few locked files in the repo. |
+| **Commerce behaviour ships as a versioned package, `@shopevy/storefront-core`.** | A `core/` folder inside each repo, guarded by a CI path check (SAAS-PLAN §2) | The AI physically cannot edit a dependency. A fleet upgrade is a version bump rather than a merge into 1,000 diverged folders. The file allowlist (§3.4) stays as a second line for the few locked files in the repo. |
 | **The AI writes theme code: full freedom over look and front-end behaviour, none over commerce** (decided 2026-10-08 with Gaurav on #470, "Plan A"). It may write any page, component, layout, style, animation or interaction (a pasted image matched, a page featuring one product, a card anywhere, zoom, infinite scroll, a quiz), on every page **checkout included**, using core's hooks and sealed components (§2.1). | The AI editing a fixed site-data schema (`site.json`: theme tokens and 12 sections of 8 types; decided earlier the same day, reversed); a design tree; sandboxed or inline HTML blocks (plans B, B+) | Merchants want what they see in tools like Lovable: anything they can describe or show. Every schema caps that. What breaks a store is logic, never layout, so logic stays in core and the engine, and the AI's code is fenced by walls that don't depend on the AI behaving (§3). |
 | **Safety by walls, not by trust**: a file allowlist, a type-aware code validator with allowlisted imports and APIs, sealed components in a closed Shadow DOM, CSP and Trusted Types in the browser, and the engine computing every amount (§3.3–§3.5) | Lint rules on AI code as the only guard; reviewing AI output | Each danger meets three independent walls: the code can't express it, a gate rejects it, the browser or engine contains it. A bad outcome needs all three to fail, and money is safe even then. |
 | **Every AI change runs in its store's own sandbox** (decided 2026-10-08 on #470): **Cloudflare Containers**, one container per store with a studio open, held by one Durable Object per store that runs one change at a time (§6.1, [AI-STUDIO.md](AI-STUDIO.md)) | GitHub Actions (decided 2026-10-05 on #284; 30–90 s per change); a third-party sandbox | Seconds per change, no new vendor, next to R2 and the Worker. Merchants never share a machine, and the store's Durable Object makes two tabs safe. |
@@ -60,7 +60,7 @@ infrastructure moved to LIVE-SHOP, PREVIEW and AI-STUDIO); 2026-10-10 (#480: the
 └──────────────────────────────────┬─────────────────────────────────────────────────────┘
                                    │ depends on (exact version)
                     ┌──────────────▼───────────────┐
-                    │  @dripfunnel/storefront-core │  GitHub Packages, semver; hooks,
+                    │  @shopevy/storefront-core │  GitHub Packages, semver; hooks,
                     │  incl. ./guard (the validator│  sealed components, contracts, the
                     │  and gates) and ./testing    │  validator and the gate suites
                     └──────────────┬───────────────┘
@@ -75,7 +75,7 @@ which has core and the allowed libraries preinstalled for each core version. Bui
 store repo's one locked workflow, inside the same image published on `ghcr.io`
 ([LIVE-SHOP.md](LIVE-SHOP.md) §4). The store repo holds no secret of its own and needs no package access: the build's `pull` step logs in with the org's `GHCR_PULL_TOKEN` (#790).
 
-### 2.1 `@dripfunnel/storefront-core`
+### 2.1 `@shopevy/storefront-core`
 
 Everything a store must behave identically on. Organised as feature modules, as the reference
 is (`account`, `authentication`, `cart`, `checkout`, `collections`, `currency`, `orders`,
@@ -373,7 +373,7 @@ Created **when the merchant first picks a template** in Storefront, not at provi
 org (decided 2026-10-09, [LIVE-SHOP.md](LIVE-SHOP.md) §3), into which
 `apps/api/src/integrations/github` copies `templates/storefront/` with the chosen template's
 theme (§2.3) through the GitHub App, then writes the generated `store.config.ts` and pins the
-published `@dripfunnel/storefront-core` version (PLATFORM-PROMPT §5.7, `../ARCHITECTURE.md` §1;
+published `@shopevy/storefront-core` version (PLATFORM-PROMPT §5.7, `../ARCHITECTURE.md` §1;
 built on #316, SAAS §5 steps 4–8). Someone the org gives write access may push to `main` by hand, and that commit
 builds and goes live by itself, unless it changed `.github/**` ([LIVE-SHOP.md](LIVE-SHOP.md) §4, "A push to `main`";
 #968). Otherwise each change the AI makes becomes a commit in the
@@ -407,7 +407,7 @@ template's, after asking whether to **keep the merchant's words** (`content/**` 
 the template's.
 
 *Decided on #1239:* a store's own `next dev` builds the theme's classes with core's PostCSS plugin
-(`@dripfunnel/storefront-core/postcss`), which fills `src/app/tailwind.css` with `themeStylesheet`'s output: the same
+(`@shopevy/storefront-core/postcss`), which fills `src/app/tailwind.css` with `themeStylesheet`'s output: the same
 classes, checks and pinned Tailwind as the sandbox's bundle (§3.4 "Classes"), never Tailwind's own scanner, which would
 build words from comments and CSS that the validator never judged. A class the rules refuse fails the build with its file,
 line and rule. A repo made before #1239 had a skeleton with no
@@ -723,7 +723,7 @@ Storefront › Assets doesn't hold yet is copied there as the merchant's own fil
 theme keeps naming `media/<name>` (LIVE-SHOP §4 "A push to `main`" step 7; #1415).
 
 **Code** (type-aware, using the TypeScript checker):
-- **Imports** only from `react`, `@dripfunnel/storefront-core/theme` (core's public theme
+- **Imports** only from `react`, `@shopevy/storefront-core/theme` (core's public theme
   API), relative paths inside `src/theme`, and the library allowlist: `motion` (only inside
   `components/interactive/`, loaded lazily; its scroll, layout, presence, spring and stagger APIs since #1245), `clsx` (decided 2026-10-08 on #470; each
   addition goes into the sandbox image) and, since 2026-11-12, `lucide-react`'s icons, bundled into the theme so only
@@ -1157,7 +1157,7 @@ step 7). Each check reports pass or fail in plain words, at most 500 characters,
 - `checkout`: the checkout smoke test against core's offline Shop API fixture *(decided on #483, as proposed: the
   real checkout is the post-deploy check)*: the checkout and cart pages open at the three widths with no error, their
   main heading is what a tap reaches, and no sealed part is hidden. **The test purchase** (#313 part 7) is built:
-  `smokeShop` (`@dripfunnel/storefront-core/guard`) is the offline Shop API with one test product, a cart and checkout
+  `smokeShop` (`@shopevy/storefront-core/guard`) is the offline Shop API with one test product, a cart and checkout
   that move as the engine's do, and cash on delivery in test mode; the build image's `smokeTest` (`apps/sandbox`,
   `publish/smoke.ts`) buys it at 390, 768 and 1440 px from its page through Add to cart, the cart's link to checkout,
   each step (filling core's fields by their `autocomplete` token, choosing the first option, pressing Continue) and
@@ -1437,6 +1437,9 @@ Merchant C's studio ─┘   (model calls, keys)    └─ Durable Object "studi
 - Core follows **semver**. The release workflow publishes it and *(planned, #482)* builds the
   **sandbox image** for that version, published on `ghcr.io` for builds (pulled with `GHCR_PULL_TOKEN`, #790) and pushed to
   Cloudflare's registry for studios (decided 2026-10-09; LIVE-SHOP §1).
+- **Core's old name** (#1996): core was `@dripfunnel/storefront-core` up to 4.0.0. The validator and the build image take
+  `@dripfunnel/storefront-core/theme` as the same module as `@shopevy/storefront-core/theme`, and 4.1.0's codemod renames
+  a store's imports at its next upgrade, which pins core under the new name.
 - **The upgrade bot** (SAAS §10) takes a release to every store, **canary stores first**, then
   in waves: it builds each store's current published commit with the new core, applies
   core's **codemods**, writes the new core's template files (§2.2, #1416), and runs the full gate of §4.2 plus a visual diff against what is live.

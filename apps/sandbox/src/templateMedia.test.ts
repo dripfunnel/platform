@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { GuardContext } from '@dripfunnel/storefront-core/guard'
+import type { GuardContext } from '@shopevy/storefront-core/guard'
 import { buildRuntime } from './runtime/build'
 import { sandboxServer } from './server'
 

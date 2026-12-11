@@ -1,6 +1,6 @@
 'use server'
 
-import { useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useStorefront } from '@shopevy/storefront-core/theme'
 
 export const Bad = () => {
   const { t } = useStorefront()

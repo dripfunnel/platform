@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join, normalize } from 'node:path'
-import { recordedAnswer } from '@dripfunnel/storefront-core'
-import type { CatalogueSnapshot } from '@dripfunnel/storefront-core/guard'
+import { recordedAnswer } from '@shopevy/storefront-core'
+import type { CatalogueSnapshot } from '@shopevy/storefront-core/guard'
 
 // What the check step serves to its own headless browser, on 127.0.0.1 only: a built folder as the edge Worker would
 // (LIVE-SHOP §5), and core's offline Shop API fixture in place of the real one (LIVE-SHOP §4 step 7).

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { chromium, type Browser, type Page } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { catalogueSnapshotSchema, type CatalogueSnapshot, type GateReport } from '@dripfunnel/storefront-core/guard'
+import { catalogueSnapshotSchema, type CatalogueSnapshot, type GateReport } from '@shopevy/storefront-core/guard'
 import { buildRuntime } from '../runtime/build'
 import { buildSite } from './build'
 import { browserMetrics, checkSite, difference, type LoadMetrics } from './check'
@@ -59,7 +59,7 @@ const hosted = catalogueSnapshotSchema.parse({ ...snapshot, csp: { ...snapshot.c
 
 /** The baseline's product page showing the product's name and core's sealed price. */
 const pricedProductPage = [
-  "import { Price, useProduct, useStorefront } from '@dripfunnel/storefront-core/theme'",
+  "import { Price, useProduct, useStorefront } from '@shopevy/storefront-core/theme'",
   "import { Shell } from '../components/Shell'",
   "import styles from '../styles/page.module.css'",
   '',
@@ -275,7 +275,7 @@ describe('step build', () => {
   it('refuses a theme that only breaks on the edge-case catalogue, naming the case, with no site or edge render left', async () => {
     const source = await sourceOf('edge-throwing', {
       'src/theme/pages/SearchPage.tsx': [
-        "import { useStorefront } from '@dripfunnel/storefront-core/theme'",
+        "import { useStorefront } from '@shopevy/storefront-core/theme'",
         '',
         'export const SearchPage = () => {',
         '  const { store } = useStorefront()',
@@ -505,7 +505,7 @@ describe.skipIf(!chrome)('step check', () => {
     // The home page shows the menu only once the Shop API answers, as a page of a store built before #1011 does.
     const source = await sourceOf('shop-look', {
       'src/theme/pages/HomePage.tsx': [
-        "import { useMenu, useStorefront } from '@dripfunnel/storefront-core/theme'",
+        "import { useMenu, useStorefront } from '@shopevy/storefront-core/theme'",
         "import { Shell } from '../components/Shell'",
         "import styles from '../styles/page.module.css'",
         '',

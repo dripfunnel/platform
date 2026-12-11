@@ -2,7 +2,7 @@
 
 import { AnimatePresence, animate, motion, stagger, useAnimate, useMotionValue, useScroll, useSpring, useTransform } from 'motion/react'
 import { useRef, useState, type ReactNode } from 'react'
-import { useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useStorefront } from '@shopevy/storefront-core/theme'
 
 const list = { hidden: { opacity: 0 }, shown: { opacity: 1, transition: { delayChildren: stagger(0.05) } } }
 const item = { hidden: { opacity: 0, y: 12, backgroundColor: '#f4efe8' }, shown: { opacity: 1, y: 0, backgroundColor: '#fbf8f4' } }

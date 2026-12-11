@@ -49,7 +49,8 @@ export const changesBetween = (before: ThemeFiles, after: ThemeFiles): FileChang
       return before.get(path) === next ? [] : [{ path, content: next }]
     })
 
-const corePackage = '@dripfunnel/storefront-core'
+const corePackage = '@shopevy/storefront-core'
+const oldCorePackage = '@dripfunnel/storefront-core'
 
 /** The repo's package.json with core pinned exactly to `version`, which picks the build image (ARCHITECTURE §2.2). */
 export const pinCore = (packageJson: string, version: string): string => {
@@ -57,7 +58,7 @@ export const pinCore = (packageJson: string, version: string): string => {
   if (typeof pkg !== 'object' || pkg === null || Array.isArray(pkg)) throw new Error('package.json is not an object')
   const record = pkg as Record<string, unknown>
   const deps = record['dependencies']
-  const dependencies = typeof deps === 'object' && deps !== null && !Array.isArray(deps) ? deps : {}
+  const dependencies = Object.fromEntries(Object.entries(typeof deps === 'object' && deps !== null && !Array.isArray(deps) ? deps : {}).filter(([name]) => name !== oldCorePackage))
   return `${JSON.stringify({ ...record, dependencies: { ...dependencies, [corePackage]: version } }, null, 2)}\n`
 }
 
