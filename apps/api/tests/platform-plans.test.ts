@@ -334,7 +334,7 @@ describe('making live and retiring', () => {
     const [p] = await db.sql<{ id: string }[]>`insert into partner (name) values ('Checklist Partner') returning id`
     const partnerId = p?.id ?? ''
     // As Create partner leaves it: a checklist with its company item done.
-    await db.sql`insert into partner_setup_item (partner_id, item, status, done_at, done_by_kind, done_by_label) values (${partnerId}, 'company', 'done', now(), 'staff', 'DripFunnel')`
+    await db.sql`insert into partner_setup_item (partner_id, item, status, done_at, done_by_kind, done_by_label) values (${partnerId}, 'company', 'done', now(), 'staff', 'Shopevy')`
     const owner = callerOf(partnerId, 'partner-owner')
     const item = async () => (await withScope(db.sql, { caller: { kind: 'staff', staffId: 'st' } }, (tx) => selectSetupItemsFor(tx, [partnerId]))).find((i) => i.item === 'plan')
     expect(await item()).toMatchObject({ status: 'missing', done_by_label: null })

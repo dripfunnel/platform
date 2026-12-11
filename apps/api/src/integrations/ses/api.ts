@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { amzDate, authorization } from './sigv4'
 
-// DripFunnel's Amazon SES account (THIRD-PARTY-ACCESS §2.4) through the SES v2 HTTP API, signed
+// Shopevy's Amazon SES account (THIRD-PARTY-ACCESS §2.4) through the SES v2 HTTP API, signed
 // with SigV4 by an IAM user that may only send. Bounces and complaints come back through hooks/ses.ts.
 
 export const sesTimeoutMs = 8_000

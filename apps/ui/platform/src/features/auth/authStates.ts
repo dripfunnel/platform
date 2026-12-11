@@ -34,10 +34,10 @@ export const sampleLockMinutes = 15
 const samples =
   import.meta.env.DEV || import.meta.env.VITE_STATE_HARNESS === '1'
     ? {
-        owner: { partner: 'Kaufladen Digital', role: 'partner-owner', email: 'jonas@kaufladen.de', invitedBy: 'DripFunnel', signedUp: false, secondFactorRequired: false } satisfies Invitation,
+        owner: { partner: 'Kaufladen Digital', role: 'partner-owner', email: 'jonas@kaufladen.de', invitedBy: 'Shopevy', signedUp: false, secondFactorRequired: false } satisfies Invitation,
         member: { partner: 'Kaufladen Digital', role: 'partner-admin', email: 'petra@kaufladen.de', invitedBy: 'Jonas Weber, the Owner', signedUp: false, secondFactorRequired: false } satisfies Invitation,
         secret: 'JBSWY3DPEHPK3PXP',
-        uri: 'otpauth://totp/DripFunnel%20Partners%3Ajonas%40kaufladen.de?secret=JBSWY3DPEHPK3PXP&issuer=DripFunnel%20Partners',
+        uri: 'otpauth://totp/Shopevy%20Partners%3Ajonas%40kaufladen.de?secret=JBSWY3DPEHPK3PXP&issuer=Shopevy%20Partners',
       }
     : null
 

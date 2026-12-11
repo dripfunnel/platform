@@ -168,12 +168,12 @@ describe('onboarding and submitForApproval', () => {
   type Ob = { onboarding: { items: { key: string; status: string; doneBy: string | null }[]; checks: Record<string, boolean>; submittedBy: string | null; fixes: { item: string }[]; canSubmit: { allowed: boolean; reason: string | null } } }
   type Sub = { submitForApproval: { ok: boolean; code: string | null; check: string | null } }
 
-  it('lists the eight items, staff work as DripFunnel, and never a payment item done by staff', async () => {
-    await db.sql`update partner_setup_item set status = 'done', done_at = now(), done_by_kind = 'staff', done_by_label = 'DripFunnel' where partner_id = ${ids.kl} and item = 'paymentMethod'`
+  it('lists the eight items, staff work as Shopevy, and never a payment item done by staff', async () => {
+    await db.sql`update partner_setup_item set status = 'done', done_at = now(), done_by_kind = 'staff', done_by_label = 'Shopevy' where partner_id = ${ids.kl} and item = 'paymentMethod'`
     const { data } = await run<Ob>(onboardingQuery, callerOf(ids.kl, 'partner-owner'))
     const items = data?.onboarding.items ?? []
     expect(items.map((i) => i.key)).toEqual(['company', 'branding', 'portalHost', 'emailSender', 'plan', 'legal', 'paymentMethod', 'payoutDetails'])
-    expect(items.find((i) => i.key === 'branding')?.doneBy).toBe('DripFunnel')
+    expect(items.find((i) => i.key === 'branding')?.doneBy).toBe('Shopevy')
     expect(items.find((i) => i.key === 'company')?.doneBy).toBe('Jonas')
     expect(items.find((i) => i.key === 'paymentMethod')).toMatchObject({ status: 'missing', doneBy: null })
     expect(data?.onboarding.submittedBy).toBe('partner')

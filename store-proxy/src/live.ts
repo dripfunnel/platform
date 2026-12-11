@@ -152,7 +152,7 @@ export const serveLive = async (request: Request, url: URL, store: Store, deps: 
 
 const serveStore = async (request: Request, url: URL, store: Store, deps: Deps): Promise<Response> => {
   if (store.state === 'offline') return page('missing', 404, { language: store.language })
-  // SAAS §4.2: a suspended store's page tells shoppers to contact the shop, with no DripFunnel route.
+  // SAAS §4.2: a suspended store's page tells shoppers to contact the shop, with no Shopevy route.
   if (store.state === 'suspended') return page('degraded', 503, { language: store.language, heading: store.name, headers: { 'retry-after': '3600' } })
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } })
   // IndexNow's proof that the key is this host's (ARCHITECTURE §8); the key is public by design.

@@ -11,7 +11,7 @@ export const brandSchema = z.object({
   accentColor: hex.nullable(),
   font: z.string().nullable(),
   corner: z.string().nullable(),
-  // The partner's help centre and support contact: the app's help opens these, never DripFunnel's (SAAS.md §3.4).
+  // The partner's help centre and support contact: the app's help opens these, never Shopevy's (SAAS.md §3.4).
   // Defaulted so a look saved by an earlier version still reads.
   helpUrl: z.string().nullable().default(null),
   supportUrl: z.string().nullable().default(null),

@@ -93,10 +93,10 @@ describe('Impersonate · Sessions', () => {
     expect(text).toContain(words.sessions.preview.title)
   })
 
-  it('previews what members see: Support for an impersonation, DripFunnel for a setup session', async () => {
+  it('previews what members see: Support for an impersonation, Shopevy for a setup session', async () => {
     const text = textOf(await sessionsFor('staff-super-admin'))
     expect(text).toContain('Support (Neha) is signed in as Rohan.')
-    expect(text).toContain('DripFunnel is setting up your console: Maya')
+    expect(text).toContain('Shopevy is setting up your console: Maya')
   })
 
   it('denies the list to a Partner manager, who opens setup sessions by their page', async () => {

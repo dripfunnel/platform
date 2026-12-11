@@ -24,7 +24,7 @@ import { partnerEntry } from '#saas/activity/index'
 import { accountForRoute, openSmsAccount, savedServes, senderOf, smsSettingsSchemas, type OurSms, type PartnerSmsAccount } from '#saas/sms/index'
 
 // Settings › Integrations, SMS (#1017; THIRD-PARTY-ACCESS §4, §8.3): the partner's own MSG91, Twilio, SNS and Notify accounts, the
-// provider for each route, which replaces DripFunnel's once complete, and its SMS switch. A secret is sealed on the way in
+// provider for each route, which replaces Shopevy's once complete, and its SMS switch. A secret is sealed on the way in
 // and shown back as its last four only.
 
 export const smsAudit = {
@@ -68,7 +68,7 @@ const parseTemplates = (given: z.infer<typeof templatesInput>): TemplatesParsed 
   return smsMessages.every((m) => templates[m]) ? { ok: true, templates } : { ok: false, reason: 'TEMPLATES_INCOMPLETE' }
 }
 
-/** An account as typed, checked against its provider's shape; DripFunnel's own are typed the same way (#1543). */
+/** An account as typed, checked against its provider's shape; Shopevy's own are typed the same way (#1543). */
 export const parseSmsAccount = (raw: unknown): Parsed => {
   const parsed = saveInput.safeParse(raw)
   if (!parsed.success) return { ok: false, reason: 'INVALID_INPUT' }
@@ -115,12 +115,12 @@ export interface PartnerSmsDeps {
   secrets: SecretBox | null
   /** One read-only call to the provider: nothing is sent. */
   checkSms: (account: PartnerSmsAccount) => Promise<SmsAccountCheck>
-  /** DripFunnel's routes this partner may use (#1543), as the deliverer reads them. */
+  /** Shopevy's routes this partner may use (#1543), as the deliverer reads them. */
   ourSms: OurSms
   now: () => Date
 }
 
-/** What an account shows back, a partner's or DripFunnel's: never its secret. */
+/** What an account shows back, a partner's or Shopevy's: never its secret. */
 export const smsAccountDto = (r: Pick<PartnerSmsAccountRow, 'provider' | 'key_prefix' | 'status' | 'last_tested_at' | 'settings'>) => ({
   provider: r.provider,
   hint: r.key_prefix,
@@ -138,10 +138,10 @@ export const createPartnerSmsService = ({ sql, caller, facts, activity, secrets,
   const lock = (tx: ScopedSql, provider: SmsProvider) => serialise(tx, `partner_sms:${partnerId}:${provider}`)
   const isProvider = (value: string): value is SmsProvider => (smsProviders as readonly string[]).includes(value)
 
-  // DripFunnel's routes are read in system scope, as the deliverer reads them; only whether each is there leaves it.
+  // Shopevy's routes are read in system scope, as the deliverer reads them; only whether each is there leaves it.
   const oursServes = () => withSystemScope(sql, async (tx) => ourSms(tx, partnerId))
 
-  /** Per route, the partner's choice, whether DripFunnel's serves it for this partner, and whose account sends (#1543). */
+  /** Per route, the partner's choice, whether Shopevy's serves it for this partner, and whose account sends (#1543). */
   const accounts = async () => {
     const ours = await oursServes()
     return withScope(sql, context, async (tx) => {
@@ -209,7 +209,7 @@ export const createPartnerSmsService = ({ sql, caller, facts, activity, secrets,
   }
 
   /**
-   * Which saved account serves a route, or `dripfunnel` where Admin enabled DripFunnel's and it serves the route (#1543);
+   * Which saved account serves a route, or `dripfunnel` where Admin enabled Shopevy's and it serves the route (#1543);
    * null hands it back to the first of the route's providers the partner holds.
    */
   const setRoute = async (route: string, provider: string | null): Promise<Result> => {
@@ -231,7 +231,7 @@ export const createPartnerSmsService = ({ sql, caller, facts, activity, secrets,
     })
   }
 
-  /** Off sends the partner's stores no text through any account, DripFunnel's included (THIRD-PARTY-ACCESS §4). */
+  /** Off sends the partner's stores no text through any account, Shopevy's included (THIRD-PARTY-ACCESS §4). */
   const setEnabled = (enabled: boolean): Promise<Result> =>
     withScope(sql, context, async (tx): Promise<Result> => {
       await serialise(tx, `partner_sms:${partnerId}`)

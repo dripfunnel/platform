@@ -78,7 +78,7 @@ export const webhookDeliveryDeliverer = (sql: postgres.Sql, deps: WebhookSendDep
     const at = now()
     const headers = {
       'content-type': 'application/json',
-      'user-agent': 'DripFunnel-Webhooks/1',
+      'user-agent': 'Shopevy-Webhooks/1',
       'dripfunnel-event': d.event,
       'dripfunnel-delivery': d.id,
       'dripfunnel-signature': await signWebhook(secret, d.body, at),

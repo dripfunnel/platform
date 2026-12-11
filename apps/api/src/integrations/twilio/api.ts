@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { SmsRefused, smsTimeoutMs, SmsUnavailable, type SmsAccountCheck, type SmsSender } from '#core/sms'
 
-// DripFunnel's or a partner's own Twilio account (THIRD-PARTY-ACCESS §2.8, §8.3) through the Messages API,
+// Shopevy's or a partner's own Twilio account (THIRD-PARTY-ACCESS §2.8, §8.3) through the Messages API,
 // sending from its Messaging Service, which holds the account's numbers and sender name.
 
 export interface TwilioCredentials {

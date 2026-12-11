@@ -186,7 +186,7 @@ export type PartnerFilter = z.infer<typeof partnerFilter>
 
 export type { PageRequest } from '#saas/staff/index'
 
-// The partner's contract (admin FIRST-RELEASE §4.3): the currency DripFunnel's fee is in, the others
+// The partner's contract (admin FIRST-RELEASE §4.3): the currency Shopevy's fee is in, the others
 // its plans may be priced in, and whether a plan may remove "Powered by".
 export const poweredByTerms = ['required', 'firstYear', 'removable'] as const
 export type PoweredByTerm = (typeof poweredByTerms)[number]
@@ -246,7 +246,7 @@ export const createPartnerInput = z
     name: z.string().trim().min(1).max(120),
     ownerEmail: z.email().max(254),
     ownerName: z.string().trim().min(1).max(120).optional(),
-    // One of the countries DripFunnel sells in (core/countries); the console's list is a courtesy.
+    // One of the countries Shopevy sells in (core/countries); the console's list is a courtesy.
     country: z.string().refine((code) => countryOf(code) !== null),
     kind: z.string().trim().min(1).max(60).optional(),
     region: z.string().trim().min(1).max(120).optional(),
@@ -465,7 +465,7 @@ export const createPartnersService = (deps: PartnersServiceDeps) => {
           item: i.item,
           status: i.status,
           detail: i.detail,
-          by: i.done_by_label ? { name: i.done_by_label, org: i.done_by_kind === 'staff' ? 'DripFunnel' : partner.name } : null,
+          by: i.done_by_label ? { name: i.done_by_label, org: i.done_by_kind === 'staff' ? 'Shopevy' : partner.name } : null,
         })),
         branding: { productName: partner.product_name, primaryColor: partner.primary_color, accentColor: partner.accent_color, poweredBy: partner.powered_by },
         domains: f.domains.map((d) => ({ id: d.id, kind: d.kind, host: d.host, status: d.status, record: d.record_type, expected: d.expected, found: d.found, checkedAt: d.checked_at })),
@@ -606,7 +606,7 @@ export const createPartnersService = (deps: PartnersServiceDeps) => {
         invitedByLabel: staff.name,
       })
       if (data.contract) await writePartnerContract(tx, contractRows(id, data.contract))
-      await upsertSetupItem(tx, { partnerId: id, item: 'company', status: 'done', detail: `${data.name}, ${data.country}`, doneByKind: 'staff', doneByLabel: 'DripFunnel', doneAt: at })
+      await upsertSetupItem(tx, { partnerId: id, item: 'company', status: 'done', detail: `${data.name}, ${data.country}`, doneByKind: 'staff', doneByLabel: 'Shopevy', doneAt: at })
       const partner = { id, name: data.name }
       await activity.record(tx, entry(partner, partnerAudit.createPartner, null, { changes: [{ field: 'country', before: null, after: data.country }, ...(data.contract ? contractChanges(null, data.contract) : [])] }))
       if (data.sendInvitation) {
@@ -740,7 +740,7 @@ export const createPartnersService = (deps: PartnersServiceDeps) => {
         tx,
         entry(partner, assign ? partnerAudit.assignPartnerManager : partnerAudit.unassignPartnerManager, parsed.data, {
           target: { type: 'staff', id: result.staff.id, label: result.staff.label },
-          // Who manages a partner inside DripFunnel is not the partner's business.
+          // Who manages a partner inside Shopevy is not the partner's business.
           visibility: 'staff',
         }),
       )

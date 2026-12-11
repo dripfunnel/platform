@@ -97,5 +97,5 @@ export const isHouseHost = (host: string, edgeZone: string): boolean => {
   const edge = `edge.${edgeZone}`
   return host.endsWith(`.${houseDomain}`) && !reservedHouseHosts.includes(host) && host !== edge && !host.endsWith(`.${edge}`)
 }
-/** DripFunnel's own names and the environment's zone, which no partner or merchant may claim (FIRST-RELEASE §9.2). */
+/** Shopevy's own names and the environment's zone, which no partner or merchant may claim (FIRST-RELEASE §9.2). */
 export const isDripfunnelHost = (host: string, edgeZone: string): boolean => [...dripfunnelDomains, edgeZone].some((d) => host === d || host.endsWith(`.${d}`))

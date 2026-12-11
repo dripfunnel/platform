@@ -4,11 +4,11 @@ import { loadDashboard } from './dashboard'
 
 const answer = {
   partnerId: null,
-  partnerOptions: [{ id: 'p1', name: 'DripFunnel' }],
+  partnerOptions: [{ id: 'p1', name: 'Shopevy' }],
   asOf: '2026-10-02T12:00:00.000Z',
   partners: { live: 4, awaiting: 1, draft: 2, paused: 1 },
   awaiting: { count: 1, oldest: { id: 'p2', name: 'Kaufladen Digital', submittedAt: '2026-09-26T12:00:00.000Z', waitingSeconds: 518400 } },
-  stores: { total: 103, newThisWeek: 5, newThisWeekByPartner: [{ id: 'p1', name: 'DripFunnel', count: 2 }] },
+  stores: { total: 103, newThisWeek: 5, newThisWeekByPartner: [{ id: 'p1', name: 'Shopevy', count: 2 }] },
   attention: {
     pastDue: 11,
     suspended: 1,
@@ -16,7 +16,7 @@ const answer = {
     setupStuck: 1,
     total: 14,
     stores: [
-      { id: 's1', name: 'Peak Supply Co.', partnerName: 'DripFunnel', reason: { kind: 'setup', daysPastDue: null, reason: null, state: 'failed', step: 'repo', attempt: 2 } },
+      { id: 's1', name: 'Peak Supply Co.', partnerName: 'Shopevy', reason: { kind: 'setup', daysPastDue: null, reason: null, state: 'failed', step: 'repo', attempt: 2 } },
       { id: 's2', name: 'Kiko Kids', partnerName: 'Bazaar Cloud', reason: { kind: 'pastDue', daysPastDue: 9, reason: null, state: null, step: null, attempt: null } },
       { id: 's3', name: 'Redline', partnerName: 'Northstar', reason: { kind: 'suspended', daysPastDue: null, reason: 'Chargeback', state: null, step: null, attempt: null } },
     ],

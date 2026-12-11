@@ -1,7 +1,7 @@
 # platform
 
 The partner console for Partner users: a static SPA on Cloudflare Pages at
-`platform.dripfunnel.ai`, calling the Platform API at `/api`. DripFunnel staff use
+`platform.dripfunnel.ai`, calling the Platform API at `/api`. Shopevy staff use
 `apps/ui/admin` instead. Guide: [docs/ui/platform/](../../../docs/ui/platform/README.md); what
 to build first: [FIRST-RELEASE.md](../../../docs/ui/platform/FIRST-RELEASE.md).
 
@@ -34,7 +34,7 @@ doesn't answer, the shell shows the load error with Try again (`ShellError`).
   for Finance and Read-only. Adding a screen means one route file under `src/routes/_app/`,
   one folder under `src/features/`, and one row in `nav.ts`. Until a screen's card lands its
   route renders `ScreenPlaceholder`, so every row resolves.
-- **The header** (FIRST-RELEASE §2.2) is DripFunnel's: the mark, "Partners", then the partner's
+- **The header** (FIRST-RELEASE §2.2) is Shopevy's: the mark, "Partners", then the partner's
   name as "Signed in for", the search box over the partner's stores (`SearchPalette`, #115:
   a dialog opened by the button or ⌘K, matches as you type with owner email, domain and
   status, Enter for the whole list filtered by the text), Help, and the user menu with Appearance, My activity and Sign out. The side bar, drawer, user menu
@@ -43,8 +43,8 @@ doesn't answer, the shell shows the load error with Try again (`ShellError`).
 - **Strips under the header**: the environment strip on every host but production (Dev,
   Feature, Local by hostname from the shared `environmentFor`; decided 2026-10-01 on #109),
   then `PartnerBanners`, worded here from `partnerState`'s facts (FIRST-RELEASE §2.3): the
-  Draft, Awaiting approval and Sent back strip, Paused with DripFunnel's reason, Offboarding,
-  the hosts that stopped pointing at DripFunnel, and a staff setup session. The contract,
+  Draft, Awaiting approval and Sent back strip, Paused with Shopevy's reason, Offboarding,
+  the hosts that stopped pointing at Shopevy, and a staff setup session. The contract,
   store-limit, payout and card banners wait for facts the API doesn't send yet.
 - **Widths**: at 1024px and below the side bar is a 64px icon rail; below 640px it becomes a
   drawer opened from the menu button.
@@ -143,20 +143,20 @@ stays in place, disabled with the reason and who can. States: `?state=loading`, 
 ## Plans
 
 `/plans` (`src/features/plans/`, #117; FIRST-RELEASE.md §7) is the partner's catalogue: name and
-description, monthly and yearly price per currency with "DripFunnel's fee … / store / month"
+description, monthly and yearly price per currency with "Shopevy's fee … / store / month"
 under them, trial, stores (a link to the filtered list), status (Draft · Live · Retired), and
 **New plan** for Owners and Admins. `/plans/<id>` (`new` for an empty one) is the editor, laid
 out as design.md §7 says: cards on the left (name, description and trial; prices; what's
 included), a sticky summary on the right (status, stores on it, Make live, Retire plan), and a
 save bar that appears only when the draft differs from the saved plan. Beside each price the
 fee and margin arrive from the API's `quotePlanPrices` as `Money` ("You keep $31.00 of $49.00", or in red
-"Below DripFunnel's fee: you'd lose $3.00 per store"), re-quoted as prices are typed. A
+"Below Shopevy's fee: you'd lose $3.00 per store"), re-quoted as prices are typed. A
 partner whose contract names no currency yet gets a note in place of the price rows saying
-DripFunnel sets it, and Make live refused with the same words (§7.2). The
-entitlement matrix has the three kinds of SAAS.md §6.1 and shows DripFunnel's ceiling on every
+Shopevy sets it, and Make live refused with the same words (§7.2). The
+entitlement matrix has the three kinds of SAAS.md §6.1 and shows Shopevy's ceiling on every
 row; a value above it is marked "Can't be more than 20,000." and Save is disabled with "Fix the
 highlighted rows first." The API refuses it too (`ABOVE_CEILING`, naming the row); nothing is
-clamped, and a row DripFunnel sets no ceiling for says so. Saving a plan stores are on asks who gets the change (new signups only, or everyone
+clamped, and a row Shopevy sets no ceiling for says so. Saving a plan stores are on asks who gets the change (new signups only, or everyone
 at renewal); retiring hides the plan from signup and asks whether its stores keep it or move to
 another plan on a date; retiring the last Live plan is refused (`LAST_LIVE_PLAN`). Owner and
 Admin edit everything, Finance prices only (the other fields are disabled with the reason),
@@ -174,8 +174,8 @@ promotions (SAAS §14).
 in two tabs held in `?tab=`: **Look** (product name, a choice of colour themes from
 `brandPresets.ts`, each setting the primary and accent, font, corners,
 sign-in background, the four files with Replace) and **Words** (support email and URL, help
-centre, terms, privacy, the data-processing agreement with "Needed before DripFunnel can approve
-you.", the Impressum where the law requires it, and "Powered by DripFunnel" on, off, or kept on
+centre, terms, privacy, the data-processing agreement with "Needed before Shopevy can approve
+you.", the Impressum where the law requires it, and "Powered by Shopevy" on, off, or kept on
 by the contract). Beside the form, **Preview · merchant portal** renders a sample sign-in card
 and a portal header in the partner's look, at desktop or phone, light or dark, inside a frame
 that says "In your brand. The console itself doesn't change." The preview's colours are its own
@@ -205,7 +205,7 @@ the API's detail (or the item's own hint), who completed each and the screen it 
 Submit for approval as the tenth step, disabled with the API's verdict (`canSubmit`) or with the go-live checks it says
 still fail. Payment method and payout details are the partner's own: locked
 with "{partner} enters this itself" in a staff setup session, "Your turn" to the Owner. Awaiting
-approval shows what happens next; Sent back shows DripFunnel's reason with the fix linked and
+approval shows what happens next; Sent back shows Shopevy's reason with the fix linked and
 Submit again; Live shows a one-time card, then the Dashboard (#114).
 
 `submitForApproval` answers `GO_LIVE_CHECK_FAILED` (naming the check), `ALREADY_SUBMITTED`,

@@ -6,7 +6,7 @@ import { selectStoreMapsKeys, type StoreMapsKeys } from '#db/scoped/mapsKey'
 import { senderOf } from '#saas/sms/index'
 
 // The Google Maps key a store's maps use (#1612; THIRD-PARTY-ACCESS §2.12, §4), read in this one place: the partner's choice
-// where both keys are usable, else the one that is, else none, and no key means no map. DripFunnel's is usable only while
+// where both keys are usable, else the one that is, else none, and no key means no map. Shopevy's is usable only while
 // Super admin turned it on, Admin let this partner use it, and it is Working; the partner's own only while Working.
 
 export type MapsKeyOwner = 'own' | 'dripfunnel'

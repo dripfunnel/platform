@@ -80,7 +80,7 @@ beforeAll(async () => {
   await db.sql`insert into plan_price (plan_id, partner_id, version, currency, monthly_amount, yearly_amount) values (${basic?.id ?? ''}, ${t.partnerA}, 2, 'USD', 100, 1000)`
   await db.sql`update plan set version = 2 where id = ${basic?.id ?? ''}`
 
-  // DripFunnel's side, which the answer never carries: the fee, a conversion rate and a ceiling.
+  // Shopevy's side, which the answer never carries: the fee, a conversion rate and a ceiling.
   await db.sql`insert into partner_contract (partner_id, fee_currency) values (${t.partnerA}, 'USD')`
   await db.sql`insert into partner_contract_rate (partner_id, currency, per_fee_unit) values (${t.partnerA}, 'GBP', 0.8)`
   await db.sql`insert into plan_fee (plan_id, partner_id, amount, currency) values (${growth}, ${t.partnerA}, ${fee}, 'USD')`
@@ -134,7 +134,7 @@ describe('pricing on a partner’s portal host', () => {
     }
   })
 
-  it('never returns a draft or retired plan, DripFunnel’s fee or the ceilings', async () => {
+  it('never returns a draft or retired plan, Shopevy’s fee or the ceilings', async () => {
     const { body } = await ask()
     const text = JSON.stringify(body)
     expect(body?.data?.pricing?.map((p) => p.name)).toEqual(['Basic', 'Growth'])

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// DripFunnel's platform Stripe account (THIRD-PARTY-ACCESS §2.7) over its REST API, with the
+// Shopevy's platform Stripe account (THIRD-PARTY-ACCESS §2.7) over its REST API, with the
 // restricted key. Only what the Platform API reads or writes; card and bank numbers never pass
 // through: the browser turns them into tokens with Stripe's own fields.
 

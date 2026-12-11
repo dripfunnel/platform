@@ -477,7 +477,7 @@ export const registerOrders = (builder: StoreBuilder) => {
     fields: (t) => ({
       entries: t.field({ type: [LedgerEntry], resolve: (l) => l.page.nodes }),
       pageInfo: t.field({ type: PageInfo, resolve: (l) => l.page.pageInfo }),
-      // Settled outside DripFunnel (PLATFORM-PROMPT §5.4): one figure a currency.
+      // Settled outside Shopevy (PLATFORM-PROMPT §5.4): one figure a currency.
       balance: t.field({ type: [Money], resolve: (l) => l.balance }),
     }),
   })

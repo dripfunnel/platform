@@ -1,4 +1,4 @@
-// Each country DripFunnel sells in with its currency, as apps/api/src/core/countries.ts pairs them
+// Each country Shopevy sells in with its currency, as apps/api/src/core/countries.ts pairs them
 // (admin's partnerCurrencies.test.ts pins the two). Moved here when partner sign-up needed it too.
 const countryCurrency: Readonly<Record<string, string>> = {
   AE: 'AED', AT: 'EUR', AU: 'AUD', BE: 'EUR', BR: 'BRL', CA: 'CAD', CH: 'CHF', DE: 'EUR', DK: 'DKK', ES: 'EUR',

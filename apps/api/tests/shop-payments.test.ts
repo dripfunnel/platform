@@ -531,7 +531,7 @@ describe('Stripe’s events for a connected account', () => {
     expect((await deliver({ id: 'evt_1', type: 'payment_intent.succeeded', account: 'acct_columbus', object: { id: ref, object: 'payment_intent' } })).status).toBe(200)
     expect((await deliver({ id: 'evt_2', type: 'charge.succeeded', account: 'acct_columbus', object: { id: 'ch_1', object: 'charge' } })).status).toBe(200)
     expect((await db.sql`select 1 from activity_log where target_id = ${id} and action = 'order.paid'`).length).toBe(1)
-    // An intent this store didn't start through DripFunnel is answered and left alone.
+    // An intent this store didn't start through Shopevy is answered and left alone.
     expect((await deliver({ id: 'evt_3', type: 'payment_intent.succeeded', account: 'acct_columbus', object: { id: 'pi_elsewhere', object: 'payment_intent' } })).status).toBe(200)
     // Stripe down while reading it back: asked to send it again.
     const pending = (await placeStripe(await readyCart(1))).placed

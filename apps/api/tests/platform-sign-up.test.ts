@@ -19,7 +19,7 @@ let now = new Date('2026-12-06T09:00:00Z')
 const host = 'platform.dripfunnel.test'
 const hosts = { adminHost: 'admin.dripfunnel.test', platformHost: host, shopDomain: null }
 const spent = new Set<string>()
-// Whether DripFunnel's WhatsApp sends codes: the number's code step only then (SAAS.md §3.2).
+// Whether Shopevy's WhatsApp sends codes: the number's code step only then (SAAS.md §3.2).
 let whatsapp = false
 
 const deps = (): PlatformAuthDeps => ({
@@ -71,8 +71,8 @@ const wrongFor = (code: string) => (code === '000000' ? '111111' : '000000')
 
 beforeAll(async () => {
   db = await createTestDatabase()
-  // DripFunnel's default plan, which may remove "Powered by" under the house partner's contract; a copy may not.
-  const house = await withSystemScope(db.sql, (tx) => insertPartner(tx, { name: 'DripFunnel', isHouse: true, state: 'live' }))
+  // Shopevy's default plan, which may remove "Powered by" under the house partner's contract; a copy may not.
+  const house = await withSystemScope(db.sql, (tx) => insertPartner(tx, { name: 'Shopevy', isHouse: true, state: 'live' }))
   houseId = house
   await db.sql`insert into partner_contract (partner_id, fee_currency, powered_by_removable) values (${house}, 'USD', true)`
   housePlanId = await withSystemScope(db.sql, (tx) =>
@@ -109,7 +109,7 @@ describe('partner sign-up', () => {
     expect(await db.sql`select 1 from outbox where kind = ${partnerSignUpRequestKind}`).toHaveLength(1)
   })
 
-  it('makes a Draft partner with its invited Owner and number, the company item, DripFunnel’s default plan, the invitation email and its entries', async () => {
+  it('makes a Draft partner with its invited Owner and number, the company item, Shopevy’s default plan, the invitation email and its entries', async () => {
     await relay()
     const [partner] = await db.sql<{ id: string; state: string; country: string }[]>`select id, state, country from partner where name = 'Lumen Partners'`
     expect(partner).toMatchObject({ state: 'draft', country: 'IN' })
@@ -126,7 +126,7 @@ describe('partner sign-up', () => {
     ])
     const values = await db.sql<{ key: string; enabled: boolean | null; amount: number | null }[]>`select key, enabled, amount from plan_entitlement where plan_id = ${plan?.id ?? ''}`
     const house = await db.sql<{ key: string; enabled: boolean | null; amount: number | null }[]>`select key, enabled, amount from plan_entitlement where plan_id = ${housePlanId}`
-    // Every setting as DripFunnel's, but "Powered by" stays: only a contract may remove it (0013).
+    // Every setting as Shopevy's, but "Powered by" stays: only a contract may remove it (0013).
     expect(values.find((v) => v.key === 'powered_by_removal')?.enabled).toBe(false)
     expect(values.filter((v) => v.key !== 'powered_by_removal').sort((a, b) => a.key.localeCompare(b.key))).toEqual(house.filter((v) => v.key !== 'powered_by_removal').sort((a, b) => a.key.localeCompare(b.key)))
     expect(await db.sql`select status, done_by_kind, done_by_label from partner_setup_item where partner_id = ${partnerId} and item = 'company'`).toEqual([
@@ -181,11 +181,11 @@ describe('partner sign-up', () => {
   it('words the invitation as the person’s own sign-up, linking to the accept-invite page', async () => {
     const [row] = await db.sql<{ payload: unknown; partner_id: string }[]>`select payload, partner_id from outbox where payload->>'template' = 'partner-sign-up' and payload->>'to' = 'asha@lumen.example'`
     const prepared = await withSystemScope(db.sql, (tx) => prepareEmail(tx, { payload: row?.payload, partnerId: row?.partner_id ?? null }, hosts, now))
-    expect(prepared).toMatchObject({ send: true, to: ['asha@lumen.example'], content: { subject: 'Finish setting up Lumen Partners on DripFunnel' } })
+    expect(prepared).toMatchObject({ send: true, to: ['asha@lumen.example'], content: { subject: 'Finish setting up Lumen Partners on Shopevy' } })
     expect(prepared.send && prepared.content.action?.url).toMatch(new RegExp(`^https://${host}/accept-invite\\?token=`))
   })
 
-  it('holds the sign-up at the number’s code while DripFunnel’s WhatsApp sends codes, and queues it once the code is right', async () => {
+  it('holds the sign-up at the number’s code while Shopevy’s WhatsApp sends codes, and queues it once the code is right', async () => {
     whatsapp = true
     later()
     const phone = '+14155550123'

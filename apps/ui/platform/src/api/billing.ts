@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { query } from './client'
 import { pageInfoFields, pageInfoSchema, type Page } from './page'
 
-// Billing on the Platform API (FIRST-RELEASE.md §11, §14.3, §16; #201): DripFunnel's invoices, and the
+// Billing on the Platform API (FIRST-RELEASE.md §11, §14.3, §16; #201): Shopevy's invoices, and the
 // payout account and card. Every figure, date and status is the API's; the console words them.
 
 const money = z.object({ amount: z.number().int(), currency: z.string() })

@@ -93,7 +93,7 @@ describe('the sample activity server', () => {
 
   it('shows a person card that points at the other accounts with the same email', () => {
     const { server } = serverAt()
-    expect(server.person('st-neha')?.memberships).toEqual([{ where: 'DripFunnel', role: 'Support' }])
+    expect(server.person('st-neha')?.memberships).toEqual([{ where: 'Shopevy', role: 'Support' }])
     for (const person of samplePeople) {
       const others = samplePeople.filter((other) => other.id !== person.id && other.email === person.email)
       expect(server.person(person.id)?.sameEmailAccounts).toBe(person.email ? others.length : 0)

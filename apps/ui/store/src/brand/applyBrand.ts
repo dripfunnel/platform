@@ -1,6 +1,6 @@
 import type { Brand } from '../api/brand'
 
-// The partner's look over DripFunnel's tokens (ui/README.md §4): the primary colour is the header and
+// The partner's look over Shopevy's tokens (ui/README.md §4): the primary colour is the header and
 // side bar, which carry white text; the accent is the brand colour, which carries dark text. The
 // published brand passed both contrast checks (apps/api src/saas/partnerBranding/contrast.ts).
 

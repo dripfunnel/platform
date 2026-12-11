@@ -21,7 +21,7 @@ const input: PlanInput = { name: 'Growth', description: '', trialDays: 14, price
 
 describe('loadPlans', () => {
   it('reads the catalogue and the create block as the screens use them', async () => {
-    answer.mockReturnValue({ data: { plans: { items: [row], chargedBy: 'DripFunnel for Northstar', create: { allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' }, makeDefault: { allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' }, pageInfo: { hasNextPage: false, endCursor: null } } } })
+    answer.mockReturnValue({ data: { plans: { items: [row], chargedBy: 'Shopevy for Northstar', create: { allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' }, makeDefault: { allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' }, pageInfo: { hasNextPage: false, endCursor: null } } } })
     const page = await loadPlans()
     expect(page.actions).toEqual({ create: { allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' }, makeDefault: { allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' } })
     expect(page.items[0]?.isDefault).toBe(true)
@@ -53,7 +53,7 @@ describe('loadPlanEditor', () => {
           powered: { allowed: false, note: 'contract' },
           currencies: ['USD'],
           trials: [0, 7, 14, 30],
-          chargedBy: 'DripFunnel for Northstar',
+          chargedBy: 'Shopevy for Northstar',
           edit: { allowed: false, reason: 'PRICES_ONLY' },
           price: { allowed: true, reason: null },
           retireTargets: [{ id: 'p2', name: 'Pro' }],
@@ -106,7 +106,7 @@ describe('the plan mutations', () => {
     await expect(makeDefaultPlan('p1')).rejects.toMatchObject({ code: 'DEFAULT_PLAN' })
   })
 
-  it('reads a price DripFunnel has no fee for yet, a plan with no price at all, and a plan that moved on', async () => {
+  it('reads a price Shopevy has no fee for yet, a plan with no price at all, and a plan that moved on', async () => {
     answer.mockReturnValueOnce({ data: { quotePlanPrices: [{ ...row.prices[0], fee: null, margin: { kind: 'noFee', amount: null, of: null } }] } })
     const { quotePlanPrices } = await import('./plans')
     expect((await quotePlanPrices('p1', input.prices))[0]).toMatchObject({ fee: null, margin: { kind: 'noFee' } })

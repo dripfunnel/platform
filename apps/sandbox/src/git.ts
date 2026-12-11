@@ -6,9 +6,9 @@ const run = promisify(execFile)
 
 // Every commit in the private draft is the platform's (storefront AI-STUDIO §4 step 4); git reads no config of its own.
 const identity = {
-  GIT_AUTHOR_NAME: 'DripFunnel',
+  GIT_AUTHOR_NAME: 'Shopevy',
   GIT_AUTHOR_EMAIL: 'noreply@dripfunnel.com',
-  GIT_COMMITTER_NAME: 'DripFunnel',
+  GIT_COMMITTER_NAME: 'Shopevy',
   GIT_COMMITTER_EMAIL: 'noreply@dripfunnel.com',
   GIT_CONFIG_NOSYSTEM: '1',
   GIT_CONFIG_GLOBAL: '/dev/null',

@@ -12,7 +12,7 @@ const authKey = ['k', 'A'.repeat(20), 'm2Zp'].join('')
 const snsSecret = ['s', 'b'.repeat(35), 'WXYZ'].join('')
 type Account = { provider: SmsProvider; templatesComplete: boolean | null; hint: string; status: string; lastTestedAt: string | null }
 const account = (provider: SmsProvider, o: Partial<Account> = {}): Account => ({ provider, hint: '…m2Zp', status: 'ok', lastTestedAt: '2026-11-16T09:00:00Z', templatesComplete: provider === 'twilio' ? null : true, ...o })
-// The API's answer, each route's sender by its own rule; `ours` is where DripFunnel's serves the partner (#1543).
+// The API's answer, each route's sender by its own rule; `ours` is where Shopevy's serves the partner (#1543).
 const status = (o: { enabled?: boolean; india?: string | null; rest?: string | null; accounts?: Account[]; ours?: readonly SmsRoute[]; oursCodesOnly?: readonly SmsRoute[] } = {}) => {
   const accounts = o.accounts ?? []
   const ours = o.ours ?? []
@@ -74,7 +74,7 @@ const typeTemplates = async () => {
 }
 
 describe('SMS on Integrations', () => {
-  it('starts with no accounts and DripFunnel’s not enabled: no route sends, and each provider offers its set up', async () => {
+  it('starts with no accounts and Shopevy’s not enabled: no route sends, and each provider offers its set up', async () => {
     render(<SmsPanel mayChange blocked={null} onToast={vi.fn()} />)
     expect(await screen.findByText(words.fallback)).toBeTruthy()
     expect(screen.getByText(words.on)).toBeTruthy()
@@ -152,7 +152,7 @@ describe('SMS on Integrations', () => {
     expect(await screen.findAllByText(fill(words.sentByCodesLine, { who: fill(words.sentBy.yours, { provider: 'AWS Notify' }) }))).toHaveLength(2)
   })
 
-  it('says codes only where DripFunnel’s account on the route is AWS Notify, without naming it', async () => {
+  it('says codes only where Shopevy’s account on the route is AWS Notify, without naming it', async () => {
     current = status({ ours: ['india', 'rest'], oursCodesOnly: ['india'] })
     render(<SmsPanel mayChange blocked={null} onToast={vi.fn()} />)
     expect(await screen.findByText(fill(words.sentByCodesLine, { who: words.sentBy.ours }))).toBeTruthy()
@@ -245,7 +245,7 @@ describe('SMS on Integrations', () => {
     expect(await screen.findAllByText(sentBy('AWS SNS'))).toHaveLength(2)
   })
 
-  it('says no texts go when a route’s only account goes, or that DripFunnel’s takes it where Admin enabled it (#1543)', async () => {
+  it('says no texts go when a route’s only account goes, or that Shopevy’s takes it where Admin enabled it (#1543)', async () => {
     current = status({ accounts: [account('twilio')] })
     render(<SmsPanel mayChange blocked={null} onToast={vi.fn()} />)
     await userEvent.click(await screen.findByRole('button', { name: fill(words.remove, { provider: 'Twilio' }) }))
@@ -257,7 +257,7 @@ describe('SMS on Integrations', () => {
     expect(screen.getByText([words.removeDialog.deleted, fill(words.removeDialog.route, { numbers: words.routeNumbers.rest, who: words.sentBy.ours })].join(' '))).toBeTruthy()
   })
 
-  it('offers DripFunnel’s per route where Admin enabled it, and says what turning it off would do (#1544)', async () => {
+  it('offers Shopevy’s per route where Admin enabled it, and says what turning it off would do (#1544)', async () => {
     current = status({ accounts: [account('msg91')], ours: ['india', 'rest'] })
     const toast = vi.fn()
     render(<SmsPanel mayChange blocked={null} onToast={toast} />)
@@ -277,7 +277,7 @@ describe('SMS on Integrations', () => {
     expect(await screen.findAllByText(fill(words.sentByLine, { who: words.sentBy.ours }))).toHaveLength(2)
   })
 
-  it('offers DripFunnel’s only on a route it serves, and says when it went away meanwhile', async () => {
+  it('offers Shopevy’s only on a route it serves, and says when it went away meanwhile', async () => {
     current = status({ accounts: [account('msg91'), account('twilio')], ours: ['rest'] })
     render(<SmsPanel mayChange blocked={null} onToast={vi.fn()} />)
     await userEvent.click(await screen.findByRole('button', { name: fill(words.change, { route: words.routes.india }) }))
@@ -290,7 +290,7 @@ describe('SMS on Integrations', () => {
     expect(await screen.findByText(words.refusals.DRIPFUNNEL_UNAVAILABLE)).toBeTruthy()
   })
 
-  it('sends through its own account once Admin turns DripFunnel’s off, and starts the dialog on “whichever”', async () => {
+  it('sends through its own account once Admin turns Shopevy’s off, and starts the dialog on “whichever”', async () => {
     current = status({ india: 'dripfunnel', accounts: [account('msg91')] })
     render(<SmsPanel mayChange blocked={null} onToast={vi.fn()} />)
     expect(await screen.findByText(sentBy('MSG91'))).toBeTruthy()

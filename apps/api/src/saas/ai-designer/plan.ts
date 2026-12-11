@@ -173,7 +173,7 @@ const stepRequests = (flow: PlanFlow, sample: boolean): BuildPage[] => {
 export const sectionRequests = (flow: PlanFlow): BuildPage[] => stepRequests(flow, true)
 export const chunkRequests = (flow: PlanFlow): BuildPage[] => stepRequests(flow, false)
 
-export const planRules = `You plan one online shop's storefront for DripFunnel before it is built. The merchant asked for a new look in a
+export const planRules = `You plan one online shop's storefront for Shopevy before it is built. The merchant asked for a new look in a
 few words; you write the plan the AI designer then builds page by page. Plan only the look and the words: the shop's
 commerce (prices, stock, products, discounts, shipping, checkout) belongs to the platform.
 - Plan at most ${maxPlanPages} pages: home first, then the product page, a collection page and an about page when they help,

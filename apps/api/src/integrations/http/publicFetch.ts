@@ -18,7 +18,7 @@ export interface PublicFetchOptions {
 }
 
 // Wikimedia answers 403 to a request with no User-Agent; the stock image picker names itself the same way.
-const userAgent = 'DripFunnel/1.0 (https://dripfunnel.ai; file fetch)'
+const userAgent = 'Shopevy/1.0 (https://dripfunnel.ai; file fetch)'
 
 const octets = (ip: string) => ip.split('.').map(Number)
 

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { query } from './client'
 
 // Settings › Integrations, WhatsApp (#1505 on #1504's API): the partner's own WhatsApp Business account on Meta's Cloud
-// API, its switch, and whose account sends where Admin enabled DripFunnel's (#1544). The token comes back as its last four.
+// API, its switch, and whose account sends where Admin enabled Shopevy's (#1544). The token comes back as its last four.
 
 const accountSchema = z.object({
   hint: z.string(),
@@ -19,7 +19,7 @@ const whose = z.enum(['own', 'dripfunnel'])
 const statusSchema = z.object({
   enabled: z.boolean(),
   account: accountSchema.nullable(),
-  // DripFunnel's account is there for the partner: Admin enabled it and it can send codes (#1543).
+  // Shopevy's account is there for the partner: Admin enabled it and it can send codes (#1543).
   dripfunnel: z.boolean(),
   choice: whose.nullable(),
   // Whose account sends while WhatsApp is on; null where none would.

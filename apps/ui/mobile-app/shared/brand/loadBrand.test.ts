@@ -25,7 +25,7 @@ describe("loading the store's brand at start", () => {
     expect(s.save).not.toHaveBeenCalled()
   })
 
-  it("falls back to DripFunnel's defaults the first time, with nothing saved", async () => {
+  it("falls back to Shopevy's defaults the first time, with nothing saved", async () => {
     const s = steps({ fetch: jest.fn(() => Promise.reject(new Error('offline'))), readSaved: jest.fn(() => Promise.resolve<Brand | null>(null)) })
     await expect(loadBrand(s)).resolves.toEqual({ brand: null, source: 'defaults' })
   })

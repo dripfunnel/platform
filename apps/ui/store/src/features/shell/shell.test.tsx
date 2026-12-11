@@ -97,10 +97,10 @@ describe('the shell’s banners', () => {
 
   const session = (over: Partial<NonNullable<StoreState['support']>> = {}) => ({ partnerName: 'Northstar Commerce', agentFirstName: 'Priya', endsAt: new Date(Date.now() + 28 * 60_000).toISOString(), sessionId: 'ss1', access: 'read' as const, allowedBy: null, writeRequest: null, extendable: null, ...over })
 
-  it('names the partner’s support on a support session, never DripFunnel', async () => {
+  it('names the partner’s support on a support session, never Shopevy', async () => {
     const html = text(await banners(manager, state({ support: session() })))
     expect(html).toContain('Northstar Commerce support (Priya) is viewing your store. Read-only.')
-    expect(html).not.toContain('DripFunnel')
+    expect(html).not.toContain('Shopevy')
   })
 
   it('says support can make changes once allowed, and by whom, never "Read-only" (ACCESS.md §8)', async () => {

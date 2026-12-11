@@ -35,7 +35,7 @@ export interface PlatformContextDeps {
   facts: RequestFacts
   activity: ActivityLog
   secrets: SecretBox | null
-  // DripFunnel's Stripe account; null until its keys are Worker secrets (THIRD-PARTY-ACCESS §2.7).
+  // Shopevy's Stripe account; null until its keys are Worker secrets (THIRD-PARTY-ACCESS §2.7).
   stripe: StripeApi | null
   // The `pk_` the console's Stripe.js acts with (#278); absent while it is unset.
   stripePublishableKey?: string | null
@@ -57,7 +57,7 @@ export interface PlatformContextDeps {
   checkWhatsApp?: (account: PartnerWhatsAppAccount) => Promise<WhatsAppAccountCheck>
   /** Checks a Google Maps key against Google (#1612); absent, Google can't be asked and nothing is saved. */
   checkMaps?: (key: string) => Promise<MapsKeyCheck>
-  /** DripFunnel's SMS and WhatsApp as each partner may use them (#1543); absent, none. */
+  /** Shopevy's SMS and WhatsApp as each partner may use them (#1543); absent, none. */
   ourSms?: OurSms
   ourWhatsApp?: OurWhatsApp
   /** Where the partner's Razorpay webhook address is (HOOKS_HOST), and the Razorpay calls; tests pass a stand-in (#1744). */

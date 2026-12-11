@@ -84,6 +84,22 @@ describe('sealed components', () => {
   it('render nothing for "Powered by" when the brand hides it', () => {
     expect(renderToStaticMarkup(<PoweredBy brand={null} t={t} />)).toBe('')
   })
+
+  it('draw the Shopevy mark before "Powered by Shopevy", hidden from assistive technology and adding no words', () => {
+    const root = rootOf(hostIn(render(<PoweredBy brand="Shopevy" t={t} />).container))
+    const mark = root?.querySelector('[part=line] > svg[part=mark]')
+    expect(mark?.getAttribute('aria-hidden')).toBe('true')
+    expect(mark?.getAttribute('focusable')).toBe('false')
+    expect(mark?.textContent).toBe('')
+    expect(root?.querySelector('[part=line]')?.firstElementChild).toBe(mark)
+    expect(root?.querySelector('[part=line]')?.textContent).toBe('Powered by Shopevy')
+  })
+
+  it('draw no Shopevy mark beside another brand', () => {
+    const root = rootOf(hostIn(render(<PoweredBy brand="Northstar" t={t} />).container))
+    expect(root?.querySelector('[part=mark]')).toBeNull()
+    expect(root?.querySelector('[part=line]')?.textContent).toBe('Powered by Northstar')
+  })
 })
 
 describe('the visibility check without layout', () => {

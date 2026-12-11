@@ -17,7 +17,7 @@ export interface DfMessagingPanelProps {
   onToast: (message: string) => void
 }
 
-/** Admin's three switches for one partner (#1543, #1613): whether it may use DripFunnel's SMS and WhatsApp accounts and Google Maps key, each with a reason. */
+/** Admin's three switches for one partner (#1543, #1613): whether it may use Shopevy's SMS and WhatsApp accounts and Google Maps key, each with a reason. */
 export const DfMessagingPanel = ({ partner, mayChange, onToast }: DfMessagingPanelProps) => {
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' })
   const [attempt, setAttempt] = useState(0)

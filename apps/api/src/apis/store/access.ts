@@ -43,7 +43,7 @@ export interface StoreContext extends Record<string, unknown> {
   shopify?: ShopConnect | null
   /** The stores' couriers (THIRD-PARTY-ACCESS §4), or null where none can be reached. */
   couriers?: CourierDirectory | null
-  /** DripFunnel's own Stripe account, which bills the store's plan (SAAS §7.2); null where its keys aren't set. */
+  /** Shopevy's own Stripe account, which bills the store's plan (SAAS §7.2); null where its keys aren't set. */
   billing?: (StripeApi & StoreBillingStripe) | null
   /** Razorpay's calls for a plan paid to the partner (#1744); tests pass a stand-in, the Worker the real one. */
   razorpayBilling?: RazorpayBilling

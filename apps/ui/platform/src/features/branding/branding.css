@@ -366,9 +366,18 @@
 }
 
 .pv-powered {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   color: var(--pv-muted);
   font-size: 11px;
   text-align: center;
+}
+
+.pv-powered img {
+  height: 12px;
+  width: auto;
 }
 
 .pv-app {

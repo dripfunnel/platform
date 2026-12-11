@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { SmsRefused, smsTimeoutMs, SmsUnavailable, type OutgoingSms, type SmsAccountCheck, type SmsSender } from '#core/sms'
 
-// DripFunnel's or a partner's own MSG91 account (THIRD-PARTY-ACCESS §2.8, §8.3): DLT-registered templates sent
+// Shopevy's or a partner's own MSG91 account (THIRD-PARTY-ACCESS §2.8, §8.3): DLT-registered templates sent
 // through the Flow API, so India's operators deliver them. Free text is never sent.
 
 export interface Msg91Credentials {

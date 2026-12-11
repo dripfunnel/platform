@@ -1,5 +1,5 @@
 // States (?state=): loading, error, readonly, denied, confirm. Without one the editor shows the API's plan
-// with DripFunnel's ceilings, and what this caller may change.
+// with Shopevy's ceilings, and what this caller may change.
 import { ActionControl, EmptyState, ErrorState, ListHeader, LoadingState, ReadOnlyNotice } from '@dripfunnel/shared/ui'
 import '@dripfunnel/shared/ui/list.css'
 import '@dripfunnel/shared/ui/detail.css'
@@ -51,7 +51,7 @@ const saveRefusal = (draft: PlanDraft, editor: PlanEditorData, canEdit: boolean,
   return null
 }
 
-// With no currency (no contract yet, FIRST-RELEASE §7.2), only DripFunnel can make a price possible.
+// With no currency (no contract yet, FIRST-RELEASE §7.2), only Shopevy can make a price possible.
 const makeLiveRefusal = (draft: PlanDraft, canEdit: boolean): string | null => {
   if (!canEdit) return messages.plans.refused.OWNERS_AND_ADMINS_ONLY
   return Object.keys(draft.prices).length === 0 ? words.noCurrency : null

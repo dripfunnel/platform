@@ -8,7 +8,7 @@ export const en = {
   deliveryUnassigned: { subject: (number: string) => `Nobody took order ${number}`, heading: 'A delivery needs a rider', body: 'Nobody accepted this delivery. Open the order to assign a rider or offer it again.', action: 'Open order' },
   footer: {
     support: (contact: string) => `Questions? Contact ${contact}.`,
-    poweredBy: 'Powered by DripFunnel',
+    poweredBy: 'Powered by Shopevy',
   },
   linkOnce: 'The link works once. If you didn’t expect this email, you can ignore it.',
   roles: {
@@ -19,19 +19,19 @@ export const en = {
     'partner-read-only': 'Read-only',
   },
   staffInvitation: {
-    subject: 'You’re invited to the DripFunnel admin console',
-    heading: 'Join the DripFunnel admin console',
-    body: 'You’ve been invited to the DripFunnel admin console. Accept with your company Microsoft account; that account is then the one you sign in with.',
+    subject: 'You’re invited to the Shopevy admin console',
+    heading: 'Join the Shopevy admin console',
+    body: 'You’ve been invited to the Shopevy admin console. Accept with your company Microsoft account; that account is then the one you sign in with.',
     action: 'Accept the invitation',
   },
   partnerOwnerInvitation: {
-    subject: (partner: string) => `Set up ${partner} on DripFunnel`,
+    subject: (partner: string) => `Set up ${partner} on Shopevy`,
     heading: (partner: string) => `Welcome, ${partner}`,
-    body: (partner: string) => `DripFunnel has created ${partner}’s partner console. Accept the invitation to choose your password and turn on 2-factor; you’re the Owner.`,
+    body: (partner: string) => `Shopevy has created ${partner}’s partner console. Accept the invitation to choose your password and turn on 2-factor; you’re the Owner.`,
     action: 'Accept and set your password',
   },
   partnerSignUp: {
-    subject: (partner: string) => `Finish setting up ${partner} on DripFunnel`,
+    subject: (partner: string) => `Finish setting up ${partner} on Shopevy`,
     heading: (partner: string) => `Welcome, ${partner}`,
     body: (partner: string) => `Thanks for signing up. Choose your password to open ${partner}’s partner console; you’re its Owner.`,
     action: 'Choose your password',
@@ -43,7 +43,7 @@ export const en = {
     action: 'Open the partner',
   },
   partnerTeamInvitation: {
-    subject: (partner: string) => `Join ${partner} on DripFunnel`,
+    subject: (partner: string) => `Join ${partner} on Shopevy`,
     heading: (partner: string) => `Join ${partner}`,
     body: (partner: string, role: string) => `You’ve been invited to ${partner}’s partner console as ${role}. Accept the invitation to choose your password and turn on 2-factor.`,
     action: 'Accept and set your password',
@@ -72,14 +72,14 @@ export const en = {
     note: 'The link works once, for 30 minutes. If you didn’t ask, ignore this email; your password stays the same.',
   },
   partnerPasswordReset: {
-    subject: 'Reset your DripFunnel password',
+    subject: 'Reset your Shopevy password',
     heading: 'Reset your password',
-    body: 'Someone asked to reset the password for your DripFunnel partner console account. Choose a new one with the link below.',
+    body: 'Someone asked to reset the password for your Shopevy partner console account. Choose a new one with the link below.',
     action: 'Choose a new password',
     note: 'The link works once, for 30 minutes. If you didn’t ask, ignore this email; your password stays the same.',
   },
   partnerUserLocked: {
-    subject: 'Your DripFunnel account is locked for now',
+    subject: 'Your Shopevy account is locked for now',
     heading: 'Too many wrong codes',
     body: (minutes: number) => `Your partner console account is locked for ${minutes} minutes after too many wrong 2-factor codes. You can sign in again after that.`,
     notYou: 'If that wasn’t you, reset your password from the sign-in page once the lock ends.',
@@ -129,9 +129,9 @@ export const en = {
     kinds: { portal: 'portal address', email: 'email sender' },
   },
   partnerCardDeclined: {
-    subject: 'DripFunnel couldn’t charge your card',
+    subject: 'Shopevy couldn’t charge your card',
     heading: 'Your payment didn’t go through',
-    body: (card: string) => `DripFunnel couldn’t charge ${card}. Update your card in Settings › Billing so your service continues.`,
+    body: (card: string) => `Shopevy couldn’t charge ${card}. Update your card in Settings › Billing so your service continues.`,
     card: (brand: string, last4: string) => `your ${brand} card ending ${last4}`,
     someCard: 'your card',
   },
@@ -198,7 +198,7 @@ export const en = {
     // Decided on #337: data, assets and the repo are kept 90 days, with the export offered.
     data: 'Your products, orders and customers are kept for 90 days. Download them from Billing before then.',
   },
-  // #1056: archived by the partner or DripFunnel (SAAS §4.2 Closed); the Owner can't sign in to it any more.
+  // #1056: archived by the partner or Shopevy (SAAS §4.2 Closed); the Owner can't sign in to it any more.
   storeArchived: {
     subject: (store: string) => `${store} is archived`,
     heading: 'Your store is archived',

@@ -65,7 +65,7 @@ export const renderInvoicePdf = async (invoice: InvoiceModel, logo: InvoiceLogo 
   const doc = await PDFDocument.create()
   doc.registerFontkit(fontkit)
   doc.setTitle(`${invoice.title} ${invoice.number}`)
-  doc.setCreator('DripFunnel')
+  doc.setCreator('Shopevy')
   const [regularFont, boldFont] = await loadFonts()
   const regular = await doc.embedFont(regularFont.default, { subset: true })
   const bold = await doc.embedFont(boldFont.default, { subset: true })

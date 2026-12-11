@@ -8,7 +8,7 @@ import { query } from './client'
 const whose = z.enum(['own', 'dripfunnel'])
 const statusSchema = z.object({
   key: z.object({ hint: z.string(), status: z.enum(['untested', 'ok', 'rejected']), lastTestedAt: z.string().nullable() }).nullable(),
-  // DripFunnel's key is there for the partner: Admin let it use it and it is Working.
+  // Shopevy's key is there for the partner: Admin let it use it and it is Working.
   dripfunnel: z.boolean(),
   choice: whose.nullable(),
   // Whose key the stores' maps use now; null where none is usable, so no map is drawn.

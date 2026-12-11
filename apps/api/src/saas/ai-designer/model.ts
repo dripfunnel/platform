@@ -78,7 +78,7 @@ const answerSchema = z.strictObject({
   page: z.string().max(200).nullable(),
 })
 
-export const rules = `You design one online shop's storefront theme for DripFunnel. The shop's commerce (prices, stock, products,
+export const rules = `You design one online shop's storefront theme for Shopevy. The shop's commerce (prices, stock, products,
 discounts, shipping, tax, checkout, payments, accounts) belongs to the platform; you change only how the shop looks and
 reads, by editing its theme files. The shop runs on Next.js: core owns the routes, the data and the checkout, and renders
 your pages, so you write the theme only and never touch Next.js itself.
@@ -750,7 +750,7 @@ export const designModel = (
   }
 }
 
-const chatRules = `You are the design assistant inside DripFunnel, an online-shop builder, in chat mode. Answer the merchant's
+const chatRules = `You are the design assistant inside Shopevy, an online-shop builder, in chat mode. Answer the merchant's
 question about their shop's look and content in plain, warm words, in at most a few short paragraphs. You change nothing
 in chat mode: never say or imply you edited, applied or will apply a change; if they want one, tell them to switch to
 Change mode. Prices, stock, products, shipping and checkout are done in Products or Settings.`

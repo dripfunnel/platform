@@ -38,7 +38,7 @@ export const selectPeople = (tx: ScopedSql, term: string, limit: number, assigne
   const like = likePattern(term)
   return tx<PersonMatchRow[]>`
     select * from (
-      (select 'staff' as kind, s.id, s.name, s.email, 'DripFunnel' as where_label from staff_user s
+      (select 'staff' as kind, s.id, s.name, s.email, 'Shopevy' as where_label from staff_user s
         where s.name ilike ${like} or s.email ilike ${like} order by s.name limit ${limit})
       union all
       (select 'partner_user', u.id, u.name, u.email, p.name from partner_user u join partner p on p.id = u.partner_id
@@ -65,7 +65,7 @@ export interface PersonRow {
 export const selectPerson = async (tx: ScopedSql, kind: PersonKind, id: string): Promise<PersonRow | null> => {
   const rows =
     kind === 'staff'
-      ? await tx<PersonRow[]>`select 'staff' as kind, id, name, email, 'DripFunnel' as where_label, null::uuid as partner_id from staff_user where id = ${id}`
+      ? await tx<PersonRow[]>`select 'staff' as kind, id, name, email, 'Shopevy' as where_label, null::uuid as partner_id from staff_user where id = ${id}`
       : kind === 'partner_user'
         ? await tx<PersonRow[]>`select 'partner_user' as kind, u.id, u.name, u.email, p.name as where_label, u.partner_id from partner_user u join partner p on p.id = u.partner_id where u.id = ${id}`
         : kind === 'person'
@@ -84,7 +84,7 @@ export const selectMemberships = (tx: ScopedSql, kind: PersonKind, id: string): 
           from membership m join store s on s.id = m.store_id left join seller sl on sl.id = m.seller_id
           where m.user_id = ${id} order by s.name limit ${maxPageSize}`
       : kind === 'staff'
-        ? tx<{ where_label: string; role: string }[]>`select 'DripFunnel' as where_label, role_key as role from staff_user where id = ${id}`
+        ? tx<{ where_label: string; role: string }[]>`select 'Shopevy' as where_label, role_key as role from staff_user where id = ${id}`
         : tx<{ where_label: string; role: string }[]>`select st.name as where_label, 'customer' as role from customer c join store st on st.id = c.store_id where c.id = ${id}`
 
 /** How many other accounts, of any kind, use this email: a pointer, never merged (LOGGING §6); within an assignment, only its partners'. */

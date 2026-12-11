@@ -92,20 +92,20 @@ describe('the shell’s banners', () => {
     expect(html).toContain('href="/dashboard"')
   })
 
-  it('says a paused partner’s stores keep running, with DripFunnel’s reason', async () => {
+  it('says a paused partner’s stores keep running, with Shopevy’s reason', async () => {
     const text = textOf(await banners({ state: 'paused', pauseReason: 'KYC documents need renewing.' }))
-    expect(text).toContain('DripFunnel paused Northstar Shops.')
+    expect(text).toContain('Shopevy paused Northstar Shops.')
     expect(text).toContain('New merchants can’t sign up at store.northstar.com')
     expect(text).toContain('Your 86 stores keep running.')
     expect(text).toContain('Reason: KYC documents need renewing.')
     expect(textOf(await banners({ state: 'paused', storeCount: 1 }))).toContain('Your 1 store keeps running.')
   })
 
-  it('names an offboarding partner, the hosts that stopped pointing at DripFunnel, and a staff setup session', async () => {
+  it('names an offboarding partner, the hosts that stopped pointing at Shopevy, and a staff setup session', async () => {
     expect(textOf(await banners({ state: 'offboarding' }))).toContain('Northstar Commerce is offboarding.')
     const broken = await banners({ brokenHosts: ['store.northstar.com', 'mail.northstar.com'] })
-    expect(textOf(broken)).toContain('store.northstar.com and mail.northstar.com stopped pointing at DripFunnel.')
+    expect(textOf(broken)).toContain('store.northstar.com and mail.northstar.com stopped pointing at Shopevy.')
     expect(broken).toContain('href="/domains"')
-    expect(textOf(await banners({ setupSession: { staffName: 'Priya', endsAt: '2026-10-04T16:30:00.000Z' } }))).toContain('DripFunnel is setting up your console: Priya, until')
+    expect(textOf(await banners({ setupSession: { staffName: 'Priya', endsAt: '2026-10-04T16:30:00.000Z' } }))).toContain('Shopevy is setting up your console: Priya, until')
   })
 })

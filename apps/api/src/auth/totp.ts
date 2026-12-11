@@ -49,5 +49,5 @@ export const checkCode = async (secret: string, code: string, now: Date, lastUse
 }
 
 /** The issuer is the brand the person signed in under: a partner's own on its portal host (#290). */
-export const otpauthUri = (secret: string, account: string, issuer = 'DripFunnel Partners'): string =>
+export const otpauthUri = (secret: string, account: string, issuer = 'Shopevy Partners'): string =>
   `otpauth://totp/${encodeURIComponent(`${issuer}:${account}`)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}`

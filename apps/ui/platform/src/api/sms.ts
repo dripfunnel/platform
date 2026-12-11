@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { query } from './client'
 
 // Settings › Integrations, SMS (#1018 on #1017's API): the partner's own MSG91, Twilio and AWS SNS accounts, the account for
-// each route (DripFunnel's too, where Admin enabled it, #1544), and its switch. A secret comes back as its last four.
+// each route (Shopevy's too, where Admin enabled it, #1544), and its switch. A secret comes back as its last four.
 
 const accountSchema = z.object({
   provider: z.enum(smsProviders),
@@ -16,16 +16,16 @@ const accountSchema = z.object({
 })
 const statusSchema = z.object({
   enabled: z.boolean(),
-  // Admin enabled DripFunnel's SMS for the partner (#1543).
+  // Admin enabled Shopevy's SMS for the partner (#1543).
   dripfunnel: z.boolean(),
   routes: z.array(
     z.object({
       route: z.enum(smsRoutes),
       // The partner's pick: a provider, `dripfunnel`, or null for whichever is set up.
       provider: z.enum([...smsProviders, 'dripfunnel']).nullable(),
-      // DripFunnel's account serves this route for the partner now.
+      // Shopevy's account serves this route for the partner now.
       dripfunnel: z.boolean(),
-      // DripFunnel's account here sends codes only (AWS Notify).
+      // Shopevy's account here sends codes only (AWS Notify).
       dripfunnelCodesOnly: z.boolean(),
       sender: z.enum(['own', 'dripfunnel']).nullable(),
     }),
@@ -72,7 +72,7 @@ export const testSms = async (provider: SmsProvider): Promise<SmsResult> =>
 export const removeSms = async (provider: SmsProvider): Promise<SmsResult> =>
   resultOf((await query(`mutation Remove($provider: String!) { removeSmsAccount(provider: $provider) { ${fields} } }`, z.object({ removeSmsAccount: resultSchema }), { provider })).removeSmsAccount, 'removeSmsAccount')
 
-/** `dripfunnel` picks DripFunnel's account; null hands the route back to the first of its providers the partner holds. */
+/** `dripfunnel` picks Shopevy's account; null hands the route back to the first of its providers the partner holds. */
 export const setSmsRoute = async (route: SmsRoute, provider: SmsPick | null): Promise<SmsResult> =>
   resultOf((await query(`mutation Route($route: String!, $provider: String) { setSmsRoute(route: $route, provider: $provider) { ${fields} } }`, z.object({ setSmsRoute: resultSchema }), { route, provider })).setSmsRoute, 'setSmsRoute')
 

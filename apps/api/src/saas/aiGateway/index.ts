@@ -211,7 +211,7 @@ export const createAiGateway = ({ sql, context, secrets, fallbackKey, actor, oau
       return { ok: true, answer, billed }
     } catch (error) {
       const failure = error instanceof GatewayError ? error : new GatewayError('PROVIDER_UNAVAILABLE')
-      // The provider refusing a sign-in's token means the person must sign in again, not that DripFunnel failed.
+      // The provider refusing a sign-in's token means the person must sign in again, not that Shopevy failed.
       const expired = auth === 'oauth' && failure.code === 'INVALID_CREDENTIALS'
       if (billed === 'plan') await giveBack()
       await record(input, billed, auth, null, 0, 'failed')

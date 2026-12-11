@@ -149,7 +149,7 @@ describe('who reads and writes the account', () => {
   })
 
   it('records the writer’s own kind, never one the caller names', async () => {
-    await expect(as(partner(ids.ns), (tx) => insertLimitOverride(tx, { ...override(ids.nsStore), by: { kind: 'staff', label: 'DripFunnel' } }))).rejects.toThrow(/created_by_kind must be the writer/)
+    await expect(as(partner(ids.ns), (tx) => insertLimitOverride(tx, { ...override(ids.nsStore), by: { kind: 'staff', label: 'Shopevy' } }))).rejects.toThrow(/created_by_kind must be the writer/)
     await expect(
       as(partner(ids.ns), (tx) => insertTrialExtension(tx, { storeId: ids.nsStore, days: 1, endsAt: now, reason: 'x', by: { kind: 'staff', label: 'x' }, at: now })),
     ).rejects.toThrow(/created_by_kind must be the writer/)
@@ -170,7 +170,7 @@ describe('who reads and writes the account', () => {
 })
 
 describe('what the database holds a writer to', () => {
-  it('lets no partner write a subscription, rewrite an override or set a billing status while DripFunnel bills', async () => {
+  it('lets no partner write a subscription, rewrite an override or set a billing status while Shopevy bills', async () => {
     await expect(as(partner(ids.ns), (tx) => tx`update store_subscription set amount = 0 where store_id = ${ids.nsStore}`)).rejects.toThrow(/permission denied/i)
     await expect(as(partner(ids.ns), (tx) => tx`update store_limit_override set reason = 'rewritten' where store_id = ${ids.nsStore}`)).rejects.toThrow(/permission denied/i)
     await expect(as(partner(ids.ns), (tx) => tx`update store set billing_status = 'active' where id = ${ids.nsStore}`)).rejects.toThrow(/billing status is set only when the partner bills/)

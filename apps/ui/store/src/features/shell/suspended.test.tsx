@@ -80,7 +80,7 @@ describe('a suspended store (SAAS §4.2)', () => {
     expect(await screen.findByRole('button', { name: messages.shell.suspended.switch })).toBeTruthy()
   })
 
-  it('names the partner’s support as whom to ask, never DripFunnel', async () => {
+  it('names the partner’s support as whom to ask, never Shopevy', async () => {
     setBrand(brand)
     suspendedShell(['s1'])
     await openHome()

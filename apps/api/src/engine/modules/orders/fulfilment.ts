@@ -266,7 +266,7 @@ export const createFulfilmentService = ({ sql, context, actor, activity, facts, 
         if (!partId || picked.some((p) => p.line.part_id !== partId)) return { ok: false, reason: 'ONE_PART' }
         const place = await selectBookingPlace(tx, storeId, input.warehouseId, provider, sellerId)
         if (!place?.courier || !couriers || !files || !couriers.accounts.has(accountKindOf(provider)) || !couriersFor(place.store_country).includes(provider)) return { ok: false, reason: 'NOT_CONNECTED' }
-        // A to-shopper supplier on its own courier account books outside DripFunnel, which holds only the partner's.
+        // A to-shopper supplier on its own courier account books outside Shopevy, which holds only the partner's.
         if (sellerId && place.label_account !== 'store') return { ok: false, reason: 'OWN_LABELS' }
         // The label and its pickup carry the location's address, which a supplier never reads of the store's (#1353).
         if (sellerId && place.warehouse_seller_id === null) return { ok: false, reason: 'NO_ADDRESS' }

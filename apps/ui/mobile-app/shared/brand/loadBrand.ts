@@ -10,7 +10,7 @@ type Steps = {
   save: (brand: Brand) => Promise<void>
 }
 
-// The store's answer; else the last look saved on the device; else DripFunnel's defaults (a null brand). A store with no
+// The store's answer; else the last look saved on the device; else Shopevy's defaults (a null brand). A store with no
 // brand yet is an answer, not a failure.
 export const loadBrand = async ({ fetch, readSaved, save }: Steps): Promise<LoadedBrand> => {
   try {

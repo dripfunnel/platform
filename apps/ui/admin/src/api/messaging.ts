@@ -1,4 +1,4 @@
-// DripFunnel's own SMS and WhatsApp accounts and Google Maps key, and Admin's per-partner switches, on the Admin API (#1543, #1612, THIRD-PARTY-ACCESS §4).
+// Shopevy's own SMS and WhatsApp accounts and Google Maps key, and Admin's per-partner switches, on the Admin API (#1543, #1612, THIRD-PARTY-ACCESS §4).
 // Every role reads the status; a Super admin changes the accounts; a secret goes up once and comes back as its last four.
 import { ApiError } from '@dripfunnel/shared/graphql'
 import { rejectionOf, smsProviders, smsRoutes, whatsAppMessages, type SmsAccountInput, type SmsProvider, type SmsRoute, type WhatsAppAccountInput, type WhatsAppRejection } from '@dripfunnel/shared/messaging'
@@ -14,7 +14,7 @@ export const partnerMessagingManagers: readonly StaffRole[] = ['staff-super-admi
 const status = z.enum(['untested', 'ok', 'rejected'])
 const smsAccountSchema = z.object({ provider: z.enum(smsProviders), hint: z.string(), status, lastTestedAt: isoString.nullable(), templatesComplete: z.boolean().nullable() })
 const smsSchema = z.object({
-  // `provider` is DripFunnel's pick, null for whichever is set up; `serving` the account that sends the route, if any.
+  // `provider` is Shopevy's pick, null for whichever is set up; `serving` the account that sends the route, if any.
   routes: z.array(z.object({ route: z.enum(smsRoutes), provider: z.enum(smsProviders).nullable(), serving: z.enum(smsProviders).nullable() })),
   accounts: z.array(smsAccountSchema),
 })
@@ -84,7 +84,7 @@ export const testPlatformSms = (provider: SmsProvider) => change('testPlatformSm
 
 export const removePlatformSms = (provider: SmsProvider, reason: string) => change('removePlatformSmsAccount', '($provider: String!, $reason: String!)', '(provider: $provider, reason: $reason)', { provider, reason })
 
-/** Null hands the route to the first of its providers DripFunnel holds an account for. */
+/** Null hands the route to the first of its providers Shopevy holds an account for. */
 export const setPlatformSmsRoute = (route: SmsRoute, provider: SmsProvider | null, reason: string) =>
   change('setPlatformSmsRoute', '($route: String!, $provider: String, $reason: String!)', '(route: $route, provider: $provider, reason: $reason)', { route, provider, reason })
 

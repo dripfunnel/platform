@@ -36,7 +36,7 @@ const configSchema = z.object({
     .string()
     .refine((value) => /^[A-Za-z0-9+/]{43}=$/.test(value), 'CREDENTIALS_KEK must be 32 bytes in base64')
     .optional(),
-  // DripFunnel's Stripe account (THIRD-PARTY-ACCESS.md §2.7), Worker secrets. Absent, billing's
+  // Shopevy's Stripe account (THIRD-PARTY-ACCESS.md §2.7), Worker secrets. Absent, billing's
   // writes answer NOT_CONNECTED and the webhook route doesn't exist.
   STRIPE_SECRET_KEY: z.string().regex(/^(rk|sk)_(test|live)_[A-Za-z0-9]+$/, 'STRIPE_SECRET_KEY must be a Stripe secret or restricted key').optional(),
   STRIPE_WEBHOOK_SECRET: z.string().regex(/^whsec_[A-Za-z0-9]+$/, 'STRIPE_WEBHOOK_SECRET must be a webhook signing secret').optional(),
@@ -49,7 +49,7 @@ const configSchema = z.object({
   STRIPE_TEST_PUBLISHABLE_KEY: z.string().regex(/^pk_test_[A-Za-z0-9]+$/, 'STRIPE_TEST_PUBLISHABLE_KEY must be a test-mode publishable key').optional(),
   // A delivery's arrival estimate (THIRD-PARTY-ACCESS.md §2.12), a Worker secret: a server key restricted to the Routes API. Absent, no estimate.
   GOOGLE_MAPS_SERVER_KEY: z.string().regex(/^AIza[0-9A-Za-z_-]{35}$/, 'GOOGLE_MAPS_SERVER_KEY must be a Google API key').optional(),
-  // DripFunnel's Amazon SES (THIRD-PARTY-ACCESS.md §2.4), Worker secrets. Without all four, email
+  // Shopevy's Amazon SES (THIRD-PARTY-ACCESS.md §2.4), Worker secrets. Without all four, email
   // waits in the outbox. The sender domain is verified in SES; partners' fallbacks are its subdomains.
   SES_REGION: z.string().regex(/^[a-z]{2}(-[a-z]+)+-\d$/, 'SES_REGION must be an AWS region such as eu-west-1').optional(),
   SES_ACCESS_KEY_ID: z.string().min(1).optional(),
@@ -62,12 +62,12 @@ const configSchema = z.object({
     .optional(),
   // The SNS topic SES publishes bounces and complaints to; only its messages are read (hooks/ses.ts).
   SES_EVENTS_TOPIC_ARN: z.string().regex(/^arn:aws:sns:[a-z0-9-]+:\d{12}:[A-Za-z0-9_-]{1,256}$/, 'SES_EVENTS_TOPIC_ARN must be an SNS topic ARN').optional(),
-  // DripFunnel's Shopify app (CATALOG K7), Worker secrets. Absent, Connect Shopify says it isn't set up and the
+  // Shopevy's Shopify app (CATALOG K7), Worker secrets. Absent, Connect Shopify says it isn't set up and the
   // callback route doesn't exist; SHOPIFY_LOCAL=1 (local only) answers with an empty shop instead (docs/setup/local.md).
   SHOPIFY_CLIENT_ID: z.string().regex(/^[0-9a-f]{32}$/, 'SHOPIFY_CLIENT_ID must be the app’s 32-character client id').optional(),
   SHOPIFY_CLIENT_SECRET: z.string().min(1).optional(),
   SHOPIFY_LOCAL: z.literal('1').optional(),
-  // The DripFunnel Provisioning GitHub App (THIRD-PARTY-ACCESS.md §2.3): IDs as variables, the PEM a Worker secret.
+  // The Shopevy Provisioning GitHub App (THIRD-PARTY-ACCESS.md §2.3): IDs as variables, the PEM a Worker secret.
   // All three or none; without them store repos aren't created and the request waits in the outbox.
   GITHUB_APP_ID: z.string().regex(/^\d+$/, 'GITHUB_APP_ID must be the App’s numeric id').optional(),
   GITHUB_APP_INSTALLATION_ID: z.string().regex(/^\d+$/, 'GITHUB_APP_INSTALLATION_ID must be the numeric installation id').optional(),

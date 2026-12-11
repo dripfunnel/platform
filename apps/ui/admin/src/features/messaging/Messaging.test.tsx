@@ -13,7 +13,7 @@ import { MapsKeyDialog, SmsAccountDialog, WhatsAppAccountDialog } from './Accoun
 import { emptyMessaging, Messaging, problemText, type MessagingProps } from './Messaging'
 import { mapsRefusalText, refusalText, removeConsequence, routeSentence } from './MessagingScreen'
 
-// Admin › Platform settings › Messaging (#1544): DripFunnel's SMS accounts, routes and WhatsApp account; Super admin edits.
+// Admin › Platform settings › Messaging (#1544): Shopevy's SMS accounts, routes and WhatsApp account; Super admin edits.
 
 afterEach(() => {
   cleanup()
@@ -63,7 +63,7 @@ const page = async (props: Partial<MessagingProps> = {}) => {
 }
 
 describe('Messaging', () => {
-  it('shows who sends each route, each account by its last four, and DripFunnel’s WhatsApp, never a secret', async () => {
+  it('shows who sends each route, each account by its last four, and Shopevy’s WhatsApp, never a secret', async () => {
     const text = textOf(await page())
     expect(text).toContain(fill(sms.sentBy, { provider: 'MSG91' }))
     expect(text).toContain(fill(sms.sentBy, { provider: 'AWS SNS' }))
@@ -245,7 +245,7 @@ describe('the account dialogs', () => {
     expect(onSave).toHaveBeenCalledWith({ provider: 'twilio', accountSid: `AC${'0'.repeat(32)}`, authToken: 'a'.repeat(32), messagingServiceSid: `MG${'1'.repeat(32)}` }, 'New Twilio account')
   })
 
-  it('won’t save DripFunnel’s WhatsApp without code.portal while it is on, and asks for the token again', async () => {
+  it('won’t save Shopevy’s WhatsApp without code.portal while it is on, and asks for the token again', async () => {
     HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
       show(this)
     }

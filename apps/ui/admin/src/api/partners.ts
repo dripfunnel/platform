@@ -151,7 +151,7 @@ export interface PartnerUser {
   lastSignInAt: string | null
 }
 
-// What the partner's contract fixes (FIRST-RELEASE.md §4.3): the currency DripFunnel's fee is in,
+// What the partner's contract fixes (FIRST-RELEASE.md §4.3): the currency Shopevy's fee is in,
 // the others its plans may be priced in, and whether a plan may remove "Powered by".
 export const poweredByTerms = ['required', 'firstYear', 'removable'] as const
 export type PoweredByTerm = (typeof poweredByTerms)[number]

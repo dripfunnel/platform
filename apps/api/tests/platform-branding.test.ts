@@ -71,10 +71,10 @@ describe('a partner that has never saved a look', () => {
     expect((await run<B>(brandingQuery, callerOf(pid, 'partner-finance'))).data?.branding.permission).toEqual({ allowed: false, reason: 'OWNERS_AND_ADMINS_ONLY' })
   })
 
-  it('starts from DripFunnel’s colours, which pass the contrast check, when the partner has none', async () => {
+  it('starts from Shopevy’s colours, which pass the contrast check, when the partner has none', async () => {
     const [p] = await db.sql<{ id: string }[]>`insert into partner (name, country) values ('Plain Partner', 'US') returning id`
     const first = (await run<B>(brandingQuery, callerOf(p?.id ?? '', 'partner-owner'))).data?.branding
-    expect(first?.look).toMatchObject({ productName: 'Plain Partner', primary: '#4A1B0C', accent: '#EC844F' })
+    expect(first?.look).toMatchObject({ productName: 'Plain Partner', primary: '#121226', accent: '#8B75FF' })
     expect(first?.contrast.passes).toBe(true)
   })
 })

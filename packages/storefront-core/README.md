@@ -1,6 +1,6 @@
 # @dripfunnel/storefront-core
 
-The locked commerce core every DripFunnel storefront runs on. Store repos install it from
+The locked commerce core every Shopevy storefront runs on. Store repos install it from
 GitHub Packages; the AI designer writes a store's theme against it and never edits it. Published with Changesets.
 
 Design: [docs/storefront/ARCHITECTURE.md](../../docs/storefront/ARCHITECTURE.md) §2–3.

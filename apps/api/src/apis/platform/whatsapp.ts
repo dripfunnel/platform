@@ -33,7 +33,7 @@ const WhatsAppType = builder.objectRef<WhatsApp>('PartnerWhatsApp').implement({
   fields: (t) => ({
     enabled: t.exposeBoolean('enabled'),
     account: t.field({ type: AccountType, nullable: true, resolve: (w) => w.account }),
-    // Whether DripFunnel's account is there for the partner (#1543): Admin enabled it and it can send codes; never its token.
+    // Whether Shopevy's account is there for the partner (#1543): Admin enabled it and it can send codes; never its token.
     dripfunnel: t.exposeBoolean('dripfunnel'),
     // The partner's choice, `own` or `dripfunnel`; null leaves it to its own account, if it has one.
     choice: t.string({ nullable: true, resolve: (w) => w.choice }),

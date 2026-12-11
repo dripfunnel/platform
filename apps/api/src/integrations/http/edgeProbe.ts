@@ -32,7 +32,7 @@ export interface HttpProbeOptions {
 
 const maxBody = 2 * 1024 * 1024
 const maxRedirects = 3
-const userAgent = 'DripFunnel-PostDeployCheck/1'
+const userAgent = 'Shopevy-PostDeployCheck/1'
 
 const readCapped = async (response: Response): Promise<string> => {
   const reader = response.body?.getReader()

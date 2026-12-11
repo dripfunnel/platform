@@ -27,7 +27,7 @@ export const SupportError = ({ onRetry }: { onRetry: () => void }) => (
   </div>
 )
 
-// A role without Support, or a DripFunnel staff session: the API refuses both (§12, ACCESS.md §8.2).
+// A role without Support, or a Shopevy staff session: the API refuses both (§12, ACCESS.md §8.2).
 export const SupportRefused = ({ reason }: { reason: string }) => (
   <div className="df-page df-list">
     <Header />

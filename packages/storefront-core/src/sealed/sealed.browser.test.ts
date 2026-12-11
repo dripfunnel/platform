@@ -18,6 +18,7 @@ body{margin:0;font:16px sans-serif}
 .reach span{display:none}
 .reach::part(amount){color:rgb(1, 2, 3)}
 .over{position:fixed;inset:auto 0 0 0;height:300px;z-index:99;background:#000}
+.huge::part(mark){height:200px;width:200px;display:none}
 </style></head><body>
 <div class="box" id="ok"></div>
 <div class="box gone"><div id="hidden"></div></div>
@@ -69,7 +70,14 @@ document.body.append(over)
 const consent = host('ok', 'consent', '<section part="banner" popover="manual"><h2 part="title">Cookies on this site</h2><p part="body">We use cookies.</p><button part="button">Accept all</button></section>')
 const banner = rootOf(consent).querySelector('[popover]')
 showInTopLayer(banner)
+const poweredBox = document.createElement('div')
+poweredBox.id = 'powered'
+document.body.append(poweredBox)
+const powered = host('powered', 'powered', '<span part="line"><svg part="mark" viewBox="3 12 58 40" aria-hidden="true"><rect x="3" y="12" width="58" height="40"/></svg>Powered by Shopevy</span>', 'huge')
+const line = rootOf(powered).querySelector('[part=line]')
+const mark = rootOf(powered).querySelector('[part=mark]').getBoundingClientRect()
 window.results = {
+  powered: { display: getComputedStyle(line).display, fontSize: parseFloat(getComputedStyle(line).fontSize), markHeight: mark.height, markWidth: mark.width },
   problems,
   contract,
   shadowRoot: hosts.ok.shadowRoot,
@@ -81,6 +89,7 @@ window.results = {
 </script></body></html>`
 
 type Results = {
+  powered: { display: string; fontSize: number; markHeight: number; markWidth: number }
   problems: Record<string, string | null>
   contract: string[]
   shadowRoot: null
@@ -116,6 +125,13 @@ describe('sealed components in a browser', () => {
     expect(r.reachedInside).not.toBe('none')
     expect(r.partColour).toBe('rgb(1, 2, 3)')
     expect(r.problems.reach).toBeNull()
+  })
+
+  it('keep the Shopevy mark in line, at 1.2 times the words, whatever the theme sets on ::part(mark)', async () => {
+    const { powered } = await results()
+    expect(powered.display).toBe('inline-flex')
+    expect(powered.markHeight).toBeCloseTo(powered.fontSize * 1.2, 0)
+    expect(powered.markWidth).toBeCloseTo((powered.markHeight * 58) / 40, 0)
   })
 
   it('keep their own host shown, opaque and in place whatever the theme sets on it', async () => {

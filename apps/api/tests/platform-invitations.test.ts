@@ -85,7 +85,7 @@ describe('invitations', () => {
       invitation: { partner: 'Northstar Commerce', role: 'partner-admin', email: 'petra@northstar.example', invitedBy: 'Jonas Weber', signedUp: false, secondFactorRequired: false },
     })
     const fromStaff = await invite(t.partnerA, 'olaf@northstar.example', { kind: 'staff', label: 'Maya Ortiz' })
-    expect(((await (await post('invitation', { token: fromStaff.token })).json()) as { invitation: { invitedBy: string } }).invitation.invitedBy).toBe('DripFunnel')
+    expect(((await (await post('invitation', { token: fromStaff.token })).json()) as { invitation: { invitedBy: string } }).invitation.invitedBy).toBe('Shopevy')
 
     const unknown = await post('invitation', { token: 'not-a-token' })
     expect([unknown.status, await unknown.json()]).toEqual([400, { ok: false, code: 'INVITATION_INVALID' }])

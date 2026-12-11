@@ -153,10 +153,10 @@ export interface PartnerBrandingDeps {
   activity: ActivityLog
 }
 
-// A partner created without colours starts from DripFunnel's own (the style guide's brand tokens),
+// A partner created without colours starts from Shopevy's own (the style guide's brand tokens),
 // a pair that passes the contrast check until the partner picks theirs.
-const defaultPrimary = '#4A1B0C'
-const defaultAccent = '#EC844F'
+const defaultPrimary = '#121226'
+const defaultAccent = '#8B75FF'
 
 export const createPartnerBrandingService = ({ sql, caller, facts, activity }: PartnerBrandingDeps) => {
   const partnerId = caller.partner.id

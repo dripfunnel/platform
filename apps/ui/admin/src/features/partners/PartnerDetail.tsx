@@ -31,7 +31,7 @@ export interface PartnerDetailProps {
   onReload: () => void
   // The Activity tab, built by the screen with its filters in the page's URL.
   activity: ReactNode
-  // Admin's DripFunnel's-messaging switches, on the Overview tab (#1544).
+  // Admin's Shopevy's-messaging switches, on the Overview tab (#1544).
   messaging: ReactNode
 }
 

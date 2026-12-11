@@ -4,7 +4,7 @@ import { t } from '../messages'
 import { useTheme } from '@dripfunnel/mobile-shared/theme'
 import { useBrand } from './BrandProvider'
 
-// The partner's logo and name; DripFunnel's name alone until the partner has answered with a look.
+// The partner's logo and name; Shopevy's name alone until the partner has answered with a look.
 export function BrandMark() {
   const { brand, domain } = useBrand()
   const { colors, mode } = useTheme()

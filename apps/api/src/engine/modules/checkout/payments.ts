@@ -247,7 +247,7 @@ export const handleMerchantStripeEvent = async (deps: SettleDeps, event: { type:
   }
   if (!event.type.startsWith('payment_intent.')) return 'ignored'
   const payment = await withSystemScope(deps.sql, async (tx) => (await lockPaymentByRef(tx, 'stripe', event.objectId)) ?? null)
-  // Not one of ours, or another store's: a payment the merchant took outside DripFunnel.
+  // Not one of ours, or another store's: a payment the merchant took outside Shopevy.
   if (!payment || payment.store_id !== store.store_id) return 'unplaced'
   await settlePayment(deps, payment)
   return 'handled'
@@ -277,7 +277,7 @@ export const settleFromWebhook = async (deps: SettleDeps, provider: CardProvider
   if (!reading.providerRef) return 'ignored'
   const providerRef = reading.providerRef
   const payment = await withSystemScope(deps.sql, (tx) => lockPaymentByRef(tx, provider, providerRef))
-  // Started outside DripFunnel, or through another of the store's accounts: not this address's to settle.
+  // Started outside Shopevy, or through another of the store's accounts: not this address's to settle.
   if (!payment || payment.provider_account_id !== row.id) return 'ignored'
   await settlePayment(deps, payment)
   return 'handled'

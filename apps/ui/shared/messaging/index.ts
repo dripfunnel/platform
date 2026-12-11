@@ -1,4 +1,4 @@
-// SMS and WhatsApp accounts as both consoles show them: a partner's own, and DripFunnel's in the admin console
+// SMS and WhatsApp accounts as both consoles show them: a partner's own, and Shopevy's in the admin console
 // (THIRD-PARTY-ACCESS §4). The shapes are the API's, checked here so a form says what's wrong before sending.
 
 /** What the platform texts, each one DLT template in India, in the API's order. */
@@ -73,7 +73,7 @@ export const servesRoute = (account: SavedSmsAccount, route: SmsRoute): boolean 
 export const accountForRoute = <A extends SavedSmsAccount>(accounts: readonly A[], route: SmsRoute, choice: string | null): A | undefined =>
   [choice, ...routeProviders[route]].map((p) => accounts.find((a) => a.provider === p)).find((a): a is A => a !== undefined && servesRoute(a, route))
 
-/** Whose account sends, by the API's rule (`saas/sms` `senderOf`): DripFunnel's only where it's there and chosen, or nothing else is. */
+/** Whose account sends, by the API's rule (`saas/sms` `senderOf`): Shopevy's only where it's there and chosen, or nothing else is. */
 export const senderOf = (choice: string | null, hasOwn: boolean, ours: boolean): 'own' | 'dripfunnel' | null =>
   ours && (choice === 'dripfunnel' || !hasOwn) ? 'dripfunnel' : hasOwn ? 'own' : null
 

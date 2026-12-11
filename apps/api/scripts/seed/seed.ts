@@ -275,7 +275,7 @@ const seedPartner = async (
     sentAt: p.owner.invitation === 'held' ? null : created,
     expiresAt: p.owner.invitation === 'held' ? null : new Date(created.getTime() + 7 * 24 * 60 * 60 * 1000),
     invitedByKind: 'staff',
-    invitedByLabel: p.events[0]?.by ?? 'DripFunnel',
+    invitedByLabel: p.events[0]?.by ?? 'Shopevy',
     acceptedAt: p.owner.invitation === 'active' ? created : null,
   })
   for (const member of p.team) {
@@ -330,7 +330,7 @@ const seedPartner = async (
       status: item.status,
       detail: item.detail,
       doneByKind: item.status === 'done' ? (byStaff ? 'staff' : 'partner_user') : null,
-      doneByLabel: item.status === 'done' ? (byStaff ? 'DripFunnel' : (item.by ?? p.owner.name)) : null,
+      doneByLabel: item.status === 'done' ? (byStaff ? 'Shopevy' : (item.by ?? p.owner.name)) : null,
       doneAt: item.status === 'done' ? daysAgo(now, Math.max(0, p.createdDaysAgo - 2)) : null,
     })
   }

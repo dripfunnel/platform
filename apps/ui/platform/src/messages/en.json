@@ -1,6 +1,6 @@
 {
   "auth": {
-    "logoAlt": "DripFunnel",
+    "logoAlt": "Shopevy",
     "productLabel": "Partners",
     "footer": "Joining a partner’s team? Use the link in your invitation email.",
     "notConnected": "We couldn’t reach the partner service. Nothing was changed. Try again in a moment.",
@@ -12,8 +12,8 @@
     "retry": "Try again"
   },
   "signUp": {
-    "title": "Become a DripFunnel partner",
-    "body": "Sell DripFunnel stores under your own brand. Tell us who you are; we’ll email you a link to choose your password.",
+    "title": "Become a Shopevy partner",
+    "body": "Sell Shopevy stores under your own brand. Tell us who you are; we’ll email you a link to choose your password.",
     "company": "Company name",
     "name": "Your name",
     "email": "Work email",
@@ -78,7 +78,7 @@
     },
     "code": {
       "title": "Enter your 2-factor code",
-      "body": "Open your authenticator app and enter the code for DripFunnel Partners.",
+      "body": "Open your authenticator app and enter the code for Shopevy Partners.",
       "hint": "Sign in turns on once all 6 digits are in.",
       "incomplete": "Enter the 6-digit code from your authenticator app.",
       "verify": "Sign in",
@@ -108,7 +108,7 @@
   },
   "acceptInvite": {
     "title": "Join {partner}",
-    "bodyOwner": "DripFunnel invited you to be the Owner of {partner}’s partner console. Set your name and password to accept.",
+    "bodyOwner": "Shopevy invited you to be the Owner of {partner}’s partner console. Set your name and password to accept.",
     "bodyMember": "{inviter} invited you to {partner}’s partner console. Set your name and password to accept.",
     "bodySignedUp": "Thanks for signing up. Set your name and password to open {partner}’s partner console; you’re its Owner.",
     "loading": {
@@ -260,11 +260,11 @@
         "link": "Open checklist"
       },
       "awaiting": {
-        "text": "Awaiting approval: DripFunnel is reviewing your contract, KYC and setup. Merchants can’t sign up yet.",
+        "text": "Awaiting approval: Shopevy is reviewing your contract, KYC and setup. Merchants can’t sign up yet.",
         "link": "What happens next"
       },
       "sentback": {
-        "text": "Sent back: DripFunnel needs a change before approving you.",
+        "text": "Sent back: Shopevy needs a change before approving you.",
         "link": "See what to fix"
       }
     },
@@ -272,7 +272,7 @@
     "signedInForLabel": "Signed in for",
     "notLive": {
       "title": "{what} appear once {product} is live",
-      "awaiting": "DripFunnel is reviewing your setup. This fills in when merchants start signing up.",
+      "awaiting": "Shopevy is reviewing your setup. This fills in when merchants start signing up.",
       "draft": "Finish your setup checklist and go live. Merchants can sign up once you’re live.",
       "link": "Open the setup checklist"
     },
@@ -287,7 +287,7 @@
       "partnerManager": "Contact your partner manager",
       "partnerManagerHref": "mailto:partners@dripfunnel.com",
       "paused": {
-        "title": "DripFunnel paused {product}.",
+        "title": "Shopevy paused {product}.",
         "body": "New merchants can’t sign up at {host} and you can’t create stores. {stores}",
         "bodyNoHost": "New merchants can’t sign up and you can’t create stores. {stores}",
         "reason": "Reason: {reason}"
@@ -299,7 +299,7 @@
         "href": "https://help.dripfunnel.ai/partners/offboarding"
       },
       "domains": {
-        "title": "{hosts} stopped pointing at DripFunnel.",
+        "title": "{hosts} stopped pointing at Shopevy.",
         "body": "Merchants can’t reach your portal and emails aren’t sending.",
         "link": "Open Domains"
       },
@@ -331,7 +331,7 @@
     },
     "plans": {
       "title": "Plans",
-      "lede": "What your merchants can buy, within DripFunnel’s maximums."
+      "lede": "What your merchants can buy, within Shopevy’s maximums."
     },
     "branding": {
       "title": "Branding",
@@ -347,7 +347,7 @@
     },
     "billing": {
       "title": "Billing",
-      "lede": "DripFunnel’s invoices to you. You bill your merchants yourself."
+      "lede": "Shopevy’s invoices to you. You bill your merchants yourself."
     },
     "support": {
       "title": "Support",
@@ -474,7 +474,7 @@
       "none": "Not set",
       "contact": "{name} · {email}",
       "contract": "Contract",
-      "contractNote": "Read-only. Ask your DripFunnel partner manager to change it.",
+      "contractNote": "Read-only. Ask your Shopevy partner manager to change it.",
       "feeCurrency": "Fees are in",
       "fees": "Wholesale fee per plan",
       "fee": "{fee} / store / month",
@@ -483,7 +483,7 @@
       "poweredByRemovable": "You may remove it, as your contract allows",
       "poweredByKept": "Stays on every storefront",
       "noContract": "No contract terms are on file yet.",
-      "detailsLater": "Your legal address and tax id are added with your DripFunnel partner manager.",
+      "detailsLater": "Your legal address and tax id are added with your Shopevy partner manager.",
       "poweredByFirstYear": "You may remove it after the first year"
     },
     "team": {
@@ -586,7 +586,7 @@
     },
     "payout": {
       "title": "Payout and payment",
-      "notConnected": "Payouts and the payment method connect with DripFunnel’s payment provider, which isn’t switched on yet. Nothing can be added here until it is.",
+      "notConnected": "Payouts and the payment method connect with Shopevy’s payment provider, which isn’t switched on yet. Nothing can be added here until it is.",
       "loading": "Loading your payout account and payment method",
       "error": {
         "title": "Payout and payment couldn’t be loaded",
@@ -594,14 +594,14 @@
         "retry": "Try again"
       },
       "payoutAccount": "Payout account",
-      "payoutNote": "Only the last 4 digits are ever shown. DripFunnel checks a new account with a small test deposit, and payouts pause until it’s verified (1–2 business days).",
+      "payoutNote": "Only the last 4 digits are ever shown. Shopevy checks a new account with a small test deposit, and payouts pause until it’s verified (1–2 business days).",
       "noAccount": "No payout account yet",
       "accountEnding": "{bank} ending {last4}",
       "accountEndingPlain": "Account ending {last4}",
       "addAccount": "Add account",
       "changeAccount": "Change account",
       "paymentMethod": "Payment method",
-      "paymentNote": "DripFunnel charges this card for its invoices, such as priority support.",
+      "paymentNote": "Shopevy charges this card for its invoices, such as priority support.",
       "noCard": "No payment method yet",
       "cardEnding": "{brand} ending {last4}",
       "cardExpires": "Expires {date}",
@@ -620,12 +620,12 @@
         "addTitle": "Add a payout account",
         "changeTitle": "Change the payout account?",
         "target": "Payout account",
-        "consequence": "DripFunnel checks it with a small test deposit. Payouts pause until it’s verified (1–2 business days).",
+        "consequence": "Shopevy checks it with a small test deposit. Payouts pause until it’s verified (1–2 business days).",
         "holder": "Account holder",
         "routing": "Routing number",
         "number": "Account number",
         "iban": "IBAN",
-        "hint": "Stripe reads these in your browser. Only a token reaches DripFunnel, and only the last 4 digits are shown after saving.",
+        "hint": "Stripe reads these in your browser. Only a token reaches Shopevy, and only the last 4 digits are shown after saving.",
         "save": "Save account",
         "incomplete": "Fill in every field to save."
       },
@@ -633,16 +633,16 @@
         "addTitle": "Add a payment method",
         "changeTitle": "Change the payment method?",
         "target": "Payment method",
-        "consequence": "DripFunnel charges this card for its invoices, such as priority support.",
+        "consequence": "Shopevy charges this card for its invoices, such as priority support.",
         "field": "Card details",
-        "hint": "Stripe’s own field takes the card. The number never touches DripFunnel.",
+        "hint": "Stripe’s own field takes the card. The number never touches Shopevy.",
         "save": "Save card",
         "incomplete": "Fill in the card details to save.",
         "unavailable": "Stripe’s card field couldn’t load. Check your connection and try again."
       },
       "cancel": "Cancel",
       "saved": {
-        "account": "Saved. DripFunnel will send a small test deposit; payouts resume once it’s verified.",
+        "account": "Saved. Shopevy will send a small test deposit; payouts resume once it’s verified.",
         "card": "Card saved."
       },
       "failed": "That didn’t go through. Nothing was changed. Try again.",
@@ -686,7 +686,7 @@
         },
         "refusals": {
           "INVALID_INPUT": "That isn’t a Google client ID and secret. Copy both from the OAuth client in Google Cloud.",
-          "NOT_CONFIGURED": "Secrets can’t be stored on this server yet. Ask DripFunnel support.",
+          "NOT_CONFIGURED": "Secrets can’t be stored on this server yet. Ask Shopevy support.",
           "NOT_FOUND": "Google sign-in is already off."
         },
         "toasts": { "saved": "Google sign-in is on.", "off": "Google sign-in is off.", "failed": "That didn’t go through. Nothing was changed. Try again." }
@@ -697,12 +697,12 @@
         "loading": "Loading WhatsApp",
         "error": { "title": "WhatsApp couldn’t be loaded", "body": "Nothing was changed. Try again.", "retry": "Try again" },
         "none": "No account yet. Merchants signing up aren’t asked for a mobile number, and codes are texted.",
-        "noneOurs": "No account of your own yet. DripFunnel’s account sends while WhatsApp is on, from DripFunnel’s number and name.",
-        "available": "DripFunnel’s WhatsApp account is available to you. If DripFunnel turns it off for you, your own account sends or, without one, WhatsApp stops: sign-in codes are texted and cart reminders go by email. Your On or Off still decides whether WhatsApp is used.",
+        "noneOurs": "No account of your own yet. Shopevy’s account sends while WhatsApp is on, from Shopevy’s number and name.",
+        "available": "Shopevy’s WhatsApp account is available to you. If Shopevy turns it off for you, your own account sends or, without one, WhatsApp stops: sign-in codes are texted and cart reminders go by email. Your On or Off still decides whether WhatsApp is used.",
         "sender": {
           "label": "Sent by",
           "own": "Your account",
-          "ours": "DripFunnel’s account",
+          "ours": "Shopevy’s account",
           "none": "No account"
         },
         "choiceDialog": {
@@ -711,12 +711,12 @@
           "label": "Account",
           "own": "Your account",
           "ownHint": "Codes and cart reminders come from your number and name.",
-          "ownMissing": "Not set up yet: DripFunnel’s account sends until you set yours up.",
-          "ours": "DripFunnel’s account",
-          "oursHint": "Codes and cart reminders come from DripFunnel’s number and name. If DripFunnel turns it off for you, your own account sends, or none.",
+          "ownMissing": "Not set up yet: Shopevy’s account sends until you set yours up.",
+          "ours": "Shopevy’s account",
+          "oursHint": "Codes and cart reminders come from Shopevy’s number and name. If Shopevy turns it off for you, your own account sends, or none.",
           "consequenceOwn": "Your account will send codes and cart reminders while WhatsApp is on.",
-          "consequenceNoOwn": "DripFunnel’s account keeps sending until you set up your own; then yours sends.",
-          "consequenceOurs": "DripFunnel’s account will send codes and cart reminders while WhatsApp is on, even once you have your own.",
+          "consequenceNoOwn": "Shopevy’s account keeps sending until you set up your own; then yours sends.",
+          "consequenceOurs": "Shopevy’s account will send codes and cart reminders while WhatsApp is on, even once you have your own.",
           "confirm": "Save"
         },
         "on": "On",
@@ -748,7 +748,7 @@
         "dialog": {
           "title": "WhatsApp Business account",
           "target": "Your account on Meta’s Cloud API",
-          "consequence": "DripFunnel checks it with Meta before saving: the phone number, and each template you name, approved in this language. Nothing is sent. A token you replace stops working here at once.",
+          "consequence": "Shopevy checks it with Meta before saving: the phone number, and each template you name, approved in this language. Nothing is sent. A token you replace stops working here at once.",
           "save": "Check and save",
           "businessAccountHint": "In WhatsApp Manager, under Account tools. Digits only.",
           "phoneNumberHint": "In your Meta app, under WhatsApp › API setup. Digits only, not the phone number itself.",
@@ -766,7 +766,7 @@
           "title": "Turn on WhatsApp?",
           "target": "WhatsApp on your portal",
           "consequence": "Merchants signing up are asked for a mobile number, and sign-up and sign-in codes go by WhatsApp first, through your number and its code.portal template. While SMS is on, people can ask for a text instead.",
-          "consequenceOurs": "Merchants signing up are asked for a mobile number, and sign-up and sign-in codes go by WhatsApp first, through DripFunnel’s number. While SMS is on, people can ask for a text instead.",
+          "consequenceOurs": "Merchants signing up are asked for a mobile number, and sign-up and sign-in codes go by WhatsApp first, through Shopevy’s number. While SMS is on, people can ask for a text instead.",
           "confirm": "Turn on WhatsApp"
         },
         "offDialog": {
@@ -779,7 +779,7 @@
           "title": "Remove the WhatsApp account?",
           "target": "Your WhatsApp Business account",
           "consequence": "The token, IDs and template names are deleted here, and WhatsApp stays off until an account is set up again. Merchants signing up won’t be asked for a mobile number, and sign-in codes will be texted. While SMS is off too, no codes are sent and people who use phone codes sign in without 2-factor. Cart reminders go by email.",
-          "consequenceOurs": "The token, IDs and template names are deleted here. While WhatsApp is on, DripFunnel’s account sends your codes and cart reminders from now on.",
+          "consequenceOurs": "The token, IDs and template names are deleted here. While WhatsApp is on, Shopevy’s account sends your codes and cart reminders from now on.",
           "confirm": "Remove account"
         },
         "problems": {
@@ -792,11 +792,11 @@
           "INVALID_INPUT": "Something in that isn’t in Meta’s shape. Check both IDs, the token, the language and the template names.",
           "KEY_REJECTED": "Meta rejected the account.",
           "PROVIDER_UNAVAILABLE": "Meta couldn’t be reached. Nothing was changed. Try again in a minute.",
-          "NOT_CONFIGURED": "Secrets can’t be stored on this server yet. Ask DripFunnel support.",
+          "NOT_CONFIGURED": "Secrets can’t be stored on this server yet. Ask Shopevy support.",
           "NOT_FOUND": "There’s no WhatsApp account saved any more. Reload the page.",
           "NO_ACCOUNT": "Set up a WhatsApp account before turning WhatsApp on.",
           "NO_CODE_TEMPLATE": "Turning on needs the code.portal template, named and Working at the last check. Replace the account to name it, then Test.",
-          "DRIPFUNNEL_UNAVAILABLE": "DripFunnel’s account isn’t available to you any more. Nothing was changed. Reload the page."
+          "DRIPFUNNEL_UNAVAILABLE": "Shopevy’s account isn’t available to you any more. Nothing was changed. Reload the page."
         },
         "toasts": {
           "saved": "WhatsApp account saved.",
@@ -807,7 +807,7 @@
           "off": "WhatsApp is off.",
           "removed": "WhatsApp account removed.",
           "chosenOwn": "Your account sends WhatsApp messages.",
-          "chosenOurs": "DripFunnel’s account sends WhatsApp messages.",
+          "chosenOurs": "Shopevy’s account sends WhatsApp messages.",
           "failed": "That didn’t go through. Nothing was changed. Try again."
         }
       },
@@ -817,13 +817,13 @@
         "loading": "Loading Google Maps",
         "error": { "title": "Google Maps couldn’t be loaded", "body": "Nothing was changed. Try again.", "retry": "Try again" },
         "none": "No key yet. Your stores show no map: the warehouse map and address search and the shopper’s address pin are hidden, and merchants and shoppers type addresses by hand.",
-        "noneOurs": "No key of your own yet. DripFunnel’s key draws your stores’ maps.",
+        "noneOurs": "No key of your own yet. Shopevy’s key draws your stores’ maps.",
         "noMap": "Maps and address search are off for your stores: the warehouse map and address search and the shopper’s address pin are hidden, and merchants and shoppers type addresses by hand.",
-        "available": "DripFunnel’s Google Maps key is available to you. If DripFunnel turns it off for you, your own key draws the maps or, without a working one, they go off.",
+        "available": "Shopevy’s Google Maps key is available to you. If Shopevy turns it off for you, your own key draws the maps or, without a working one, they go off.",
         "sender": {
           "label": "Sent by",
           "own": "Your key",
-          "ours": "DripFunnel’s key",
+          "ours": "Shopevy’s key",
           "none": "No key"
         },
         "choiceDialog": {
@@ -832,12 +832,12 @@
           "label": "Key",
           "own": "Your key",
           "ownHint": "Maps and address search count against your Google Cloud project.",
-          "ownMissing": "Not working yet: DripFunnel’s key draws the maps until yours is set up and Working.",
-          "ours": "DripFunnel’s key",
-          "oursHint": "Maps and address search count against DripFunnel’s project. If DripFunnel turns it off for you, your own key draws them, or none.",
+          "ownMissing": "Not working yet: Shopevy’s key draws the maps until yours is set up and Working.",
+          "ours": "Shopevy’s key",
+          "oursHint": "Maps and address search count against Shopevy’s project. If Shopevy turns it off for you, your own key draws them, or none.",
           "consequenceOwn": "Your key will draw your stores’ maps and address search.",
-          "consequenceNoOwn": "DripFunnel’s key keeps drawing the maps until your own key is set up and Working; then yours does.",
-          "consequenceOurs": "DripFunnel’s key will draw your stores’ maps and address search, even once your own key works.",
+          "consequenceNoOwn": "Shopevy’s key keeps drawing the maps until your own key is set up and Working; then yours does.",
+          "consequenceOurs": "Shopevy’s key will draw your stores’ maps and address search, even once your own key works.",
           "confirm": "Save"
         },
         "on": "On",
@@ -857,7 +857,7 @@
           "title": "Google Maps key",
           "replaceTitle": "Replace the Google Maps key",
           "target": "Your Google Maps browser key",
-          "consequence": "DripFunnel checks it with one Geocoding request before saving. A key you replace stops drawing maps at once.",
+          "consequence": "Shopevy checks it with one Geocoding request before saving. A key you replace stops drawing maps at once.",
           "save": "Check and save",
           "hint": "Starts with AIza and is 39 characters. Create it in Google Cloud under Credentials; see How to get a key below.",
           "incomplete": "Paste the whole key: it starts with AIza and is 39 characters."
@@ -866,7 +866,7 @@
           "title": "Remove the Google Maps key?",
           "target": "Your Google Maps browser key",
           "consequence": "The key is deleted here and your stores show no map: the warehouse map and address search and the shopper’s address pin are hidden, and merchants and shoppers type addresses by hand.",
-          "consequenceOurs": "The key is deleted here. While DripFunnel’s key is available to you, it draws your stores’ maps from now on.",
+          "consequenceOurs": "The key is deleted here. While Shopevy’s key is available to you, it draws your stores’ maps from now on.",
           "confirm": "Remove key"
         },
         "problems": {
@@ -879,9 +879,9 @@
           "INVALID_INPUT": "That isn’t a Google Maps key: it starts with AIza and is 39 characters.",
           "KEY_REJECTED": "Google rejected the key.",
           "PROVIDER_UNAVAILABLE": "Google couldn’t be reached. Nothing was changed. Try again in a minute.",
-          "NOT_CONFIGURED": "Secrets can’t be stored on this server yet. Ask DripFunnel support.",
+          "NOT_CONFIGURED": "Secrets can’t be stored on this server yet. Ask Shopevy support.",
           "NOT_FOUND": "There’s no Google Maps key saved any more. Reload the page.",
-          "DRIPFUNNEL_UNAVAILABLE": "DripFunnel’s key isn’t available to you any more. Nothing was changed. Reload the page.",
+          "DRIPFUNNEL_UNAVAILABLE": "Shopevy’s key isn’t available to you any more. Nothing was changed. Reload the page.",
           "NO_KEY": "Set up a Google Maps key first."
         },
         "toasts": {
@@ -890,7 +890,7 @@
           "rejected": "Google rejected the Google Maps key.",
           "removed": "Google Maps key removed.",
           "chosenOwn": "Your key draws your stores’ maps.",
-          "chosenOurs": "DripFunnel’s key draws your stores’ maps.",
+          "chosenOurs": "Shopevy’s key draws your stores’ maps.",
           "failed": "That didn’t go through. Nothing was changed. Try again."
         },
         "how": {
@@ -915,7 +915,7 @@
         "title": "SMS",
         "note": "Your own SMS accounts, so sign-in codes, order updates and rider invites go out under your sender name. Each secret is stored encrypted and never shown again; only its last 4 characters are.",
         "fallback": "A route sends only through an account of yours: Indian numbers need MSG91, or AWS SNS with its DLT sender id, entity id and all seven template ids; other numbers need Twilio or AWS SNS. AWS Notify sends codes only, to either. A route with none sends no texts.",
-        "available": "DripFunnel’s account is available to you: it sends any route you haven’t set up, and you can pick it for a route with Change. If DripFunnel turns it off for you, each route goes back to your own account or, without one, sends no texts.",
+        "available": "Shopevy’s account is available to you: it sends any route you haven’t set up, and you can pick it for a route with Change. If Shopevy turns it off for you, each route goes back to your own account or, without one, sends no texts.",
         "loading": "Loading SMS",
         "error": {
           "title": "SMS couldn’t be loaded",
@@ -938,7 +938,7 @@
         "sentByCodesLine": "Sent by {who}: sign-in and phone codes only",
         "codesOnly": "AWS Notify sends sign-in and phone codes only: no order updates or rider invites go to {numbers}.",
         "sentBy": {
-          "ours": "DripFunnel’s account",
+          "ours": "Shopevy’s account",
           "yours": "your {provider} account",
           "none": "no account"
         },
@@ -1010,7 +1010,7 @@
         "dialog": {
           "title": "{provider} account",
           "target": "Your own account with {provider}",
-          "consequence": "DripFunnel checks it with {provider} before saving, with one call that sends nothing. Every field is typed again on a replace, and the secret it replaces stops working here at once.",
+          "consequence": "Shopevy checks it with {provider} before saving, with one call that sends nothing. Every field is typed again on a replace, and the secret it replaces stops working here at once.",
           "save": "Check and save",
           "hints": {
             "authKey": "In MSG91 under API › Auth key, with IP whitelisting off for it. 16 to 64 letters and digits.",
@@ -1048,8 +1048,8 @@
             "incomplete": "Saved, without India’s DLT details.",
             "missing": "Not set up."
           },
-          "ours": "DripFunnel’s account",
-          "oursHint": "Available from DripFunnel. If DripFunnel turns it off for you, texts to {numbers} go through your own account, or none go.",
+          "ours": "Shopevy’s account",
+          "oursHint": "Available from Shopevy. If Shopevy turns it off for you, texts to {numbers} go through your own account, or none go.",
           "consequence": "Texts to {numbers} will go through {who}.",
           "confirm": "Save"
         },
@@ -1079,9 +1079,9 @@
           "ACCOUNT_INCOMPLETE": "Your {provider} account can’t send there yet. Set it up with India’s DLT details first.",
           "KEY_REJECTED": "{provider} rejected these details. Check them in your {provider} account.",
           "PROVIDER_UNAVAILABLE": "{provider} couldn’t be reached. Nothing was changed. Try again in a minute.",
-          "NOT_CONFIGURED": "Secrets can’t be stored on this server yet. Ask DripFunnel support.",
+          "NOT_CONFIGURED": "Secrets can’t be stored on this server yet. Ask Shopevy support.",
           "NOT_FOUND": "There’s no {provider} account saved any more. Reload the page.",
-          "DRIPFUNNEL_UNAVAILABLE": "DripFunnel’s account isn’t available for this route any more. Nothing was changed. Reload the page."
+          "DRIPFUNNEL_UNAVAILABLE": "Shopevy’s account isn’t available for this route any more. Nothing was changed. Reload the page."
         },
         "toasts": {
           "saved": "{provider} account saved.",
@@ -1095,7 +1095,7 @@
         }
       },
       "title": "AI accounts",
-      "note": "Pays for the AI designer on your plans that include AI. DripFunnel holds no AI account of its own. Keys are stored encrypted and never shown again; only the start and last 4 characters are. A sign-in is kept only as long as you stay connected, and your merchants’ own accounts are separate from yours. The default account is the one used; if it is rejected, the designer pauses until you fix it.",
+      "note": "Pays for the AI designer on your plans that include AI. Shopevy holds no AI account of its own. Keys are stored encrypted and never shown again; only the start and last 4 characters are. A sign-in is kept only as long as you stay connected, and your merchants’ own accounts are separate from yours. The default account is the one used; if it is rejected, the designer pauses until you fix it.",
       "loading": "Loading your AI accounts",
       "error": { "title": "Your AI accounts couldn’t be loaded", "body": "Nothing was changed. Try again.", "retry": "Try again" },
       "empty": "No accounts yet. Add an Anthropic or OpenAI key (a DeepInfra key, sk-di-…, goes under OpenAI), or sign in with Claude or ChatGPT, to turn on AI on your plans.",
@@ -1111,14 +1111,14 @@
       "signIn": {
         "claude": {
           "title": "Sign in with Claude",
-          "text": "Sign in at Claude with your company’s account and paste the code it shows back here. DripFunnel never sees the password.",
-          "risk": "This uses Claude Code’s sign-in, not an Anthropic registration for DripFunnel. Anthropic’s terms don’t allow it, so Anthropic may refuse it or restrict the account. An API key is the supported way.",
+          "text": "Sign in at Claude with your company’s account and paste the code it shows back here. Shopevy never sees the password.",
+          "risk": "This uses Claude Code’s sign-in, not an Anthropic registration for Shopevy. Anthropic’s terms don’t allow it, so Anthropic may refuse it or restrict the account. An API key is the supported way.",
           "button": "Sign in with Claude"
         },
         "chatgpt": {
           "title": "Sign in with ChatGPT",
-          "text": "Sign in at ChatGPT with your company’s account and paste the address it ends on back here. DripFunnel never sees the password.",
-          "risk": "This uses the Codex CLI’s sign-in, not an OpenAI registration for DripFunnel. OpenAI may refuse it or change it without notice. An API key is the dependable way.",
+          "text": "Sign in at ChatGPT with your company’s account and paste the address it ends on back here. Shopevy never sees the password.",
+          "risk": "This uses the Codex CLI’s sign-in, not an OpenAI registration for Shopevy. OpenAI may refuse it or change it without notice. An API key is the dependable way.",
           "button": "Sign in with ChatGPT"
         },
         "badge": "Not available",
@@ -1146,7 +1146,7 @@
       "addDialog": {
         "title": "Add an AI key",
         "target": "AI provider key",
-        "consequenceAnthropic": "DripFunnel tests the key with one small request before saving it. It is stored encrypted and can’t be shown again.",
+        "consequenceAnthropic": "Shopevy tests the key with one small request before saving it. It is stored encrypted and can’t be shown again.",
         "consequenceOpenai": "Saved encrypted and can’t be shown again. It’s tested first with OpenAI (or DeepInfra, for a key starting sk-di-).",
         "provider": "Provider",
         "name": "Name",
@@ -1162,7 +1162,7 @@
         "target": "AI provider key",
         "last": "The AI designer stops working on your plans that include AI until you add a key or sign in again. Stores that bring their own account are not affected.",
         "signInTitle": "Disconnect “{name}”?",
-        "signInLead": "DripFunnel deletes the sign-in here; revoke it in the provider’s account settings too if you want it gone there. ",
+        "signInLead": "Shopevy deletes the sign-in here; revoke it in the provider’s account settings too if you want it gone there. ",
         "signInConfirm": "Disconnect",
         "default": "“{next}” becomes the default.",
         "other": "Nothing else changes.",
@@ -1224,7 +1224,7 @@
     "impersonating": "Impersonating {user}",
     "impersonatingDetail": "({role}, {where}) · Support session by {staff}",
     "setup": "Setup session for {partner}",
-    "setupDetail": "· You’re in as {staff} (DripFunnel)",
+    "setupDetail": "· You’re in as {staff} (Shopevy)",
     "endsIn": "Ends in {time}",
     "end": "End session",
     "endFailed": "That didn’t end the session. Try again, or end it from the admin console.",
@@ -1232,19 +1232,19 @@
     "action": "Back to the admin console",
     "close": "Close",
     "notice": "Support ({staff}) is signed in as {user}. Ends in {time}.",
-    "noticeSetup": "DripFunnel is setting up your console: {staff}, until {time}.",
+    "noticeSetup": "Shopevy is setting up your console: {staff}, until {time}.",
     "ended": "This session has ended",
     "expired": "Your time as {user} is up",
     "expiredSetup": "Your time is up",
     "endedBody": {
-      "admin": "It was ended from the DripFunnel admin console. Everything saved stays.",
+      "admin": "It was ended from the Shopevy admin console. Everything saved stays.",
       "portal": "You ended it here. The admin console has been updated. Everything saved stays.",
       "expiry": "The session timed out. Everything saved stays. Start a new one from the admin console if you need more time."
     },
     "pending": "Signing you in…",
     "invalid": {
       "title": "This link no longer works",
-      "body": "Staff session links work once, from the DripFunnel admin console. Start a new session there."
+      "body": "Staff session links work once, from the Shopevy admin console. Start a new session there."
     }
   },
   "onboarding": {
@@ -1255,12 +1255,12 @@
     "awaiting": {
       "title": "Awaiting approval",
       "submitted": "Submitted on {date}.",
-      "submittedByDripFunnel": "Submitted by DripFunnel on {date}.",
+      "submittedByDripFunnel": "Submitted by Shopevy on {date}.",
       "nextTitle": "What happens next",
       "next": [
         {
           "title": "Contract and KYC check",
-          "body": "DripFunnel checks your signed contract and company documents."
+          "body": "Shopevy checks your signed contract and company documents."
         },
         {
           "title": "Setup review",
@@ -1274,9 +1274,9 @@
       "note": "Merchants can’t sign up at your portal until you’re approved. You can still change branding and plans."
     },
     "sentBack": {
-      "title": "Sent back by DripFunnel",
+      "title": "Sent back by Shopevy",
       "lede": "Fix the item below, then go live.",
-      "reason": "DripFunnel’s reason"
+      "reason": "Shopevy’s reason"
     },
     "live": {
       "title": "{product} is live at {host}.",
@@ -1285,8 +1285,8 @@
     },
     "welcome": {
       "title": "Welcome, {name}.",
-      "body": "DripFunnel has set up most of {product} for you. Check what’s done and finish the rest.",
-      "bodySubmitted": "DripFunnel set up {product} for you and submitted it for approval. While they review it, add the two things only you can.",
+      "body": "Shopevy has set up most of {product} for you. Check what’s done and finish the rest.",
+      "bodySubmitted": "Shopevy set up {product} for you and submitted it for approval. While they review it, add the two things only you can.",
       "left": "{count} steps left.",
       "leftOne": "1 step left.",
       "yours": "Still yours: {items}, which only you can add.",
@@ -1332,11 +1332,11 @@
       },
       "paymentMethod": {
         "label": "Payment method",
-        "hint": "The card DripFunnel charges for its invoices"
+        "hint": "The card Shopevy charges for its invoices"
       },
       "payoutDetails": {
         "label": "Payout details",
-        "hint": "The bank account DripFunnel pays you into, verified"
+        "hint": "The bank account Shopevy pays you into, verified"
       }
     },
     "submit": "Go live",
@@ -1354,7 +1354,7 @@
     "refused": {
       "OWNERS_AND_ADMINS_ONLY": "Your role can’t take the console live. Owners and Admins can.",
       "GO_LIVE_CHECK_FAILED": "Not yet: going live needs {check}. Fix it above and try again.",
-      "ALREADY_SUBMITTED": "Already submitted. DripFunnel is reviewing it.",
+      "ALREADY_SUBMITTED": "Already submitted. Shopevy is reviewing it.",
       "NOT_CONNECTED": "We couldn’t reach the partner service. Nothing was changed. Try again in a moment.",
       "ALREADY_APPROVED": "Already live. There’s nothing to do here."
     },
@@ -1392,11 +1392,11 @@
     "revenue": {
       "title": "Revenue",
       "collected": "Merchant subscriptions collected",
-      "fee": "DripFunnel’s fee",
+      "fee": "Shopevy’s fee",
       "payout": "Your payout so far",
       "comparison": "{comparison} · next payout {date}",
       "fresh": "Your first payments arrive when merchants pay.",
-      "note": "Collected by DripFunnel for {partner}. CAD is converted at the payout rate."
+      "note": "Collected by Shopevy for {partner}. CAD is converted at the payout rate."
     },
     "attention": {
       "title": "Needs attention",
@@ -1572,7 +1572,7 @@
     "refused": {
       "OWNERS_AND_ADMINS_ONLY": "Your role can’t create stores. Owners and Admins can.",
       "PARTNER_NOT_LIVE": "Stores can be created once {product} is live.",
-      "PARTNER_PAUSED": "Paused by DripFunnel: no new stores for now.",
+      "PARTNER_PAUSED": "Paused by Shopevy: no new stores for now.",
       "STORE_LIMIT_REACHED": "You’ve reached the store limit in your contract.",
       "READ_ONLY": "The console is read-only, so no store can be created.",
       "PLAN_NOT_LIVE": "That plan isn’t live any more. Pick another.",
@@ -1676,7 +1676,7 @@
       "failed": "That didn’t go through. Nothing was changed. Try again in a moment."
     },
     "noPlan": "No plan",
-    "chargedByDripFunnel": "DripFunnel for {partner}"
+    "chargedByDripFunnel": "Shopevy for {partner}"
   },
   "store": {
     "level": "Store · {product}",
@@ -1722,7 +1722,7 @@
       "SAME_PLAN": "{name} is already on that plan.",
       "PLAN_NOT_LIVE": "That plan isn’t live, so no store can move to it.",
       "UNPRICED_CURRENCY": "That plan has no price in {name}’s currency yet.",
-      "NOT_SELF_BILLING": "DripFunnel bills your merchants, so it sets their billing status.",
+      "NOT_SELF_BILLING": "Shopevy bills your merchants, so it sets their billing status.",
       "CANCELLED": "{name} is cancelled, so nothing here can change.",
       "NOT_FOUND": "{name} is no longer one of your stores. Reload the list.",
       "INVALID_INPUT": "Something in the form isn’t valid. Check it and try again."
@@ -1922,8 +1922,8 @@
         "support_session.started": "Support session started",
         "support_session.ended": "Support session ended",
         "support_session.extended": "Support session extended",
-        "impersonation.started": "DripFunnel support signed in",
-        "impersonation.ended": "DripFunnel support signed out"
+        "impersonation.started": "Shopevy support signed in",
+        "impersonation.ended": "Shopevy support signed out"
       },
       "all": "See all of this store’s entries in the Activity log"
     },
@@ -2027,7 +2027,7 @@
     }
   },
   "plans": {
-    "note": "Prices are what merchants pay, charged by {who}. DripFunnel keeps its wholesale fee and pays you the rest monthly.",
+    "note": "Prices are what merchants pay, charged by {who}. Shopevy keeps its wholesale fee and pays you the rest monthly.",
     "loading": "Loading plans",
     "tableLabel": "Plans",
     "columns": {
@@ -2040,7 +2040,7 @@
     "priceLine": "{monthly} / month · {yearly} / year",
     "monthlyOnly": "{monthly} / month",
     "unpriced": "Not priced",
-    "feeLine": "DripFunnel’s fee {fee} / store / month",
+    "feeLine": "Shopevy’s fee {fee} / store / month",
     "trialDays": "{count} days",
     "noTrial": "No trial",
     "storesLabel": "{count} stores on {plan}",
@@ -2066,7 +2066,7 @@
     "refused": {
       "OWNERS_AND_ADMINS_ONLY": "Your role can’t edit plans. Owners and Admins can.",
       "PRICES_ONLY": "Your role can change prices only.",
-      "ABOVE_CEILING": "{row} is above DripFunnel’s maximum.",
+      "ABOVE_CEILING": "{row} is above Shopevy’s maximum.",
       "LAST_LIVE_PLAN": "This is your last Live plan. Make another plan Live first.",
       "DEFAULT_PLAN": "New stores start on this plan. Make another plan the default first.",
       "UNPRICED_CURRENCY": "Price {currency} before making this plan live.",
@@ -2119,14 +2119,14 @@
         "days": "{count} days"
       },
       "prices": "Prices",
-      "pricesSub": "What merchants pay. DripFunnel keeps its wholesale fee and pays you the rest.",
-      "noCurrency": "Your contract names no currency to price plans in yet, so this plan can’t have a price or go live. DripFunnel sets it in your contract: ask your partner manager.",
+      "pricesSub": "What merchants pay. Shopevy keeps its wholesale fee and pays you the rest.",
+      "noCurrency": "Your contract names no currency to price plans in yet, so this plan can’t have a price or go live. Shopevy sets it in your contract: ask your partner manager.",
       "monthly": "Monthly ({currency})",
       "yearly": "Yearly ({currency})",
-      "fee": "DripFunnel’s fee {fee} / month",
-      "feeConverted": "DripFunnel’s fee {fee} / month (converted at the contract rate)",
+      "fee": "Shopevy’s fee {fee} / month",
+      "feeConverted": "Shopevy’s fee {fee} / month (converted at the contract rate)",
       "keep": "You keep {amount} of {of}",
-      "loss": "Below DripFunnel’s fee: you’d lose {amount} per store",
+      "loss": "Below Shopevy’s fee: you’d lose {amount} per store",
       "addPrice": "Add a price to see your margin",
       "priceInvalid": "Enter an amount like 49 or 49.00.",
       "included": "What’s included",
@@ -2218,8 +2218,8 @@
         "onboarding": "Migration and onboarding"
       },
       "includedLabel": "Included",
-      "ceiling": "DripFunnel max {max}",
-      "ceilingMonthly": "DripFunnel max {max} / month",
+      "ceiling": "Shopevy max {max}",
+      "ceilingMonthly": "Shopevy max {max} / month",
       "poweredAllowed": "Allowed by your contract",
       "poweredFirstYear": "Not allowed in your first contract year",
       "available": "Available",
@@ -2235,15 +2235,15 @@
       "retire": "Retire plan",
       "errors": {
         "above": {
-          "one": "{rows} is above DripFunnel’s maximum.",
-          "other": "{rows} are above DripFunnel’s maximum."
+          "one": "{rows} is above Shopevy’s maximum.",
+          "other": "{rows} are above Shopevy’s maximum."
         },
         "missing": "Enter a value for {rows}.",
-        "loss": "A price is below DripFunnel’s fee.",
+        "loss": "A price is below Shopevy’s fee.",
         "invalid": "A price isn’t a number."
       },
-      "noCeiling": "No DripFunnel maximum",
-      "noFee": "DripFunnel hasn’t set its fee for this currency yet, so there’s no margin to show."
+      "noCeiling": "No Shopevy maximum",
+      "noFee": "Shopevy hasn’t set its fee for this currency yet, so there’s no margin to show."
     },
     "dialogs": {
       "makeDefault": {
@@ -2305,7 +2305,7 @@
     },
     "viewNote": "Your role can’t change branding. Owners and Admins can.",
     "refused": {
-      "POWERED_BY_FIXED_BY_CONTRACT": "Your contract keeps “Powered by DripFunnel” on.",
+      "POWERED_BY_FIXED_BY_CONTRACT": "Your contract keeps “Powered by Shopevy” on.",
       "IMPRESSUM_REQUIRED": "Add the Impressum first. German law requires it.",
       "OWNERS_AND_ADMINS_ONLY": "Your role can’t change branding. Owners and Admins can.",
       "INVALID_INPUT": "Something in the form isn’t valid. Check the highlighted fields."
@@ -2385,7 +2385,7 @@
       "dpaNeeded": "Needed before you can go live.",
       "impressum": "Impressum",
       "impressumRequired": "Required in Germany.",
-      "poweredBy": "Show “Powered by DripFunnel”",
+      "poweredBy": "Show “Powered by Shopevy”",
       "poweredChoice": "Your contract lets you remove it.",
       "poweredFixed": "Your contract keeps this line on for the first year.",
       "emailInvalid": "Enter an email address.",
@@ -2414,7 +2414,7 @@
       "password": "Password",
       "signIn": "Sign in",
       "forgot": "Forgot your password?",
-      "poweredBy": "Powered by DripFunnel",
+      "poweredBy": "Powered by Shopevy",
       "nav": {
         "home": "Home",
         "products": "Products",
@@ -2536,12 +2536,12 @@
     },
     "purposes": {
       "pointer": {
-        "portal": "Points your portal address at DripFunnel.",
-        "apex": "Root domains can’t use a CNAME, so this points it at DripFunnel directly.",
-        "email": "Points this address at DripFunnel."
+        "portal": "Points your portal address at Shopevy.",
+        "apex": "Root domains can’t use a CNAME, so this points it at Shopevy directly.",
+        "email": "Points this address at Shopevy."
       },
       "ownership": "Proves the address is yours.",
-      "spf": "SPF: lets DripFunnel send email for this address.",
+      "spf": "SPF: lets Shopevy send email for this address.",
       "dkim": "DKIM: signs every email so inboxes trust it.",
       "dmarc": "DMARC: tells inboxes what to do with fakes."
     },
@@ -2561,7 +2561,7 @@
     },
     "new": {
       "title": "Add an address",
-      "lede": "Point an address you own at DripFunnel. You add the records at your DNS provider; we check them and issue the certificate.",
+      "lede": "Point an address you own at Shopevy. You add the records at your DNS provider; we check them and issue the certificate.",
       "breadcrumb": "Breadcrumb",
       "allSet": {
         "title": "All three addresses are set up",
@@ -2586,9 +2586,9 @@
       "adding": "Adding…",
       "refused": {
         "NOT_A_HOSTNAME": "That doesn’t look like an address. Use something like {example}.",
-        "DRIPFUNNEL_DOMAIN": "Use a domain your company owns, not a DripFunnel one.",
+        "DRIPFUNNEL_DOMAIN": "Use a domain your company owns, not a Shopevy one.",
         "ALREADY_YOURS": "That’s already one of your addresses. Pick a different address.",
-        "HOST_TAKEN": "That address is already in use on DripFunnel. Pick a different one.",
+        "HOST_TAKEN": "That address is already in use on Shopevy. Pick a different one.",
         "BARE_DOMAIN_FOR_WILDCARD": "Use a subdomain, like {example}, so it doesn’t clash with your website.",
         "KIND_TAKEN": "This address is already added. Open it on Domains to change it.",
         "APEX_NOT_AVAILABLE": "A root domain can’t be your portal address yet. Use a subdomain, like {example}.",
@@ -2681,8 +2681,8 @@
       "anyone": "Anyone",
       "whos": {
         "team": "Your team",
-        "staff": "DripFunnel staff",
-        "setup": "DripFunnel setup",
+        "staff": "Shopevy staff",
+        "setup": "Shopevy setup",
         "support": "Support sessions",
         "events": "Account events"
       },
@@ -2709,13 +2709,13 @@
       "label": "Filters"
     },
     "tags": {
-      "setup_session": "DripFunnel setup",
+      "setup_session": "Shopevy setup",
       "support_session": "Support session",
       "impersonation": "Support"
     },
     "actors": {
       "partner_user": "Your team",
-      "staff": "DripFunnel staff",
+      "staff": "Shopevy staff",
       "person": "Merchant",
       "job": "Automatic",
       "provider": "Automatic",
@@ -2724,7 +2724,7 @@
       "api_key": "API key",
       "app_grant": "App"
     },
-    "system": "DripFunnel",
+    "system": "Shopevy",
     "asUser": "{agent} as {user}",
     "row": {
       "refused": "{text} (refused)",
@@ -2959,7 +2959,7 @@
       "chart": "Collected per month",
       "month": "Month",
       "collected": "Collected for you",
-      "fee": "DripFunnel’s fee",
+      "fee": "Shopevy’s fee",
       "payout": "Your payout",
       "mrr": "MRR by plan",
       "approximate": "Approximate: other currencies converted, trials excluded.",
@@ -3073,8 +3073,8 @@
     "stale": "Payment status from {time}; the payment provider is slow to respond.",
     "refresh": "Refresh now",
     "invoices": {
-      "title": "DripFunnel’s invoices",
-      "lede": "What you owe DripFunnel for separate fees in your contract. Not merchant payments.",
+      "title": "Shopevy’s invoices",
+      "lede": "What you owe Shopevy for separate fees in your contract. Not merchant payments.",
       "id": "Invoice",
       "date": "Date",
       "what": "For",
@@ -3101,15 +3101,15 @@
     "refusals": {
       "INVALID_INPUT": "That choice wasn’t accepted. Reload the page and try again.",
       "NOT_FOUND": "That invoice isn’t there any more. Reload the page.",
-      "NOT_CONNECTED": "DripFunnel’s payment provider isn’t switched on yet, so this can’t be done.",
+      "NOT_CONNECTED": "Shopevy’s payment provider isn’t switched on yet, so this can’t be done.",
       "PROVIDER_UNAVAILABLE": "The payment provider didn’t answer. Nothing was changed. Try again in a moment.",
       "TOKEN_REFUSED": "The payment provider refused the details. Check them and try again.",
-      "NO_COUNTRY": "DripFunnel needs your company’s country first. Ask your partner manager to add it.",
+      "NO_COUNTRY": "Shopevy needs your company’s country first. Ask your partner manager to add it.",
       "NO_PDF": "This invoice has no PDF yet. Try again later."
     },
     "razorpay": {
       "title": "Razorpay account",
-      "lede": "Your merchants pay their plan into your own Razorpay account, by card or UPI AutoPay, renewed automatically. DripFunnel never holds the money.",
+      "lede": "Your merchants pay their plan into your own Razorpay account, by card or UPI AutoPay, renewed automatically. Shopevy never holds the money.",
       "loading": "Loading your Razorpay account",
       "error": "We couldn’t load your Razorpay account",
       "errorBody": "Nothing was changed. Try again in a moment.",
@@ -3163,13 +3163,13 @@
         "INVALID_INPUT": "Those keys aren’t the right shape for this mode. Check the Key ID starts with the mode you chose.",
         "KEY_REJECTED": "Razorpay refused these keys. Check the Key ID and secret are a pair, and the key is active. Nothing was saved.",
         "PROVIDER_UNAVAILABLE": "Razorpay didn’t answer. Nothing was saved. Try again in a moment.",
-        "NOT_CONFIGURED": "Keys can’t be stored on this platform yet. Ask DripFunnel support.",
+        "NOT_CONFIGURED": "Keys can’t be stored on this platform yet. Ask Shopevy support.",
         "NOT_FOUND": "Those keys are already gone. Reload the page."
       }
     },
     "stripe": {
       "title": "Stripe account",
-      "lede": "Merchants on a plan in any currency other than INR pay it into your own Stripe account by card, renewed automatically. Plans in INR go through Razorpay. DripFunnel never holds the money.",
+      "lede": "Merchants on a plan in any currency other than INR pay it into your own Stripe account by card, renewed automatically. Plans in INR go through Razorpay. Shopevy never holds the money.",
       "loading": "Loading your Stripe account",
       "error": "We couldn’t load your Stripe account",
       "errorBody": "Nothing was changed. Try again in a moment.",
@@ -3222,7 +3222,7 @@
         "INVALID_INPUT": "Those keys aren’t the right shape for this mode. Check the key starts with sk_ or rk_ and the mode you chose, and the signing secret with whsec_.",
         "KEY_REJECTED": "Stripe refused this key. Check it’s active and can read customers. Nothing was saved.",
         "PROVIDER_UNAVAILABLE": "Stripe didn’t answer. Nothing was saved. Try again in a moment.",
-        "NOT_CONFIGURED": "Keys can’t be stored on this platform yet. Ask DripFunnel support.",
+        "NOT_CONFIGURED": "Keys can’t be stored on this platform yet. Ask Shopevy support.",
         "NOT_FOUND": "Those keys are already gone. Reload the page."
       }
     }
@@ -3235,7 +3235,7 @@
       "retry": "Try again"
     },
     "denied": "Your role ({role}) has no Support. Owners, Admins and Support can sign in as a merchant’s user.",
-    "staffBlocked": "Support sessions are {partner}’s own team’s, proved with their own 2-factor code. They can’t be seen or started from a DripFunnel session.",
+    "staffBlocked": "Support sessions are {partner}’s own team’s, proved with their own 2-factor code. They can’t be seen or started from a Shopevy session.",
     "tabsLabel": "Support",
     "tabs": {
       "users": "Users",

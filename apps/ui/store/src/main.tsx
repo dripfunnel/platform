@@ -28,7 +28,7 @@ const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
 
 // The partner's look before anything renders (FIRST-RELEASE.md §2): a host whose brand can't be read
-// still opens, in DripFunnel's own colours, so sign-in and the error states stay reachable.
+// still opens, in Shopevy's own colours, so sign-in and the error states stay reachable.
 const brandFor = async (): Promise<Brand | null> => {
   const sample = brandSample(new URLSearchParams(window.location.search))
   if (sample) return sample

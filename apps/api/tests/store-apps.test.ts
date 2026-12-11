@@ -138,7 +138,7 @@ describe('Installing', () => {
     expect((await products(body.token, t.partnerB)).code).toBe('UNAUTHENTICATED')
     expect((await installed('owner')).list?.find((g) => g.id === grant)?.lastUsedAt).not.toBeNull()
 
-    // Suspended by DripFunnel, it stops; live again, it works.
+    // Suspended by Shopevy, it stops; live again, it works.
     expect((await admin('superAdmin', 'mutation S($id: ID!) { setAppStatus(id: $id, suspended: true) }', { id: appId })).code).toBeUndefined()
     expect((await products(body.token)).code).toBe('UNAUTHENTICATED')
     expect((await w.gql('owner', 'query A($id: ID!) { installableApp(id: $id) { name } }', { id: appId })).data?.['installableApp']).toBeNull()
@@ -221,7 +221,7 @@ describe('Installing', () => {
     expect((await install('owner', made?.id ?? '', ['catalog.read'])).code).toBeUndefined()
   })
 
-  it('lets the Owner remove an app DripFunnel has suspended', async () => {
+  it('lets the Owner remove an app Shopevy has suspended', async () => {
     const { app: made } = await register('Paused', ['catalog.read'])
     const { grant } = await install('owner', made?.id ?? '', ['catalog.read'])
     await admin('superAdmin', 'mutation S($id: ID!) { setAppStatus(id: $id, suspended: true) }', { id: made?.id })

@@ -18,7 +18,7 @@ export interface EntitlementMatrixProps {
 const Planned = () => <span className="df-matrix-planned">{words.planned}</span>
 
 // What's included (§7.2; SAAS.md §6.1), grouped as the pricing page compares plans. A row whose feature
-// isn't built yet is saved and tagged Planned; a value above DripFunnel's ceiling is marked and refused
+// isn't built yet is saved and tagged Planned; a value above Shopevy's ceiling is marked and refused
 // by the API, nothing is clamped here.
 export const EntitlementMatrix = ({ draft, ceilings, disabled, onToggle, onNumber }: EntitlementMatrixProps) => {
   const kindOf = (def: PlanKeyDef) => (def.kind === 'switch' ? words.kinds.toggle : def.kind === 'choice' ? words.kinds.choice : def.monthly ? words.kinds.allowance : words.kinds.limit)

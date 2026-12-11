@@ -5,7 +5,7 @@ import { themeFor } from './brandTheme'
 const brand: Brand = { productName: 'Northstar', primaryColor: '#0A2A4A', accentColor: '#EC844F', font: null, corner: null, helpUrl: null, supportUrl: null, supportEmail: null, googleSignIn: false, files: { logoLight: null, logoDark: null, mark: null } }
 
 describe('the partner look over the tokens', () => {
-  it("is DripFunnel's own look with no brand, light or dark", () => {
+  it("is Shopevy's own look with no brand, light or dark", () => {
     expect(themeFor(null, 'light')).toEqual(buildTheme('light'))
     expect(themeFor(null, 'dark').colors).toEqual(darkPalette)
     expect(buildTheme('light').colors).toEqual(lightPalette)
@@ -19,7 +19,7 @@ describe('the partner look over the tokens', () => {
     expect(colors.page).toBe(lightPalette.page)
   })
 
-  it("keeps DripFunnel's colours where the partner set none, and in dark mode keeps the dark ones", () => {
+  it("keeps Shopevy's colours where the partner set none, and in dark mode keeps the dark ones", () => {
     const { colors } = themeFor({ ...brand, primaryColor: null, accentColor: null }, 'dark')
     expect(colors.side).toBe(darkPalette.side)
     expect(colors.brand).toBe(darkPalette.brand)

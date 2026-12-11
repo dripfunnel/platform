@@ -79,7 +79,7 @@ describe('who reads and writes it', () => {
 
   it('lets a partner write only its own, under its own name, and never another partner’s', async () => {
     await expect(as(partner(ids.ns), (tx) => insertBranding(tx, { ...look, partnerId: ids.kl, state: 'draft', by: { kind: 'partner_user', label: 'x' } }))).rejects.toThrow(/row-level security/i)
-    await expect(as(partner(ids.kl), (tx) => insertBranding(tx, { ...look, partnerId: ids.kl, state: 'draft', by: { kind: 'staff', label: 'DripFunnel' } }))).rejects.toThrow(/row-level security/i)
+    await expect(as(partner(ids.kl), (tx) => insertBranding(tx, { ...look, partnerId: ids.kl, state: 'draft', by: { kind: 'staff', label: 'Shopevy' } }))).rejects.toThrow(/row-level security/i)
     expect(await as(partner(ids.ns), (tx) => tx`update partner_branding set impressum = 'x' where partner_id = ${ids.kl} returning id`)).toEqual([])
   })
 })
