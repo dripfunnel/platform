@@ -15,7 +15,7 @@ Last updated: 2026-12-10 (#1974: phone fields show the store country's flag and 
 |---|---|
 | **The app shell**: status bar, header, bottom tab bar, More, Home, the compact Storefront, bottom sheets, toasts, banners | `designs/mobile-app/merchant/DF Store App.dc.html` |
 | **The content of every other screen** (Orders, Products, the product editor, Offers, Settings…) | `designs/DF Store Prototype.dc.html` at phone width (`device=phone`) |
-| **Colour, type, spacing, radius** | `designs/Shopevy Style Guide.dc.html` and `designs/design.md` §5–§7, with the mobile sizes in §4 below |
+| **Colour, type, spacing, radius** | `designs/DripFunnel Style Guide.dc.html` and `designs/design.md` §5–§7, with the mobile sizes in §4 below |
 
 The screens in `designs/mobile-app/merchant/` other than `DF Store App` are copies of an older
 snapshot of the Store prototype (from about 2026-09-29). The main Store prototype
@@ -75,7 +75,7 @@ and look the shell draws, so each can be screenshotted without a store in that s
 nothing in a store build.
 
 A 58 px orange help button floats at the bottom right. It opens the **partner's** help centre
-(SAAS.md §3.4), never Shopevy's.
+(SAAS.md §3.4), never DripFunnel's.
 
 ---
 

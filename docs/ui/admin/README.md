@@ -1,9 +1,9 @@
 # ui/admin: the admin console (DF Admin)
 
-`apps/ui/admin` at **`admin.dripfunnel.ai`**: the internal console **Shopevy staff**
+`apps/ui/admin` at **`admin.dripfunnel.ai`**: the internal console **DripFunnel staff**
 use to run the whole platform: every partner, every merchant account, billing at both
 levels, the storefront fleet, domains, integrations and platform settings. It calls the
-**Admin API** at `/api` on the same host, is Shopevy-branded, and serves **staff only**.
+**Admin API** at `/api` on the same host, is DripFunnel-branded, and serves **staff only**.
 Cloudflare Access guards the whole host in front of the app's own sign-in.
 
 Older documents call it "DF Admin". It replaces the framework dashboard of the archived
@@ -39,7 +39,7 @@ Last updated: 2026-12-07 (partners sign up and go live themselves; Approvals onl
 ## 1. What it does
 
 The hierarchy is **Platform** (this console) → **Partner** (a white-label reseller, or
-Shopevy as the house partner) → **Store** (one merchant) → **Vendor** (a supplier inside
+DripFunnel as the house partner) → **Store** (one merchant) → **Vendor** (a supplier inside
 a store). Every screen is clear about which level it is on.
 
 - **Partners**: create a partner and invite its Owner (partners also sign up themselves and go
@@ -50,7 +50,7 @@ a store). Every screen is clear about which level it is on.
   store between partners, transfer ownership, close.
 - **Support**: search everything; **impersonate** any partner user or store user with full
   access, no consent needed (USERS-AND-DOMAINS.md §4.2); retry failed jobs; resend emails.
-- **Money**: partner (wholesale) billing, merchant billing where Shopevy bills, dunning,
+- **Money**: partner (wholesale) billing, merchant billing where DripFunnel bills, dunning,
   payouts to partners, usage billing.
 - **Fleet**: storefront core versions, rollouts with canaries, build failures, catalogue
   publishing (and publishing for a store without using its allowance).
@@ -64,7 +64,7 @@ a store). Every screen is clear about which level it is on.
 
 ## 2. Who uses it
 
-Shopevy staff only: founders, support agents, finance, partner managers, engineers on
+DripFunnel staff only: founders, support agents, finance, partner managers, engineers on
 call. They hold dangerous power (suspending a store takes a business offline), so the
 console is **search first, one click from any customer, and slow on purpose for anything
 destructive**.
@@ -183,7 +183,7 @@ From CONSOLE-DESIGN §8:
   who charges it.
 - Let an impersonation be silent, unbounded in time, or unlogged.
 - Delete a store or a partner without an export offered and a retention period stated.
-- Treat Shopevy as special other than the "House partner" badge and not being deletable.
+- Treat DripFunnel as special other than the "House partner" badge and not being deletable.
 - Perform any write without an audit entry.
 - Show raw errors first; plain words first, details behind a click.
 

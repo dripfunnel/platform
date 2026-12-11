@@ -1,7 +1,7 @@
 # GITHUB-MCP.md: connect Claude Code to GitHub
 
 How every developer connects Claude Code to GitHub, so Claude can create and update issues,
-task cards on the **Shopevy** project, and pull requests, as you. Do it once per machine.
+task cards on the **DripFunnel** project, and pull requests, as you. Do it once per machine.
 It takes about 5 minutes.
 
 Last updated: 2026-09-29.
@@ -128,7 +128,7 @@ Ask Claude in plain words, for example:
 
 - "Create a task card for the Orders list screen." Claude writes it in the
   [WORKFLOW.md](WORKFLOW.md) §3 card format, creates the issue in `dripfunnel/platform`,
-  and adds it to the Shopevy project with Kind, Status and assignee.
+  and adds it to the DripFunnel project with Kind, Status and assignee.
 - "Assign #12 to @username and move it to In progress."
 - "What's still in Todo?" or "Show open pull requests waiting for my review."
 - "Commit this on the branch for #12 and open the pull request." Claude follows

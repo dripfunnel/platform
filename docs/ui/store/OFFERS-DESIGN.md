@@ -29,7 +29,7 @@ that are still open (§9).
 
 ## 1. The prompt
 
-> You are designing the **Offers** section of the **Shopevy merchant portal**
+> You are designing the **Offers** section of the **DripFunnel merchant portal**
 > (`apps/ui/store`): the screens where a merchant creates and manages discounts on their
 > store. The portal runs on the partner's portal host in the partner's look, and talks only
 > to the **Store API** (GraphQL). Sign-in, store settings, people, suppliers and warehouses
@@ -421,7 +421,7 @@ offer's `OfferInput` without it saves it on, and an edit without it keeps the st
 | **Manager** (`manager`) | Same as Owner, without plan or billing prompts ("Ask your store owner to add this"). |
 | **Staff** (`staff`) | A read-only Offers list, so they can answer "why didn't my code work?" (decided 2026-10-04 on #184). |
 | **Vendor**, every tier: **Stock only** (`vendor-stock`), **Products and stock** (`vendor-catalogue`), **Products, stock and their orders** (`vendor-orders-fulfil`), read-only orders (`vendor-orders-read`) | **Nothing** (decided). No nav row, no URL, no mention. Opening an offers URL looks like "not found". |
-| Partner **support session** (read-only, [USERS-AND-DOMAINS.md](../../USERS-AND-DOMAINS.md) §4.1; Shopevy staff impersonate instead, §4.2) | Sees offers as the store sees them, read-only, while the merchant allows support access. Can't change anything without the merchant's per-session approval. |
+| Partner **support session** (read-only, [USERS-AND-DOMAINS.md](../../USERS-AND-DOMAINS.md) §4.1; DripFunnel staff impersonate instead, §4.2) | Sees offers as the store sees them, read-only, while the merchant allows support access. Can't change anything without the merchant's per-session approval. |
 
 Roles are fixed templates with permission sets in code; there is no role editor
 ([ACCESS.md](../../api/ACCESS.md)).

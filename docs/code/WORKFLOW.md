@@ -12,7 +12,7 @@ Last updated: 2026-12-06 (pull requests from forks: no Claude review, `naming` c
 
 | Decision | Rejected | Why |
 |---|---|---|
-| **Every piece of work is one work item, one branch, one pull request**, and the work item is a GitHub issue on the Shopevy project | Several items per branch; long-lived personal branches; work without an issue | Each change can be reviewed, reverted and deployed on its own, and traced back to its card |
+| **Every piece of work is one work item, one branch, one pull request**, and the work item is a GitHub issue on the DripFunnel project | Several items per branch; long-lived personal branches; work without an issue | Each change can be reviewed, reverted and deployed on its own, and traced back to its card |
 | **Branch names are `#<issue>/<kind>/<short-name>`**, kind `feature`, `task` or `bug` (§2) | Free-form names; `feature/<name>` without an issue | The issue links branch, commits, pull request and card; the kind says what the change is and decides whether it gets an environment |
 | **Every commit message starts with `#<issue>` and a space** (§2.1) | Free-form messages | Every commit on `main` points to the card that explains it |
 | **Enforced in three places** (§2.2): git hooks, a required `naming` check on every pull request, and GitHub rulesets on `main` and `dev` | Trusting people to remember | Hooks catch a mistake before the commit exists; the check and rulesets make it impossible to merge, because hooks can be skipped |

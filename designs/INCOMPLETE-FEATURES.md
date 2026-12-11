@@ -25,7 +25,7 @@ the missing backend.
 | 1 | ~~**Upgrade prompt names the wrong plan.** `app.upgrade(f)` drops the plan key. Any caller that passes a text label falls through to "Partner · Talk to us". This affects Reports, Remove "Powered by", more products, 25 photos, A+, more size charts and Catalogue settings.~~ | `DF Store Prototype.dc.html:610`; PortalReports:61, PortalStorefront:133, CatEditor:524/814/833, CatSizeCharts:101, CatSettings:87/123 |
 | 2 | ~~**Plan names mixed up in the copy.** The internal key `starter` is shown as "Growth", and `growth` as "Growth Pro". Offers and Carts gate at Growth Pro but say "Growth". "Growth allows 5,000 / 25" should say Growth Pro. "Own domain is on Starter" should say Growth. Billing says "Enterprise", but that plan is called Partner.~~ | Offers:199, CatEditor:524/752, CatImport:169, CatSizeCharts:101, SetStore:90, PortalBilling:64/92, shell:588 |
 | 3 | ~~**Trial length differs across screens:** 10 days (Pricing), 14 days (sign-up), about 15 days (CatSettings "until 12 Oct").~~ | PortalAuth:73/107, CatSettings:118 |
-| 4 | ~~**Shopevy prices always in ₹**, even for the US and DE stores.~~ | shell:506, PortalBilling:59 |
+| 4 | ~~**DripFunnel prices always in ₹**, even for the US and DE stores.~~ | shell:506, PortalBilling:59 |
 | 5 | ~~**No dark mode** in the Store. Platform and Admin have it. The Store hard-codes hex colours.~~ | design.md §13 |
 | 6 | **Loading, error, not-found and denied states are generic**, in the shell only. No screen has its own error state. The offline state is honoured only in CatEditor, OfferEditor, Offers, Carts and CatImport. | shell Scenario control |
 | 7 | ~~**Read-only (past due) isn't enforced everywhere.** Import still adds products. A+ still publishes. Catalogue settings still save.~~ | CatImport:142, CatAPlus, CatSettings |
@@ -214,9 +214,9 @@ the missing backend.
 
 ### Billing and plan changes (PortalBilling, PortalKeep)
 - ~~Invoice PDF, export and "Change card" are toast only.~~
-- ~~The card form asks for a raw card number in a plain text field (:101). It needs a hosted payment field so the card number never touches Shopevy.~~
+- ~~The card form asks for a raw card number in a plain text field (:101). It needs a hosted payment field so the card number never touches DripFunnel.~~
 - ~~"Download my data first" also starts closing the store (:102).~~
-- ~~There is no billing address or GST/VAT number for Shopevy's invoice. It exists only in the unmounted PortalPayouts.~~
+- ~~There is no billing address or GST/VAT number for DripFunnel's invoice. It exists only in the unmounted PortalPayouts.~~
 - ~~A plan change shows no proration.~~
 - ~~PortalKeep asks the merchant to keep one courier, but never applies that choice. Only payment gateways get switched off (:66).~~
 - **Razorpay plan billing (#1744):** "Change card or UPI" / "Add card or UPI AutoPay" (`canAddCard`) and the "Approve your renewal" banner (`approveDue`) are not built. Razorpay renews the subscription itself, and changing the method of a running one isn't offered yet (SAAS §7.4).
@@ -253,7 +253,7 @@ All five were done on 2026-10-02 — see §4.
 
 ## 4. Designed on 2026-10-02
 
-Decisions taken (#13): suppliers see nothing of the customer (since #1367, but their own lines' answers to a product's questions, ACCESS §7.1) — the store delivers, suppliers send items to the store's default warehouse · each supplier refunds its own items; the store can override (amount comes off the supplier's next payout) · editing an approved product sends it back only for price, title or photo changes · 2FA was required for Owners, optional for everyone else (reversed 2026-10-29, #1008: optional for everyone, Owners included) · a removed supplier's products are hidden, still marked as theirs (Products has no draft status). Trial is 10 days. Shopevy's own prices show in the store's currency.
+Decisions taken (#13): suppliers see nothing of the customer (since #1367, but their own lines' answers to a product's questions, ACCESS §7.1) — the store delivers, suppliers send items to the store's default warehouse · each supplier refunds its own items; the store can override (amount comes off the supplier's next payout) · editing an approved product sends it back only for price, title or photo changes · 2FA was required for Owners, optional for everyone else (reversed 2026-10-29, #1008: optional for everyone, Owners included) · a removed supplier's products are hidden, still marked as theirs (Products has no draft status). Trial is 10 days. DripFunnel's own prices show in the store's currency.
 
 Now designed in the Store prototype:
 - **Cross-cutting:** upgrade prompt keeps the plan key and guesses from the label otherwise; plan names corrected everywhere (Growth / Growth Pro / Partner); 10-day trial; prices in USD / EUR / INR; Pricing links, rows and FAQ fixed, plus a currency picker; read-only enforced in Import, A+ and Catalogue settings; Store dark mode (Dark mode toggle in the controls, or My profile › Appearance).
@@ -263,7 +263,7 @@ Now designed in the Store prototype:
 - **Pointed-to pieces:** store time zone, units and order numbers (Store info); customer groups, tags, notes, consent, add/edit, export (Customers); stock history and real reserved stock (Product editor); fixed price per market (Business); market domain and duties settings; badges defined in Settings › Catalogue and picked per product.
 - **Flows:** custom-domain status (record → check → certificate → live, with failure); supplier invite asks for the first user's email; per-person supplier logins; courier Manage, Test all, postcode upload, pickup hours, warehouse edit/delete, invoice settings save.
 - **Orders:** returns (start → received → refund), refunds per supplier with override and real restock, booked labels instead of made-up tracking, customer link opens that customer.
-- **Other toast-only actions replaced:** sign-in backup code and support, invite role, offer uses/codes/QR downloads, “Load their version”, edit-conflict review, cart test send / export / order and customer links, Reports exports and a custom report builder, billing card in a hosted field, billing details on Shopevy invoices, invoice PDF and export, proration, “Download my data first”, Choose-what-to-keep applies the courier.
+- **Other toast-only actions replaced:** sign-in backup code and support, invite role, offer uses/codes/QR downloads, “Load their version”, edit-conflict review, cart test send / export / order and customer links, Reports exports and a custom report builder, billing card in a hosted field, billing details on DripFunnel invoices, invoice PDF and export, proration, “Download my data first”, Choose-what-to-keep applies the courier.
 
 Still open: everything in §2 not listed above (e.g. menus beyond one level, A+ module editing and image crop, per-version prices, translation beyond French, traffic data). ~~Services, digital file upload, activity log~~: drawn on #286 (`CatEditor`, `StoreActivity`).
 

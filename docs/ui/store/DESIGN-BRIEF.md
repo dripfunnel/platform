@@ -17,7 +17,7 @@ Paste §1 to start a design session, then name a flow from §3.
 
 ## 1. The prompt
 
-> You are designing the **Shopevy merchant portal**: the web app merchants and
+> You are designing the **DripFunnel merchant portal**: the web app merchants and
 > vendors use to run their store. It is a new build on a new engine; the visual baseline is
 > `.design/settings-tabs.html`, but nothing in this repo is built yet.
 >
@@ -36,7 +36,7 @@ Paste §1 to start a design session, then name a flow from §3.
 > - [CATALOG-DESIGN.md](CATALOG-DESIGN.md) and [OFFERS-DESIGN.md](OFFERS-DESIGN.md): the
 >   catalogue and offers screens in detail
 >
-> **The system in one paragraph.** Shopevy hosts online stores, sold directly and through
+> **The system in one paragraph.** DripFunnel hosts online stores, sold directly and through
 > white-label *partners*. A *merchant* signs up on their partner's portal host, gets their own
 > store, pays a subscription, and either designs their storefront by describing changes in
 > words rather than editing code, or builds their own storefront on our public Shop API. A
@@ -95,7 +95,7 @@ Paste §1 to start a design session, then name a flow from §3.
 >     have no offers screen at all**; discounting the merchant's store is the
 >     merchant's decision. A scheduled offer, a live one and an expired one are three
 >     different things on screen and are routinely confused.
-> 12. **Every screen renders in the partner's look** (white label). Shopevy is only the
+> 12. **Every screen renders in the partner's look** (white label). DripFunnel is only the
 >     house partner; never hard-code its name, colours or domain.
 > 13. **Stores are global.** Tax, currency, units, date and number formats, languages and
 >     product compliance follow the store's home country and the markets it sells to, never
@@ -134,7 +134,7 @@ Paste §1 to start a design session, then name a flow from §3.
 | **Supplier · Products, stock and their orders** | `vendor-orders-fulfil` | As above, plus sees and fulfils their own order lines: ships them to the shopper, or marks them as sent to the store's warehouse, by the shipping mode the merchant set (fact 3). Refunds their own lines. | Merchant portal |
 | **Supplier · Read-only orders** (defined, not offered) | `vendor-orders-read` | As Products and stock, plus sees which of their products sold, without fulfilling. Not offered in the Supplier tab today. | Merchant portal |
 | **Supplier admin / Supplier member** (team roles, decided 2026-10-02) | `supplier-admin`, `supplier-member` | Inside one supplier, at whatever access level the merchant set: the admin also manages the supplier's own team; the member doesn't. The merchant's first invited supplier user is its admin. | Merchant portal |
-| **Shopevy staff and partner users** | Admin: Super admin, Partner manager, Support, Finance, Engineer on call, Read-only. Partner: Owner, Admin, Support, Finance, Read-only (proposed) | Staff run the platform from the **admin console** (`admin.dripfunnel.ai`); partner users manage their merchants at account level from the **partner console** (`platform.dripfunnel.ai`). Neither signs in to the merchant portal. They reach a store only through audited, read-only support access that the Owner controls ([USERS-AND-DOMAINS](../../USERS-AND-DOMAINS.md) §4.1; flow 79). | Admin console / partner console, **not** this portal |
+| **DripFunnel staff and partner users** | Admin: Super admin, Partner manager, Support, Finance, Engineer on call, Read-only. Partner: Owner, Admin, Support, Finance, Read-only (proposed) | Staff run the platform from the **admin console** (`admin.dripfunnel.ai`); partner users manage their merchants at account level from the **partner console** (`platform.dripfunnel.ai`). Neither signs in to the merchant portal. They reach a store only through audited, read-only support access that the Owner controls ([USERS-AND-DOMAINS](../../USERS-AND-DOMAINS.md) §4.1; flow 79). | Admin console / partner console, **not** this portal |
 
 Roles are fixed templates, permission sets in code. There is no role editor, and nothing is
 cloned per store.
@@ -389,7 +389,7 @@ non-technical merchant who needs to hand details to a developer, not for the dev
     shipping charge or discount; show exactly which lines, amounts and stock return, group
     lines by who refunds them, and warn before the store overrides a supplier: the amount is
     recorded on the supplier ledger for the merchant and supplier to settle outside
-    Shopevy, and the supplier is told. (The prototype's "comes off their next payout" is
+    DripFunnel, and the supplier is told. (The prototype's "comes off their next payout" is
     the wording #183 replaces; nothing pays out.)
 72. **Customer groups**: merchant only. Groups used by offers and pricing (OFFERS-DESIGN §3
     fact 12); the thing most missed is showing where a group is used before it is edited or
@@ -420,7 +420,7 @@ non-technical merchant who needs to hand details to a developer, not for the dev
     by default), the Support access log, and the banner every signed-in person sees while a
     read-only support session is open, with the "Allow / Deny" prompt when support asks for
     write access (USERS-AND-DOMAINS §4.1). Easy to miss: the setting covers the partner's
-    support only; the screen must say that Shopevy staff can still sign in as a user
+    support only; the screen must say that DripFunnel staff can still sign in as a user
     for support, and show the banner the store sees when they do (USERS-AND-DOMAINS §4.2).
 80. **Catalogue "Publish now" and publishing status**: Owner (decided on #184: a Manager sees the
     Storefront read-only), for a

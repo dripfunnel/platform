@@ -17,7 +17,7 @@ Last updated: 2026-10-28 (#876: the Firebase step). Before: 2026-10-28 (#869: fi
 
 | Decision | Rejected | Why |
 |---|---|---|
-| **One EAS project per store** (decided on #869, 2026-10-28), created in an Expo organization made for that store, with Shopevy's build operators as its members. Its id is the store file's `EAS_PROJECT_ID` | One project for every store, with a profile per store as the merchant app has one project for every partner | Expo's push service makes each phone's token for one project, and `EAS_PROJECT_ID` is already the store's own (../README.md §3). Each store's signing credentials, App Store Connect key, Play service account and push keys then sit apart, so one merchant's keys are never in reach of a build for another (AGENTS.md "Security", least privilege), and a merchant that leaves takes its project with it. The cost is one project and two `eas.json` profiles per store, a step in §2 and §3 |
+| **One EAS project per store** (decided on #869, 2026-10-28), created in an Expo organization made for that store, with DripFunnel's build operators as its members. Its id is the store file's `EAS_PROJECT_ID` | One project for every store, with a profile per store as the merchant app has one project for every partner | Expo's push service makes each phone's token for one project, and `EAS_PROJECT_ID` is already the store's own (../README.md §3). Each store's signing credentials, App Store Connect key, Play service account and push keys then sit apart, so one merchant's keys are never in reach of a build for another (AGENTS.md "Security", least privilege), and a merchant that leaves takes its project with it. The cost is one project and two `eas.json` profiles per store, a step in §2 and §3 |
 | **Reviewers sign in with a demo customer that has an email and a password** (decided on #869, 2026-10-28) | A fixed review-only code that works for one named number | Apple (guideline 2.1) and Google need a working account they can use without receiving a text. A demo account is an ordinary customer, so it needs no change to `apps/api` and leaves every real customer's code untouched; a review-only code path would be a standing way round the sign-in code and would need its own API card and security review. For a store that takes mobile codes only, the merchant switches Settings › Customer accounts to **Both** for the review (customers who have only a number keep their accounts and can still sign in by code), as §6 says. The delivery app's riders have no password, so this does not settle theirs (delivery/ARCHITECTURE.md §4; DL 15) |
 | **The store's images and listing text are copied into the repo by hand** from the newest version saved in Settings › Mobile apps (#868) | A build that fetches them from the platform | The Owner's tab previews them but offers no download, and a build reads only what is committed (../README.md §3). A script that reads the newest `store_app_assets` row from R2 would be its own card; until then §3 says how a person copies them |
 | **Preview builds have a channel of their own** (`<store>-preview`) | The store's channel, which `UPDATES_CHANNEL` names | An over-the-air update published to a store's channel must never reach a phone that only has a preview |
@@ -31,7 +31,7 @@ Before the store's first build (the Android map key is the one step that has to 
 - [ ] The store's plan has `own_apps` (SAAS §6.1), and its Owner has uploaded the **app icon**, the **Android icon foreground** and the
       **splash**, and saved the **app name** and listing text, in Settings › Mobile apps (#868).
 - [ ] The merchant has enrolled as an **organization** with the Apple Developer Program and Google Play Console, and has given
-      Shopevy access with the least role that lets it build, sign and submit: an App Store Connect API key at the smallest role
+      DripFunnel access with the least role that lets it build, sign and submit: an App Store Connect API key at the smallest role
       that can upload builds, and a Play Console service account with only the permissions to release to the app. (merchant/BUILDS-AND-STORE-ACCOUNTS.md §2, §5;
       THIRD-PARTY-ACCESS §3.7.) **A store without both accounts gets no app yet**: its customers use the website.
 - [ ] The **bundle id** (`IOS_BUNDLE_ID`) is registered in the merchant's Apple account and the app is created in App Store
@@ -73,7 +73,7 @@ per-store behaviour in code breaks ARCHITECTURE.md §1.
 | `stores/<key>/splash.png` | The splash image | PNG, transparent background, the mark in the middle; it must look right on `SPLASH_BACKGROUND` |
 | `stores/<key>/google-services.json` | The Firebase client config for Android, **only for a store with push or crash reports** | Named by `GOOGLE_SERVICES_FILE`; public, not a secret |
 | `stores/<key>/GoogleService-Info.plist` | The same project's iOS client config, **only for a store with crash reports**, which need this and the Android file | Named by `GOOGLE_SERVICE_INFO_FILE`; public, not a secret; `expo config` fails on one without the Android file |
-| `stores/<key>/listing/` | The store listing: name, short and full description (as saved in Settings › Mobile apps), screenshots, the privacy and data-safety answers (§6) and the reviewer's demo account **by name only** (§6) | Matches the store's name and look; no Shopevy name, since the apps carry only the store's brand (FIRST-RELEASE §1) |
+| `stores/<key>/listing/` | The store listing: name, short and full description (as saved in Settings › Mobile apps), screenshots, the privacy and data-safety answers (§6) and the reviewer's demo account **by name only** (§6) | Matches the store's name and look; no DripFunnel name, since the apps carry only the store's brand (FIRST-RELEASE §1) |
 | `eas.json` | Two profiles for the store, below, and a submit profile | Each reads `stores/<key>.env` through `STORE_KEY` |
 
 ```json
@@ -123,7 +123,7 @@ eas build --profile <key>-preview --platform all
 ```
 
 - [ ] The name under the icon, the icon and the splash are the store's.
-- [ ] The store's name and logo load on the first screen; no Shopevy name or logo appears anywhere (FIRST-RELEASE §1).
+- [ ] The store's name and logo load on the first screen; no DripFunnel name or logo appears anywhere (FIRST-RELEASE §1).
 - [ ] **Home, Browse, search and a product page** show the store's catalogue, its prices with the tax line and its stock wording.
 - [ ] **Sign-in, register and reset** work by the methods the store has chosen; **Account** shows the profile, addresses and orders.
 - [ ] **An address with a pin**: "Use my location" asks for permission only when tapped; the map shows on the iPhone (Apple Maps needs no key). **On Android the first preview build has no map** (its key waits for this build's signing certificate, §2a): check the map on the second preview build, after the key is in the store file.

@@ -1,9 +1,9 @@
 # AGENTS.md: platform
 
-The whole Shopevy platform in one repo: one API Worker (`apps/api`: the commerce engine,
+The whole DripFunnel platform in one repo: one API Worker (`apps/api`: the commerce engine,
 the Store, Platform, Admin and Shop APIs (and the proposed Delivery API), webhooks and background jobs on Queues, Workflows and
 Cron), three static SPAs on Cloudflare Pages in `apps/ui/` (`store` for merchants and
-vendors, `platform` for Partners, `admin` for Shopevy staff), the one published package (`storefront-core`) and
+vendors, `platform` for Partners, `admin` for DripFunnel staff), the one published package (`storefront-core`) and
 the storefront template every store's own repo is created from. Postgres on PlanetScale (feature environments and CI tests on Neon) via
 Hyperdrive; files on R2.
 
@@ -128,9 +128,9 @@ Run the gates before reporting a change as done.
   so you don't implement a dead end.
 - Every portal screen renders in its partner's look (white label) using `shared/ui`
   tokens. The consoles at `platform.dripfunnel.ai` and `admin.dripfunnel.ai` are
-  Shopevy-branded for every user.
+  DripFunnel-branded for every user.
 - The console at `platform.dripfunnel.ai` (`apps/ui/platform`) serves Partner users only;
-  the console at `admin.dripfunnel.ai` (`apps/ui/admin`) serves Shopevy staff only, and
+  the console at `admin.dripfunnel.ai` (`apps/ui/admin`) serves DripFunnel staff only, and
   never shares screens or endpoints with the partner console. Both are separate from
   merchant identity. A partner sees only its own merchants, at account level, and enters a
   merchant's portal only through audited, consented, read-only support access. Every console

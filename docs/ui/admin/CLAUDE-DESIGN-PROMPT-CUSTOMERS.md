@@ -12,8 +12,8 @@ Last updated: 2026-09-28.
 
 ---
 
-You've already designed the **Shopevy admin console**. Now add one menu: **Customers**,
-where Shopevy staff can find and look at **shopper accounts** (the people who buy on
+You've already designed the **DripFunnel admin console**. Now add one menu: **Customers**,
+where DripFunnel staff can find and look at **shopper accounts** (the people who buy on
 merchants' online stores) across every partner and every store. **Reuse the existing visual
 system** (list, filter chips, search, detail header, tabs, status badges, activity rows,
 sample data); don't restyle anything that already exists.
@@ -132,7 +132,7 @@ Use the existing sample data. Customers to include:
   Support.
 - Offer any action on a customer (reset, block, export, delete) in this release.
 - Suggest that one person has one account across stores: each row is one store's account.
-- Show "Shopevy" or any other partner's name in anything a partner or merchant sees
+- Show "DripFunnel" or any other partner's name in anything a partner or merchant sees
   (nothing in this feature is visible to them).
 
 ## 6. How to work

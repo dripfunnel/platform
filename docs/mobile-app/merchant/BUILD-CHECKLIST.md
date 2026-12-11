@@ -14,7 +14,7 @@ Last updated: 2026-10-30 (#878: the local files `eas build` needs for the crash 
 
 Before the partner's first build:
 
-- [ ] The partner has enrolled with Apple and Google as an organization and given Shopevy
+- [ ] The partner has enrolled with Apple and Google as an organization and given DripFunnel
       access with the least role needed (BUILDS-AND-STORE-ACCOUNTS.md §2, §5).
 - [ ] The partner's portal host is live, and the Store API's brand query answers on it.
 - [ ] The partner has uploaded its **app icon** and **splash image** on the partner console's
@@ -47,7 +47,7 @@ rule 3.
 | `partners/<partner>/icon.png` | The app icon, from the branding upload | 1024 × 1024 PNG, **no transparency** and no rounded corners (the stores round them) |
 | `partners/<partner>/icon-foreground.png` | Android adaptive icon foreground | 1024 × 1024 PNG, transparent background, the mark inside the centre 66% (Android crops the rest) |
 | `partners/<partner>/splash.png` | Splash image: the partner's mark | PNG, transparent background, mark centred; looks right on `SPLASH_BACKGROUND` |
-| `partners/<partner>/listing/` | Store listing text, screenshots, privacy and data-safety answers | Matches the partner's name and look; no Shopevy name unless the "Powered by" rule shows it (SAAS.md §3.4) |
+| `partners/<partner>/listing/` | Store listing text, screenshots, privacy and data-safety answers | Matches the partner's name and look; no DripFunnel name unless the "Powered by" rule shows it (SAAS.md §3.4) |
 | `eas.json` | A build profile and a submit profile named `<partner>` | Reads `partners/<partner>.env`; update channel = `UPDATES_CHANNEL`; submit points at the partner's own store accounts |
 
 **Not changed here:** the logo inside the app, colours, font, corner style, wording and support
@@ -85,7 +85,7 @@ Build a preview with the partner's profile and install it on one iPhone and one 
 - [ ] The name under the icon, the icon and the splash are the partner's.
 - [ ] The partner's colours, logo and font load before the first screen.
 - [ ] Sign-in, 2-factor and the store chooser work.
-- [ ] No Shopevy name or logo appears, except where the "Powered by" rule shows it.
+- [ ] No DripFunnel name or logo appears, except where the "Powered by" rule shows it.
 - [ ] Help opens the partner's help centre; "Best on the web" opens the partner's portal in the
       browser (DESIGN.md §5).
 - [ ] Money, dates and counts are formatted in the store's settings.

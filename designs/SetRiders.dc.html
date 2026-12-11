@@ -10,8 +10,8 @@
 <div style="padding:{{ pad }};display:flex;flex-direction:column;gap:14px;max-width:1040px;">
   <sc-if value="{{ na }}" hint-placeholder-val="{{ false }}"><div style="background:#FFFFFF;border:1px solid #E8E2DC;border-radius:12px;padding:22px 24px;display:flex;flex-direction:column;gap:8px;max-width:640px;">
     <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#5A6472;">Riders</span>
-    <span style="font-family:Manrope,sans-serif;font-weight:700;font-size:18px;color:#0A2A4A;">Own delivery is set up by Shopevy for Enterprise stores</span>
-    <span style="font-size:14px;color:#434A55;">With it, your own riders deliver orders from your warehouses using your store's delivery app. There's nothing to buy here: your Shopevy contact switches it on once it's agreed.</span>
+    <span style="font-family:Manrope,sans-serif;font-weight:700;font-size:18px;color:#0A2A4A;">Own delivery is set up by DripFunnel for Enterprise stores</span>
+    <span style="font-size:14px;color:#434A55;">With it, your own riders deliver orders from your warehouses using your store's delivery app. There's nothing to buy here: your DripFunnel contact switches it on once it's agreed.</span>
   </div></sc-if>
   <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><div aria-busy="true" aria-label="Loading riders" style="display:flex;flex-direction:column;gap:10px;"><span style="width:180px;height:20px;border-radius:6px;background:#ECE7E1;"></span><span style="height:56px;border-radius:12px;background:#F1ECE6;"></span><span style="height:56px;border-radius:12px;background:#F1ECE6;"></span><span style="height:56px;border-radius:12px;background:#F1ECE6;"></span></div></sc-if>
   <sc-if value="{{ error }}" hint-placeholder-val="{{ false }}"><div role="alert" style="background:#FFFFFF;border:1px solid #F3C7C2;border-radius:12px;padding:20px 22px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:640px;"><strong style="font-family:Manrope,sans-serif;font-size:16px;color:#A1261B;">Couldn't load your riders</strong><span style="font-size:14px;color:#434A55;">Nothing has changed. Try again in a moment.</span><button onClick="{{ retry }}" style="height:38px;padding:0 14px;border:1px solid #D7D3CD;border-radius:8px;background:#FFFFFF;font-family:Manrope,sans-serif;font-weight:600;font-size:13px;cursor:pointer;">Try again</button></div></sc-if>
@@ -21,7 +21,7 @@
       <sc-if value="{{ headInvite }}" hint-placeholder-val="{{ true }}"><button onClick="{{ openInvite }}" style="height:40px;padding:0 16px;border:0;border-radius:8px;background:#EC844F;color:#4A1B0C;font-family:Manrope,sans-serif;font-weight:700;font-size:14px;cursor:pointer;" style-hover="background:#D96C33;">Invite a rider</button></sc-if>
     </div>
     <span style="font-size:13px;color:#434A55;">{{ meter }}</span>
-    <sc-if value="{{ atLimit }}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:12px 14px;border-radius:10px;background:#FFF6E5;border:1px solid #F2D9A6;color:#7A4B00;font-size:13px;"><strong>You've reached your rider limit.</strong> Ask Shopevy to raise your limit, or remove a rider to invite someone new.</div></sc-if>
+    <sc-if value="{{ atLimit }}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:12px 14px;border-radius:10px;background:#FFF6E5;border:1px solid #F2D9A6;color:#7A4B00;font-size:13px;"><strong>You've reached your rider limit.</strong> Ask DripFunnel to raise your limit, or remove a rider to invite someone new.</div></sc-if>
 
     <sc-if value="{{ inv.open }}" hint-placeholder-val="{{ false }}"><div style="background:#FFFFFF;border:2px solid #00519F;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;max-width:640px;">
       <span style="font-family:Manrope,sans-serif;font-weight:700;font-size:16px;">Invite a rider</span>
@@ -114,7 +114,7 @@ class Component extends DCLogic {
         cur: cur || '', noCur: !cur, curNone: phone ? 'No current delivery' : '—', openCur: () => app.openOrder(cur), done: phone ? r.done + ' delivered' : String(r.done), doneAlign: phone ? 'left' : 'right',
         exp: ex === 'running' ? 'Export being prepared…' : ex === 'ready' ? 'Download export' : '', dl: () => { if (ex === 'ready') download(r); }, manage: () => manage(r) }; });
     const digits = s.phone.replace(/\D/g, '');
-    const openInvite = () => { if (atLimit) { app.modal({ title: 'Rider limit reached', body: 'Your store can have ' + dl.limit + ' riders. Ask Shopevy to raise your limit, or remove a rider first.', confirm: 'OK' }); return; } this.setState({ inv: true, name: '', phone: '', nErr: '', pErr: '' }); };
+    const openInvite = () => { if (atLimit) { app.modal({ title: 'Rider limit reached', body: 'Your store can have ' + dl.limit + ' riders. Ask DripFunnel to raise your limit, or remove a rider first.', confirm: 'OK' }); return; } this.setState({ inv: true, name: '', phone: '', nErr: '', pErr: '' }); };
     const send = () => {
       const nErr = s.name.trim() ? '' : 'Add their name';
       const pErr = digits.length < 10 || digits.length > 11 ? 'Enter the full mobile number' : riders.some(r => r.phone === dl.mask(digits)) ? 'This number is already on your list' : '';

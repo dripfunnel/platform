@@ -13,7 +13,7 @@ those two win.
 **Status: specification only.** `apps/api/src/saas/` is an empty folder. Nothing below is
 built; which release each part ships in is **(release: decide)** unless it says otherwise.
 
-Last updated: 2026-12-09 (#1939: a partner's scheduled plan move takes effect at its date for a store no subscription pays for, and wins over the free plan at a trial's end, §4.2, §6.3). Before: 2026-12-08 (#1843: a smaller plan pauses what its switches gate, a custom domain after 30 days, §6.2, §8). Before: 2026-12-08 (#1842: a smaller plan pauses the live offers, currencies and languages over it, and the Owner chooses what stays, §6.2). Before: 2026-12-08 (#1942: a partner's Change plan made now tells the Owners what changed, by email and a portal banner until one dismisses it, §6.2). Before: 2026-12-08 (#1943: a merchant pays a plan in any currency but INR through the partner's own Stripe, §7.5). Before: 2026-12-07 (#1841: a smaller plan pauses the staff, suppliers and riders over it, and the Owner chooses who stays; a partner's Change plan runs the same keep step, §6.2). Before: 2026-12-07 (#1840: a partner's Change plan pauses what is over the new plan too, §6.2). Before: 2026-12-07 (partner sign-up proves the Owner's number and starts with a copy of Shopevy's default plan, §3.2). Before: 2026-12-07 (partner self sign-up; Go live replaces Submit for approval and Admin's approval, §1, §3.1, §3.2, §13). Before: 2026-12-03 (#1894: a Super admin's Extend trial reopens a trial that ran out, §4.2). Before: 2026-12-03 (#1879: only a Live plan holds its name; drafts and retired plans may share one, §6.1). Before: 2026-12-01 (#1837: a self-signup store starts its trial on the partner's default plan, else the cheapest live plan, §4.1; the default can't be retired, §6.3). Before: 2026-11-30 (the partner console offers a choice of colour themes; the API still stores and checks the two colours, §3.3). Before: 2026-11-30 (#1487: what a publish carried stops waiting once it is live; changes made during it wait from its freeze; the bar never names a past automatic publish, §9.1). Before: 2026-11-27 (#1759: a Razorpay plan payment's invoice is Razorpay's own, recorded in Billing › Invoices, §7.4). Before: 2026-11-26 (#1744: a merchant pays its partner for its plan through the partner's own Razorpay, §7.4; §14's question on how the platform learns a store's status is answered). Before: 2026-11-26 (#1743: every partner bills its own merchants; Shopevy no longer bills them on a partner's behalf, §7.1). Before: 2026-11-26 (the scheduled domain check also takes portal hosts and merchant domains Cloudflare is still verifying or issuing, §8). Before: 2026-11-24 (#1579: once a partner's Email sender is live, its stores' email comes from it, §3.6). Before: 2026-11-18 (#1581: answerDesignQuestions and changeDesignPlan take a required `run` and start a `DesignRun` too, §9.2). Before: 2026-11-18 (#1563: askDesign and buildDesignPlan take a required `run` and start a `DesignRun` Workflow, read by `designRun`, §9.2; a DeepInfra key's models come from its own list on every call, `/api/v1` and a DeepInfra fallback included, §9.3). Before: 2026-11-17 (#1537: chooseTemplate later brings the template's own images, §9.2). Before: 2026-11-16 (#1506: the number step only while the partner's WhatsApp is on, its code by WhatsApp first and by SMS on request after 20 s, built, §4.1). Before: 2026-11-16 (with Gaurav, not built yet: a portal code goes by the partner's WhatsApp on Meta's Cloud API first, by SMS on request after 20 s; sign-up asks for a number only while the partner's WhatsApp is on, §4.1). Before: 2026-11-13 (DeepInfra's models only from families that call tools, §9). Before: 2026-11-13 (`OUT_OF_CREDIT` for a provider account out of credit, and a model that can't see images gets a note in place of each, §9). Before: 2026-11-13 (a failed tool result reaches the OpenAI formats as `Error:` text, §9.3). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`). Before: 2026-11-11 (#1416: the upgrade's commit refreshes the repo's template files from the new core, §10). Before: 2026-11-10 (#1406: a new store's default Cash on delivery and flat rate, §5 step 2). Before: 2026-11-08 (#1340: `store.domain_connected_at`, §8). Before: 2026-11-06 (#1316: a lost or crashed upgrade pins its store, `upgrade_stuck` and `upgrade_crashed`, §10). Before: 2026-11-06 (#1312: the Admin API's `coreRolloutStores` and the paused-rollouts badge, §10). Before: 2026-11-05 (#1243: a vague request's questions, plan and page-by-page build, one prompt unit with a run per page, §9.2). Before: 2026-11-05 (#1241: the studio's container stops when unused and wakes on `studioActivity`; a change's save follows the frame's swap, §9.2). Before: 2026-11-05 (#1238: the AI designer answers with edits, and its prompt is cached and priced at the cache rates, §9.2, §9.3). Before: 2026-11-05 (#1242: the AI designer's store summary and lookups, §9.2). Before: 2026-11-05 (#1237: the studio's live progress socket, §9.2). Before: 2026-11-02 (#1008: a new store's Owner is no longer held at enrolment, §5). Before: 2026-11-01 (#1107: portal hosts reach the API's default fetch, so its placement applies, §8). Before: 2026-10-31 (a release starts its own rollout, §10). Before: 2026-10-30 (the studio's `askDesign` mode, `cancelDesign`, `importDesignImage`, stock photos and the AI's photo tools, §9.2). Before: 2026-10-29 (#872: dispatch measurements, §12). Before: 2026-10-24 (#895: the house partner is refused only the fallback origins under `edge.`, not the whole environment zone, §3.5). Before: 2026-10-23 (#890: the house partner may add its `dripfunnel.ai` names, §3.5). Before: 2026-10-22 (own_delivery, riders and own_apps plan settings, §6.1, proposed). Before: 2026-10-21 (#428: two edge targets, store-proxy in prod). Before: 2026-10-18 (#790: the one secret a store repo reads is the org's `GHCR_PULL_TOKEN`, for the build image's pull). Before: 2026-10-15 (with Gaurav: every store's free addresses on `my-store.one` by its platform-unique `slug`, the partner's shop wildcard and #519's per-store hostnames removed in #744 and #745, §3.5, §4.1, §5, §8). Before: 2026-10-15 (#720: Remove address in the partner console, §5). Before: 2026-10-14 (#730: Retry and Undo of a failed `create-storefront` job, §5). Before: 2026-10-13 (#637: the portal host lookup kept 60 s in the cache, §8). Before: 2026-10-12 (#485: the upgrade bot, §10). Before: 2026-10-12 (#471: the merchant's domains on the Store API and the primary address, §8). Before: 2026-10-11 (#317: `cache.purge` delivered; before it #518: the partner preview address retired in the code, previews found by
+Last updated: 2026-12-09 (#1939: a partner's scheduled plan move takes effect at its date for a store no subscription pays for, and wins over the free plan at a trial's end, §4.2, §6.3). Before: 2026-12-08 (#1843: a smaller plan pauses what its switches gate, a custom domain after 30 days, §6.2, §8). Before: 2026-12-08 (#1842: a smaller plan pauses the live offers, currencies and languages over it, and the Owner chooses what stays, §6.2). Before: 2026-12-08 (#1942: a partner's Change plan made now tells the Owners what changed, by email and a portal banner until one dismisses it, §6.2). Before: 2026-12-08 (#1943: a merchant pays a plan in any currency but INR through the partner's own Stripe, §7.5). Before: 2026-12-07 (#1841: a smaller plan pauses the staff, suppliers and riders over it, and the Owner chooses who stays; a partner's Change plan runs the same keep step, §6.2). Before: 2026-12-07 (#1840: a partner's Change plan pauses what is over the new plan too, §6.2). Before: 2026-12-07 (partner sign-up proves the Owner's number and starts with a copy of DripFunnel's default plan, §3.2). Before: 2026-12-07 (partner self sign-up; Go live replaces Submit for approval and Admin's approval, §1, §3.1, §3.2, §13). Before: 2026-12-03 (#1894: a Super admin's Extend trial reopens a trial that ran out, §4.2). Before: 2026-12-03 (#1879: only a Live plan holds its name; drafts and retired plans may share one, §6.1). Before: 2026-12-01 (#1837: a self-signup store starts its trial on the partner's default plan, else the cheapest live plan, §4.1; the default can't be retired, §6.3). Before: 2026-11-30 (the partner console offers a choice of colour themes; the API still stores and checks the two colours, §3.3). Before: 2026-11-30 (#1487: what a publish carried stops waiting once it is live; changes made during it wait from its freeze; the bar never names a past automatic publish, §9.1). Before: 2026-11-27 (#1759: a Razorpay plan payment's invoice is Razorpay's own, recorded in Billing › Invoices, §7.4). Before: 2026-11-26 (#1744: a merchant pays its partner for its plan through the partner's own Razorpay, §7.4; §14's question on how the platform learns a store's status is answered). Before: 2026-11-26 (#1743: every partner bills its own merchants; DripFunnel no longer bills them on a partner's behalf, §7.1). Before: 2026-11-26 (the scheduled domain check also takes portal hosts and merchant domains Cloudflare is still verifying or issuing, §8). Before: 2026-11-24 (#1579: once a partner's Email sender is live, its stores' email comes from it, §3.6). Before: 2026-11-18 (#1581: answerDesignQuestions and changeDesignPlan take a required `run` and start a `DesignRun` too, §9.2). Before: 2026-11-18 (#1563: askDesign and buildDesignPlan take a required `run` and start a `DesignRun` Workflow, read by `designRun`, §9.2; a DeepInfra key's models come from its own list on every call, `/api/v1` and a DeepInfra fallback included, §9.3). Before: 2026-11-17 (#1537: chooseTemplate later brings the template's own images, §9.2). Before: 2026-11-16 (#1506: the number step only while the partner's WhatsApp is on, its code by WhatsApp first and by SMS on request after 20 s, built, §4.1). Before: 2026-11-16 (with Gaurav, not built yet: a portal code goes by the partner's WhatsApp on Meta's Cloud API first, by SMS on request after 20 s; sign-up asks for a number only while the partner's WhatsApp is on, §4.1). Before: 2026-11-13 (DeepInfra's models only from families that call tools, §9). Before: 2026-11-13 (`OUT_OF_CREDIT` for a provider account out of credit, and a model that can't see images gets a note in place of each, §9). Before: 2026-11-13 (a failed tool result reaches the OpenAI formats as `Error:` text, §9.3). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`). Before: 2026-11-11 (#1416: the upgrade's commit refreshes the repo's template files from the new core, §10). Before: 2026-11-10 (#1406: a new store's default Cash on delivery and flat rate, §5 step 2). Before: 2026-11-08 (#1340: `store.domain_connected_at`, §8). Before: 2026-11-06 (#1316: a lost or crashed upgrade pins its store, `upgrade_stuck` and `upgrade_crashed`, §10). Before: 2026-11-06 (#1312: the Admin API's `coreRolloutStores` and the paused-rollouts badge, §10). Before: 2026-11-05 (#1243: a vague request's questions, plan and page-by-page build, one prompt unit with a run per page, §9.2). Before: 2026-11-05 (#1241: the studio's container stops when unused and wakes on `studioActivity`; a change's save follows the frame's swap, §9.2). Before: 2026-11-05 (#1238: the AI designer answers with edits, and its prompt is cached and priced at the cache rates, §9.2, §9.3). Before: 2026-11-05 (#1242: the AI designer's store summary and lookups, §9.2). Before: 2026-11-05 (#1237: the studio's live progress socket, §9.2). Before: 2026-11-02 (#1008: a new store's Owner is no longer held at enrolment, §5). Before: 2026-11-01 (#1107: portal hosts reach the API's default fetch, so its placement applies, §8). Before: 2026-10-31 (a release starts its own rollout, §10). Before: 2026-10-30 (the studio's `askDesign` mode, `cancelDesign`, `importDesignImage`, stock photos and the AI's photo tools, §9.2). Before: 2026-10-29 (#872: dispatch measurements, §12). Before: 2026-10-24 (#895: the house partner is refused only the fallback origins under `edge.`, not the whole environment zone, §3.5). Before: 2026-10-23 (#890: the house partner may add its `dripfunnel.ai` names, §3.5). Before: 2026-10-22 (own_delivery, riders and own_apps plan settings, §6.1, proposed). Before: 2026-10-21 (#428: two edge targets, store-proxy in prod). Before: 2026-10-18 (#790: the one secret a store repo reads is the org's `GHCR_PULL_TOKEN`, for the build image's pull). Before: 2026-10-15 (with Gaurav: every store's free addresses on `my-store.one` by its platform-unique `slug`, the partner's shop wildcard and #519's per-store hostnames removed in #744 and #745, §3.5, §4.1, §5, §8). Before: 2026-10-15 (#720: Remove address in the partner console, §5). Before: 2026-10-14 (#730: Retry and Undo of a failed `create-storefront` job, §5). Before: 2026-10-13 (#637: the portal host lookup kept 60 s in the cache, §8). Before: 2026-10-12 (#485: the upgrade bot, §10). Before: 2026-10-12 (#471: the merchant's domains on the Store API and the primary address, §8). Before: 2026-10-11 (#317: `cache.purge` delivered; before it #518: the partner preview address retired in the code, previews found by
 `storefront.preview_key`). Before: 2026-10-09 (#520, with Gaurav: public store repos built by GitHub Actions, files in R2
 served by the edge Worker, previews on `webpreview.store` (since moved), drafts private until their publish is live; #493: no
 in-app purchase in the merchant mobile app).
@@ -31,9 +31,9 @@ Recorded so they aren't relitigated.
 | **Nothing reaches live that hasn't passed**: a deterministic build, a full gate, an atomic deploy, post-deploy checks and automatic rollback; repairs and bisecting before refusing; repairs and gate runs at the platform's cost (decided 2026-10-08 on #470) | Build on publish and hope | A failure leaves the live site as it was and never costs the merchant ([../storefront/ARCHITECTURE.md](../storefront/ARCHITECTURE.md) §4.2). |
 | **Commerce in a versioned package**, `@dripfunnel/storefront-core`, which store repos pin (the build image has it preinstalled) | A `core/` folder in each repo guarded only by a CI path check | The AI can't edit a dependency, and a fleet upgrade is a version bump instead of a merge into 1,000 diverged folders (§10). The path check stays as a second line. |
 | **Live storefront is a static build on Cloudflare**; preview is a client-rendered SPA | One runtime multi-tenant server-rendered storefront | Static plus edge is fast and cheap; SSR would trade that away. The cost is fleet maintenance and build volume, which §9 and §10 exist to control. |
-| **A partner is a row above stores**, and Shopevy is the **house partner**, configured on the same screens | Shopevy special-cased; per-partner deployments | One code path for every partner; the house partner differs only in a badge and in not being deletable (CONSOLE-DESIGN §8). |
+| **A partner is a row above stores**, and DripFunnel is the **house partner**, configured on the same screens | DripFunnel special-cased; per-partner deployments | One code path for every partner; the house partner differs only in a badge and in not being deletable (CONSOLE-DESIGN §8). |
 | **One partner, one brand, one look, one portal host** | Several brands per partner | Decided in [../USERS-AND-DOMAINS.md](../USERS-AND-DOMAINS.md) §2. |
-| ~~**Partners are invite only**~~ (2026-09-29). **Replaced 2026-12-07 (Gaurav): partners sign up on `platform.dripfunnel.ai`, or Admin creates them, and go Live themselves once the go-live checks pass**; no KYC or contract step, staff are emailed and can pause (§3.2). The row's rejected option and reason below are 2026-09-29's | Partner self-sign-up on `platform.dripfunnel.ai` | Every partner is a business relationship Shopevy has already started, so there is no public sign-up to abuse or screen. The partner still does its own setup; approval is where contract, KYC and billing are checked (USERS-AND-DOMAINS §3). |
+| ~~**Partners are invite only**~~ (2026-09-29). **Replaced 2026-12-07 (Gaurav): partners sign up on `platform.dripfunnel.ai`, or Admin creates them, and go Live themselves once the go-live checks pass**; no KYC or contract step, staff are emailed and can pause (§3.2). The row's rejected option and reason below are 2026-09-29's | Partner self-sign-up on `platform.dripfunnel.ai` | Every partner is a business relationship DripFunnel has already started, so there is no public sign-up to abuse or screen. The partner still does its own setup; approval is where contract, KYC and billing are checked (USERS-AND-DOMAINS §3). |
 | **Provisioning is a Cloudflare Workflow** with a compensation per step, mirrored in the `job` table | A polling job runner; one database transaction | Workers have no always-on process. Provisioning spans Postgres, GitHub and Cloudflare, so no single transaction covers it; failure midway is normal and must leave nothing behind (§5). |
 | **Plans and entitlements are a first-class, server-enforced model** | Feature checks scattered through the UI | Hiding a button is not access control. Every limit is checked where the write happens (§6). |
 | **Platform billing is its own Stripe Billing integration**, separate from merchants' checkout payments | Reusing the checkout payment adapters | Checkout Stripe takes shoppers' money on each merchant's own keys; platform billing charges partners and merchants. Mixing them mixes two ledgers. |
@@ -46,8 +46,8 @@ Recorded so they aren't relitigated.
 ## 2. The hierarchy and table scope
 
 ```
-Platform (Shopevy staff, admin console, Admin API)
-  └── Partner (a white-label reseller, or Shopevy as the house partner; platform console, Platform API)
+Platform (DripFunnel staff, admin console, Admin API)
+  └── Partner (a white-label reseller, or DripFunnel as the house partner; platform console, Platform API)
         └── Store (one merchant's store; merchant portal, Store API)
               └── Vendor (a supplier inside a store; UI word "Supplier"; seller_id)
 ```
@@ -98,7 +98,7 @@ can't be paused, offboarded or closed.
 Self sign-up or Admin's invitation (USERS-AND-DOMAINS §3, decided 2026-12-07):
 
 1. **The partner signs up** on `platform.dripfunnel.ai/sign-up`: company name, their name, work
-   email, mobile number (E.164) and country (one Shopevy sells in). `POST /api/auth/sign-up`
+   email, mobile number (E.164) and country (one DripFunnel sells in). `POST /api/auth/sign-up`
    answers every valid form alike. **While the house partner's WhatsApp sends codes, the number is
    proved first** (decided 2026-12-07, Gaurav, as merchant sign-up's is, §4.1): the form is held
    in `partner_signup` for a day and answers a token; `sign-up/send-code` sends a code from the
@@ -108,19 +108,19 @@ Self sign-up or Admin's invitation (USERS-AND-DOMAINS §3, decided 2026-12-07):
    once, the number unverified. Either way only `partner_signup.request` is queued; its deliverer
    makes the `partner` (Draft), its Owner (`partner_user`, invited, with the number) and the
    Owner's invitation (`invited_by_kind` `self`), marks the company item done, **copies
-   Shopevy's default plan** (the house partner's default, else its cheapest live plan) as the
+   DripFunnel's default plan** (the house partner's default, else its cheapest live plan) as the
    partner's own Live default plan with "Powered by" removal off (only a contract allows it,
    §6.1; decided 2026-12-07, Gaurav), logs `partner.created` as the Owner and `plan.created` as
    the job, and sends the `partner-sign-up` email. A name another partner holds becomes the first free "Name (2)"…
    (the Owner renames it in Settings); an email already on three partners' teams makes nothing
    (ACCESS §2). Rate-limited per address and per email. **Or Admin creates the partner** in the
    Admin API (Partner manager or Super admin): name, Owner email, country, and the Owner gets
-   an invitation from Shopevy. Either way the Owner accepts on `platform.dripfunnel.ai`,
+   an invitation from DripFunnel. Either way the Owner accepts on `platform.dripfunnel.ai`,
    sets a password and 2-factor, and signs in. Admin can resend an invitation; the old link
    stops working.
 2. It works through a **checklist that can be saved and resumed** (CONSOLE-DESIGN E1): partner
    details, look, words, portal host, email sender domain,
-   plans and prices, billing with Shopevy. Each domain shows the records to add and live
+   plans and prices, billing with DripFunnel. Each domain shows the records to add and live
    status. It can start from a copy of the house partner's offer (E2).
 3. It **goes live** (`submitForApproval`, the name kept for the API's callers). **Go-live
    checks** run first and each failure links to its fix (E3): portal host live, email domain
@@ -166,8 +166,8 @@ sign-up, password reset and invitation emails (CONSOLE-DESIGN §3 facts 4, 17; p
 
 Product name ("Northstar Shops"), support email and URL, help centre, terms, privacy policy,
 data-processing agreement (an **Impressum** too where the law requires one: a partner in DE, AT
-or CH, built on #162), and the **"Powered by Shopevy"** line: on, off, or by the
-partner's plan with Shopevy (fact 18). Whether a partner may hide Shopevy everywhere is
+or CH, built on #162), and the **"Powered by DripFunnel"** line: on, off, or by the
+partner's plan with DripFunnel (fact 18). Whether a partner may hide DripFunnel everywhere is
 open (§14). Email templates (verification code, invitation, password reset, trial ending,
 payment failed, store suspended, receipts) are editable in subject and a small set of blocks,
 per language *(ask which languages)*, with variables shown as chips (F6). "Continue with Google" on
@@ -185,7 +185,7 @@ A partner owns two kinds of hostname (USERS-AND-DOMAINS §2), both verified thro
 | ~~Shop wildcard~~ | ~~`*.shops.<partnerdomain>`~~ | Retired: every store's live address is `{slug}.my-store.one` (decided 2026-10-15, USERS-AND-DOMAINS §2). Removed on #745: migration 0355 queued `domain.remove` for each registered store host, deleted the `shops` rows, their records and the `wildcards` setup items, and narrowed `partner_domain.kind` to portal and email; the Platform and Admin APIs refuse kind `shops` as `INVALID_INPUT`, and the checklist has eight items without the wildcards. Partners are not emailed about it |
 | Email sender domain | `mail.<partnerdomain>` | SES DKIM, SPF, DMARC (§3.6) |
 
-The house partner uses the same pattern on `dripfunnel.ai`: Add an address accepts Shopevy's
+The house partner uses the same pattern on `dripfunnel.ai`: Add an address accepts DripFunnel's
 own `dripfunnel.ai` names from the house partner (`partner.is_house`) only, except its apex and exactly `admin.`, `platform.` and `hooks.` (names beneath them, such as `x.admin.dripfunnel.ai`, are allowed; the mail and `.net` names, and the fallback origins under `edge.` on
 the environment's zone, stay refused to everyone); every other partner is refused `DRIPFUNNEL_DOMAIN` (ui/platform/FIRST-RELEASE.md §9.2). Changing a live portal host keeps
 the old one redirecting for a period *(ask how long)* (F4).
@@ -193,7 +193,7 @@ the old one redirecting for a period *(ask how long)* (F4).
 ### 3.6 Email sender
 
 Email is sent through **Amazon SES** from the partner's own verified sender domain. Until the
-DKIM, SPF and DMARC records verify, email goes from a **fallback sender** on a Shopevy
+DKIM, SPF and DMARC records verify, email goes from a **fallback sender** on a DripFunnel
 domain with the partner's name as display name (fact 6). The partner console shows each
 record's status and offers a test send (F5). Every email a merchant, vendor or customer
 receives uses the partner of the store (or portal host) it concerns, never another partner's.
@@ -201,18 +201,18 @@ receives uses the partner of the store (or portal host) it concerns, never anoth
 **Built on #274** (`saas/email`, `jobs/queues/deliverers/email.ts`):
 
 - **Who speaks.** Email to partner users and staff (invitations, resets, lock, domain and
-  billing notices) comes from Shopevy, in Shopevy's look, since both consoles are
-  Shopevy-branded. Email to merchants (plan changes, suspension, restore) comes from the
+  billing notices) comes from DripFunnel, in DripFunnel's look, since both consoles are
+  DripFunnel-branded. Email to merchants (plan changes, suspension, restore) comes from the
   store's partner, in its live branding: product name, primary and accent colours, its support
-  contact (never Shopevy's), and "Powered by" unless the partner's setting is off (§3.4). No logo
+  contact (never DripFunnel's), and "Powered by" unless the partner's setting is off (§3.4). No logo
   until brand files have a public address.
 - **From.** Once the partner's Email sender is **live**, every email for its stores (shoppers', merchants'
   and vendors') comes from `no-reply@<that address>` in the same display name (#1579). Otherwise, and when SES
   refuses that address (its domain isn't verified as an SES identity), the email is sent at once from the fallback
   `no-reply@<label>.<SES_SENDER_DOMAIN>` (THIRD-PARTY-ACCESS §2.4) and the refusal is logged
   (`email_sender_refused`), so nothing is lost; the label is that of the partner's portal host, else its email host.
-  A partner's address is never used for another partner's stores, and Shopevy's own email stays on
-  `no-reply@<SES_SENDER_DOMAIN>`. *Not built yet:* Shopevy verifies each partner domain as an SES identity by hand
+  A partner's address is never used for another partner's stores, and DripFunnel's own email stays on
+  `no-reply@<SES_SENDER_DOMAIN>`. *Not built yet:* DripFunnel verifies each partner domain as an SES identity by hand
   in the SES console; creating the identity through the SES API and showing SES's records in Domains is a later card.
 - **Recipients.** Domain live: the Owner. Card declined and payout account failed: the Owner
   and every active Finance user. Store notices: the store's Owners.
@@ -293,7 +293,7 @@ DATA-MODEL §2).
 | **Trial** | Signup; ends at `trial_ends_at` | Full use within the plan | Live |
 | **Active** | A paid subscription | Full use | Live |
 | **Past due** | A failed payment (billing webhook) | **Sign-in works, reads work, writes are blocked** with a clear notice and the way to pay (Owner); the store's suppliers keep their stock and shipping going and aren't told (below) | **Keeps selling** as normal (decided 2026-10-05 on #284) |
-| **Suspended** | A person: Admin, or the partner (confirmed 2026-09-30: a partner's Owner and Admin may suspend and restore their own merchants, ACCESS §5.3), with a required reason; or dunning, **after 14 days past due** (decided 2026-10-05 on #284) | Sign-in shows why and whom to contact: **the partner's support, never Shopevy's** (decided 2026-09-30), so white label holds; no writes | A degraded page served by an edge rule, without a rebuild. It tells shoppers to contact the store and carries no Shopevy contact route |
+| **Suspended** | A person: Admin, or the partner (confirmed 2026-09-30: a partner's Owner and Admin may suspend and restore their own merchants, ACCESS §5.3), with a required reason; or dunning, **after 14 days past due** (decided 2026-10-05 on #284) | Sign-in shows why and whom to contact: **the partner's support, never DripFunnel's** (decided 2026-09-30), so white label holds; no writes | A degraded page served by an edge rule, without a rebuild. It tells shoppers to contact the store and carries no DripFunnel contact route |
 | **Cancelled** | The Owner, or the end of billing | Read-only until the period ends, then export only | Live until the paid period ends, then offline; kept 90 days (decided 2026-10-05 on #337) |
 | **Closed**, shown as **Archived** | Staff or the partner, after export is offered: **Archive store** (built on #1056) | Gone | Gone; repo and assets kept **90 days**, then deleted (decided 2026-10-05 on #337) |
 
@@ -346,7 +346,7 @@ and open support access under §11. It can't change anything inside the store.
 
 **Suspend and restore are confirmed** (2026-09-30, ACCESS §5.3: Owner and Admin): a partner
 owns the commercial relationship with its merchants and often bills them, so waiting on a
-Shopevy ticket to stop a non-paying merchant doesn't scale. A reason is required and the
+DripFunnel ticket to stop a non-paying merchant doesn't scale. A reason is required and the
 action is audited, as for staff.
 
 ### 4.4 Moving a store to another partner
@@ -431,9 +431,9 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
   case, among the partner's Live plans only** (decided 2026-12-03 on #1879): a draft or retired
   plan never blocks a name, so drafts and retired plans may share one with each other; a plan
   may not be created, renamed or made live with a name another Live plan holds (`NAME_TAKEN`). The house partner's plans are
-  Shopevy's retail plans. Plan names and contents are open (§14). **Decided 2026-10-02**: the
+  DripFunnel's retail plans. Plan names and contents are open (§14). **Decided 2026-10-02**: the
   house partner's plans carry a **10-day trial** (`designs/DF Store Pricing.dc.html`), trial
-  length staying a per-plan value; and Shopevy's own prices to a merchant are quoted and
+  length staying a per-plan value; and DripFunnel's own prices to a merchant are quoted and
   invoiced **in the store's currency when it is USD, EUR or INR, and in USD for any other
   currency**. Rejected: a nearest-regional-currency mapping (one more table to explain) and
   restricting sign-up to the three currencies.
@@ -455,12 +455,12 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
 - **Own delivery and the store's own apps** ([DELIVERY.md](DELIVERY.md) §9): three more rows since
   #838 (migration 0359), `own_delivery` (on/off) and `riders` (limit), both enforced at `inviteRider`,
   and `own_apps` (on/off), **Planned** until the apps are built. They are off and 0 in every plan:
-  Enterprise only, turned on per store by Shopevy staff (decided 2026-10-22 with Gaurav). Not yet
+  Enterprise only, turned on per store by DripFunnel staff (decided 2026-10-22 with Gaurav). Not yet
   possible: `store_limit_override` holds amounts only and has no admin console screen, so only the
   riders limit can be raised for one store today; switching the two on per store needs a follow-up card.
-- **Platform ceilings**: Shopevy sets a maximum per entitlement in the Admin API; a partner
+- **Platform ceilings**: DripFunnel sets a maximum per entitlement in the Admin API; a partner
   can't configure a plan above it (G2, R3). **Built on #157** with the versioned catalogue,
-  Shopevy's wholesale fee per plan and the partner's contract (fee currency, the other
+  DripFunnel's wholesale fee per plan and the partner's contract (fee currency, the other
   currencies its plans may be priced in with an optional conversion rate, whether a plan may
   remove "Powered by"): DATA-MODEL.md §2.3. Admin sets the contract (admin FIRST-RELEASE §4.3).
 - **Who sets what**: the partner sets its plans and their entitlement values, including the
@@ -483,7 +483,7 @@ and the console offers **Retry** or **Undo and clean up** (CONSOLE-DESIGN K2).
   reads them (`BillingPlanValue`: a switch's `enabled`, a number's `amount`, `unlimited`, a choice as
   its index in `planKeys.ts`). Asked for a currency, a plan keeps only that currency's prices and is
   listed with none when it has none: nothing is converted. Never a draft or retired plan,
-  Shopevy's fee, the ceilings or the contract. Rate-limited per host and address on
+  DripFunnel's fee, the ceilings or the contract. Rate-limited per host and address on
   `SHOP_RATE_LIMITER`, `RATE_LIMITED` with no address or no limiter. A partner's own site reads it
   server-side, with a GET (no Origin needed) or from the portal host; there is no CORS. *Decided
   here*: name order, since plans hold no display order; no gate on the partner's state, as `brand`
@@ -632,17 +632,17 @@ charges it (fact 20, H1–H2):
 
 | Relationship | Payer | Payee | What it counts |
 |---|---|---|---|
-| **Partner billing** | Partner | Shopevy | Contract terms: per store, per plan, revenue share, minimum commitment or flat fee *(ask)*; usage over allowance |
-| **Merchant billing** | Merchant | Either **the partner** (it invoices its merchants itself; Shopevy never sees them as payers) or **Shopevy on the partner's behalf** (Stripe Connect or similar, paying the partner out) | The store's plan, overage (AI, builds) |
+| **Partner billing** | Partner | DripFunnel | Contract terms: per store, per plan, revenue share, minimum commitment or flat fee *(ask)*; usage over allowance |
+| **Merchant billing** | Merchant | Either **the partner** (it invoices its merchants itself; DripFunnel never sees them as payers) or **DripFunnel on the partner's behalf** (Stripe Connect or similar, paying the partner out) | The store's plan, overage (AI, builds) |
 
-These are different products. **Decided 2026-09-28: both are designed; Shopevy billing on
+These are different products. **Decided 2026-09-28: both are designed; DripFunnel billing on
 the partner's behalf ships first** (merchant payments, monthly payouts to the partner, the
-partner's margin shown against Shopevy's wholesale cost), and "the partner bills its own
+partner's margin shown against DripFunnel's wholesale cost), and "the partner bills its own
 merchants" follows as a per-partner setting. For the house
-partner, Shopevy bills its merchants directly, which is the second model with Shopevy as
+partner, DripFunnel bills its merchants directly, which is the second model with DripFunnel as
 the partner.
 
-**Decided 2026-11-26 (Kshitij, #1743): every partner bills its own merchants.** Shopevy
+**Decided 2026-11-26 (Kshitij, #1743): every partner bills its own merchants.** DripFunnel
 charges partners by hand, now and for the foreseeable future, and no longer bills merchants on
 a partner's behalf. Migration 0419 set every partner, the house partner included, to `own` and
 made it the default; the Platform API's `setBillingMode` is removed, and the partner console no
@@ -658,7 +658,7 @@ partner's billing, or both) is open (§14).
 
 ### 7.2 Mechanics
 
-- **Stripe Billing** for subscriptions, invoices and payment methods, on Shopevy's
+- **Stripe Billing** for subscriptions, invoices and payment methods, on DripFunnel's
   platform Stripe account; card details never touch our servers, and screens show the last 4
   digits only.
 - **Webhooks** arrive at `hooks.dripfunnel.ai/stripe` (`src/hooks/stripe.ts`), are verified
@@ -682,7 +682,7 @@ partner's billing, or both) is open (§14).
   feed stale, found by the event's Connect account or customer. Store-side writes (`store_subscription`, the merchant's invoices) are the Store
   strand's (ui/store/FIRST-RELEASE.md §20, SAPI 19).
 - **Built on #329** (`saas/storeBilling`, `apis/store/billing.ts`), the store's own plan: one Stripe
-  subscription per store on Shopevy's account, priced from the plan version it buys, with the
+  subscription per store on DripFunnel's account, priced from the plan version it buys, with the
   store, plan and version in its metadata. Leaving the trial starts the first period now (the
   prototype's "Choose plan"), and a free plan needs no card and nothing on Stripe. A plan at a
   higher monthly price, or monthly to yearly, may move now, prorated by Stripe and invoiced at once
@@ -696,12 +696,12 @@ partner's billing, or both) is open (§14).
   `customer.subscription.*` events set the subscription's status and period and the store's
   past due, paid and cancelled; merchant invoices are also kept as `invoice` rows with their lines.
   *Decided here*: Stripe's own PDF is the invoice's PDF (as the partner's), so no `pdf_asset_id`;
-  the partner's Connect transfer and Shopevy's fee on these subscriptions are a follow-up.
+  the partner's Connect transfer and DripFunnel's fee on these subscriptions are a follow-up.
 - The webhook updates `store_subscription` (or the partner's account), invalidates the cached
   status on sessions, and writes outbox events for emails and storefront rules, in one
   transaction.
 - **What was charged and paid out** is stored as rows (built on #163, DATA-MODEL §7.9):
-  `merchant_charge` with Shopevy's fee and the partner's share in the payout currency,
+  `merchant_charge` with DripFunnel's fee and the partner's share in the payout currency,
   `partner_payout` per month, and `store_sales_month`. The Dashboard and Reports sum these, never
   a plan price times a count.
 - **Trials** end at `trial_ends_at`, with a "trial ending" email from the partner's templates.
@@ -711,7 +711,7 @@ partner's billing, or both) is open (§14).
   and the date before confirming. The change is one invoice with a charge line and a credit
   line (DATA-MODEL §2.2's billing row; the tables in full on #187). A downgrade is scheduled for the period end and the chosen plan is
   recorded on the subscription until then (§6.3).
-- **The merchant's billing details** on Shopevy's invoices (decided 2026-10-02): legal name,
+- **The merchant's billing details** on DripFunnel's invoices (decided 2026-10-02): legal name,
   address, email and an optional tax number (GSTIN for India, VAT number for the EU), editable
   by the Owner. Where the number is valid, the invoice applies the local rule (reverse charge
   in the EU; input tax credit on the GST invoice in India). New invoices follow new details;
@@ -732,13 +732,13 @@ past due becomes suspended (H4): **after 14 days unpaid** (decided 2026-10-05 on
 its contact, and emails the Owner. A suspended store can't pay in the portal (§4.2), so its reason
 names no way to but that contact, which may restore it (ACCESS §5.3); Stripe reporting it paid
 afterwards (its own retry) restores it and makes it active, while a person's suspension stays. Payouts to partners, when
-Shopevy bills on their behalf, show period, gross, fees, payout and status (H5).
+DripFunnel bills on their behalf, show period, gross, fees, payout and status (H5).
 
 ### 7.4 Plan billing through the partner's Razorpay (#1744)
 
 **Decided 2026-11-26 (Kshitij, #1744).** A partner that bills its own merchants (every partner, §7.1) connects its own
 Razorpay account in Partner console › Billing, and its merchants pay their plan into it by card or UPI AutoPay through
-**Razorpay Subscriptions**, which needs no request to Razorpay. Shopevy never holds the money. Without Razorpay connected
+**Razorpay Subscriptions**, which needs no request to Razorpay. DripFunnel never holds the money. Without Razorpay connected
 the partner sets each store's billing status by hand, as before. *An earlier version that held the mandate itself and
 charged it from the cron (Razorpay's on-demand Recurring Payments API) is kept in `git stash` on this card, for later.*
 
@@ -794,7 +794,7 @@ charged it from the cron (Razorpay's on-demand Recurring Payments API) is kept i
 ### 7.5 Plan billing through the partner's Stripe (#1943)
 
 **Decided 2026-12-08 (Kshitij, #1943).** Next to Razorpay (§7.4), a partner connects its own Stripe account in Partner
-console › Billing, and its merchants pay their plan into it by card through **Stripe Billing** subscriptions. Shopevy never
+console › Billing, and its merchants pay their plan into it by card through **Stripe Billing** subscriptions. DripFunnel never
 holds the money. **Which one bills a store is its plan's currency: INR is Razorpay, any other currency Stripe**; a store
 whose provider isn't connected is billed by hand, as before.
 
@@ -813,7 +813,7 @@ whose provider isn't connected is billed by hand, as before.
   the plan's current price. Then the plan applies from the period Stripe started, the card's brand and last four are kept, and
   the store's customer, subscription and mode are saved. The return, a repeated return and the webhook settle it once.
 - **Renewals, failures and changes are #329's.** The partner's Stripe charges and retries; the platform follows the
-  subscription as §7.2 and §7.3 do for Shopevy's (`applyStoreSubscription`): past due, active again, a scheduled change
+  subscription as §7.2 and §7.3 do for DripFunnel's (`applyStoreSubscription`): past due, active again, a scheduled change
   applied, ended. An upgrade now is prorated and invoiced at once on the same subscription; a downgrade, a shorter period or a
   free plan is scheduled for the period's end (a free plan as a price-0 phase); Close my store cancels at the period's end.
 - **Outcomes are read back.** The webhook (`hooks.<host>/stripe/partner/<partner id>`, signed with the partner's signing
@@ -952,7 +952,7 @@ API) and #468 (registration through Cloudflare for SaaS).
 **Built on #471** (`saas/storefrontSettings/domains.ts`): the records are the CNAME to `shops.edge.<EDGE_ZONE>`
 and the TXT `_df-verify.<host>`; *Check now* queues `custom_domain.recheck` at most once a minute (`TOO_SOON`), and
 connecting queues the first. Refused: a plan without `custom_domain` (`PLAN_LIMIT`), a domain while one waits
-(`DOMAIN_PENDING`) or once one is connected (`DOMAIN_LIMIT`), Shopevy's names and `EDGE_ZONE`
+(`DOMAIN_PENDING`) or once one is connected (`DOMAIN_LIMIT`), DripFunnel's names and `EDGE_ZONE`
 (`DRIPFUNNEL_DOMAIN`; names under `SHOP_DOMAIN` join them, #744), another store's domain or a partner's address or a name under one, a store's free address
 included (`DOMAIN_TAKEN`), and a bare domain (`APEX_NOT_AVAILABLE`, suggesting `www.`). The primary address is the
 store's own domain once made so while live or expiring, else its free address; the edge Worker redirects every other
@@ -1241,7 +1241,7 @@ to the ChatGPT sign-in's endpoint (THIRD-PARTY-ACCESS §2.6).
 - **Not built.** Limits on concurrent calls per connection across Workers (a cooldown after a rate limit is the only shared state;
   a counter would need a table or a Durable Object); a third provider (the `provider` CHECK constraints name two); revoking a
   grant at the provider (Disconnect deletes the tokens here only); key-encryption-key rotation.
-- **Not OpenAI-compatible:** the path and body are Shopevy's own. An OpenAI-compatible layer is a card of its own.
+- **Not OpenAI-compatible:** the path and body are DripFunnel's own. An OpenAI-compatible layer is a card of its own.
 - **Signing in instead of pasting a key (#950; THIRD-PARTY-ACCESS §2.6).** A store's Owner (Storefront › AI) and a partner's
   console (Integrations) may connect a Claude or ChatGPT account, each on the provider's own CLI client and with the code pasted
   back (§2.6 states the risk). Owners are separate: a store's account is `store_ai_account` (one per store), a partner's a
@@ -1338,7 +1338,7 @@ built and gated per store, and the upgrade bot must exist from day one.
   is an `ai_run` of kind `migration` (its repairs `repair`), billed to `platform`, asked by no one; its commit is built
   again and, live, the store reads `migrated` (a major's, `migrated` and waiting). *Decided on #485:* the agent repairs
   only what the gate refused; a build the post-deploy checks rolled back, or one that never ran, is pinned as it is. The
-  Workflow passes no agent until a model reaches it (the partner's AI key, #275; Shopevy holds none,
+  Workflow passes no agent until a model reaches it (the partner's AI key, #275; DripFunnel holds none,
   THIRD-PARTY-ACCESS §2.6), so until then a failing store goes straight to pinned or the baseline. For a security fix
   still failing, the store's sandbox writes the **baseline fallback** (storefront ARCHITECTURE §7.1) as a commit of its
   own, built with `baseline` (the look may change) and switched like any build; live, the row reads `baseline` with
@@ -1418,7 +1418,7 @@ store (§5.5 there).
 | Merchant signup | Sign-up on the portal host | Create a merchant (invitation) | Create for any partner |
 | Store state: trial extension, suspend, restore, close | Owner: cancel own | Own stores, account level *(ask suspend)* | Any; move to another partner (second approver) |
 | Subscription and payment method | Owner: own | Own merchants, when it bills them | Finance: any |
-| Billing with Shopevy (partner invoices, payouts) | | Own (Finance, Owner) | Finance: any |
+| Billing with DripFunnel (partner invoices, payouts) | | Own (Finance, Owner) | Finance: any |
 | Custom domain | Owner: connect, re-check | See status | Any; re-check |
 | Provisioning progress and retry | Own signup progress | See status | Retry, undo and clean up |
 | "Publish now", publish status | Publish capability | See status | Publish without allowance |
@@ -1438,14 +1438,14 @@ The Platform API is GraphQL like the others (decided 2026-10-03 on #155;
 
 **Partners and accounts**
 - What happens to a closed partner's stores (contractual)?
-- Can a partner hide Shopevy completely (portal, emails, storefront, invoices)?
+- Can a partner hide DripFunnel completely (portal, emails, storefront, invoices)?
 - Which partner-console actions need a second approver?
 - How long does an old portal host keep redirecting after a change?
 - Which email templates and languages are editable per partner?
 
 **Plans and billing**
 - Plan names and contents (house partner and defaults for new partners).
-- ~~The merchant billing model: by the partner, by Shopevy on its behalf, or both, and
+- ~~The merchant billing model: by the partner, by DripFunnel on its behalf, or both, and
   which comes first.~~ By the partner (decided 2026-11-26 on #1743, §7.1). Wholesale pricing: per
   store, per plan, revenue share, minimums?
 - ~~When the partner bills its merchants, how does the platform learn a store's status?~~ From its Razorpay, read back

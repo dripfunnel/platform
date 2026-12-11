@@ -11,28 +11,28 @@ Last updated: 2026-10-15 (#745: no shop wildcard on a partner's Domains). Before
 
 ---
 
-You are designing the **Shopevy admin console**: the internal web app Shopevy staff
+You are designing the **DripFunnel admin console**: the internal web app DripFunnel staff
 use to manage the partners who resell our platform and the stores those partners' merchants
 run. Produce a **clickable, high-fidelity prototype** with realistic sample data. Nothing
 exists yet; you are defining how it looks and behaves.
 
 ## 1. The platform in one paragraph
 
-Shopevy is a white-label commerce platform. **Partners** (agencies, resellers, payment
+DripFunnel is a white-label commerce platform. **Partners** (agencies, resellers, payment
 companies, marketplace operators) sell it to their own merchants under their own brand.
-**Shopevy itself is also a partner**, the "house partner", for merchants who sign up with
+**DripFunnel itself is also a partner**, the "house partner", for merchants who sign up with
 us directly. Each **merchant** runs one **store**: a portal in the partner's look, and an
 online storefront. The hierarchy is **Platform (this console) → Partner → Store**. Every
 screen must make clear which level it is on.
 
 Partners set up their own branding, domains and plans in **their own console**. This admin
-console is for Shopevy staff to **oversee and act**: approve partners, look after stores,
+console is for DripFunnel staff to **oversee and act**: approve partners, look after stores,
 fix stuck signups, sign in as a partner's or store's user to help them, and see who did
 what.
 
 ## 2. Who uses it
 
-Shopevy staff only: founders, support agents, finance, partner managers, engineers on
+DripFunnel staff only: founders, support agents, finance, partner managers, engineers on
 call. They are competent but busy, often in the middle of a customer's problem, and they
 hold dangerous power (suspending a store takes a business offline). The standard is
 **Stripe Dashboard's clarity with Shopify Partners' structure**: search first, everything
@@ -54,7 +54,7 @@ Staff roles (show the signed-in role in the header; design the permission-denied
 
 ## 3. Look and feel
 
-- **Shopevy-branded**, calm and dense, like a serious internal tool, in the Shopevy style
+- **DripFunnel-branded**, calm and dense, like a serious internal tool, in the DripFunnel style
   guide's look ([designs/design.md](../../../designs/design.md) §5–7, the source of truth for
   tokens): orange `#EC844F` actions with a `#4A1B0C` label, navy `#0A2A4A` headings, text
   `#14181F` on `#FDFAF7`, Manrope headings and Inter text, 8 px buttons and fields, 12 px
@@ -116,7 +116,7 @@ visible so staff never forget it's on. No revenue or usage charts in this releas
 
 ### 5.3 Partners
 
-**List**: columns Partner (logo, name, "House partner" badge for Shopevy), State,
+**List**: columns Partner (logo, name, "House partner" badge for DripFunnel), State,
 Stores (count, links to Stores filtered), Portal host (e.g. `store.northstar.com` with its
 status), Setup ("5 of 7" or "Complete"), Owner (name, email), Created. Filters: state, setup
 complete. Search. Newest first. Filters live in the URL, shown as removable chips.
@@ -131,8 +131,8 @@ Tabs:
 |---|---|
 | Overview | Partner details and contacts, state history (timeline), setup checklist with each item's status |
 | Stores | This partner's stores (the Stores list, pre-filtered) |
-| Branding | **Read-only** preview of the partner's look: logo, colours, product name, a thumbnail of their sign-in page, "Powered by Shopevy" on or off |
-| Domains | Portal host and email sender domain (every store is on Shopevy's `{slug}.my-store.one`, preview `{slug}-preview.my-store.one`, since 2026-10-15): each with the DNS records expected, what was found, a status, and "Re-check now" |
+| Branding | **Read-only** preview of the partner's look: logo, colours, product name, a thumbnail of their sign-in page, "Powered by DripFunnel" on or off |
+| Domains | Portal host and email sender domain (every store is on DripFunnel's `{slug}.my-store.one`, preview `{slug}-preview.my-store.one`, since 2026-10-15): each with the DNS records expected, what was found, a status, and "Re-check now" |
 | Plans | **Read-only** list of the partner's plans, prices and limits (edited in the partner console, by the partner or by staff through "Set up for partner"; say so) |
 | Team | The partner's users and their roles, last sign-in, with an **Impersonate** button on each |
 | Activity | Everything done about this partner (see 5.8) |
@@ -173,7 +173,7 @@ often confused: make them look clearly different.
 | Domains | Custom domain, expected vs found DNS records, "Re-check now" |
 | Setup | The signup steps and their result (account, store, defaults, hostnames, repo, first build, done), with Retry on a failed step |
 | Users | Everyone in the store: the merchant's Owner, Managers and Staff, and each supplier's users (grouped by supplier), with role, last sign-in, status and an **Impersonate** button |
-| Support | The merchant's support access setting (it applies to the partner's support team, not to Shopevy staff); the partner's support sessions; staff impersonations of this store's users |
+| Support | The merchant's support access setting (it applies to the partner's support team, not to DripFunnel staff); the partner's support sessions; staff impersonations of this store's users |
 | Activity | Everything done in or about this store (see 5.8) |
 | Notes | Internal staff notes, never shown to the partner or merchant; label it so |
 
@@ -212,7 +212,7 @@ see and do exactly what that person can: **full access, for 30 minutes (extendab
 30), no consent needed**,
 **except** changing the user's password, 2-factor or sign-in methods, payment or payout details, or ownership (transferring the store or partner, or changing the Owner): design those controls disabled with "Only Priya can change this".
 Never as another staff member, never as a shopper. The banner always says "Support", never
-"Shopevy" (partners' merchants mustn't see our name).
+"DripFunnel" (partners' merchants mustn't see our name).
 
 - **Users list**: every person who can be impersonated, one searchable list. Columns: name
   and email; type (Partner user, Store user, Supplier user); partner; store and role for
@@ -279,7 +279,7 @@ Use these fictional partners throughout, and make the data feel like a real day:
 
 | Partner | Kind | Region | Stores | Notes |
 |---|---|---|---|---|
-| Shopevy | House partner | Global | 1,240 | Direct signups; can't be paused |
+| DripFunnel | House partner | Global | 1,240 | Direct signups; can't be paused |
 | Northstar Commerce | Agency | US, Canada | 86 | Portal host `store.northstar.com` live; email domain verified |
 | Bazaar Cloud | Reseller | India, UAE | 312 | INR and AED plans; one failed domain |
 | Kaufladen Digital | Payments company | Germany, Austria | 40 | **Awaiting approval**: look done, one go-live check failing (email domain pending DNS) |
@@ -300,7 +300,7 @@ storefront. Staff: Priya (Support), Arjun (Super admin), Lena (Engineer on call)
 - Show a store's catalogue or orders anywhere in this console (staff see them only by
   impersonating a store user), or a customer's addresses, order contents or payment details.
 - Let an impersonation be silent, run past its time, or go unlogged.
-- Treat Shopevy as special beyond the "House partner" badge and not being pausable.
+- Treat DripFunnel as special beyond the "House partner" badge and not being pausable.
 - Show raw error codes or technical terms first.
 - Perform any change without saying what will happen first.
 

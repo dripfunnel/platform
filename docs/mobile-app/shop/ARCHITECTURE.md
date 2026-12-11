@@ -58,7 +58,7 @@ Foundations (`graphql/`, `format/`, `intl/`, `theme/`) come from `apps/ui/mobile
 `X-Shop-Session` and `X-Shop-Cart` (#860). Built so far: the tokens are read from secure storage at start
 (`session/tokens.ts`; the cart token is kept apart, under `<host>.cart`) and the writers come with sign-in and the
 cart (SH 9, SH 10; the cart screen and checkout send the cart token on every call). `ShopProvider` holds the one client the screens call with and the session (`signedIn`, `startSession`, `endSession`: a sign-in keeps its token in secure storage and drops the guest cart token, whose cart the API has claimed for the account; sign-out asks the API to end the session and removes the token whatever the answer); `addToCart` and every cart write answer a guest's cart token, which `saveCartToken` keeps. `pnpm dev:shop` starts Expo's dev server for the `dev` store; the app's theme stays
-Shopevy's palette (§4: no colours served).
+DripFunnel's palette (§4: no colours served).
 
 **Language and currency (#867).** `src/messages` speaks one language at a time, `locale`, set by `MarketsProvider` before the screens render: the shopper's language when there is a catalogue for it, else English, so adding `messages/hi.json` is all `hi` needs. The Shop API client sends `X-Shop-Language` and `X-Shop-Currency` from the choice on every call, and a kept offline page is served only in the language and currency it was loaded in.
 

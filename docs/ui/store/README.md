@@ -5,7 +5,7 @@ It is served on **each partner's portal host** (e.g. `store.northstar.com`, and
 `store.dripfunnel.ai` for the house partner), always **in that partner's look**, and it
 calls the **Store API** at `/api` on the same host.
 
-Shoppers never see it; they see the store's storefront (docs/storefront/). Shopevy staff
+Shoppers never see it; they see the store's storefront (docs/storefront/). DripFunnel staff
 and partner users never sign in to it; they reach a store only through an audited, read-only
 support session (§6).
 
@@ -49,7 +49,7 @@ under two minutes, and runs it here:
 - **Suppliers**: invite vendors, set their access level, approve their products.
 - **Settings**: store info, people, suppliers, payments, shipping, warehouses, tax, custom
   domain, developers (store key, API keys, webhooks), support access.
-- **Billing**: the store's plan and subscription with its partner (or Shopevy on the
+- **Billing**: the store's plan and subscription with its partner (or DripFunnel on the
   partner's behalf).
 
 ---
@@ -180,7 +180,7 @@ The shared structure is in [../README.md](../README.md) §2. On top of it:
 
 - **`src/brand/`** resolves the partner's look from the hostname (through the Store API's
   public brand query) and applies its tokens, logo and words **before anything renders**,
-  including sign-in, sign-up, reset and invitation screens. No Shopevy branding unless
+  including sign-in, sign-up, reset and invitation screens. No DripFunnel branding unless
   the partner's "Powered by" setting shows it.
 - **Acting store**: a store switcher in the shell; the chosen store id travels with every
   Store API request as `X-Store` (and `X-Supplier` for a supplier seat), read by the shared
@@ -209,7 +209,7 @@ The shared structure is in [../README.md](../README.md) §2. On top of it:
   it never locks the merchant out.
 - **Support session banner**: while a **partner** support session is open, every person
   signed in to that store sees "[Partner] support (name) is viewing your store. Read-only.
-  Ends in 28 min." (USERS-AND-DOMAINS.md §4.1). Shopevy staff never open one; when a staff
+  Ends in 28 min." (USERS-AND-DOMAINS.md §4.1). DripFunnel staff never open one; when a staff
   member is impersonating, the banner says "Support (name) is signed in as …" (§4.2). The agent
   arrives through `/support/enter` (built on #1112, ACCESS.md §8.3), which exchanges the console's
   one-time link; the shell gives a support session no store list, since `myStores` is refused to it.

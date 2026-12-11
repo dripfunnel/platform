@@ -1,11 +1,11 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="designs/assets/shopevy-logo-inverse.svg">
-    <img src="designs/assets/shopevy-logo.svg" alt="Shopevy" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="designs/assets/dripfunnel-logo-inverse.svg">
+    <img src="designs/assets/dripfunnel-logo.svg" alt="DripFunnel" width="360">
   </picture>
 </p>
 
-<h1 align="center">Shopevy: the open source alternative to Shopify</h1>
+<h1 align="center">DripFunnel: the open source alternative to Shopify</h1>
 
 <p align="center">
   <strong>Headless, multi-tenant e-commerce on Cloudflare, with an AI storefront designer, multi-vendor stores and white-label reselling.</strong><br>
@@ -31,7 +31,7 @@
 
 ---
 
-Shopevy is an open source e-commerce platform: a commerce engine, a merchant admin, a
+DripFunnel is an open source e-commerce platform: a commerce engine, a merchant admin, a
 storefront per store, and mobile apps for shoppers and delivery riders. You can run it yourself
 or offer it to others under your own brand. One store or many, all on one deployment.
 
@@ -42,9 +42,9 @@ store to do it.
 
 > ⭐ **If this is useful to you, star the repo.** It helps other people find it.
 
-## Why Shopevy instead of Shopify?
+## Why DripFunnel instead of Shopify?
 
-| | Shopevy | Shopify |
+| | DripFunnel | Shopify |
 |---|---|---|
 | Source code you can read, change and fork | ✅ All of it, MIT licensed | ❌ Closed |
 | Run it on your own infrastructure | ✅ Your Cloudflare account and Postgres | ❌ Shopify's servers only |
@@ -167,7 +167,7 @@ apps and troubleshooting) is [docs/setup/local.md](docs/setup/local.md).
 
 ## Status
 
-Shopevy is under active development and has not reached 1.0. The merchant portal,
+DripFunnel is under active development and has not reached 1.0. The merchant portal,
 partner and admin consoles, storefronts, AI studio, and the shop and delivery apps work end to
 end. APIs and the database schema can still change between releases.
 
@@ -181,25 +181,25 @@ security problems privately as [SECURITY.md](SECURITY.md) describes.
 
 ## Licence
 
-Shopevy is [MIT licensed](LICENSE), all of it: the engine, the APIs, the web and mobile apps,
+DripFunnel is [MIT licensed](LICENSE), all of it: the engine, the APIs, the web and mobile apps,
 the storefront template and `storefront-core`. Use it for anything, commercial use included: run
 your own store, host it for clients, resell it under your brand, or build it into your own product.
 Keep the copyright notice and the licence text with your copies.
 
 ### FAQ
 
-**Is Shopevy really open source?** Yes. MIT is an
+**Is DripFunnel really open source?** Yes. MIT is an
 [OSI-approved](https://opensource.org/license/mit) open source licence, with no
 non-commercial clause, no "open core" and no paid edition hiding features.
 
 **Can I contribute?** Yes, see [CONTRIBUTING.md](CONTRIBUTING.md). There's no CLA to sign:
 your contribution comes in under the same MIT licence it goes out under.
 
-**Do I need Shopevy's servers?** No. Everything runs on your own Cloudflare account and
+**Do I need DripFunnel's servers?** No. Everything runs on your own Cloudflare account and
 your own Postgres.
 
 ---
 
-<sub>Shopify is a trademark of Shopify Inc. Shopevy is not affiliated with or endorsed by
-Shopify. The Shopevy name and logo are not covered by the MIT licence.
+<sub>Shopify is a trademark of Shopify Inc. DripFunnel is not affiliated with or endorsed by
+Shopify. The DripFunnel name and logo are not covered by the MIT licence.
 Copyright 2026 Softobotics.</sub>

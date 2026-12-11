@@ -1,6 +1,6 @@
 # DF Platform — design notes
 
-How the Shopevy platform prototypes in this project are built, so a new
+How the DripFunnel platform prototypes in this project are built, so a new
 screen can be added without re-reading 10,000 lines of source.
 
 Last updated: 2026-11-05 (#1272: the shop app's product description is an always-open Description, not a folding Details). Before: 2026-11-05 (#1243: a vague studio request's quick questions, its plan and the page-by-page build, `?state=questions`, `?state=plan`, `?state=building` and their forms). Before: 2026-11-05 (#1237: the studio's live step feed and streamed chat answer, `?state=working` and `?state=chat-streaming`). Before: 2026-11-01 (#1129: no brand colours, and the Journal tab reads Blog, on the web portal). Before: 2026-10-31 (#1078: Storefront's Pages tab removed). Before: 2026-10-23 (#854: the shop app's prototype). Before: 2026-10-23 (#837: the delivery app and own delivery). Earlier: 2026-10-15 (#744: the preview address in the Open preview toast).
@@ -9,22 +9,22 @@ Last updated: 2026-11-05 (#1272: the shop app's product description is an always
 
 ## 0. What this project is
 
-Shopevy is a white-label commerce platform with three tiers of users. Each
+DripFunnel is a white-label commerce platform with three tiers of users. Each
 tier has its own clickable prototype. Everything is dummy data. Nothing talks
 to a backend.
 
 | Tier | Who | Prototype | Entry file |
 | --- | --- | --- | --- |
 | **Store** | A merchant running one shop, plus their staff and suppliers | Merchant portal | `DF Store Prototype.dc.html` |
-| **Platform** | A partner reselling Shopevy under their own brand, e.g. *Northstar Shops* | Partner console | `DF Platform Prototype.dc.html` |
-| **Admin** | Shopevy's own staff, running every partner and store | Admin console | `DF Admin Prototype.dc.html` |
+| **Platform** | A partner reselling DripFunnel under their own brand, e.g. *Northstar Shops* | Partner console | `DF Platform Prototype.dc.html` |
+| **Admin** | DripFunnel's own staff, running every partner and store | Admin console | `DF Admin Prototype.dc.html` |
 | **Shopper** | A store's customers, on its storefront | The baseline storefront theme (`templates/storefront`) | `DF Storefront Prototype.dc.html` |
 | **Shopper (app)** | The same customers, in the store's own shopping app | `apps/ui/mobile-app/shop` (not built) | `DF Shop App Prototype.dc.html` |
 | **Delivery app** | A store's own riders ("delivery partners" on screen), one app per store in the store's brand | Phone app (Kesari Threads sample) | `mobile-app/delivery-partner-app/DF Delivery App Prototype.dc.html` |
 
 Plus two supporting files:
 
-- `Shopevy Style Guide.dc.html` — the brand specimen: colour, type, buttons, forms, cards, badges, icons. Light/dark via the `defaultTheme` prop. **It is the source of truth for tokens.**
+- `DripFunnel Style Guide.dc.html` — the brand specimen: colour, type, buttons, forms, cards, badges, icons. Light/dark via the `defaultTheme` prop. **It is the source of truth for tokens.**
 - `DF Store Pricing.dc.html` — public pricing page for the Store product (plans, feature comparison, FAQ, month/year toggle).
 
 The source specs are in `uploads/`: `DESIGN-BRIEF.md` (flows A–I),
@@ -140,7 +140,7 @@ required parts. Every control also reads from the URL
 (`?region=US&device=phone&page=product&arg=p1`), so a state can be linked
 and captured.
 
-**Required components** carry `data-req` and show an purple dashed outline
+**Required components** carry `data-req` and show an orange dashed outline
 with **Mark required parts**: the price with its tax label, the payment
 element, legal and compliance notices, the consent banner, the preview
 banner, the "Powered by" line, and the checkout steps. The AI restyles them
@@ -166,7 +166,7 @@ Android (`apps/ui/mobile-app/shop`, not built; docs/mobile-app/shop/FIRST-RELEAS
 #854 (SH 1); it decides behaviour, layout and wording for SH 8–SH 14. Every screen is drawn for
 the two sample stores of the Storefront prototype, and the app wears **the store's** logo
 mark, colours and fonts (`BR` in the file: Kesari Threads in terracotta with Lora and Mulish,
-Juniper & Co. in green with Bricolage Grotesque and DM Sans), not Shopevy's. There is no
+Juniper & Co. in green with Bricolage Grotesque and DM Sans), not DripFunnel's. There is no
 "Powered by" line (FIRST-RELEASE §1).
 
 Screens and their states, in the Screen and State controls (every state also opens from the URL,
@@ -221,8 +221,8 @@ Own delivery (#837): More has **Riders** for the Owner, and the controls strip h
 
 ## 2. Prototype controls
 
-Every prototype opens with the same dark strip: `#121226` ground, a mono
-purple `PROTOTYPE CONTROLS` label, and 28px selects on `#232A33` with
+Every prototype opens with the same dark strip: `#14181F` ground, a mono
+orange `PROTOTYPE CONTROLS` label, and 28px selects on `#232A33` with
 `#3A424E` borders. It sits outside the product frame and is not part of the
 design. Add a new state as a control option before adding UI to reach it.
 
@@ -235,7 +235,7 @@ design. Add a new state as a control option before adding UI to reach it.
 | Shop app | Screen · State · Store (India / US) · Payment · Platform (Android / iOS). URL parameters `screen`, `state`, `store`, `pay` and `platform` open a state directly (#854) |
 
 **Device frames:** desktop fills the viewport. Phone is 375–390px wide,
-780–800px tall, with a 8–10px `#121226` bezel and a 28–40px radius. Platform
+780–800px tall, with a 8–10px `#14181F` bezel and a 28–40px radius. Platform
 and Admin also have a narrow laptop frame (1100px / 1024px).
 
 ### Scenarios every prototype covers
@@ -319,20 +319,20 @@ plan falls back to Owner with a toast.
 
 ## 4. Shared chrome (all three prototypes)
 
-**App header** — 56px, same ground as the side bar. Left: logo (Shopevy
+**App header** — 56px, same ground as the side bar. Left: logo (DripFunnel
 inverse, or the partner's mark and name when white-labelled) and a store /
-partner switcher button. Right: Help link, then avatar (30px purple circle,
-`#FFFFFF` initials) with name and role. Phone gets a 40px menu button.
+partner switcher button. Right: Help link, then avatar (30px orange circle,
+`#4A1B0C` initials) with name and role. Phone gets a 40px menu button.
 
-**Side bar** — 232–248px, `#121226` (dark mode `#0F0F22`, or the partner's
+**Side bar** — 232–248px, `#0A2A4A` (dark mode `#050D14`, or the partner's
 brand colour when white-labelled). Admin collapses to a 64px icon rail on
 narrow screens; phone turns it into an overlay drawer with a scrim.
 
-- Group headings: IBM Plex Mono 10px, 0.12em, uppercase, `#B8B6D4`.
+- Group headings: IBM Plex Mono 10px, 0.12em, uppercase, `#B8C7D6`.
 - Rows are **full-bleed** — no radius, no inset — so the hit target is the whole strip. 18px outline icon, 1.6px stroke. Hover is 6–8% white.
-- **Active row:** 10% white ground + **3px `#5B3DF5` left marker** + white Manrope 700. Never an purple fill — purple means action, and an active row is a location. (Platform uses a 16% purple ground with the same marker.)
-- **Badges:** small purple fill with a count — the one purple fill allowed in the bar, because it is work waiting. Every badge has a spoken label (`3 need attention`).
-- **Notes:** `view only`, `stock only`, `7 days left` in 11px `#B8B6D4`, right-aligned.
+- **Active row:** 10% white ground + **3px `#EC844F` left marker** + white Manrope 700. Never an orange fill — orange means action, and an active row is a location. (Platform uses a 16% orange ground with the same marker.)
+- **Badges:** small orange fill with a count — the one orange fill allowed in the bar, because it is work waiting. Every badge has a spoken label (`3 need attention`).
+- **Notes:** `view only`, `stock only`, `7 days left` in 11px `#B8C7D6`, right-aligned.
 - Items a role cannot use are **absent, not disabled**. Items that exist but can't be opened *yet* (during provisioning) show a padlock at 60% opacity. Locked means "not yet"; absent means "not for you".
 
 **Banners** sit under the header, full width: provisioning, trial ending,
@@ -363,21 +363,21 @@ their root (`[data-pc]`, `[data-adm]`) with a `[data-theme="dark"]` override.
 
 | Role | Light | Dark | Notes |
 | --- | --- | --- | --- |
-| Page | `#FBFAFF` | `#0B0B1A` | `--paper` |
-| Card | `#FFFFFF` | `#121226` | `--card` |
-| Desk (behind the frame) | `#E5E3F0` / `#F3EDE8` | — | Outside the product |
-| Heading | `#121226` | `#FFFFFF` | `--head` |
-| Body | `#121226` | `#D6DEE7` | `--text` |
-| Muted | `#5B5D74` | `#B8B6D4` | `--muted` |
-| Strong secondary | `#42445C` | — | Table text, labels |
-| Hairline | `#E5E3F0` | `#2B2A4A` | `--border` |
-| Field border | `#D2CFE2` | — | Inputs and selects |
-| Hover | `#EFECFE` | `#1C1C3A` | `--hover` |
-| Side bar | `#121226` | `#0F0F22` | `--side` |
-| Side bar secondary | `#B8B6D4` | — | 8.4:1 on navy |
-| Link | `#5B3DF5` → `#3F24C9` | `#5B3DF5` → `#6E52FF` | `--link`, `--link-h` |
+| Page | `#FDFAF7` | `#0A1622` | `--paper` |
+| Card | `#FFFFFF` | `#12222F` | `--card` |
+| Desk (behind the frame) | `#E8E2DC` / `#F3EDE8` | — | Outside the product |
+| Heading | `#0A2A4A` | `#FFFFFF` | `--head` |
+| Body | `#14181F` | `#D6DEE7` | `--text` |
+| Muted | `#5A6472` | `#8A9AAB` | `--muted` |
+| Strong secondary | `#434A55` | — | Table text, labels |
+| Hairline | `#E8E2DC` | `#1E3242` | `--border` |
+| Field border | `#D7D3CD` | — | Inputs and selects |
+| Hover | `#F7F2ED` | `#16293A` | `--hover` |
+| Side bar | `#0A2A4A` | `#050D14` | `--side` |
+| Side bar secondary | `#B8C7D6` | — | 8.4:1 on navy |
+| Link | `#B8541F` → `#8F4017` | `#EC844F` → `#F09A6D` | `--link`, `--link-h` |
 | Focus | `#00519F` | `#2E7BD1` | `--focus`, and inside the side bar always `#2E7BD1` |
-| Action | `#5B3DF5`, label `#FFFFFF` | same | The primary button |
+| Action | `#EC844F`, label `#4A1B0C` | same | The primary button |
 
 **Status sets** — each is a bg / fg / border triple:
 
@@ -387,16 +387,16 @@ their root (`[data-pc]`, `[data-adm]`) with a `[data-theme="dark"]` override.
 | warn | `#FFF6E5` / `#7A4B00` / `#F2D9A6` | `#2E2208` / `#F2C36B` / `#5A4212` |
 | bad | `#FDECEC` / `#A1261B` / `#F3C7C2` | `#34110F` / `#F29A90` / `#5E231E` |
 | info | `#EAF1F8` / `#00325F` / `#C6D9EC` | `#132B3F` / `#9CC3EC` / … |
-| neutral | `#F1F0F9` / `#4F5168` / `#E5E3F0` | … |
-| peach (vendor, warning, refusal) | `#FDF0E8` / `#3F24C9` or `#6B3312` / `#F0D4BF` | `#2A1810` / `#5B3DF5` |
+| neutral | `#F1EEEA` / `#4A5360` / `#E0DAD3` | … |
+| peach (vendor, warning, refusal) | `#FDF0E8` / `#8F4017` or `#6B3312` / `#F0D4BF` | `#2A1810` / `#EC844F` |
 
 Suspended uses a solid `#A1261B` pill with white text.
 
 ### The action rule
-Purple `#5B3DF5` with the `#FFFFFF` label is the primary button in both
-modes. Hover deepens to `#4A2EE0` on light surfaces and lifts to `#6E52FF`
+Orange `#EC844F` with the `#4A1B0C` label is the primary button in both
+modes. Hover deepens to `#D96C33` on light surfaces and lifts to `#F09A6D`
 on dark ones. One filled button per view; everything else is an outline or
-a text link. Purple is never body text on a light surface — use `#5B3DF5`.
+a text link. Orange is never body text on a light surface — use `#B8541F`.
 Navy is headings, focus, charts and the side bar, not actions.
 
 ---
@@ -474,7 +474,7 @@ shows only the host.
 | --- | --- | --- | --- | --- |
 | Partner-user impersonation | `DF Platform Prototype` `#/dashboard` | platform.dripfunnel.com | The user's role (Owner, Admin, Support, Finance, Read-only) | 30 min, extend once |
 | Setup session | `DF Platform Prototype` onboarding, as staff | platform.dripfunnel.com | Staff setup powers: everything the partner's Owner can do **except** its payment method, payout details and ownership (ACCESS §8.2) | 2 h, no extension |
-| Merchant-user impersonation | `DF Store Prototype` | partner's store host + store code; Shopevy partner → shop.dripfunnel.com | Owner / Manager / Staff | 30 min, extend once |
+| Merchant-user impersonation | `DF Store Prototype` | partner's store host + store code; DripFunnel partner → shop.dripfunnel.com | Owner / Manager / Staff | 30 min, extend once |
 | Supplier-user impersonation | `DF Store Prototype`, Business plan | same as merchant | Supplier admin → catalogue supplier, Supplier member → stock only | 30 min, extend once |
 
 **Corrected 2026-09-30.** The prototype's fifth row, a read-only *store support session*, is
@@ -539,7 +539,7 @@ happens next and what it costs. Numbers instead of adjectives.
 
 **Never:** emoji, flag emoji (use text or inline SVG), countdown or scarcity
 tactics, fake "was" prices, greyed-out menu items for things a role can't
-have, purple fills on navigation.
+have, orange fills on navigation.
 
 ---
 
@@ -556,7 +556,7 @@ have, purple fills on navigation.
 
 ## 11. Assets
 
-- `assets/shopevy-logo.svg` (light grounds) and `shopevy-logo-inverse.svg` (dark grounds, side bar, header); `shopevy-mark*.svg` for the prototype strip.
+- `assets/dripfunnel-logo.svg` (light grounds) and `dripfunnel-logo-inverse.svg` (dark grounds, side bar, header); `dripfunnel-mark*.svg` for the prototype strip.
 - `assets/favicon/` — full favicon set: `round-light/dark`, `favicon-light/dark` at 16–512px, `apple-touch-icon-180.png`, `maskable-dark-512.png`. Every prototype links the round light/dark pair by `prefers-color-scheme`.
 - `assets/icon-ink-512.png` — app icon shown in the Style Guide.
 - `uploads/logo-light.png`, `logo-dark.png` — partner-brand samples for Branding.
@@ -584,7 +584,7 @@ have, purple fills on navigation.
 
 ## 14. Delivery app (`mobile-app/delivery-partner-app/DF Delivery App Prototype.dc.html`)
 
-One build per store, in the store's brand (sample: Kesari Threads, accent `#B4532A` / ink `#FFFFFF` / tint `#F6E7DD`). No Shopevy branding, no "Powered by". Screens say **delivery partner**; the merchant portal says **rider** so they aren't confused with couriers.
+One build per store, in the store's brand (sample: Kesari Threads, accent `#B4532A` / ink `#FFFFFF` / tint `#F6E7DD`). No DripFunnel branding, no "Powered by". Screens say **delivery partner**; the merchant portal says **rider** so they aren't confused with couriers.
 
 | Screen | States |
 | --- | --- |

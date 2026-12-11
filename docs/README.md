@@ -1,4 +1,4 @@
-# docs: the Shopevy platform specification
+# docs: the DripFunnel platform specification
 
 Everything in this folder is the specification of the `platform` repo. Code follows the
 docs; when they disagree, fix one of them in the same change and say which. This page is
@@ -10,11 +10,11 @@ Last updated: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`). Before: 2026-11
 
 ## 1. The platform in one paragraph
 
-Shopevy is a multi-tenant, white-label commerce platform built on **our own headless
-engine**. **Partners** resell it under their own brand (Shopevy is the house partner);
+DripFunnel is a multi-tenant, white-label commerce platform built on **our own headless
+engine**. **Partners** resell it under their own brand (DripFunnel is the house partner);
 their **merchants** each get a store, a merchant portal in the partner's look, and a
 storefront designed by an AI; merchants can invite **vendors** (suppliers) who see only
-their own; **shoppers** buy on the storefronts. Shopevy **staff** run everything from an
+their own; **shoppers** buy on the storefronts. DripFunnel **staff** run everything from an
 admin console. One API Worker serves everything; three static SPAs and the storefronts are
 its clients; everything runs on Cloudflare, with Postgres on PlanetScale (feature environments and CI tests on Neon).
 
@@ -24,7 +24,7 @@ its clients; everything runs on Cloudflare, with Postgres on PlanetScale (featur
 
 | Portal | App | Host | Users and roles | API | Guide |
 |---|---|---|---|---|---|
-| **Admin console** | `apps/ui/admin` | `admin.dripfunnel.ai` | Shopevy staff: Super admin, Partner manager, Support, Finance, Engineer on call, Read-only | Admin API | [ui/admin/](ui/admin/README.md) |
+| **Admin console** | `apps/ui/admin` | `admin.dripfunnel.ai` | DripFunnel staff: Super admin, Partner manager, Support, Finance, Engineer on call, Read-only | Admin API | [ui/admin/](ui/admin/README.md) |
 | **Partner console** | `apps/ui/platform` | `platform.dripfunnel.ai` | Partner users: Owner, Admin, Support, Finance, Read-only | Platform API | [ui/platform/](ui/platform/README.md) |
 | **Merchant portal** | `apps/ui/store` | each partner's portal host, e.g. `store.<partnerdomain>` | Merchant Owner, Manager, Staff; vendors: Stock only, Products and stock, Products, stock and their orders | Store API | [ui/store/](ui/store/README.md) |
 | **Storefront** | one public repo per store, from `templates/storefront` + `@dripfunnel/storefront-core` | `{slug}.my-store.one`, the merchant's domain; preview on `{slug}-preview.my-store.one` | Shoppers | Shop API | [storefront/](storefront/ARCHITECTURE.md) |
@@ -117,7 +117,7 @@ Open the entry file in a browser.
 | `designs/DF Platform Prototype.dc.html` | Partner console | `apps/ui/platform` |
 | `designs/DF Admin Prototype.dc.html` | Admin console | `apps/ui/admin` |
 | `designs/DF Store Pricing.dc.html` | Public pricing page: the plans, what each one includes, the feature comparison, FAQ, month/year toggle | Plan limits and entitlements ([api/SAAS.md](api/SAAS.md)), and any screen that gates a feature by plan |
-| `designs/Shopevy Style Guide.dc.html` | The brand specimen: colour, type, buttons, forms, cards, badges, icons, light and dark | The `--df-*` tokens in `apps/ui/shared/ui/tokens.css` |
+| `designs/DripFunnel Style Guide.dc.html` | The brand specimen: colour, type, buttons, forms, cards, badges, icons, light and dark | The `--df-*` tokens in `apps/ui/shared/ui/tokens.css` |
 
 [`designs/design.md`](../designs/design.md) maps every screen to its file.
 [`MISSING-FEATURES.md`](../designs/MISSING-FEATURES.md) and
@@ -160,7 +160,7 @@ run it, then the guide for the part you'll touch.
 | Merchant portal screens | [ui/store/](ui/store/README.md), [FIRST-RELEASE](ui/store/FIRST-RELEASE.md) (build this first), [DESIGN-BRIEF](ui/store/DESIGN-BRIEF.md), [CATALOG-DESIGN](ui/store/CATALOG-DESIGN.md), [OFFERS-DESIGN](ui/store/OFFERS-DESIGN.md), and `designs/DF Store Prototype.dc.html` |
 | Partner console screens | [ui/platform/](ui/platform/README.md), [FIRST-RELEASE](ui/platform/FIRST-RELEASE.md) (build this first), [CONSOLE-DESIGN](ui/admin/CONSOLE-DESIGN.md) "Partner console" lines, and `designs/DF Platform Prototype.dc.html` |
 | Admin console screens | [ui/admin/](ui/admin/README.md), [FIRST-RELEASE](ui/admin/FIRST-RELEASE.md) (build this first), [CONSOLE-DESIGN](ui/admin/CONSOLE-DESIGN.md), and `designs/DF Admin Prototype.dc.html` |
-| Shared UI, tokens, formatting | [ui/shared/](ui/shared/README.md), and `designs/Shopevy Style Guide.dc.html` for the tokens themselves |
+| Shared UI, tokens, formatting | [ui/shared/](ui/shared/README.md), and `designs/DripFunnel Style Guide.dc.html` for the tokens themselves |
 | Running locally, setting up or deploying dev or production | [setup/local.md](setup/local.md), [setup/dev.md](setup/dev.md), [setup/prod.md](setup/prod.md) |
 | Storefront template, `storefront-core`, AI design | [storefront/ARCHITECTURE.md](storefront/ARCHITECTURE.md), [storefront/DESIGN.md](storefront/DESIGN.md), [code/ARCHITECTURE.md](code/ARCHITECTURE.md) §5 |
 | Storefront builds, hosting, preview, the studio's sandbox | [storefront/LIVE-SHOP.md](storefront/LIVE-SHOP.md), [storefront/PREVIEW.md](storefront/PREVIEW.md), [storefront/AI-STUDIO.md](storefront/AI-STUDIO.md) |

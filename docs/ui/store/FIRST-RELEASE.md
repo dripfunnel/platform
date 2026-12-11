@@ -59,7 +59,7 @@ packs) is taken from the prototype as drawn.
 | Hosting (PLATFORM-PROMPT §5.6, §10) | ~~**A Cloudflare Pages project per store**; the project limit per account is checked and raised (INF 0)~~ **Each build's files in R2, served for every store by one edge Worker** (2026-10-09: Pages allows 100 projects per account; storefront LIVE-SHOP §1) |
 | Where the AI designer runs | ~~**GitHub Actions**, like the storefront builds~~ ~~One Store API call that edits the store's site data~~ **Cloudflare Containers**, one per store with a studio open, with the storefront builds (2026-10-08, #470) |
 | Merchant Stripe (THIRD-PARTY-ACCESS §3.1) | **Stripe Connect OAuth**, no pasted keys; **Stripe Tax runs on the merchant's own account** |
-| SMS | **In the first release**: MSG91 (India) and Twilio (US), each the partner's own account, Shopevy's until then (#1017); 2-factor by app or SMS; shoppers sign in by email or mobile code. Portal codes go by the partner's WhatsApp first, on Meta's Cloud API (decided 2026-11-16) |
+| SMS | **In the first release**: MSG91 (India) and Twilio (US), each the partner's own account, DripFunnel's until then (#1017); 2-factor by app or SMS; shoppers sign in by email or mobile code. Portal codes go by the partner's WhatsApp first, on Meta's Cloud API (decided 2026-11-16) |
 | The preview storefront | **Opens by a signed link** from the portal, never indexed; checkout in each provider's **test mode** |
 | Data from the first platform | **None**: a fresh start |
 | Cash on delivery and bank transfer | **Reserve stock when placed**; a bank transfer unpaid after **3 days** is cancelled by the system |
@@ -135,7 +135,7 @@ presses "Publish now" (the prototype gives Managers neither Settings nor a worki
 
 - **One store at a time, in the partner's look.** Every screen is scoped to the acting store,
   which is always visible; the look, words and sender come from the hostname before anything
-  renders (README §6). No Shopevy name appears unless the partner's "Powered by" rule shows
+  renders (README §6). No DripFunnel name appears unless the partner's "Powered by" rule shows
   it (§18 lists the prototype's exceptions).
 - **The API decides, the screen displays.** Prices, tax, discounts, totals, stock, plan limits,
   permissions and every "ready to sell" check come from the Store API. A component computes
@@ -187,7 +187,7 @@ From the prototype's shell (`design.md` §3), which this release keeps:
 ### 3.2 Header
 
 The partner's logo; the **store switcher** (current store's name and initial; "Switch store"
-lists the person's stores under this partner, never another partner's, then **Create another store**, #1136); **Help**, which opens the partner's help-centre link in a new tab (here and in the sign-in pages' footer) and is hidden when the partner has set none, with no fallback to Shopevy's help, the support link or the support email; the person's name
+lists the person's stores under this partner, never another partner's, then **Create another store**, #1136); **Help**, which opens the partner's help-centre link in a new tab (here and in the sign-in pages' footer) and is hidden when the partner has set none, with no fallback to DripFunnel's help, the support link or the support email; the person's name
 and role with a menu holding **My profile**, **Store activity** (a Manager's, #333), **Switch store** and **Sign out** ("Signs you out of
 every store on this device"). On a phone the menu is a drawer behind a button.
 
@@ -203,7 +203,7 @@ every store on this device"). On a phone the menu is a drawer behind a button.
 | **Provisioning** | Steps 4–8 of SAAS §5 still running | "Setting up your storefront…" with the real step; Storefront and Settings open when done |
 | **Import running** | An import job | A banner with progress on every screen; leaving the page never stops it |
 | **Partner support session** | ACCESS §8 | Everyone signed in sees "{Partner} support ({name}) is viewing your store. Read-only. Ends in 28 min." and, when support asks to change something, **Allow / Deny** (an Owner or a Manager, ACCESS §8) — drawn in the shell (#286, control *Partner support*). Otherwise an Owner or a Manager may **Give support a code**; the agent's own banner has **Ask to make changes**, **Enter the store's code** and **Extend 30 min** (once) and **End session** (ACCESS §8.3's End now). Whenever the session is over, the agent's tab goes back to the partner console, never the store's sign-in page (`loadShell` checks the support cookie before sign-in; #1328). Once allowed it reads "…can make changes in your store. For this session only, allowed by {name}." Until the store's own domain first connects, a session can make changes from the start, with no Ask or Allow (#1340). Every shopper name, contact detail, address and note reads `•••••` to support (ACCESS §8). |
-| **Staff impersonation** | ACCESS §8.1 | "Support ({name}) is signed in as {person}. Ends in 28 min." — always "Support", never Shopevy (`ImpBanner`) |
+| **Staff impersonation** | ACCESS §8.1 | "Support ({name}) is signed in as {person}. Ends in 28 min." — always "Support", never DripFunnel (`ImpBanner`) |
 | **Offline** | No network | Reading continues; saves refuse and keep what was typed |
 | **Session expired** | ACCESS §4 | Sign in again and come back to the same page |
 | **Load error · not found · denied** | The API failed · a bad link · a role without access | The shell's generic states, each with its own sentence; a supplier's foreign URL is "not found" |
@@ -325,7 +325,7 @@ ship": new stores start with Cash on delivery (India) and a flat rate of 0 (#140
 
 **Built (store categories, 2026-11-16, not in the prototype)**: "Choose what your shop sells" comes first (after the locale
 line until #1797) and before "Add your first product", the Owner's only (`home.setup.category`, null for any other seat; the Manager's note
-now names it). A searchable picker of Shopevy's categories opens in place (behind **Choose** until #1797; since then shown at once, with Save) (type to filter; the same picker in Settings › Catalogue) (`shopCategory`, `chooseShopCategory`,
+now names it). A searchable picker of DripFunnel's categories opens in place (behind **Choose** until #1797; since then shown at once, with Save) (type to filter; the same picker in Settings › Catalogue) (`shopCategory`, `chooseShopCategory`,
 DATA-MODEL §7.2), active ones only; once chosen the line shows the category with **Change** opening Settings › Catalogue,
 where its product page sections are offered (CATALOG-DESIGN P2). A read-only session's line opens Settings instead. The
 activity entry `store.category_chosen` names the category's key before and after. The mobile app keeps its 5 steps.
@@ -411,7 +411,7 @@ Every animation stops under `prefers-reduced-motion`. A read-only session's step
   Refunded; **Cancel return** while on its way back (#183).
 - **Refunds**: per line, grouped by who refunds them; each supplier refunds its own lines, the
   store may override and the amount is recorded on the supplier ledger, settled outside
-  Shopevy (ACCESS §7.3, PLATFORM-PROMPT §5.4); restock really restocks with the reason
+  DripFunnel (ACCESS §7.3, PLATFORM-PROMPT §5.4); restock really restocks with the reason
   "Returned by a shopper".
 - **Cancel** an unshipped order, with a reason; **mark as paid** for cash on delivery and bank
   transfer (the order waits in Payment pending until then): Owner and Manager only
@@ -825,7 +825,7 @@ through. Your site stays live."), as is a support session.
   ("12 products changed since 10:40"), presses left this month, the next automatic publish, and
   **Publish now** (Owner; at zero it explains itself and points to the automatic publish and the
   upgrade; a press that doesn't go live says why at once, in the rollback notice's reasons, else
-  asks to try again in a few minutes, #1931); the live site at Desktop or Phone; "'Powered by Shopevy' shows in your footer on
+  asks to try again in a few minutes, #1931); the live site at Desktop or Phone; "'Powered by DripFunnel' shows in your footer on
   {plan}. Remove it" (the upgrade).
 - **Assets tab** (2026-10-30, drawn in `PortalStorefront`): the store's own images and videos in a grid with name, type, size and
   "Used on your site" or "Not used"; search by name, **Upload** (PNG, JPEG, WebP, MP4), **Rename**, and **Delete**, which a file
@@ -1009,7 +1009,7 @@ through. Your site stays live."), as is a support session.
 | **Customer accounts** | How shoppers sign in: email, mobile or both (ACCESS §2.1) — drawn in `SetAccess` (#286) |
 | **Developers** | Public store key, allowed origins, API keys (scopes, supplier binding, expiry, rotate, revoke, last used), webhooks (endpoints, events, delivery log, replay, auto-disable) — drawn in `SetDev` (#286) |
 | **Apps** | Install with scope consent, configure (on the app's own site, opened from here), uninstall saying what stops — drawn in `SetDev` (#286) |
-| **Support access** | "Allow {partner} support to view my store: On / Off" (on by default), the support access log, and that Shopevy staff can still sign in as a user (USERS-AND-DOMAINS §4.1–4.2) — drawn in `SetAccess` (#286) |
+| **Support access** | "Allow {partner} support to view my store: On / Off" (on by default), the support access log, and that DripFunnel staff can still sign in as a user (USERS-AND-DOMAINS §4.1–4.2) — drawn in `SetAccess` (#286) |
 | **Activity log** | The whole store's log, shoppers included, filter by person, every name a link, export for the **Owner only** (LOGGING §6–7, ACCESS §5.1 `activity.export`). A Manager, who has no Settings, reads the same log as **Store activity** in the user menu, without the export — drawn in `StoreActivity` (#286) |
 
 **Built on #300**: Settings is a screen (`/settings`, `?tab=` per tab), the Owner's (`settings`); anyone else is
@@ -1129,7 +1129,7 @@ plan row that is **Unlimited** (SAAS §6.1) reads "Unlimited" with no bar and is
 limit; buy extra bandwidth; storefront setup by the partner's team where the plan offers it; the **card
 that pays for the plan in a hosted field**, never the shoppers' payments; details on invoices;
 invoices with PDF and export; **Close my store** with "Download my data first" (products, orders,
-customers) and "Move to Free instead". Who charges is the partner or Shopevy on its behalf
+customers) and "Move to Free instead". Who charges is the partner or DripFunnel on its behalf
 (SAAS §7.1) and the screen says which.
 
 **Built on #329 (SAPI 19), part 1**: `subscription` (plan, status, period, a scheduled change, the
@@ -1245,8 +1245,8 @@ ledger wording, the identical sign-up answer, Staff exports, and the screens tha
 
 | The prototype | This release | Kind |
 |---|---|---|
-| Billing says "What you pay Shopevy", lists Shopevy's plans and offers a "Partner · Talk to us" tier; Payment setup says "The card that pays for Shopevy" | The **partner's** plans and name, white label (README §6, SAAS §7.1); no partnership offer inside a merchant portal | rule |
-| Billing's card form | A hosted payment field; a card number never touches Shopevy | rule |
+| Billing says "What you pay DripFunnel", lists DripFunnel's plans and offers a "Partner · Talk to us" tier; Payment setup says "The card that pays for DripFunnel" | The **partner's** plans and name, white label (README §6, SAAS §7.1); no partnership offer inside a merchant portal | rule |
+| Billing's card form | A hosted payment field; a card number never touches DripFunnel | rule |
 | The refund override says "comes off their next payout" | Recorded on the supplier ledger and settled outside (DESIGN-BRIEF 71; #183 left the wording to this card) | rule |
 | Sign-up says "There's already an account for this email" | Identical response whether or not the email has an account (ACCESS §2, README §7) | rule |
 | Sign-in counts down the tries left and shows the paused screen after five wrong passwords | Every wrong password gets the same "don't match" answer; only the right password, during the pause, is told it is paused (ACCESS §2: never reveal an account) | rule |
@@ -1260,7 +1260,7 @@ ledger wording, the identical sign-up answer, Staff exports, and the screens tha
 | Payment setup offers PayPal and Klarna for Germany | The launch regions are India and the US (§1); the DE region stays a prototype control | scope |
 | The sandbox's stock-reason values | The list #183 settled is what DATA-MODEL stores | behaviour, decided |
 | Home shows Staff the returning customers, and a Manager the approval queue | Staff get no returning customers and a Manager no approval queue, withheld by the API (§20 SAPI 18, ACCESS §5.1 `reports.read`, `approve`; #322) | rule |
-| The sign-in and sign-up footer reads Privacy · Help, and every Terms and Privacy link goes to Shopevy's pages | The partner's Privacy, Terms and Help pages from its brand (SAAS §3.4), Terms added to the footer; a page the partner hasn't set is left out, and named without a link in the sign-up and invitation agreement | rule |
+| The sign-in and sign-up footer reads Privacy · Help, and every Terms and Privacy link goes to DripFunnel's pages | The partner's Privacy, Terms and Help pages from its brand (SAAS §3.4), Terms added to the footer; a page the partner hasn't set is left out, and named without a link in the sign-up and invitation agreement | rule |
 
 ---
 
@@ -1422,7 +1422,7 @@ storefront in the shopper's language). The Store API's `gateways` (the region's 
 `connectGateway` (cash on delivery in India, bank transfer with its details) and `disconnectGateway` (never the store's only
 live way to pay, `LAST_METHOD`) are the Owner's (`payments.configure`); `markOrderPaid` is the Owner's and Manager's
 (`orders.mark_paid`). The cron cancels a transfer unpaid after 3 days and gives its stock back.
-**Part 2, Stripe:** `connectStripe` (the address on Stripe to approve Shopevy's app at; Stripe returns to
+**Part 2, Stripe:** `connectStripe` (the address on Stripe to approve DripFunnel's app at; Stripe returns to
 `hooks.<host>/stripe/connect/callback`, which sends the merchant to `/settings/payments?stripe=finish&key=…`, or
 `stripe=cancelled` / `stripe=failed`) and `finishStripeConnect(key)` (the person who started, within 10 minutes) are the
 Owner's; a support session can't. On the Shop API a card provider's `placeOrder` starts the payment first and answers
@@ -1476,7 +1476,7 @@ merchant's own arrangement); on request, `requestPickup` asks once (`PICKUP_ASKE
 (`NOT_BOOKED`). `order` answers each shipment's `courier`, `labelDocumentId`, `pickupRequestedAt`, `pickupDate` and
 `pickupReference`. Decided there: a label is one part's (`ONE_PART`), so a refusal never leaves one parcel bought for
 another; a to-store supplier's hand-off is entered by hand; a to-shopper supplier books only on the store's account
-(`OWN_LABELS` with `label_account = own`, since Shopevy holds only the partner's); a Shiprocket label of an order whose
+(`OWN_LABELS` with `label_account = own`, since DripFunnel holds only the partner's); a Shiprocket label of an order whose
 cash-on-delivery payment is pending goes as cash on delivery, collecting what is due, which Shiprocket remits to the
 store's own account (#1489); since it is collected once, that label must take every unit still to ship (`COD_SPLIT`
 otherwise), and any other label is prepaid. Once delivered, such an order is marked paid when Shiprocket has paid its cash
@@ -1501,7 +1501,7 @@ line's refund covers units that have shipped (unshipped ones go back by cancelli
 the line unless an amount is named, or money only with 0 units, up to what the line's shipped units are worth; `extra` is the store's alone (delivery, goodwill). One
 refund an owner: the store refunds its own lines, a supplier its own, and the store a supplier's only with `override`, which
 `supplierLedger(supplierId)` records against the supplier (the supplier's own ledger and balance for a supplier, settled
-outside Shopevy). A return is refunded only once received, and is done once all of it is. The money goes back on the
+outside DripFunnel). A return is refunded only once received, and is done once all of it is. The money goes back on the
 order's payment: the card provider's refund (`PROVIDER_UNAVAILABLE` or `PROVIDER_REFUSED` keep nothing), or the store's own
 hand for cash and transfers; `restock` puts shipped units back as "Returned", the store's own and a to-shopper supplier's (a
 to-store supplier counts its own once the store sends them back). `order` answers its `returns` and `refunds`, a supplier
@@ -1693,7 +1693,7 @@ and bearer tokens included); the rows name the cases easiest to miss.
 - ~~**May Staff export an offer's codes?**~~ **No: Owner and Manager** (decided 2026-10-05). ~~`offers.export` is proposed for Owner and Manager only
   (ACCESS §5.1, §13) *(confirm)*.~~
 - ~~**Stripe Tax for merchants' US checkouts**~~ **On the merchant's own account through Stripe Connect** (decided 2026-10-05); a US store taking payments only through PayPal enters its own state rates (decided 2026-10-05 on #337). ~~*(decide)*: through the merchant's own connected Stripe
-  account or Shopevy's (whose account is then the tax-calculation vendor, with its cost and
+  account or DripFunnel's (whose account is then the tax-calculation vendor, with its cost and
   nexus), and what a US store taking payments only through PayPal uses (THIRD-PARTY-ACCESS §2.7).~~
 - ~~What the storefront shows while the store is **past due** (SAAS §4.2 *(ask)*)~~ **It keeps selling** (decided 2026-10-05); its suppliers keep
   working (decided 2026-10-05 on #337).

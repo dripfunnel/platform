@@ -155,8 +155,8 @@ checking, deploying, live, failed, rolled back).
    publish, the pushed commit fetched from GitHub for a `repo` one (#968), or of the live build's own source bundle
    otherwise (none: `no_source`), and the build checks the run's
    `commit` out of it. The snapshot is core's `catalogueSnapshotSchema`: the store as the Shop API's `store` reads it,
-   the live address (the store's primary host, `{slug}.<SHOP_DOMAIN>` until a domain is connected, §6: none is `no_address`), the
-   "Powered by" line unless the partner's rule turns it off (it reads "Powered by Shopevy" with the Shopevy mark), the validator's context, the CSP's inputs and the build's asset folder on
+   the live address (the store's primary host, `{slug}.<SHOP_DOMAIN>` until a domain is connected, §6: none is `no_address`), the partner's
+   "Powered by" brand unless it is off, the validator's context, the CSP's inputs and the build's asset folder on
    `sf-assets.<SHOP_DOMAIN>`, and *since #324* the store's published, due posts, newest first, at most 500 (none while
    the plan has no blog): each one's address, title, search title and description, author, date and cover, so the
    build writes its page with its head and Article data (storefront ARCHITECTURE §8). *Since #1011*, for a build whose

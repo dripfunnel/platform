@@ -520,7 +520,7 @@ Three plan keys (SAAS.md §6.1), added on #838 (migration 0359), off and 0 in ev
   orders still looking for a rider stay as they are.
 
 **Enterprise only, set up by hand** (decided 2026-10-22): both are off in every listed plan, and
-Shopevy staff turn them on for one store, with its riders limit, as that store's override in the
+DripFunnel staff turn them on for one store, with its riders limit, as that store's override in the
 admin console (`store_limit_override`, SAAS.md §6.1), once the merchant's Enterprise arrangement is
 agreed. There is no Enterprise plan on the pricing page and nothing to buy in the portal.
 **Not yet possible** (#838): `store_limit_override` holds amounts only and is set from the partner
