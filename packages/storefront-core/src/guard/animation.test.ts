@@ -17,7 +17,7 @@ const island = (body: string, imports = 'animate, motion, useAnimate, useMotionV
     "'use client'",
     `import { ${imports} } from 'motion/react'`,
     "import { useRef } from 'react'",
-    "import { useStorefront } from '@dripfunnel/storefront-core/theme'",
+    "import { useStorefront } from '@shopevy/storefront-core/theme'",
     'export const Motion = () => {',
     '  const { t } = useStorefront()',
     '  const own = useRef<HTMLDivElement>(null)',
@@ -30,7 +30,7 @@ const island = (body: string, imports = 'animate, motion, useAnimate, useMotionV
 const css = (text: string): ThemeFile => ({ path: 'src/theme/styles/motion.module.css', content: text })
 const note = (className: string): ThemeFile => ({
   path: 'src/theme/components/Note.tsx',
-  content: `import { useStorefront } from '@dripfunnel/storefront-core/theme'\n\nexport const Note = () => {\n  const { t } = useStorefront()\n  return <p className="${className}">{t('pages.home.title')}</p>\n}\n`,
+  content: `import { useStorefront } from '@shopevy/storefront-core/theme'\n\nexport const Note = () => {\n  const { t } = useStorefront()\n  return <p className="${className}">{t('pages.home.title')}</p>\n}\n`,
 })
 const reveal: ThemeFile = { path: 'src/theme/styles/theme.css', content: '@theme {\n  --animate-reveal: reveal linear both;\n}\n\n@keyframes reveal {\n  from {\n    clip-path: inset(0 0 100% 0);\n    background-color: #f4efe8;\n  }\n}\n' }
 

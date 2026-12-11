@@ -22,7 +22,7 @@ them at the end.
 2. Show it in a page or component with core's `ThemeImage`, its words from the content like any other text:
 
    ```tsx
-   import { ThemeImage, useStorefront } from '@dripfunnel/storefront-core/theme'
+   import { ThemeImage, useStorefront } from '@shopevy/storefront-core/theme'
 
    const { t } = useStorefront()
    <ThemeImage src="haldi-home.webp" alt={t('pages.home.bannerAlt')} ratio={1.5} />

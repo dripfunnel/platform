@@ -127,14 +127,14 @@ The admin console is for insiders, so it may use platform terms, but it uses the
 | **Merchant** | the Owner membership of a store | The business that pays for the store. |
 | **Vendor** | a vendor in a store; its rows carry `seller_id` (UI word: "Supplier") | A supplier inside a store. The admin console shows counts, rarely individuals. |
 | **Portal** | `apps/ui/store` and the Store API, on the partner's portal host | What merchants and vendors sign in to, shown in the brand's look. |
-| **Storefront** | per-store public repo holding the AI-written theme on `@dripfunnel/storefront-core`, built by its GitHub Actions workflow, served from R2 by one edge Worker (live) on `{slug}.my-store.one` or the merchant's domain, with the preview on `{slug}-preview.my-store.one` | What shoppers see. A store may use its own frontend instead. |
+| **Storefront** | per-store public repo holding the AI-written theme on `@shopevy/storefront-core`, built by its GitHub Actions workflow, served from R2 by one edge Worker (live) on `{slug}.my-store.one` or the merchant's domain, with the preview on `{slug}-preview.my-store.one` | What shoppers see. A store may use its own frontend instead. |
 | **Plan** | engine `plan` table, per partner | What a merchant buys. Each brand has its own plan list. |
 | **Entitlement** | engine `entitlement` rows on a plan, enforced on the server | One feature or limit inside a plan (on/off, a limit, or a meter). |
 | **Wholesale price** | partner contract terms (release: decide) | What Shopevy charges the partner per store or per plan. |
 | **Retail price** | the partner's plan prices | What the partner charges its merchant. |
 | **Subscription status** | the store's subscription status, from Stripe Billing | Trial · Active · Past due · Cancelled · Suspended. |
 | **Template** | the storefront template (`templates/storefront`) | The code a store's storefront repo starts from. |
-| **Template version** | the `@dripfunnel/storefront-core` version a store repo uses | How up to date a store's storefront is (docs/storefront/ARCHITECTURE.md §7). |
+| **Template version** | the `@shopevy/storefront-core` version a store repo uses | How up to date a store's storefront is (docs/storefront/ARCHITECTURE.md §7). |
 | **Job** | engine `job` table, written by Workflows and Queues | Background work: provisioning, domains, builds, publishing. |
 | **Sign in as** | support access session (USERS-AND-DOMAINS §4.1) | A staff member viewing a merchant's portal for support, under the merchant's consent. |
 
@@ -191,7 +191,7 @@ why it shapes the interface. The engine is specified in
    staff or partner decision).
 9. **The storefront is a repo per store** created from the template, its theme written by
    the AI behind walls and gates and its commerce logic in the published
-   `@dripfunnel/storefront-core` package (docs/storefront/ARCHITECTURE.md). Every AI change runs
+   `@shopevy/storefront-core` package (docs/storefront/ARCHITECTURE.md). Every AI change runs
    in the platform's **Cloudflare Containers**; every build runs in the store's public repo on
    GitHub Actions, passes a full gate there, and goes live by an atomic switch of the store's
    build in R2, with automatic rollback (decided 2026-10-08 on #470; builds and hosting
@@ -559,7 +559,7 @@ rollouts and no build internals. First release:
 - L1. Template versions across all stores, with drift ("132 stores are 3+ versions behind"),
   **pinned stores** (an upgrade failed) and **stores on the baseline theme** (a security fix
   their theme couldn't take), each with the reason.
-- L2. **Rollouts** of a `@dripfunnel/storefront-core` upgrade: canary group, then percentages,
+- L2. **Rollouts** of a `@shopevy/storefront-core` upgrade: canary group, then percentages,
   with pause and roll back; per-store gate result (passed, migrated by the agent, pinned,
   baseline) (§3 fact 9). **Built on #1312** ([FIRST-RELEASE.md](FIRST-RELEASE.md) §11a), with start and resume, each
   store's error code, and a badge and a warning while a rollout is paused.

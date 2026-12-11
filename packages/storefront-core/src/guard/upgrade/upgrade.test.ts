@@ -3,8 +3,8 @@ import { applyCodemods, baselineWithOwn, changesBetween, pinCore } from './apply
 import { codemodSchema, compareVersions, coreUpgradeNotes, notesBetween, upgradeNoteSchema, type Codemod, type UpgradeNote } from './notes'
 
 const theme = new Map([
-  ['src/theme/pages/HomePage.tsx', "import { Price } from '@dripfunnel/storefront-core/theme'\nexport const HomePage = () => <Price />\n"],
-  ['src/theme/components/Card.tsx', "import { Price } from '@dripfunnel/storefront-core/theme'\n"],
+  ['src/theme/pages/HomePage.tsx', "import { Price } from '@shopevy/storefront-core/theme'\nexport const HomePage = () => <Price />\n"],
+  ['src/theme/components/Card.tsx', "import { Price } from '@shopevy/storefront-core/theme'\n"],
   ['src/theme/styles/page.module.css', '.page { color: var(--ink); }\n'],
   ['content/en/pages.json', '{"home":{"title":"Hi"}}\n'],
 ])
@@ -72,7 +72,7 @@ describe('the codemods', () => {
 
   it('puts the size chart link into a Classic product page made before 0.14.0, once (#1462)', () => {
     const file = 'src/theme/pages/ProductPage.tsx'
-    const page = "import { Breadcrumbs, Price, RichText, useProduct, useStorefront } from '@dripfunnel/storefront-core/theme'\n<Options page={page} />\n            <p className={styles.stock} role=\"status\">\n"
+    const page = "import { Breadcrumbs, Price, RichText, useProduct, useStorefront } from '@shopevy/storefront-core/theme'\n<Options page={page} />\n            <p className={styles.stock} role=\"status\">\n"
     const css = '.price {\n  color: var(--ink);\n}\n\n.stock {\n  margin: 0;\n  color: var(--ink-soft);\n  font-size: 14px;\n}\n'
     const old = new Map([[file, page], ['src/theme/styles/product.module.css', css]])
     const codemods = notesBetween('0.13.0', '0.14.0', coreUpgradeNotes).flatMap((n) => n.codemods)
@@ -89,7 +89,7 @@ describe('the codemods', () => {
 
   it('leaves a theme whose markup or styles are not the shipped ones as it is (#1462)', () => {
     const custom = new Map([
-      ['src/theme/pages/ProductPage.tsx', "import { Price } from '@dripfunnel/storefront-core/theme'\n<Options page={page} />\n<Stock />\n"],
+      ['src/theme/pages/ProductPage.tsx', "import { Price } from '@shopevy/storefront-core/theme'\n<Options page={page} />\n<Stock />\n"],
       ['src/theme/styles/product.module.css', '.stock {\n  margin: 0;\n}\n'],
     ])
     const codemods = notesBetween('0.13.0', '0.14.0', coreUpgradeNotes).flatMap((n) => n.codemods)
@@ -119,9 +119,31 @@ describe('the codemods', () => {
   })
 
   it('pins core exactly and keeps the rest of package.json', () => {
-    const pinned = JSON.parse(pinCore('{"name":"sf-x","dependencies":{"@dripfunnel/storefront-core":"1.0.0","react":"19"},"private":true}', '1.1.0')) as Record<string, unknown>
-    expect(pinned).toEqual({ name: 'sf-x', dependencies: { '@dripfunnel/storefront-core': '1.1.0', react: '19' }, private: true })
+    const pinned = JSON.parse(pinCore('{"name":"sf-x","dependencies":{"@shopevy/storefront-core":"1.0.0","react":"19"},"private":true}', '1.1.0')) as Record<string, unknown>
+    expect(pinned).toEqual({ name: 'sf-x', dependencies: { '@shopevy/storefront-core': '1.1.0', react: '19' }, private: true })
     expect(() => pinCore('[]', '1.1.0')).toThrow()
+  })
+
+  it('pins core under its new name and drops the old one (#1996)', () => {
+    const pinned = JSON.parse(pinCore('{"dependencies":{"@dripfunnel/storefront-core":"4.0.0","react":"19"}}', '4.1.0')) as Record<string, unknown>
+    expect(pinned).toEqual({ dependencies: { react: '19', '@shopevy/storefront-core': '4.1.0' } })
+  })
+
+  it('drops the old name from every dependency list, also when the store holds both names', () => {
+    const repo = '{"dependencies":{"@dripfunnel/storefront-core":"4.0.0","@shopevy/storefront-core":"4.0.0"},"devDependencies":{"@dripfunnel/storefront-core":"4.0.0","vitest":"4"},"peerDependencies":{"@dripfunnel/storefront-core":"*"}}'
+    expect(JSON.parse(pinCore(repo, '4.1.0'))).toEqual({ dependencies: { '@shopevy/storefront-core': '4.1.0' }, devDependencies: { vitest: '4' }, peerDependencies: {} })
+  })
+
+  it('renames a store’s imports of core’s old name on its way to 4.1.0, and leaves new ones alone', () => {
+    const before = new Map([
+      ['src/theme/pages/HomePage.tsx', "import { Price } from '@dripfunnel/storefront-core/theme'\nexport const HomePage = () => <Price />\n"],
+      ['src/theme/components/Card.tsx', "import { Price } from '@shopevy/storefront-core/theme'\n"],
+      ['content/en/pages.json', '{"note":"@dripfunnel/storefront-core/theme"}\n'],
+    ])
+    const after = applyCodemods(before, notesBetween('4.0.0', '4.1.0').flatMap((n) => n.codemods))
+    expect(after.get('src/theme/pages/HomePage.tsx')).toBe("import { Price } from '@shopevy/storefront-core/theme'\nexport const HomePage = () => <Price />\n")
+    expect(after.get('src/theme/components/Card.tsx')).toBe(before.get('src/theme/components/Card.tsx'))
+    expect(after.get('content/en/pages.json')).toBe(before.get('content/en/pages.json'))
   })
 })
 

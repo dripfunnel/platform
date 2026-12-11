@@ -123,7 +123,7 @@ flowchart LR
 |---|---|
 | **API** | One Cloudflare Worker, GraphQL (Pothos and Yoga), zod at every boundary |
 | **Web apps** | Static SPAs on Cloudflare Pages: Vite, React, TanStack Router |
-| **Storefronts** | Next.js static builds on R2, served by an edge Worker, on `@dripfunnel/storefront-core` |
+| **Storefronts** | Next.js static builds on R2, served by an edge Worker, on `@shopevy/storefront-core` |
 | **Data** | PostgreSQL 18 with row-level security, through Cloudflare Hyperdrive; files on R2 |
 | **Background work** | Cloudflare Queues, Workflows and Cron Triggers, with a transactional outbox |
 | **Mobile** | React Native with Expo |

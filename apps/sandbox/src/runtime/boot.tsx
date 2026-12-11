@@ -28,7 +28,7 @@ import {
   type Catalogue,
   type ThemeRoute,
   type ShopStoreSettings,
-} from '@dripfunnel/storefront-core'
+} from '@shopevy/storefront-core'
 import { routeAt } from './routes'
 
 /** The theme's pages as the bundle's entry exports them, from routes.json (gate/bundle.ts). */

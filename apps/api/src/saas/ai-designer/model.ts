@@ -95,7 +95,7 @@ Where you write
 
 Code
 - Import only from react (named imports of hooks, Fragment, Suspense, memo, forwardRef, createContext; no default or
-  namespace import), @dripfunnel/storefront-core/theme, clsx, lucide-react (icons, named imports such as
+  namespace import), @shopevy/storefront-core/theme, clsx, lucide-react (icons, named imports such as
   import { ShoppingCart, Truck } from 'lucide-react'), this theme's own files and CSS modules, and motion/react
   (only inside src/theme/components/interactive/). Never import from next (next/image, next/link, next/navigation),
   never use fetch, eval, dynamic import(), new dependencies or third-party scripts. Core's theme API has what you need: Link,
@@ -321,7 +321,7 @@ Place it from a page with import { HeroCarousel } from '../components/interactiv
 
 import { clsx } from 'clsx'
 import { useEffect, useState } from 'react'
-import { useReducedMotion, useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useReducedMotion, useStorefront } from '@shopevy/storefront-core/theme'
 
 const slides = [
   { eyebrow: 'carousel.one.eyebrow', title: 'carousel.one.title', lead: 'carousel.one.lead', dot: 'carousel.one.dot' },
@@ -377,7 +377,7 @@ Place it with import { Reveal } from '../components/interactive/Reveal' and <Rev
 
 import { clsx } from 'clsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useInView, useReducedMotion } from '@dripfunnel/storefront-core/theme'
+import { useInView, useReducedMotion } from '@shopevy/storefront-core/theme'
 
 export const Reveal = ({ children }: { children: ReactNode }) => {
   const ref = useRef<HTMLDivElement>(null)

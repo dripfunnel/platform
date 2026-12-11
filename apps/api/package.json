@@ -27,7 +27,7 @@
     "seed": "tsx --env-file-if-exists=.env.local scripts/seed/main.ts",
     "load:delivery": "tsx --env-file-if-exists=.env.local scripts/load/delivery.ts",
     "seed:live-shop": "tsx --env-file-if-exists=.env.local scripts/local/seed-live-shop.ts",
-    "seed:templates": "pnpm --filter @dripfunnel/storefront-core build && tsx --env-file-if-exists=.env.local scripts/local/seed-templates.ts",
+    "seed:templates": "pnpm --filter @shopevy/storefront-core build && tsx --env-file-if-exists=.env.local scripts/local/seed-templates.ts",
     "dev-env:attach": "tsx --env-file-if-exists=.env.local scripts/dev-env/main.ts",
     "session": "tsx --env-file-if-exists=.env.local scripts/session/main.ts",
     "release:record": "tsx scripts/release/record.ts",
@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260926.1",
-    "@dripfunnel/storefront-core": "workspace:*",
+    "@shopevy/storefront-core": "workspace:*",
     "@types/node": "^26.6.3",
     "tsx": "^4.23.15",
     "wrangler": "^4.163.0"

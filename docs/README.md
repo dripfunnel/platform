@@ -27,7 +27,7 @@ its clients; everything runs on Cloudflare, with Postgres on PlanetScale (featur
 | **Admin console** | `apps/ui/admin` | `admin.dripfunnel.ai` | Shopevy staff: Super admin, Partner manager, Support, Finance, Engineer on call, Read-only | Admin API | [ui/admin/](ui/admin/README.md) |
 | **Partner console** | `apps/ui/platform` | `platform.dripfunnel.ai` | Partner users: Owner, Admin, Support, Finance, Read-only | Platform API | [ui/platform/](ui/platform/README.md) |
 | **Merchant portal** | `apps/ui/store` | each partner's portal host, e.g. `store.<partnerdomain>` | Merchant Owner, Manager, Staff; vendors: Stock only, Products and stock, Products, stock and their orders | Store API | [ui/store/](ui/store/README.md) |
-| **Storefront** | one public repo per store, from `templates/storefront` + `@dripfunnel/storefront-core` | `{slug}.my-store.one`, the merchant's domain; preview on `{slug}-preview.my-store.one` | Shoppers | Shop API | [storefront/](storefront/ARCHITECTURE.md) |
+| **Storefront** | one public repo per store, from `templates/storefront` + `@shopevy/storefront-core` | `{slug}.my-store.one`, the merchant's domain; preview on `{slug}-preview.my-store.one` | Shoppers | Shop API | [storefront/](storefront/ARCHITECTURE.md) |
 
 All five APIs live in one Worker, `apps/api`: [api/](api/README.md). The fifth, the Delivery API for
 riders, is specified in [api/DELIVERY.md](api/DELIVERY.md) *(proposed)*.

@@ -1,6 +1,6 @@
 import type { Browser, Page } from 'playwright-core'
-import { consentStorageKey } from '@dripfunnel/storefront-core'
-import { gateWidths, smokeProductSlug, smokeShop, smokeShopper, type CatalogueSnapshot, type SmokeRun } from '@dripfunnel/storefront-core/guard'
+import { consentStorageKey } from '@shopevy/storefront-core'
+import { gateWidths, smokeProductSlug, smokeShop, smokeShopper, type CatalogueSnapshot, type SmokeRun } from '@shopevy/storefront-core/guard'
 import { headersOf } from './check'
 import { fileFor, serveFolders, typeOf, type Served } from './serve'
 

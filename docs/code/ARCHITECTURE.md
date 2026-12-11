@@ -21,7 +21,7 @@ Before: 2026-10-09 (the sandbox image published on `ghcr.io` for store builds, p
 |---|---|---|
 | **All server code lives in `apps/api`**, as folders, not packages | ~30 workspace packages in 8 layers | One Worker uses it, so nothing needs a package boundary, a version or a build. Layers stay, as folders enforced by lint (../api/README.md §4). |
 | **`apps/ui/shared/` only for code a second app needs**; today browser code the SPAs share | Shared packages in advance | No speculative sharing. Code moves into `shared/` the moment a second app needs it, and not before. |
-| **One published package, `@dripfunnel/storefront-core`**, because the AI writes store repos' themes | Publishing SDKs, UI or tooling | It is the only code running outside this repo. It includes the Shop API client, the sealed components, the store repos' TypeScript and lint presets, the validator and the gate suites (`./guard`), so a store's theme depends on exactly one of our packages. |
+| **One published package, `@shopevy/storefront-core`**, because the AI writes store repos' themes | Publishing SDKs, UI or tooling | It is the only code running outside this repo. It includes the Shop API client, the sealed components, the store repos' TypeScript and lint presets, the validator and the gate suites (`./guard`), so a store's theme depends on exactly one of our packages. |
 | **`storefront-core` depends on nothing else in this repo** | Importing `shared/` | A published package can't depend on unpublished code. It carries its own small helpers; the duplication is deliberate and small. |
 | **Apps talk to the API only through its GraphQL schemas**, generated into `apps/api/schema/*.graphql` and committed | Importing server types into clients | The SPAs and `storefront-core` type their operations from the schema files, so no client can pull in server code, and CI sees every schema change as a diff. |
 | **Cross-layer imports in `apps/api` use `#layer/...` aliases** (`package.json` `imports`, e.g. `#core/config`); relative paths only inside a layer | Relative paths everywhere; TypeScript `paths` | Standard Node resolution that TypeScript, wrangler and Vitest all understand, and a lint rule can check the layer from the import alone. |
@@ -102,11 +102,12 @@ Module details: `../storefront/ARCHITECTURE.md` §2.1. Its Shop API operations a
 - **Publishing** (`.github/workflows/release.yml`, built on #303): every push to `main` runs
   core's gates; if core's version isn't on GitHub Packages yet, the workflow packs core once
   (`scripts/release/publish.mjs`), attests that tarball, then publishes **the same file** and
-  tags it `@dripfunnel/storefront-core@<version>` on the commit whose change set that version (a missing
+  tags it `@shopevy/storefront-core@<version>` on the commit whose change set that version (a missing
   tag is added on a later run; only the current version is checked, so a version bumped again
   before its tag landed stays untagged and is tagged by hand).
   A failed attestation publishes nothing, and `0.0.0`, the version before the first release
-  card, is never published.
+  card, is never published. A version tagged `@dripfunnel/storefront-core@<version>` (core's name up to 4.0.0, #1996)
+  counts as released, so `main` publishes again only after a release card bumps it.
 - **Dev channel** (#761): every push to `dev` publishes `<version>-dev.<run number>` under the `dev` dist-tag
   (`main` publishes under `latest`). The stamp is written inside the run only; a dev build gets no git tag,
   but its ghcr.io build image (store repos' builds pull it, LIVE-SHOP §4 step 5), a tag in dev's Cloudflare registry (dev.yml writes the newest digest into `env.dev`'s `containers` entry at deploy, #790), a `core_release` row in **dev's** database and, from dev.yml once the API is deployed, a rollout of the newest such build to dev's stores (`release:record`, `release:rollout`, SAAS §10; #1205). Prod's database only ever records `main`'s releases. Dev builds are the one exception to the `0.0.0` rule: the tag is
@@ -133,7 +134,7 @@ Module details: `../storefront/ARCHITECTURE.md` §2.1. Its Shop API operations a
 - **Store repos never install it** (decided 2026-10-08 on #470): every build and every AI
   change runs in the **sandbox image** for the store's core version (`apps/sandbox`), which
   the release workflow's `sandbox-image` job builds after publishing and pushes to Cloudflare's registry (studios)
-  and to `ghcr.io` as `ghcr.io/dripfunnel/storefront-build:<version>` (store repos' builds on GitHub
+  and to `ghcr.io` as `ghcr.io/shopevy/storefront-build:<version>` (store repos' builds on GitHub
   Actions log in with the organisation secret `GHCR_PULL_TOKEN` to pull it, decided on #790; before that the package was to be
   public, decided 2026-10-09, `../storefront/LIVE-SHOP.md` §4), then records its
   Cloudflare digest in `core_release` (built on #482; old versions' images are retired by AI-STUDIO §9's rule, and

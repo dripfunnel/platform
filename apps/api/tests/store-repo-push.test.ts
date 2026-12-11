@@ -29,7 +29,7 @@ const seedRepo = async (storeId: string, name: string, repos: StoreRepos) => {
   await repos.create(name)
   const first = (await repos.head(name)) ?? ''
   const tree = await repos.writeTree(name, null, [
-    { path: 'package.json', content: '{"dependencies":{"@dripfunnel/storefront-core":"1.0.0"}}' },
+    { path: 'package.json', content: '{"dependencies":{"@shopevy/storefront-core":"1.0.0"}}' },
     { path: '.github/workflows/build.yml', content: 'on: workflow_dispatch\n' },
     { path: 'src/theme/pages/OldPage.tsx', content: 'export const OldPage = () => null' },
     // The template's own files under src/theme, outside the allowlist: no theme push writes or removes them.
@@ -201,7 +201,7 @@ describe('the push API', () => {
   })
 
   it('lets the upgrade bot change the pin and keep the theme', async () => {
-    const result = await pushToRepo(deps, { storeId: t.storeA1, key: 'upgrade:1.1.0', reason: { kind: 'upgrade', coreVersion: '1.1.0' }, files: [{ path: 'package.json', content: '{"dependencies":{"@dripfunnel/storefront-core":"1.1.0"}}' }] })
+    const result = await pushToRepo(deps, { storeId: t.storeA1, key: 'upgrade:1.1.0', reason: { kind: 'upgrade', coreVersion: '1.1.0' }, files: [{ path: 'package.json', content: '{"dependencies":{"@shopevy/storefront-core":"1.1.0"}}' }] })
     expect(result.ok).toBe(true)
     const files = github.files(repoOf.A1)
     expect(files?.get('package.json')).toContain('1.1.0')

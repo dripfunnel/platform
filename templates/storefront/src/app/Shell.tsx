@@ -1,6 +1,6 @@
 'use client'
 
-import { createI18n, createShopClient, loadStore, storedShopState, StorefrontProvider, ThemeMediaProvider, type Catalogue, type ShopStoreSettings } from '@dripfunnel/storefront-core'
+import { createI18n, createShopClient, loadStore, storedShopState, StorefrontProvider, ThemeMediaProvider, type Catalogue, type ShopStoreSettings } from '@shopevy/storefront-core'
 import { useEffect, useState, type ReactNode } from 'react'
 import { storeConfig } from '../../store.config'
 

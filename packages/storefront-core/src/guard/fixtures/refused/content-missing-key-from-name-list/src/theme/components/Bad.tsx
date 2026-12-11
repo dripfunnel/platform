@@ -1,4 +1,4 @@
-import { useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useStorefront } from '@shopevy/storefront-core/theme'
 
 const names = ['pages.home.title', 'pages.home.subtitle'] as const
 

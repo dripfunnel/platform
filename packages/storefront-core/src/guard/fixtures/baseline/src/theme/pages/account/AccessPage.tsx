@@ -1,4 +1,4 @@
-import { useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useStorefront } from '@shopevy/storefront-core/theme'
 import { Shell } from '../../components/Shell'
 import styles from '../../styles/page.module.css'
 

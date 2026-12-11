@@ -1,4 +1,4 @@
-# @dripfunnel/storefront-core
+# @shopevy/storefront-core
 
 ## 4.0.0
 

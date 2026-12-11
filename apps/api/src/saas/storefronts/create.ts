@@ -109,7 +109,7 @@ const storeConfigFile = (publicStoreKey: string) =>
 const pinnedPackage = (skeletonPackage: string, repo: string, core: string): string => {
   const pkg = JSON.parse(skeletonPackage) as Record<string, unknown>
   const dependencies = typeof pkg['dependencies'] === 'object' && pkg['dependencies'] !== null ? pkg['dependencies'] : {}
-  return `${JSON.stringify({ ...pkg, name: repo, dependencies: { ...dependencies, '@dripfunnel/storefront-core': core } }, null, 2)}\n`
+  return `${JSON.stringify({ ...pkg, name: repo, dependencies: { ...dependencies, '@shopevy/storefront-core': core } }, null, 2)}\n`
 }
 
 // Read only by a clone's `next dev` (templates/storefront/next.config.ts): the store's own free address.

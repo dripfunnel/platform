@@ -83,7 +83,7 @@ jobs:
               curl -sSf --max-time 120 --retry 3 -o "$IN/live/$path" "$url"
             done
           fi
-          { echo "COMMIT=$commit"; echo "IMAGE=ghcr.io/dripfunnel/storefront-build:$core"; echo "STRICT=$strict"; } >> "$GITHUB_ENV"
+          { echo "COMMIT=$commit"; echo "IMAGE=ghcr.io/shopevy/storefront-build:$core"; echo "STRICT=$strict"; } >> "$GITHUB_ENV"
           echo "fetch: done"
       - name: pull
         # The only step that holds the ghcr token (LIVE-SHOP §3 step 3): it logs in, pulls the image fetch named and logs out.
@@ -93,7 +93,7 @@ jobs:
           GHCR_USER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
-          [[ "$IMAGE" =~ ^ghcr\.io/dripfunnel/storefront-build:[0-9]+\.[0-9]+\.[0-9]+(-dev\.[0-9]+)?$ ]] || { echo "pull: refused"; exit 1; }
+          [[ "$IMAGE" =~ ^ghcr.io/shopevy/storefront-build:[0-9]+\.[0-9]+\.[0-9]+(-dev\.[0-9]+)?$ ]] || { echo "pull: refused"; exit 1; }
           echo "::add-mask::$GHCR_TOKEN"
           docker login ghcr.io -u "$GHCR_USER" --password-stdin <<<"$GHCR_TOKEN" > /dev/null
           pulled=0; docker pull -q "$IMAGE" > /dev/null || pulled=$?

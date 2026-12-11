@@ -1,3 +1,3 @@
-import { storefront } from '@dripfunnel/storefront-core/eslint'
+import { storefront } from '@shopevy/storefront-core/eslint'
 
 export default storefront

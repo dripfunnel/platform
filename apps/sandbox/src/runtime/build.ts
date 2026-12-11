@@ -18,10 +18,10 @@ const reexport = (spec: string) => {
 const sources: Readonly<Record<string, () => string>> = {
   react: () => reexport('react'),
   'jsx-runtime': () => reexport('react/jsx-runtime'),
-  theme: () => "export * from '@dripfunnel/storefront-core/theme'\n",
+  theme: () => "export * from '@shopevy/storefront-core/theme'\n",
   clsx: () => "export * from 'clsx'\n",
   // motion with the shopper's reduced motion kept by core (storefront ARCHITECTURE §3.4; #1245).
-  motion: () => "export * from '@dripfunnel/storefront-core/motion'\n",
+  motion: () => "export * from '@shopevy/storefront-core/motion'\n",
 }
 
 const virtual: Plugin = {

@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { collectionPath, contentAddresses, coreRoutes, jsonLdText, moneySchema, productPath, recordedAnswer, routeAddresses, seoFor, storeHead, textOfRichText, type Seo, type SeoInput, type ThemeRoute, type ThemeRoutes } from '@dripfunnel/storefront-core'
-import { fallbackPath, indexable, isVersionPath, type CatalogueSnapshot, type PageRoute, type SnapshotCatalogue } from '@dripfunnel/storefront-core/guard'
+import { collectionPath, contentAddresses, coreRoutes, jsonLdText, moneySchema, productPath, recordedAnswer, routeAddresses, seoFor, storeHead, textOfRichText, type Seo, type SeoInput, type ThemeRoute, type ThemeRoutes } from '@shopevy/storefront-core'
+import { fallbackPath, indexable, isVersionPath, type CatalogueSnapshot, type PageRoute, type SnapshotCatalogue } from '@shopevy/storefront-core/guard'
 
 // The live site's pages and the files around them (storefront ARCHITECTURE §4.2, §8; LIVE-SHOP §4 step 6, and §5 step 6
 // for `_edge.json`): the build writes them and the check step reads the same plan, so a missing page is one the gate names.

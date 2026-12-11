@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { isThemePath as coreThemePath } from '@dripfunnel/storefront-core/guard'
+import { isThemePath as coreThemePath } from '@shopevy/storefront-core/guard'
 import { isThemePath } from '../paths'
 import { overBudget, weigh } from './budgets'
 import { bundle } from './bundle'
@@ -77,7 +77,7 @@ describe('one Tailwind version', () => {
     expect(dependencies('packages/storefront-core/package.json').dependencies['tailwindcss']).toMatch(/^\d+\.\d+\.\d+$/)
     const template = dependencies('templates/storefront/package.json')
     expect(Object.keys({ ...template.dependencies, ...template.devDependencies }).filter((n) => n.includes('tailwind'))).toEqual([])
-    expect(readFileSync(`${repoRoot}templates/storefront/postcss.config.mjs`, 'utf8')).toContain("'@dripfunnel/storefront-core/postcss'")
+    expect(readFileSync(`${repoRoot}templates/storefront/postcss.config.mjs`, 'utf8')).toContain("'@shopevy/storefront-core/postcss'")
   })
 
   it('lets a theme write its theme.css wherever core’s guard does', () => {

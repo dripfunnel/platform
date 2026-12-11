@@ -1,8 +1,8 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { inlineHashes, studioCsp, studioFramePage } from '@dripfunnel/storefront-core'
-import { compareVersions, coreUpgradeNotes, type GuardContext, type UpgradeNote } from '@dripfunnel/storefront-core/guard'
+import { inlineHashes, studioCsp, studioFramePage } from '@shopevy/storefront-core'
+import { compareVersions, coreUpgradeNotes, type GuardContext, type UpgradeNote } from '@shopevy/storefront-core/guard'
 import { isRepoPath, isRefreshedPath, isThemeMediaPath, isThemePath } from './paths'
 import { Workspace, NotLoaded } from './workspace'
 

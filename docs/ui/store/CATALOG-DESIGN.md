@@ -407,7 +407,7 @@ From the first order, Change is gone and the API refuses (`MAIN_CURRENCY_LOCKED`
     decided in the engine's data model.
     - Its photos are ordinary assets on R2.
     - Per-language text follows the translation model (§3 facts 18, 21).
-    - The **storefront must render it**: that is `@dripfunnel/storefront-core` work (the locked
+    - The **storefront must render it**: that is `@shopevy/storefront-core` work (the locked
       core, not the AI-editable theme), so the portal must not offer a module the store's core
       version cannot show.
 29. **A size chart is reusable, not per product.** Sellers make one "Men's shirts" chart and use

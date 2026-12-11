@@ -325,7 +325,7 @@ promotions tests before relying on it.
       single-use codes or restricts the audience. Not listed: single-use and reminder
       codes, codes beyond the store's 50 newest shared ones, and "add ₹X more" hints (a later card).
     - The engine computing a product's price after automatic offers for the Shop API, and
-      `@dripfunnel/storefront-core` showing "Sale −20%" badges and crossed-out prices, are
+      `@shopevy/storefront-core` showing "Sale −20%" badges and crossed-out prices, are
       engine and storefront requirements, `(release: decide)`. The storefront may display
       them but never assert them (PLATFORM-PROMPT §5.5).
     - **A "was / now" price on the product page is regulated** (EU Omnibus: the lowest price
@@ -687,7 +687,7 @@ Items marked `(release: decide)` are engine requirements whose release is open (
 ### Q. Shareable links
 
 - Q1. "Copy link": a storefront URL that applies the code on arrival (`?code=SUMMER20`).
-  Storefront work in `@dripfunnel/storefront-core` with the Shop API: `(release: decide)`.
+  Storefront work in `@shopevy/storefront-core` with the Shop API: `(release: decide)`.
 - Q2. Link to a specific product or collection with the code attached.
 
 ### R. Customers screen links

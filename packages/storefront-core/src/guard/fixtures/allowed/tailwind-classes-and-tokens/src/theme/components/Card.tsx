@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useStorefront } from '@shopevy/storefront-core/theme'
 
 export const Card = ({ tone, open }: { tone: 'quiet' | 'loud'; open: boolean }) => {
   const { t } = useStorefront()

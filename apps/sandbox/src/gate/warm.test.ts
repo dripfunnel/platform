@@ -2,7 +2,7 @@ import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { GuardContext } from '@dripfunnel/storefront-core/guard'
+import type { GuardContext } from '@shopevy/storefront-core/guard'
 import { Workspace, type ChangeResult } from '../workspace'
 import { build, validate } from './index'
 import { laneOf } from './lanes'
@@ -69,7 +69,7 @@ describe('the lanes, chosen from the diff', () => {
 
   it('sends anything else to the full gate: code, a component’s className, a condition, words, routes', () => {
     expect(laneOf(theme(), [edit(home, '<section className={styles.hero}>', '<section className={styles.hero} id="top">')])).toBe('full')
-    const page = { path: 'src/theme/pages/Demo.tsx', content: "import { clsx } from 'clsx'\nimport { Link } from '@dripfunnel/storefront-core/theme'\nexport const Demo = ({ v }: { v: 'a' | 'b' }) => <Link href=\"/\" className=\"p-4\">{clsx(v === 'a' && 'p-2')}</Link>\n" }
+    const page = { path: 'src/theme/pages/Demo.tsx', content: "import { clsx } from 'clsx'\nimport { Link } from '@shopevy/storefront-core/theme'\nexport const Demo = ({ v }: { v: 'a' | 'b' }) => <Link href=\"/\" className=\"p-4\">{clsx(v === 'a' && 'p-2')}</Link>\n" }
     const before = new Map([[page.path, page.content]])
     expect(laneOf(before, [{ path: page.path, content: page.content.replace('"p-4"', '"p-6"') }])).toBe('full')
     expect(laneOf(before, [{ path: page.path, content: page.content.replace("v === 'a'", "v === 'c'") }])).toBe('full')

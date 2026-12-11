@@ -16,7 +16,7 @@ const context: GuardContext = { locales: ['en', 'hi'], usedPaths: [], mediaIds: 
 
 const card = (className: string): ThemeFile => ({
   path: 'src/theme/components/Note.tsx',
-  content: `import { useStorefront } from '@dripfunnel/storefront-core/theme'\n\nexport const Note = () => {\n  const { t } = useStorefront()\n  return (\n    <p\n      className="${className}">{t('pages.home.title')}</p>\n  )\n}\n`,
+  content: `import { useStorefront } from '@shopevy/storefront-core/theme'\n\nexport const Note = () => {\n  const { t } = useStorefront()\n  return (\n    <p\n      className="${className}">{t('pages.home.title')}</p>\n  )\n}\n`,
 })
 const at = (result: { problems: { file: string | null; line: number | null; rule: string }[] }) => result.problems.map((p) => ({ file: p.file, line: p.line, rule: p.rule }))
 

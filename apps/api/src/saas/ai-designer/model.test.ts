@@ -3,7 +3,7 @@ import type { AiAnswer, AiProvider, AiTurn, CanonicalMessage, CanonicalTool } fr
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { validateTheme, type GuardContext, type ThemeFile } from '@dripfunnel/storefront-core/guard'
+import { validateTheme, type GuardContext, type ThemeFile } from '@shopevy/storefront-core/guard'
 import { carouselExample, designModel, revealExample, maxBuildToolCalls, maxLookups, maxPhotoLookups, maxToolCalls, readAsk, referenceText, rules, type DesignBrief, type DesignTools } from './model'
 import type { StoreLookups, StoreSummary } from './summary'
 import type { FileEdit } from '#saas/studio/index'
@@ -567,7 +567,7 @@ describe('the rules the prompt states against the validator', () => {
     [component('Untyped', "export function f(x) { return x }\n"), 'code/dom-walking'],
     [component('Clock', "export const f = () => Date.now()\n"), 'code/browser-global'],
     [component('ClientInPage', "'use client'\nexport const X = () => <div />\n", false), 'code/use-client-outside-interactive'],
-    [component('OpenKeys', `${"import { useStorefront } from '@dripfunnel/storefront-core/theme'"}\n${keys}\nexport const X = () => { const { t } = useStorefront(); return <div>{slides.map((s) => <p key={s.title}>{t(s.title)}</p>)}</div> }\n`), 'code/t-key-not-literal'],
+    [component('OpenKeys', `${"import { useStorefront } from '@shopevy/storefront-core/theme'"}\n${keys}\nexport const X = () => { const { t } = useStorefront(); return <div>{slides.map((s) => <p key={s.title}>{t(s.title)}</p>)}</div> }\n`), 'code/t-key-not-literal'],
     [styles('Bare', '.a { opacity: 1; }\nh2 { margin: 0; }\n'), 'css/selector-not-scoped'],
     [styles('Layer', '.a { z-index: 100; }\n'), 'css/z-index'],
     [styles('Import', '@import "x.css";\n.a { opacity: 1; }\n'), 'css/at-rule-not-allowed'],
@@ -582,7 +582,7 @@ describe('the rules the prompt states against the validator', () => {
     [component('Scarcity', 'export const X = () => <p>Only 3 left in stock</p>\n', false), 'content/scarcity'],
   ]
   const allowed: ThemeFile[] = [
-    component('Slides', `${"import { useStorefront } from '@dripfunnel/storefront-core/theme'"}\n${keys} as const\nexport const X = () => { const { t } = useStorefront(); return <div>{slides.map((s) => <p key={s.title}>{t(s.title)}</p>)}</div> }\n`),
+    component('Slides', `${"import { useStorefront } from '@shopevy/storefront-core/theme'"}\n${keys} as const\nexport const X = () => { const { t } = useStorefront(); return <div>{slides.map((s) => <p key={s.title}>{t(s.title)}</p>)}</div> }\n`),
     component('Classes', "import { clsx } from 'clsx'\nexport const X = ({ open }: { open: boolean }) => <div className={clsx('flex gap-4 p-6 group md:grid min-[720px]:p-8 transition-colors [transition:opacity_300ms] z-[99] [&::part(price)]:text-[#222] m-0 border-0 size-6', open && 'bg-[#222] text-white group-hover:opacity-90')} />\n", false),
     styles('Colours', '.a { transition: transform 300ms, opacity 300ms, background-color 300ms, box-shadow 300ms; }\n.a:hover { opacity: .9; }\n.a::before { content: ""; }\n@media (min-width: 900px) { .a > h2 { margin: 0; } }\n.b { z-index: 99; }\n'),
     component('Label', 'export const X = () => <label>Size guide</label>\n'),

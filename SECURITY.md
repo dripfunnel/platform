@@ -8,7 +8,7 @@ Email **contact@dripfunnel.com** with "Security" in the subject, and include:
 
 - what the problem is and what an attacker could do with it;
 - the steps to reproduce it, against a local setup ([docs/setup/local.md](docs/setup/local.md)) where you can;
-- the commit (`git rev-parse --short HEAD`) or the `@dripfunnel/storefront-core` version;
+- the commit (`git rev-parse --short HEAD`) or the `@shopevy/storefront-core` version;
 - whether you'd like to be credited, and under what name.
 
 We'll confirm we got your report, keep you updated while we fix it, and agree with you when the
@@ -35,4 +35,4 @@ Shopevy is multi-tenant, so the most serious problems are those that cross a bou
 ## Supported versions
 
 Fixes land on `dev` and ship with the next release from `main`. For
-`@dripfunnel/storefront-core`, the latest released version gets security fixes.
+`@shopevy/storefront-core`, the latest released version gets security fixes.

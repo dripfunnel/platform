@@ -54,7 +54,7 @@ describe('the AI designer’s worked scroll reveal with scripts off', () => {
     const need = createRequire(import.meta.url)
     const theme = { useInView: () => false, useReducedMotion: () => false }
     const exported: { Reveal?: (p: { children: unknown }) => unknown } = {}
-    new Function('require', 'exports', code)((name: string) => (name === '@dripfunnel/storefront-core/theme' ? theme : need(name)), exported)
+    new Function('require', 'exports', code)((name: string) => (name === '@shopevy/storefront-core/theme' ? theme : need(name)), exported)
     const react = need('react')
     const html = need('react-dom/server').renderToString(react.createElement(exported.Reveal, null, react.createElement('p', null, 'words')))
     expect(html).toContain('words')

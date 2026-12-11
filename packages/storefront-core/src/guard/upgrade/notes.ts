@@ -39,6 +39,16 @@ export type UpgradeNote = z.infer<typeof upgradeNoteSchema>
  * "Releases"); a release with no entry needs no codemod.
  */
 export const coreUpgradeNotes: readonly UpgradeNote[] = [
+  // #1996 (minor): the next release, so every store below it is renamed; its release card adds its own notes.
+  {
+    version: '4.1.0',
+    kind: 'minor',
+    security: false,
+    notes: [
+      'Core is published as @shopevy/storefront-core (#1996). The codemod renames every import of @dripfunnel/storefront-core/theme; the old name still builds as the same module until then.',
+    ].join('\n'),
+    codemods: [{ kind: 'replace', paths: ['src/theme/**/*.tsx', 'src/theme/**/*.ts'], find: '@dripfunnel/storefront-core/theme', replace: '@shopevy/storefront-core/theme' }],
+  },
   // #1919: 4.0.0 ships #1903's customisation questions, with #1917's invoice codemods and #1914's cart codemods again.
   {
     version: '4.0.0',

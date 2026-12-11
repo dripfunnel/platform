@@ -1,6 +1,6 @@
 'use client'
 
-import { useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useStorefront } from '@shopevy/storefront-core/theme'
 
 const pin = (target) => target
 export const Bad = () => {

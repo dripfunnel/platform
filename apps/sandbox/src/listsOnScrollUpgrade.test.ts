@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { applyCodemods, coreUpgradeNotes, notesBetween } from '@dripfunnel/storefront-core/guard'
+import { applyCodemods, coreUpgradeNotes, notesBetween } from '@shopevy/storefront-core/guard'
 import { themeDir } from './test/themeDir'
 
 // #1570: the 3.0.0 codemods bring scroll-loading lists to a store made before them.

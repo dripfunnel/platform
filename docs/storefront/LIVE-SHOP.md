@@ -197,7 +197,7 @@ checking, deploying, live, failed, rolled back).
    permissions are `id-token: write` and nothing else.
    - **Networking off:** the AI-written code (the static build, and the theme in the headless
      browser) runs only inside a `docker run --network none` container of
-     `ghcr.io/dripfunnel/storefront-build:<core version>`, with an allowlisted environment: no
+     `ghcr.io/shopevy/storefront-build:<core version>`, with an allowlisted environment: no
      `GITHUB_TOKEN`, no `ACTIONS_*` variables and no OIDC request URL. Inputs are mounted
      read-only, and one output folder is writable.
    - The runner steps around the container are the locked workflow's own code. They alone use
