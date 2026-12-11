@@ -12,6 +12,9 @@ import { brandSample } from './api/sample'
 import { applyBrand } from './brand/applyBrand'
 import { setBrand } from './brand/current'
 import { routeTree } from './routeTree.gen'
+import { startTracking } from './tracking/tracking'
+
+startTracking()
 
 const router = createRouter({ routeTree })
 

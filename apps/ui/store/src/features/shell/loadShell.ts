@@ -7,6 +7,7 @@ import { holdsSupportSession } from '../../api/supportSession'
 import { partnerConsoleUrl } from '../../partnerConsole'
 import { badgesOf, readShell, seatOf, storesFrom, type Acting, type Me, type StoreChoice, type StoreState } from '../../api/shell'
 import type { NavBadgeSource, Seat } from '../../nav'
+import { identifyOnce } from '../../tracking/tracking'
 
 export interface ShellSearch {
   as?: string | undefined
@@ -80,6 +81,7 @@ export const loadShell = async (search: ShellSearch, here: string): Promise<Shel
   if (!data.myStores) throw new ApiError('EMPTY_RESPONSE', 'The API returned no stores.')
   try {
     const stores = await storesFrom(data.myStores)
+    identifyOnce(me.id, me.email, me.acting.plan?.name)
     return { me, acting: me.acting, seat, stores, state: data.storeState, badges: badgesOf(data.navBadges), inSupport: false }
   } catch (error) {
     if (isApiError(error, 'FORBIDDEN')) throw forget()

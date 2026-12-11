@@ -6,6 +6,7 @@ import { loadProfile, loadSessions, type Profile, type SignedInSession } from '.
 import { harnessEnabled } from '../../harness'
 import { messages } from '../../messages'
 import { Appearance } from './Appearance'
+import { Cookies } from './Cookies'
 import { Details } from './Details'
 import { MyActivity } from './MyActivity'
 import { PasswordCard } from './PasswordCard'
@@ -57,6 +58,7 @@ export const ProfileScreen = () => {
           <PasswordCard changedAt={view.profile.passwordChangedAt} onChanged={load} onToast={setToast} />
           <TwoStep key={forced ?? 'live'} profile={view.profile} onChanged={load} onToast={setToast} initialSetup={sample?.setup ?? null} />
           <Appearance saved={view.profile.theme} onSaved={saved} onFailed={() => setToast(messages.auth.notConnected)} />
+          <Cookies />
           <Sessions sessions={view.sessions} onEnded={load} onToast={setToast} />
           <MyActivity storeNames={storeNames} sample={sample?.activity} />
         </>

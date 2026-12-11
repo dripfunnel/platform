@@ -21,7 +21,7 @@ controls reach the states. `designs/DF Store Pricing.dc.html` says what each pla
 which is what the portal's plan gates and upgrade prompts follow. The prototype decides
 **behaviour**, `docs/` decides **scope and rules** ([../../README.md](../../README.md) §3).
 
-Last updated: 2026-12-01 (#1356: a join asked again after signing in, not answered from before). Before: 2026-11-25 (#1717: a supplier shows and hides its own product). Before: 2026-11-09 (#1367: a supplier sees its own lines' answers in either shipping mode, the access table's Orders row). Before: 2026-11-02 (#1008: 2-factor optional for everyone, Owners included, My profile, the settled 2-factor question). Before: 2026-11-01 (#1112: `/support/enter`, §6). Before: 2026-11-01 (#1111: the shell's reads in one request). Before: 2026-10-05.
+Last updated: 2026-12-11 (#1986: ad tracking on www.shopevy.com, §6). Before: 2026-12-01 (#1356: a join asked again after signing in, not answered from before). Before: 2026-11-25 (#1717: a supplier shows and hides its own product). Before: 2026-11-09 (#1367: a supplier sees its own lines' answers in either shipping mode, the access table's Orders row). Before: 2026-11-02 (#1008: 2-factor optional for everyone, Owners included, My profile, the settled 2-factor question). Before: 2026-11-01 (#1112: `/support/enter`, §6). Before: 2026-11-01 (#1111: the shell's reads in one request). Before: 2026-10-05.
 
 | Document | Covers |
 |---|---|
@@ -216,6 +216,23 @@ The shared structure is in [../README.md](../README.md) §2. On top of it:
 - **Regional by default**: every screen that differs by region is designed for a US, an EU
   and an Indian store; tax words, units and formats come from the store's settings.
 - **Phone first**: every screen works at 360 px, with camera upload for photos.
+- **Ad tracking on `www.shopevy.com` only** (#1986): `src/tracking/` loads the attribution
+  collector (`funnel-collect…/s.js`) and Google Tag Manager `GTM-MFMTTRCQ` on that host and
+  nowhere else, and never in a tab opened through `/support/enter` or `/impersonate/enter`
+  (staff sessions), reloads included. A visitor whose browser time zone is India's
+  (`Asia/Kolkata`) is tracked by default (decided 2026-12-10 on #1978). Anyone else sees a
+  consent bar with Accept and Reject of equal weight, and nothing loads until they accept. The
+  choice is kept in `localStorage` (`df-tracking`), and My profile's Cookies card changes it
+  at any time; withdrawing it after the scripts loaded sends the collector `consent('denied')`, puts GTM's
+  consent mode to denied, and the portal sends no further event. Calls made before the collector loads are
+  queued and replayed. The funnel's events:
+  - `signup`, once, when a sign-up's last step succeeds (the store, or the number's code);
+  - `identify(id, { email, plan })` when the shell opens a store, again only when one of them
+    changes: `s.js` hashes the email in the
+    browser, and `plan` is the acting store's plan name, left out when it has none;
+  - `activated` with `feature: 'first_product'`, when a user's first new product saves, once per
+    user (`df-activated:<userId>`).
+  Every call uses `window.funnel?.`, so it does nothing when nothing loaded.
 
 ```
 apps/ui/store/src/

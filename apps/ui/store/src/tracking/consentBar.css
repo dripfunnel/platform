@@ -1,0 +1,25 @@
+.df-consent-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--df-space-3);
+  padding: var(--df-space-3) var(--df-space-4);
+  background: var(--df-color-surface);
+  border-top: 1px solid var(--df-color-border);
+  color: var(--df-color-text);
+  font-size: 14px;
+}
+
+.df-consent-bar p {
+  margin: 0;
+  max-width: 60ch;
+}
+
+.df-consent-bar__actions {
+  display: flex;
+  gap: var(--df-space-2);
+}

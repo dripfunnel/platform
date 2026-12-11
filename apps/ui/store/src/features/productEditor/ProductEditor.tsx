@@ -29,6 +29,7 @@ import { LanguageTabs, languageTabId } from '../common/LanguageTabs'
 import { todoCount, TranslationView } from './TranslationView'
 import { MarketPrices, PricesAbroad } from './PricesAbroad'
 import { editorSample, editorStates } from './editorStates'
+import { trackActivated } from '../../tracking/tracking'
 import './editor.css'
 
 const words = messages.editor
@@ -391,6 +392,7 @@ export const ProductEditor = () => {
         setSaving(false)
         return
       }
+      if (isNew) trackActivated(shell.me.id)
       // Saved. From here nothing may offer to save it again as new: the form is the product at its new revision,
       // its counts still to save.
       setShowProblems(false)
