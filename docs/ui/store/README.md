@@ -219,13 +219,15 @@ The shared structure is in [../README.md](../README.md) §2. On top of it:
 - **Ad tracking on `www.shopevy.com` only** (#1986): `src/tracking/` loads the attribution
   collector (`funnel-collect…/s.js`) and Google Tag Manager `GTM-MFMTTRCQ` on that host and
   nowhere else, and never in a tab opened through `/support/enter` or `/impersonate/enter`
-  (staff sessions), reloads included. A visitor whose browser time zone is India's
-  (`Asia/Kolkata`) is tracked by default (decided 2026-12-10 on #1978). Anyone else sees a
-  consent bar with Accept and Reject of equal weight, and nothing loads until they accept. The
-  choice is kept in `localStorage` (`df-tracking`), and My profile's Cookies card changes it
-  at any time; withdrawing it after the scripts loaded sends the collector `consent('denied')`, puts GTM's
-  consent mode to denied, and the portal sends no further event. Calls made before the collector loads are
-  queued and replayed. The funnel's events:
+  (staff sessions), reloads included. Consent is the collector's: its own cookie banner (turned on
+  for this key in the collector's setup) asks Accept or Reject, keeps the choice in its `_fnl_c`
+  cookie and passes it to GTM as a Consent Mode v2 update. The portal sets only the default, as a
+  `consent default` command before GTM loads: granted for a browser on India's time zone
+  (`Asia/Kolkata`, decided 2026-12-10 on #1978), which also sets `data-consent="granted"` on the
+  collector, and denied everywhere else. While denied the collector sets no cookie, drops
+  `identify` and sends events without ids, and GTM's tags hold. My profile's Cookies card opens
+  the banner again (`funnel.showConsent()`). Calls made before the collector loads are queued and
+  replayed. The funnel's events:
   - `signup`, once, when a sign-up's last step succeeds (the store, or the number's code);
   - `identify(id, { email, plan })` when the shell opens a store, again only when one of them
     changes: `s.js` hashes the email in the
