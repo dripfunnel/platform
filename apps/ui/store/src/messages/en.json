@@ -408,6 +408,12 @@
     "BLOCKED_WHILE_IMPERSONATING": "Support can’t change this while signed in as {user}.",
     "PARTNER_ENTERS_THIS_ITSELF": "{partner} enters this itself."
   },
+  "trackingConsent": {
+    "label": "Cookie choice",
+    "text": "We’d like to use cookies to learn which ads and links bring people here. You can say no, and everything still works.",
+    "accept": "Accept",
+    "reject": "Reject"
+  },
   "staffSession": {
     "impersonating": "Impersonating {user}",
     "impersonatingDetail": "({role}, {where}) · Support session by {staff}",

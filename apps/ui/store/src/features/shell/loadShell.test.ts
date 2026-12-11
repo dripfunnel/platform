@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { ApiError, type FieldError } from '@dripfunnel/shared/graphql'
 import { isRedirect } from '@tanstack/react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -52,6 +53,27 @@ describe('loadShell', () => {
     rememberActing({ storeId: 's1', supplierId: null })
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it('names the person to the attribution snippet with their email and the store’s plan (#1986)', async () => {
+    const identify = vi.fn()
+    vi.stubGlobal('funnel', { identify, track: vi.fn(), consent: vi.fn() })
+    answer({ me: me({ ...acting, plan: { id: 'pl1', name: 'Growth' } }), myStores: onePage })
+    await outcome()
+    answer({ me: me(acting), myStores: onePage })
+    await outcome()
+    expect(identify.mock.calls).toEqual([
+      ['u1', { email: 'farhan@example.com', plan: 'Growth' }],
+      ['u1', { email: 'farhan@example.com' }],
+    ])
+  })
+
+  it('names nobody in a support session (#1986)', async () => {
+    const identify = vi.fn()
+    vi.stubGlobal('funnel', { identify, track: vi.fn(), consent: vi.fn() })
+    answer({ me: me(acting) }, { myStores: 'BLOCKED_FOR_SUPPORT' })
+    expect((await outcome()).data?.inSupport).toBe(true)
+    expect(identify).not.toHaveBeenCalled()
+  })
 
   it('reads the shell in one request', async () => {
     answer({ me: me(acting), myStores: onePage })

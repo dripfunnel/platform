@@ -80,6 +80,7 @@ export const loadShell = async (search: ShellSearch, here: string): Promise<Shel
   if (!data.myStores) throw new ApiError('EMPTY_RESPONSE', 'The API returned no stores.')
   try {
     const stores = await storesFrom(data.myStores)
+    window.funnel?.identify(me.id, { email: me.email, ...(me.acting.plan && { plan: me.acting.plan.name }) })
     return { me, acting: me.acting, seat, stores, state: data.storeState, badges: badgesOf(data.navBadges), inSupport: false }
   } catch (error) {
     if (isApiError(error, 'FORBIDDEN')) throw forget()
