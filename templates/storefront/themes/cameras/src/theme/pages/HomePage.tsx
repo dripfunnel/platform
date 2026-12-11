@@ -1,4 +1,4 @@
-import { Image, Link, ThemeImage, useCollections, useProducts, useStorefront, type ProductCard as Card } from '@shopevy/storefront-core/theme'
+import { Image, Link, ThemeImage, useCollections, useProducts, useStorefront, type ProductCard as Card } from '@dripfunnel/storefront-core/theme'
 import { HomeExtras } from '../components/HomeExtras'
 import { Layout } from '../components/Layout'
 import { GridPlaceholder, ProductCard } from '../components/ProductCard'

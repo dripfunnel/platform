@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Image, useProductCards, useStorefront, type ContentBlock } from '@shopevy/storefront-core/theme'
+import { Image, useProductCards, useStorefront, type ContentBlock } from '@dripfunnel/storefront-core/theme'
 import { ProductCard } from '../ProductCard'
 import { shop } from '../styles/shop'
 import { content as styles } from '../styles/content'

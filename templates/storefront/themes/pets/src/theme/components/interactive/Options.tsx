@@ -1,6 +1,6 @@
 'use client'
 
-import { OptionPicker, type ProductPage } from '@shopevy/storefront-core/theme'
+import { OptionPicker, type ProductPage } from '@dripfunnel/storefront-core/theme'
 import { product as styles } from '../styles/product'
 
 // Core's picker (#1360): a value out of stock with the other choices made carries `aria-disabled`, which the classes style.

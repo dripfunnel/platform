@@ -1,4 +1,4 @@
-import { Link, SearchField, useCollections, useSearch, useStorefront } from '@shopevy/storefront-core/theme'
+import { Link, SearchField, useCollections, useSearch, useStorefront } from '@dripfunnel/storefront-core/theme'
 import { Layout } from '../components/Layout'
 import { ListingResults } from '../components/ListingResults'
 import { Notice } from '../components/Notice'

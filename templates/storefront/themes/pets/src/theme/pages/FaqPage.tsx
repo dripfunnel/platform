@@ -1,4 +1,4 @@
-import { FaqList, Link, useStorefront } from '@shopevy/storefront-core/theme'
+import { FaqList, Link, useStorefront } from '@dripfunnel/storefront-core/theme'
 import { Layout } from '../components/Layout'
 import { faq as styles } from '../components/styles/faq'
 import { page } from '../components/styles/page'

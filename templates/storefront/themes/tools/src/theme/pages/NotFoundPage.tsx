@@ -1,4 +1,4 @@
-import { Link, useStorefront } from '@shopevy/storefront-core/theme'
+import { Link, useStorefront } from '@dripfunnel/storefront-core/theme'
 import { Layout } from '../components/Layout'
 import { Notice } from '../components/Notice'
 import { shop as styles } from '../components/styles/shop'

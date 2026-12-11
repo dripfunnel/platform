@@ -1,4 +1,4 @@
-import { Link, useStorefront, type Listing } from '@shopevy/storefront-core/theme'
+import { Link, useStorefront, type Listing } from '@dripfunnel/storefront-core/theme'
 import { FilterPanel, ListingBar, MoreOnScroll } from './interactive/Filters'
 import { Retry } from './interactive/Retry'
 import { Notice } from './Notice'

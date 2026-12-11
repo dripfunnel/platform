@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { AddToCart, Link, navigate, useStorefront, useWishlist, type WishlistItem } from '@shopevy/storefront-core/theme'
+import { AddToCart, Link, navigate, useStorefront, useWishlist, type WishlistItem } from '@dripfunnel/storefront-core/theme'
 import { Notice } from '../Notice'
 import { ProductCard } from '../ProductCard'
 import { Retry } from './Retry'

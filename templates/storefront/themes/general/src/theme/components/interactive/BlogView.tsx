@@ -1,6 +1,6 @@
 'use client'
 
-import { Image, Link, useBlog, useLoadOnScroll, useStorefront } from '@shopevy/storefront-core/theme'
+import { Image, Link, useBlog, useLoadOnScroll, useStorefront } from '@dripfunnel/storefront-core/theme'
 import { Notice } from '../Notice'
 import { Retry } from './Retry'
 import { shop } from '../styles/shop'
