@@ -14,6 +14,7 @@ import { draftSubdomain, emptyStoreDraft, StoreFields, storeDraftProblem } from 
 import { startingCountry } from './startingCountry'
 import { googleOutcomeText, signupText, type GoogleOutcome } from './refusals'
 import { looksLikeEmail } from '@dripfunnel/shared/format'
+import { trackSignup } from '../../tracking/tracking'
 
 const words = messages.auth
 const su = words.signup
@@ -217,7 +218,7 @@ export const SignUp = ({ fromGoogle = false, google }: SignUpProps = {}) => {
           if (isRefusal(answer)) return refused(answer)
           setWithNumber(answer.step === 'phone')
           if (answer.step === 'phone') return go({ kind: 'phone', sent: null, channels: answer.codeChannels, store: { countries: view.countries, shopDomain: view.shopDomain } })
-          window.funnel?.track('signup')
+          trackSignup()
           return go({ kind: 'building', enrol: answer.step === 'enrol' })
         }
         if (view.kind === 'phone') {
@@ -225,7 +226,7 @@ export const SignUp = ({ fromGoogle = false, google }: SignUpProps = {}) => {
           if (code.length !== 6) return setError(words.secondFactor.incomplete)
           const answer = await verifySignupPhone(code)
           if (isRefusal(answer)) return refused(answer)
-          window.funnel?.track('signup')
+          trackSignup()
           return go({ kind: 'building', enrol: answer.step === 'enrol' })
         }
       } finally {

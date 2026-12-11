@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { messages } from '../messages'
 import { Cookies } from '../features/profile/Cookies'
 import { ConsentBar } from './ConsentBar'
-import { chooseTracking, choiceInForce, decide, offersChoice, resetTrackingForTests, startTracking, type Visit } from './tracking'
+import { chooseTracking, choiceInForce, decide, identifyOnce, offersChoice, trackActivated, trackSignup, resetTrackingForTests, startTracking, type Visit } from './tracking'
 
 const words = messages.trackingConsent
 const cookieWords = messages.profile.cookies
@@ -103,6 +103,33 @@ describe('changing the choice later (#1986)', () => {
     chooseTracking('granted')
     expect(consent.mock.calls).toEqual([['denied'], ['granted']])
     expect(loaded()).toEqual([collector, gtm])
+  })
+
+  it('puts GTM’s consent mode to denied on withdrawal, and back on a yes', () => {
+    startTracking(visit())
+    chooseTracking('denied')
+    chooseTracking('granted')
+    const updates = ((window as unknown as { dataLayer: unknown[] }).dataLayer).filter((e) => Array.isArray(e) && e[0] === 'consent').map((e) => [...(e as unknown[])])
+    const all = (state: string) => ({ ad_storage: state, ad_user_data: state, ad_personalization: state, analytics_storage: state })
+    expect(updates).toEqual([['consent', 'update', all('denied')], ['consent', 'update', all('granted')]])
+  })
+
+  it('sends no signup, identify or activated once the visitor has said no, with the collector still loaded', () => {
+    startTracking(visit())
+    const track = vi.fn()
+    const identify = vi.fn()
+    window.funnel = { identify, track, consent: vi.fn() }
+    chooseTracking('denied')
+    trackSignup()
+    identifyOnce('u1', 'farhan@example.com', 'Growth')
+    trackActivated('u1')
+    expect(track).not.toHaveBeenCalled()
+    expect(identify).not.toHaveBeenCalled()
+    chooseTracking('granted')
+    identifyOnce('u1', 'farhan@example.com', 'Growth')
+    trackActivated('u1')
+    expect(identify.mock.calls).toEqual([['u1', { email: 'farhan@example.com', plan: 'Growth' }]])
+    expect(track.mock.calls).toEqual([['activated', { feature: 'first_product' }]])
   })
 
   it('offers the choice on the tracked host only, never in a staff tab, and shows India’s default as Allow', () => {

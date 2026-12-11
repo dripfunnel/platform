@@ -223,7 +223,8 @@ The shared structure is in [../README.md](../README.md) §2. On top of it:
   (`Asia/Kolkata`) is tracked by default (decided 2026-12-10 on #1978). Anyone else sees a
   consent bar with Accept and Reject of equal weight, and nothing loads until they accept. The
   choice is kept in `localStorage` (`df-tracking`), and My profile's Cookies card changes it
-  at any time; withdrawing it after the scripts loaded sends the collector `consent('denied')`. Calls made before the collector loads are
+  at any time; withdrawing it after the scripts loaded sends the collector `consent('denied')`, puts GTM's
+  consent mode to denied, and the portal sends no further event. Calls made before the collector loads are
   queued and replayed. The funnel's events:
   - `signup`, once, when a sign-up's last step succeeds (the store, or the number's code);
   - `identify(id, { email, plan })` when the shell opens a store, again only when one of them

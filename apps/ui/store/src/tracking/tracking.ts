@@ -94,12 +94,21 @@ export const startTracking = (visit: Visit = currentVisit()): Decision => {
   return decision
 }
 
-/** Scripts already loaded can't be unloaded, so a change of mind reaches the collector as a consent call. */
+const consentModes = ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage'] as const
+
+/** Loaded scripts can't be unloaded: a change of mind reaches the collector and GTM's consent mode instead. */
 export const chooseTracking = (choice: Choice) => {
   write(() => localStorage, choiceKey, choice)
-  if (loaded) window.funnel?.consent(choice)
-  else if (choice === 'granted') loadScripts()
+  if (!loaded) {
+    if (choice === 'granted') loadScripts()
+    return
+  }
+  window.funnel?.consent(choice)
+  ;(window as TrackingWindow).gtag?.('consent', 'update', Object.fromEntries(consentModes.map((mode) => [mode, choice])))
 }
+
+/** What the app itself sends: nothing once the visitor has said no, even with the collector still on the page. */
+const funnelIfAllowed = () => (savedChoice() === 'denied' ? undefined : window.funnel)
 
 /** Whether this tab may offer the choice at all: the tracked host, never a staff tab. */
 export const offersChoice = (visit: Visit = currentVisit()) => visit.hostname === trackedHost && !visit.staffTab && !isStaffEntry(visit.pathname)
@@ -111,16 +120,20 @@ let identified = ''
 /** Sent again only when the person, email or plan changes; the shell's loader runs on every navigation. */
 export const identifyOnce = (id: string, email: string, plan: string | undefined) => {
   const key = [id, email, plan ?? ''].join('\n')
-  if (!window.funnel || key === identified) return
+  const funnel = funnelIfAllowed()
+  if (!funnel || key === identified) return
   identified = key
-  window.funnel.identify(id, plan ? { email, plan } : { email })
+  funnel.identify(id, plan ? { email, plan } : { email })
 }
+
+export const trackSignup = () => funnelIfAllowed()?.track('signup')
 
 /** The funnel's Activated stage (#1986): a user's first new product, sent once per user. */
 export const trackActivated = (userId: string) => {
   const key = `df-activated:${userId}`
-  if (!window.funnel || read(() => localStorage, key)) return
-  window.funnel.track('activated', { feature: 'first_product' })
+  const funnel = funnelIfAllowed()
+  if (!funnel || read(() => localStorage, key)) return
+  funnel.track('activated', { feature: 'first_product' })
   write(() => localStorage, key, '1')
 }
 
