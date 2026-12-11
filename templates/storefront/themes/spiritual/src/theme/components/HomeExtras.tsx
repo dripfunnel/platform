@@ -1,4 +1,4 @@
-import { Link, useCollectionProducts, useMenuGroups, useStorefront, type CollectionCard } from '@dripfunnel/storefront-core/theme'
+import { Link, useCollectionProducts, useMenuGroups, useStorefront, type CollectionCard } from '@shopevy/storefront-core/theme'
 import { GridPlaceholder, ProductGrid } from './ProductCard'
 import { extras as styles } from './styles/extras'
 import { shop } from './styles/shop'

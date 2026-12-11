@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Checkbox, PriceRange, Select, useLoadOnScroll, useStorefront, type Listing, type SortKey } from '@dripfunnel/storefront-core/theme'
+import { Checkbox, PriceRange, Select, useLoadOnScroll, useStorefront, type Listing, type SortKey } from '@shopevy/storefront-core/theme'
 import { shop as styles } from '../styles/shop'
 
 /** The filter values and the price range, a sidebar on wide screens and a panel the Filters button opens on narrow ones. */

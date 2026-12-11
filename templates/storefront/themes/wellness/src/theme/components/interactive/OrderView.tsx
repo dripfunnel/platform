@@ -1,6 +1,6 @@
 'use client'
 
-import { Link, OrderSummary, PaymentElement, useOrder, useStorefront } from '@dripfunnel/storefront-core/theme'
+import { Link, OrderSummary, PaymentElement, useOrder, useStorefront } from '@shopevy/storefront-core/theme'
 import { DeliveryTracking } from '../DeliveryTracking'
 import { Notice } from '../Notice'
 import { OrderPill } from '../OrderPill'
