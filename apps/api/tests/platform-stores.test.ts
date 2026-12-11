@@ -189,7 +189,7 @@ describe('the detail', () => {
 
 describe('billing status', () => {
   const set = `mutation($id: ID!, $status: String!) { setStoreBillingStatus(id: $id, status: $status) { ok reason } }`
-  it('is refused while DripFunnel bills, set when the partner bills itself, never on a cancelled store, and logged once', async () => {
+  it('is refused while Shopevy bills, set when the partner bills itself, never on a cancelled store, and logged once', async () => {
     const [store] = await db.sql<{ id: string }[]>`select id from store where partner_id = ${ids.ns} and status = 'active' limit 1`
     const [cancelled] = await db.sql<{ id: string }[]>`select id from store where partner_id = ${ids.ns} and status = 'cancelled' limit 1`
     const finance = callerOf(ids.ns, 'partner-finance', 'Alex Rivera')

@@ -20,7 +20,7 @@ const categorySchema = z.object({
   storeCount: z.number().int().nonnegative(),
   // Its starting template (DATA-MODEL §7.2), set by migration; null for most categories.
   template: z.object({ key: z.string(), name: z.string(), tag: z.string() }).nullable(),
-  // DripFunnel ships built-in sample data for it (DATA-MODEL §7.2), which staff add with one click.
+  // Shopevy ships built-in sample data for it (DATA-MODEL §7.2), which staff add with one click.
   hasDefaultSample: z.boolean().nullable().transform((v) => v === true),
   // Its sample catalog (CATALOG-DESIGN K13a); null when staff haven't added one.
   sample: z

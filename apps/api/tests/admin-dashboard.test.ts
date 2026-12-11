@@ -85,7 +85,7 @@ describe('dashboard(partnerId) (§3)', () => {
     expect(d?.stores.total).toBe(103)
     expect(d?.stores.newThisWeek).toBe(5)
     expect(d?.stores.newThisWeekByPartner).toEqual([
-      { name: 'DripFunnel', count: 2 },
+      { name: 'Shopevy', count: 2 },
       { name: 'Bazaar Cloud', count: 1 },
       { name: 'Kaufladen Digital', count: 1 },
       { name: 'Northstar Commerce', count: 1 },
@@ -105,14 +105,14 @@ describe('dashboard(partnerId) (§3)', () => {
   })
 
   it('partnerId filters every card; an unknown partner means all partners', async () => {
-    const [df] = await db.sql<{ id: string }[]>`select id from partner where name = 'DripFunnel'`
+    const [df] = await db.sql<{ id: string }[]>`select id from partner where name = 'Shopevy'`
     const { data } = await run<Dash>(dashboardQuery, as('staff-super-admin'), { partnerId: df?.id })
     const d = data?.dashboard
     expect(d?.partnerId).toBe(df?.id)
     expect(d?.partners).toEqual({ live: 1, awaiting: 0, draft: 0, paused: 0 })
     expect(d?.awaiting.oldest).toBeNull()
     expect(d?.stores.newThisWeek).toBe(2)
-    expect(d?.stores.newThisWeekByPartner).toEqual([{ name: 'DripFunnel', count: 2 }])
+    expect(d?.stores.newThisWeekByPartner).toEqual([{ name: 'Shopevy', count: 2 }])
     expect(d?.attention).toMatchObject({ pastDue: 2, suspended: 0, setupFailed: 1, setupStuck: 1, total: 4 })
     expect(d?.signups).toEqual({ started: 2, completed: 0, failed: 1, medianSecondsToReady: null })
     const unknown = await run<Dash>(dashboardQuery, as('staff-super-admin'), { partnerId: '00000000-0000-4000-8000-000000000000' })
@@ -145,7 +145,7 @@ describe('dashboard(partnerId) (§3)', () => {
       await service.dashboard(null)
       expect(selects()).toBe(7)
       statements.length = 0
-      const [df] = await db.sql<{ id: string }[]>`select id from partner where name = 'DripFunnel'`
+      const [df] = await db.sql<{ id: string }[]>`select id from partner where name = 'Shopevy'`
       await service.dashboard(df?.id)
       expect(selects()).toBe(8)
       statements.length = 0

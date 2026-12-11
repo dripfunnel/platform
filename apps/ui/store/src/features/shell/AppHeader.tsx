@@ -2,7 +2,7 @@ import { Icon, initials, UserMenu } from '@dripfunnel/shared/ui'
 import { Link } from '@tanstack/react-router'
 import type { Brand } from '../../api/brand'
 import { signOut, type Me, type StoreChoice } from '../../api/shell'
-import logo from '../../assets/dripfunnel-logo-inverse.svg'
+import logo from '../../assets/shopevy-logo-inverse.svg'
 import { fill, messages } from '../../messages'
 import type { Seat } from '../../nav'
 import { StoreSwitcher } from './StoreSwitcher'
@@ -19,7 +19,7 @@ export interface AppHeaderProps {
   onOpenMenu: () => void
 }
 
-// The prototype's header (FIRST-RELEASE.md §3.2): the partner's mark and name, or DripFunnel's logo
+// The prototype's header (FIRST-RELEASE.md §3.2): the partner's mark and name, or Shopevy's logo
 // when the partner has none; the store switcher; Help; the person with My profile, Switch store, Sign out.
 export const AppHeader = ({ me, seat, current, stores, brand, menuOpen, onOpenMenu }: AppHeaderProps) => {
   const sub = seat.side === 'merchant' ? words.roles[seat.role] : (current.seller?.name ?? '')

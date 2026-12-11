@@ -59,7 +59,7 @@ export const entryDto = (row: ActivityRow, storeNames: ReadonlyMap<string, strin
   result: row.result,
   actor: { kind: row.actor_kind, id: row.actor_id, label: row.actor_label },
   onBehalfOf: row.on_behalf_of_label,
-  // "DripFunnel setup" and support-session rows are tagged (FIRST-RELEASE §13).
+  // "Shopevy setup" and support-session rows are tagged (FIRST-RELEASE §13).
   through: row.access_kind,
   storeId: row.store_id,
   // The store's name now, so a row about any of the partner's stores names it (§13).

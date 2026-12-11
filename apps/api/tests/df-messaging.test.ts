@@ -21,7 +21,7 @@ import { ourWhatsAppFor, savedOurWhatsApp, whatsappAccountsFor, whatsappSendsCod
 import { seed } from '../scripts/seed/seed'
 import { createTestDatabase, type TestDatabase } from './support/database'
 
-// Card #1543: DripFunnel's own SMS and WhatsApp accounts set in the admin console, switched on per partner by Admin, the
+// Card #1543: Shopevy's own SMS and WhatsApp accounts set in the admin console, switched on per partner by Admin, the
 // partner choosing whose account sends; through both real schemas, the services and the database.
 
 let db: TestDatabase
@@ -153,7 +153,7 @@ afterAll(async () => {
   await db?.drop()
 })
 
-describe('DripFunnel’s accounts in the admin console', () => {
+describe('Shopevy’s accounts in the admin console', () => {
   it('starts with no account, no route and WhatsApp off, and every partner’s switches off', async () => {
     expect((await admin(listSms, as('staff-read-only'))).data).toEqual({ platformSms: { routes: [{ route: 'india', provider: null, serving: null }, { route: 'rest', provider: null, serving: null }], accounts: [] } })
     expect((await admin(listWhatsApp, as('staff-finance'))).data).toEqual({ platformWhatsApp: { enabled: false, account: null } })
@@ -219,7 +219,7 @@ describe('DripFunnel’s accounts in the admin console', () => {
     expect(rows.filter((r) => r.action !== 'platform.sms_account_tested').every((r) => r.reason === why.reason)).toBe(true)
   })
 
-  it('takes DripFunnel’s WhatsApp: saved checked, on only with code.portal, a rejected test turning it off, removed with it', async () => {
+  it('takes Shopevy’s WhatsApp: saved checked, on only with code.portal, a rejected test turning it off, removed with it', async () => {
     const sa = as('staff-super-admin')
     expect((await admin(onWhatsApp, sa, { enabled: true, ...why })).data?.['setPlatformWhatsAppEnabled']).toEqual({ ok: false, reason: 'NO_ACCOUNT' })
     whatsappVerdict = { status: 'rejected', problem: 'token' }
@@ -245,7 +245,7 @@ describe('DripFunnel’s accounts in the admin console', () => {
 })
 
 describe('who may', () => {
-  it('lets only a Super admin change DripFunnel’s accounts; every other role is refused every write', async () => {
+  it('lets only a Super admin change Shopevy’s accounts; every other role is refused every write', async () => {
     const writes = [
       [saveSms, { ...twilioInput, ...why }],
       [testSms, { provider: 'twilio' }],
@@ -283,7 +283,7 @@ describe('who may', () => {
 })
 
 describe('which account sends', () => {
-  it('gives a partner without its own account no SMS while Admin’s switch is off, and DripFunnel’s once it is on', async () => {
+  it('gives a partner without its own account no SMS while Admin’s switch is off, and Shopevy’s once it is on', async () => {
     expect(await resolveSms(ids.bare, 'rest')).toBeNull()
     expect(await channelsOf(ids.bare, '+16145550100')).toEqual({ whatsapp: false, sms: false })
     expect((await partner(`{ smsAccounts { dripfunnel routes { route provider dripfunnel sender } } }`, ids.bare)).data).toEqual({
@@ -302,14 +302,14 @@ describe('which account sends', () => {
     await db.sql`update partner set sms_enabled = true where id = ${ids.bare}`
   })
 
-  it('lets a partner with its own account and DripFunnel’s choose per route, and honours the choice', async () => {
+  it('lets a partner with its own account and Shopevy’s choose per route, and honours the choice', async () => {
     const own = { provider: 'twilio', accountSid: ownSid, authToken: 'e'.repeat(28) + 'beef', messagingServiceSid: `MG${'e'.repeat(32)}` }
     await db.sql`insert into partner_credential (partner_id, kind, provider, name, key_enc, key_prefix, settings, status, created_by)
       values (${ids.kl}, 'sms', 'twilio', 'Twilio', ${await box.seal(own.authToken)}, '…beef', ${JSON.stringify({ accountSid: own.accountSid, messagingServiceSid: own.messagingServiceSid })}::text::jsonb, 'ok', 'test')`
     const route = (r: string, provider: string | null) => partner<{ setSmsRoute: { ok: boolean; reason: string | null } }>(`mutation($r: String!, $p: String) { setSmsRoute(route: $r, provider: $p) { ok reason } }`, ids.kl, { r, p: provider })
     expect((await route('rest', 'dripfunnel')).data?.setSmsRoute).toEqual({ ok: false, reason: 'DRIPFUNNEL_UNAVAILABLE' })
     await sw(ids.kl, 'sms', true)
-    // With both, its own sends until it chooses DripFunnel's; India, which it has no account for, goes by DripFunnel's.
+    // With both, its own sends until it chooses Shopevy's; India, which it has no account for, goes by Shopevy's.
     expect(await resolveSms(ids.kl, 'rest')).toMatchObject({ accountSid: ownSid })
     expect(await resolveSms(ids.kl, 'india')).toMatchObject({ provider: 'msg91', authKey: msg91Key })
     expect((await route('rest', 'dripfunnel')).data?.setSmsRoute).toEqual({ ok: true, reason: null })
@@ -323,7 +323,7 @@ describe('which account sends', () => {
     expect((await db.sql`select 1 from activity_log where partner_id = ${ids.kl} and action = 'partner.sms_route_set'`).length).toBe(3)
   })
 
-  it('moves a route set to DripFunnel’s back to the partner’s own, or to none, when Admin turns it off, and keeps the choice', async () => {
+  it('moves a route set to Shopevy’s back to the partner’s own, or to none, when Admin turns it off, and keeps the choice', async () => {
     await sw(ids.kl, 'sms', false)
     expect(await resolveSms(ids.kl, 'rest')).toMatchObject({ accountSid: ownSid })
     expect(await resolveSms(ids.kl, 'india')).toBeNull()
@@ -337,7 +337,7 @@ describe('which account sends', () => {
     expect(await resolveSms(ids.bare, 'rest')).toBeNull()
   })
 
-  it('sends a partner without WhatsApp of its own through DripFunnel’s once Admin enables it and the partner turns WhatsApp on', async () => {
+  it('sends a partner without WhatsApp of its own through Shopevy’s once Admin enables it and the partner turns WhatsApp on', async () => {
     const on = (enabled: boolean) => partner<{ setWhatsAppEnabled: { ok: boolean; reason: string | null } }>(`mutation($e: Boolean!) { setWhatsAppEnabled(enabled: $e) { ok reason } }`, ids.bare, { e: enabled })
     expect((await on(true)).data?.setWhatsAppEnabled).toEqual({ ok: false, reason: 'NO_ACCOUNT' })
     await sw(ids.bare, 'whatsapp', true)
@@ -352,7 +352,7 @@ describe('which account sends', () => {
     expect(shown.text).not.toContain(metaToken)
   })
 
-  it('lets a partner with its own WhatsApp choose DripFunnel’s, and goes back to its own when Admin turns DripFunnel’s off', async () => {
+  it('lets a partner with its own WhatsApp choose Shopevy’s, and goes back to its own when Admin turns Shopevy’s off', async () => {
     const settings = { businessAccountId: '700000000000001', phoneNumberId: '700000000000002', language: 'en', templates: { 'code.portal': 'own_code' } }
     await db.sql`insert into partner_credential (partner_id, kind, provider, name, key_enc, key_prefix, settings, status, created_by)
       values (${ids.kl}, 'whatsapp', 'meta', 'WhatsApp', ${await box.seal(ownMetaToken)}, '…0001', ${JSON.stringify(settings)}::text::jsonb, 'ok', 'test')`
@@ -367,12 +367,12 @@ describe('which account sends', () => {
     await sw(ids.kl, 'whatsapp', false)
     expect(await resolveWhatsApp(ids.kl)).toMatchObject({ accessToken: ownMetaToken })
     expect((await partner(`{ whatsAppAccount { dripfunnel choice sender } }`, ids.kl)).data).toEqual({ whatsAppAccount: { dripfunnel: false, choice: 'dripfunnel', sender: 'own' } })
-    // A partner using DripFunnel's alone has no WhatsApp once Admin turns it off; its own switch stays as it set it.
+    // A partner using Shopevy's alone has no WhatsApp once Admin turns it off; its own switch stays as it set it.
     await sw(ids.bare, 'whatsapp', false)
     expect(await resolveWhatsApp(ids.bare)).toBeNull()
     expect((await channelsOf(ids.bare, null)).whatsapp).toBe(false)
     expect((await db.sql<{ whatsapp_enabled: boolean }[]>`select whatsapp_enabled from partner where id = ${ids.bare}`)[0]?.whatsapp_enabled).toBe(true)
-    // DripFunnel's own switch off stops every partner's use of it, whatever Admin enabled.
+    // Shopevy's own switch off stops every partner's use of it, whatever Admin enabled.
     await sw(ids.bare, 'whatsapp', true)
     await admin(onWhatsApp, as('staff-super-admin'), { enabled: false, ...why })
     expect(await resolveWhatsApp(ids.bare)).toBeNull()
@@ -382,7 +382,7 @@ describe('which account sends', () => {
 })
 
 describe('isolation', () => {
-  it('keeps every DripFunnel account row, and the route row, from every console role', async () => {
+  it('keeps every Shopevy account row, and the route row, from every console role', async () => {
     for (const role of ['app_partner', 'app_platform', 'app_request']) {
       for (const query of ['select key_prefix from platform_credential', 'select key_enc from platform_credential', 'select sms_route_rest from platform_messaging']) {
         await expect(
@@ -404,7 +404,7 @@ describe('isolation', () => {
     ).rejects.toThrow(/permission denied/)
   })
 
-  it('shows a partner only its own choice and switches, and sends each partner’s texts through its own account or DripFunnel’s, never another’s', async () => {
+  it('shows a partner only its own choice and switches, and sends each partner’s texts through its own account or Shopevy’s, never another’s', async () => {
     const ns = await partner<{ smsAccounts: { dripfunnel: boolean; routes: { provider: string | null }[]; accounts: unknown[] } }>(`{ smsAccounts { dripfunnel routes { provider } accounts { provider } } }`, ids.ns)
     expect(ns.data?.smsAccounts).toEqual({ dripfunnel: false, routes: [{ provider: null }, { provider: null }], accounts: [] })
     await db.sql`update partner set df_sms_enabled = false where id = ${ids.bare}`
@@ -419,7 +419,7 @@ describe('isolation', () => {
     const accounts = smsDeliveryFor(box)
     if (!accounts) throw new Error('no sms deliverer')
     expect(await relayDue(db.sql, { sms: smsDeliverer(db.sql, accounts, senders, () => at) }, { ...defaultRelayOptions, now: () => at, baseDelayMs: 0 })).toMatchObject({ delivered: 1, dropped: 2 })
-    // Kaufladen chose DripFunnel's for the rest of the world; Northstar and the bare partner have neither theirs nor ours.
+    // Kaufladen chose Shopevy's for the rest of the world; Northstar and the bare partner have neither theirs nor ours.
     expect(used).toEqual([`${ourSid}:+16145550111`])
   })
 })

@@ -174,7 +174,7 @@ builder.mutationFields((t) => ({
     extensions: manage(storeCategoryAudit.updated),
     resolve: async (_, args, ctx) => answered(await signedIn(ctx.storeCategories ?? null).update(String(args.id), args.input, args.reason)),
   }),
-  // DripFunnel's built-in data for the category (0401), checked and its photos copied once (DATA-MODEL §7.2).
+  // Shopevy's built-in data for the category (0401), checked and its photos copied once (DATA-MODEL §7.2).
   addDefaultStoreCategorySample: t.field({
     type: SampleSave,
     args: { categoryId: t.arg.id({ required: true }), reason: t.arg.string({ required: true }) },

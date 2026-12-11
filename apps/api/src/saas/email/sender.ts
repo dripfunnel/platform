@@ -11,7 +11,7 @@ const displayName = (name: string) => {
 /**
  * The addresses to send from, best first (SAAS §3.6): a partner's merchants', vendors' and shoppers' email comes from
  * `no-reply@<its live Email sender>`, then the fallback `no-reply@<label>.<sender domain>` that stands in until that
- * domain is live or when SES refuses it; DripFunnel's own email from `no-reply@<sender domain>` alone.
+ * domain is live or when SES refuses it; Shopevy's own email from `no-reply@<sender domain>` alone.
  */
 export const fromAddresses = (voice: Voice, brand: Brand, senderDomain: string): string[] => {
   const from = (domain: string) => `${displayName(brand.name)} <no-reply@${domain}>`

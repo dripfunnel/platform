@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { buildTheme, useMode } from '../theme'
 
-// Drawn before any provider has a theme, so it takes DripFunnel's own palette in the app's mode. The cause stays out of the screen.
+// Drawn before any provider has a theme, so it takes Shopevy's own palette in the app's mode. The cause stays out of the screen.
 export function StartupError({ title, retryLabel, onRetry }: { title: string; retryLabel: string; onRetry: () => void }) {
   const { colors } = buildTheme(useMode())
   return (

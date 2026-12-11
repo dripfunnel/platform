@@ -9,7 +9,7 @@ const textOf = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&#x27;/g,
 const words: StateWords = {
   empty: {
     title: 'No partners yet',
-    body: 'Partners are the companies that resell DripFunnel under their own brand. Create the first one and invite its owner.',
+    body: 'Partners are the companies that resell Shopevy under their own brand. Create the first one and invite its owner.',
     action: 'Create partner',
   },
   loading: {

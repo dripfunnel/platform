@@ -7,7 +7,7 @@ const names = new Intl.DisplayNames([locale], { type: 'currency' })
 
 export const currencyName = (code: string) => `${code} · ${names.of(code) ?? code}`
 
-/** The countries DripFunnel sells in; the Create partner country list reads them from here. */
+/** The countries Shopevy sells in; the Create partner country list reads them from here. */
 export const countryCodes: readonly string[] = sellingCountryCodes
 
 // A contract may name any of the selling currencies (`sellingCurrencies` in the API's core/countries.ts).

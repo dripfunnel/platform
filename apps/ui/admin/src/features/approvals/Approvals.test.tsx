@@ -20,8 +20,8 @@ const render = async (props: Partial<ApprovalsProps> = {}) => {
 describe('Approvals', () => {
   it('shows who set the partner up and that a second approver is needed, never a reviewer', async () => {
     const text = textOf(await render())
-    expect(text).toContain('Set up by Priya Shah (DripFunnel)')
-    expect(text).toContain('Needs a second approver: anyone at DripFunnel but Priya Shah.')
+    expect(text).toContain('Set up by Priya Shah (Shopevy)')
+    expect(text).toContain('Needs a second approver: anyone at Shopevy but Priya Shah.')
     expect(text.toLowerCase()).not.toContain('reviewer')
   })
 

@@ -347,6 +347,6 @@ describe('refusals', () => {
   it('words a number already taken', () => refuse(new ApiError('PHONE_TAKEN', 'x'), w.refused.PHONE_TAKEN))
   it('words the text limit', () => refuse(new ApiError('RATE_LIMITED', 'x'), w.refused.RATE_LIMITED))
   it('words a plan without own delivery', () => refuse(new ApiError('PLAN_LIMIT', 'x', { key: 'own_delivery', limit: null }), w.refused.notInPlan))
-  it('words the rider limit with its figure', () => refuse(new ApiError('PLAN_LIMIT', 'x', { key: 'riders', limit: 3 }), 'Your plan allows 3 riders. Remove a rider, or ask DripFunnel to raise your limit.'))
+  it('words the rider limit with its figure', () => refuse(new ApiError('PLAN_LIMIT', 'x', { key: 'riders', limit: 3 }), 'Your plan allows 3 riders. Remove a rider, or ask Shopevy to raise your limit.'))
   it('words anything else', () => refuse(new Error('boom'), w.refused.other))
 })

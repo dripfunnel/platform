@@ -12,7 +12,7 @@
     "body": "This screen isn't built yet."
   },
   "brand": {
-    "defaultName": "DripFunnel",
+    "defaultName": "Shopevy",
     "logo": "{name} logo"
   },
   "common": {
@@ -500,7 +500,7 @@
       "UNAVAILABLE": "Own delivery isn’t available for this store yet.",
       "FORBIDDEN": "You can’t change riders.",
       "BLOCKED_FOR_SUPPORT": "Riders can’t be changed in a support session.",
-      "PLAN_LIMIT": "Your plan doesn’t include own delivery or more riders. Remove a rider, or ask DripFunnel to raise your limit.",
+      "PLAN_LIMIT": "Your plan doesn’t include own delivery or more riders. Remove a rider, or ask Shopevy to raise your limit.",
       "READ_ONLY": "Your store is read-only until the bill is paid."
     },
     "delivery": {
@@ -786,7 +786,7 @@
     },
     "whiteLabel": {
       "title": "White-label is on.",
-      "body": "Your customers see your own name everywhere — not DripFunnel."
+      "body": "Your customers see your own name everywhere — not Shopevy."
     },
     "suspended": {
       "title": "This store is suspended.",
@@ -3182,7 +3182,7 @@
       "removed": "{name} removed",
       "notAvailable": {
         "title": "Own delivery isn’t part of your plan",
-        "body": "DripFunnel switches it on for Enterprise stores once it’s agreed."
+        "body": "Shopevy switches it on for Enterprise stores once it’s agreed."
       },
       "title": "Your delivery people",
       "sub": "Your own riders deliver from your locations with your store’s Delivery app. They aren’t the courier partners in Shipping."

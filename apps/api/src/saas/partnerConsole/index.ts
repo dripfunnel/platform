@@ -47,7 +47,7 @@ export interface PartnerStateFacts {
   pausedAt: Date | null
   pauseReason: string | null
   storeCount: number
-  /** Portal or email sender hosts whose records stopped pointing at DripFunnel (§2.3). */
+  /** Portal or email sender hosts whose records stopped pointing at Shopevy (§2.3). */
   brokenHosts: string[]
   setupSession: { staffName: string; endsAt: Date } | null
   /** Who bills the partner's merchants (SAAS §7.1), which decides what Billing shows (§11.4). */
@@ -71,7 +71,7 @@ export interface OnboardingItem {
   key: ChecklistItem
   status: PartnerSetupItemRow['status']
   detail: string | null
-  /** "DripFunnel" for a staff setup session, else the team member's first name. */
+  /** "Shopevy" for a staff setup session, else the team member's first name. */
   doneBy: string | null
   to: ConsoleLink
 }
@@ -127,7 +127,7 @@ export const createPartnerConsoleService = ({ sql, caller, facts, activity, now 
   const navBadges = async (): Promise<NavBadges> => {
     const { counts, failed } = await withScope(sql, context, async (tx) => ({
       counts: await selectNavCounts(tx, partnerId, stuckAfterMinutes, now()),
-      // §2.1: merchants' failed payments, only when DripFunnel bills them.
+      // §2.1: merchants' failed payments, only when Shopevy bills them.
       failed: (await selectBillingMode(tx, partnerId)) === 'dripfunnel' ? await countRetrying(tx, partnerId) : 0,
     }))
     return { storesAttention: counts.stores_attention, brandingSetupLeft: counts.branding_left, domainsWaiting: counts.domains_waiting, billingFailedPayments: failed, supportOpenSessions: counts.support_open }
@@ -154,7 +154,7 @@ export const createPartnerConsoleService = ({ sql, caller, facts, activity, now 
       // A payment item a staff session marked done reads as not done: only the partner enters them.
       const staffDidPartnerItem = row?.done_by_kind === 'staff' && partnerOnlyItems.includes(key)
       const status = !row || staffDidPartnerItem ? 'missing' : row.status
-      const doneBy = status !== 'done' ? null : row?.done_by_kind === 'staff' ? 'DripFunnel' : firstName(row?.done_by_label ?? null)
+      const doneBy = status !== 'done' ? null : row?.done_by_kind === 'staff' ? 'Shopevy' : firstName(row?.done_by_label ?? null)
       return { key, status, detail: staffDidPartnerItem ? null : (row?.detail ?? null), doneBy, to: linkFor[key] }
     })
     const submitted = partner.state !== 'draft'

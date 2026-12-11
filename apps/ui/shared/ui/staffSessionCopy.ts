@@ -29,7 +29,7 @@ export interface StaffSessionFormat {
 const fill = (template: string, values: Record<string, string>): string =>
   template.replace(/\{(\w+)\}/g, (placeholder, key: string) => values[key] ?? placeholder)
 
-// An impersonation says Support and a setup session names DripFunnel (ACCESS.md §8.1, §8.2).
+// An impersonation says Support and a setup session names Shopevy (ACCESS.md §8.1, §8.2).
 export const staffSessionCopy = (words: StaffSessionWords, format: StaffSessionFormat): StaffSessionCopy => ({
   bar: (session, seconds) => {
     const timeLeft = fill(words.endsIn, { time: format.wait(seconds) })

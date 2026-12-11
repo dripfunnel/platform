@@ -37,7 +37,7 @@ const Field = ({ id, label, hint, value, secret, maxLength, reveal, onChange }: 
   )
 }
 
-/** DripFunnel's account with one SMS provider, typed in full on every save: the API reads back no field but the hint. */
+/** Shopevy's account with one SMS provider, typed in full on every save: the API reads back no field but the hint. */
 export const SmsAccountDialog = ({ provider, error, onSave, onCancel }: DialogProps<SmsAccountInput> & { provider: SmsProvider }) => {
   const prefix = useId()
   const [values, setValues] = useState<Partial<Record<SmsField, string>>>({})
@@ -75,7 +75,7 @@ export const SmsAccountDialog = ({ provider, error, onSave, onCancel }: DialogPr
   )
 }
 
-/** DripFunnel's Google Maps key, typed in full on every save: the API reads back only its last four. */
+/** Shopevy's Google Maps key, typed in full on every save: the API reads back only its last four. */
 export const MapsKeyDialog = ({ error, onSave, onCancel }: DialogProps<string>) => {
   const id = useId()
   const [key, setKey] = useState('')
@@ -102,7 +102,7 @@ export const MapsKeyDialog = ({ error, onSave, onCancel }: DialogProps<string>) 
   )
 }
 
-/** DripFunnel's WhatsApp Business account: the IDs and names start as saved; the token is typed again every time. */
+/** Shopevy's WhatsApp Business account: the IDs and names start as saved; the token is typed again every time. */
 export const WhatsAppAccountDialog = ({ current, enabled, error, onSave, onCancel }: DialogProps<WhatsAppAccountInput> & { current: PlatformWhatsAppAccount | null; enabled: boolean }) => {
   const prefix = useId()
   const [businessAccountId, setBusinessAccountId] = useState(current?.businessAccountId ?? '')

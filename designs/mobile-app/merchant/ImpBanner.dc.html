@@ -52,19 +52,19 @@ class Component extends DCLogic {
     if (!this.state.id || !s) return { show: false, over: false };
     const goRet = () => { if (s.ret) location.href = s.ret; else if (history.length > 1) history.back(); else window.close(); };
     const closeL = s.ret ? (s.retL || 'Back') : 'Back';
-    if (s.missing) return { show: false, over: true, oTitle: 'This link no longer works', oBody: 'Staff session links work once, from the DripFunnel admin console. Start a new session there.', close: goRet, closeL };
+    if (s.missing) return { show: false, over: true, oTitle: 'This link no longer works', oBody: 'Staff session links work once, from the Shopevy admin console. Start a new session there.', close: goRet, closeL };
     const live = s.open && s.expAt > this.state.now;
     const role = s.supplier ? s.role + ' for ' + s.supplier : s.role;
     const K = {
       partner: [ 'Impersonating ' + s.user, '(' + role + ', ' + s.where + ') · Support session by ' + s.staff, IC.user ],
       store: [ 'Impersonating ' + s.user, '(' + role + ', ' + s.where + ') · Support session by ' + s.staff, IC.user ],
       supplier: [ 'Impersonating ' + s.user, '(' + role + ', ' + s.where + ') · Support session by ' + s.staff, IC.user ],
-      setup: [ 'Setup session for ' + s.where, '· You’re in as ' + s.staff + ' (DripFunnel)', IC.pen ],
-      support: [ 'Read-only support session on ' + s.where, '· ' + s.staff + ' (DripFunnel)', IC.eye ]
+      setup: [ 'Setup session for ' + s.where, '· You’re in as ' + s.staff + ' (Shopevy)', IC.pen ],
+      support: [ 'Read-only support session on ' + s.where, '· ' + s.staff + ' (Shopevy)', IC.eye ]
     }[s.kind] || [ 'Staff session', '', IC.user ];
     const who = s.kind === 'setup' || s.kind === 'support' ? '' : ' as ' + first(s.user);
     const oTitle = s.how === 'Expired' ? 'Your time' + who + ' is up' : 'This session has ended';
-    const oBody = s.endedBy === 'admin' ? 'It was ended from the DripFunnel admin console. Everything saved stays.' : s.endedBy === 'portal' ? 'You ended it here. The admin console has been updated. Everything saved stays.' : 'The session timed out. Everything saved stays. Start a new one from the admin console if you need more time.';
+    const oBody = s.endedBy === 'admin' ? 'It was ended from the Shopevy admin console. Everything saved stays.' : s.endedBy === 'portal' ? 'You ended it here. The admin console has been updated. Everything saved stays.' : 'The session timed out. Everything saved stays. Start a new one from the admin console if you need more time.';
     return {
       show: live, over: !live, lead: K[0], rest: K[1], icon: K[2], host: s.host, leftL: 'Ends in ' + fLeft(s.expAt - this.state.now),
       end: () => { this.mark('portal', 'Ended by staff'); setTimeout(goRet, 60); }, hasRet: !!s.ret, retL: (s.retL || 'Back') + ' (keeps running)', back: goRet, oTitle, oBody, close: goRet, closeL

@@ -96,7 +96,7 @@ export interface BillingProps {
   onToast: (message: string) => void
 }
 
-// Every partner bills its own merchants (SAAS §7.1, #1743): DripFunnel's invoices, and the Razorpay (#1744) and Stripe (#1943) they bill with.
+// Every partner bills its own merchants (SAAS §7.1, #1743): Shopevy's invoices, and the Razorpay (#1744) and Stripe (#1943) they bill with.
 export const Billing = ({ money, invoices, denied, mayChange, onRefresh, onPdf, onToast }: BillingProps) => {
   if (denied || !money) {
     return (

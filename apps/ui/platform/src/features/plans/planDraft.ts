@@ -55,7 +55,7 @@ const aiModes = planKeyDefs.find((d) => d.key === 'ai_mode')?.choices ?? []
 // AI design prompts are counted only on the plan's own AI (SAAS.md §9 "Whose key"); the editor asks for them on Monthly allowance (#1902).
 export const showsAiPrompts = (draft: PlanDraft) => aiModes[Number(draft.numbers['ai_mode'] ?? '0')] === 'allowance'
 
-// A hidden AI design prompts row saves 0 on the store's own key, and DripFunnel's maximum on Included.
+// A hidden AI design prompts row saves 0 on the store's own key, and Shopevy's maximum on Included.
 const numberFor = (draft: PlanDraft, key: string, ceilings: PlanCeilings) => {
   if (key !== 'ai_prompts' || showsAiPrompts(draft)) return numberOf(draft.numbers[key] ?? '')
   return aiModes[Number(draft.numbers['ai_mode'] ?? '0')] === 'ownKey' ? 0 : (ceilings.amounts['ai_prompts'] ?? UNLIMITED)

@@ -25,14 +25,14 @@ const bar = (session: PortalStaffSession) =>
   textOf(renderToString(<ImpBanner {...copy.bar(session, 90 * 60)} host={session.host} endLabel={copy.end} onEnd={noop} back={{ label: copy.back, href: adminConsoleUrl }} />))
 
 describe('the partner console’s staff-session bar', () => {
-  it('names DripFunnel on a setup session, and Support on an impersonation', () => {
-    expect(bar(setup)).toContain('Setup session for Tallis Studio · You’re in as Maya Ortiz (DripFunnel)')
+  it('names Shopevy on a setup session, and Support on an impersonation', () => {
+    expect(bar(setup)).toContain('Setup session for Tallis Studio · You’re in as Maya Ortiz (Shopevy)')
     expect(bar(impersonation)).toContain('Support session by Neha Rao')
-    expect(bar(impersonation)).not.toContain('DripFunnel')
+    expect(bar(impersonation)).not.toContain('Shopevy')
   })
 
-  it('tells the partner’s team that DripFunnel is setting up the console', () => {
-    expect(textOf(renderToString(<SessionNotice text={copy.notice(setup, 90 * 60)} />))).toContain('DripFunnel is setting up your console: Maya, until')
+  it('tells the partner’s team that Shopevy is setting up the console', () => {
+    expect(textOf(renderToString(<SessionNotice text={copy.notice(setup, 90 * 60)} />))).toContain('Shopevy is setting up your console: Maya, until')
   })
 })
 

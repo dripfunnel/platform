@@ -96,18 +96,18 @@ describe('accepting an invitation', () => {
     expect(text).not.toContain(invite.name)
   })
 
-  it('shows the Owner invitation from DripFunnel with the partner, role and fixed email', async () => {
-    const owner = { partner: 'Kaufladen Digital', role: 'partner-owner', email: 'jonas@kaufladen.de', invitedBy: 'DripFunnel', signedUp: false, secondFactorRequired: false } as const
+  it('shows the Owner invitation from Shopevy with the partner, role and fixed email', async () => {
+    const owner = { partner: 'Kaufladen Digital', role: 'partner-owner', email: 'jonas@kaufladen.de', invitedBy: 'Shopevy', signedUp: false, secondFactorRequired: false } as const
     const text = textOf(await render(<AcceptInvite search={{ token: 'tok' }} loaded={{ ok: true, invitation: owner }} />))
     expect(text).toContain('Join Kaufladen Digital')
-    expect(text).toContain('DripFunnel invited you to be the Owner')
+    expect(text).toContain('Shopevy invited you to be the Owner')
     expect(text).toContain('jonas@kaufladen.de')
     expect(text).toContain('The email can’t be changed')
   })
 
   it('lets a long email wrap inside the card instead of widening it (#1587)', async () => {
     const email = 'firstname.lastname+jewellerystore@example.com'
-    const invitation = { partner: 'Jewellery store', role: 'partner-owner', email, invitedBy: 'DripFunnel', signedUp: false, secondFactorRequired: false } as const
+    const invitation = { partner: 'Jewellery store', role: 'partner-owner', email, invitedBy: 'Shopevy', signedUp: false, secondFactorRequired: false } as const
     expect(textOf(await render(<AcceptInvite search={{ token: 'tok' }} loaded={{ ok: true, invitation }} />))).toContain(email)
     // happy-dom has no layout, so this reads the rule that keeps an unbreakable word from stretching the card's column.
     const css = readFileSync(new URL('./auth.css', import.meta.url), 'utf8').replace(/\s+/g, ' ')
@@ -190,7 +190,7 @@ describe('partner sign-up (SAAS.md §3.2)', () => {
     expect(signedOut).not.toMatch(/google/i)
   })
 
-  it('asks for company, name, work email, a mobile number and a country DripFunnel sells in, with a way back to sign in', async () => {
+  it('asks for company, name, work email, a mobile number and a country Shopevy sells in, with a way back to sign in', async () => {
     const html = await render(<SignUp />)
     const text = textOf(html)
     for (const label of [words.company, words.name, words.email, words.phone, words.phoneHelp, words.country]) expect(text).toContain(label)

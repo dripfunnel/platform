@@ -1,6 +1,6 @@
 # admin
 
-The admin console for DripFunnel staff (DF Admin): a static SPA on Cloudflare Pages at
+The admin console for Shopevy staff (DF Admin): a static SPA on Cloudflare Pages at
 `admin.dripfunnel.ai`, calling the Admin API at `/api`. It manages every partner and platform.
 Guide: [docs/ui/admin/](../../../docs/ui/admin/README.md); design: [CONSOLE-DESIGN.md](../../../docs/ui/admin/CONSOLE-DESIGN.md).
 

@@ -1,7 +1,7 @@
 # DF Store: missing features
 
 This compares the DF Store merchant portal, as designed in this folder, with **Shopify**,
-**Wix eCommerce** and the **first DripFunnel platform**, which was built on a third-party
+**Wix eCommerce** and the **first Shopevy platform**, which was built on a third-party
 commerce framework and has since been removed from the workspace.
 
 Last updated: 2026-11-12 (#1404: a shopper can add or change their mobile number). Before: 2026-11-09 (#1367: customising a product is specified, so it leaves §2.2). Before: 2026-10-28 (#852: the admin store's Delivery app tab, §4). Before: 2026-10-27 (#846: what an order's Delivery panel draws but the first release doesn't have, §4). Before: 2026-10-23 (#854: what the shop app drawing shows but the first release doesn't have, §5). Before: 2026-10-23 (#837: the delivery app and own-delivery drawings, §4). Earlier: 2026-10-05.
@@ -44,7 +44,7 @@ Compared with Shopify and Wix, the biggest gaps are:
 7. **Trust and admin.** There is no activity log, no granular permissions and no profile or
    two-step (2FA) settings.
 
-The first DripFunnel platform already had some of this, through its commerce framework: draft orders,
+The first Shopevy platform already had some of this, through its commerce framework: draft orders,
 order modification, customer groups, customer history, a stock movement ledger, API keys,
 zones, shopper email templates, an audit log, storefront customer accounts and Shiprocket
 fulfilment. **Those features were designed away when the engine was replaced.** They are

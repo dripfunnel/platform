@@ -63,7 +63,7 @@ describe('Partner detail', () => {
 
   it('shows Pause disabled with the reason to a Partner manager, and says why the house partner has none', async () => {
     expect(textOf(await render({ partner: partner('ns', 'staff-partner-manager') }))).toContain('Only a Super admin can pause a partner.')
-    expect(textOf(await render({ partner: partner('df') }))).toContain('DripFunnel is the house partner and can’t be paused.')
+    expect(textOf(await render({ partner: partner('df') }))).toContain('Shopevy is the house partner and can’t be paused.')
   })
 
   it('shows the contract on Overview, or that there is none with Set contract, and the refusal to a role that may not set it', async () => {
@@ -116,9 +116,9 @@ describe('Partner detail', () => {
 
   it('lists the setup checklist with who did each item and the API line for it', async () => {
     const text = textOf(await render())
-    expect(text).toContain('Done by Priya (DripFunnel)')
+    expect(text).toContain('Done by Priya (Shopevy)')
     expect(text).toContain('shop.kaufladen.de is live')
-    expect(text).toContain('Add the bank account DripFunnel pays you into')
+    expect(text).toContain('Add the bank account Shopevy pays you into')
     expect(text).toContain('6 of 8')
     expect(text).toContain('Sent back by Maya Ortiz: Legal pages missing an Impressum')
   })

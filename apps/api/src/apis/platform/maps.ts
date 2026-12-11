@@ -20,7 +20,7 @@ const KeyType = builder.objectRef<Key>('PartnerMapsKey').implement({
 const MapsType = builder.objectRef<Maps>('PartnerMaps').implement({
   fields: (t) => ({
     key: t.field({ type: KeyType, nullable: true, resolve: (m) => m.key }),
-    // Whether DripFunnel's key is there for the partner: Super admin turned it on, Admin let the partner use it, and it is Working; never the key.
+    // Whether Shopevy's key is there for the partner: Super admin turned it on, Admin let the partner use it, and it is Working; never the key.
     dripfunnel: t.exposeBoolean('dripfunnel'),
     // The partner's choice, `own` or `dripfunnel`; null leaves it to its own key, if it has one.
     choice: t.string({ nullable: true, resolve: (m) => m.choice }),

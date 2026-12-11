@@ -63,7 +63,7 @@ beforeAll(async () => {
   db = await createTestDatabase()
   t = await seedTenants(db.sql)
   sites = fakeSites()
-  house = (await db.sql<{ id: string }[]>`insert into partner (name, is_house, country) values ('DripFunnel', true, 'IN') returning id`)[0]?.id ?? ''
+  house = (await db.sql<{ id: string }[]>`insert into partner (name, is_house, country) values ('Shopevy', true, 'IN') returning id`)[0]?.id ?? ''
   for (const role of ['staff-super-admin', 'staff-support'] as const) {
     const [row] = await db.sql<{ id: string }[]>`insert into staff_user (sso_subject, email, name, role_key, status) values (${role}, ${`${role}@dripfunnel.example`}, ${role}, ${role}, 'active') returning id`
     staff.set(role, { id: row?.id ?? '', email: `${role}@dripfunnel.example`, name: role, role })
@@ -245,7 +245,7 @@ describe('a demo whose category’s sample is newer (#1777)', () => {
     const fresh = await demoId()
     expect(fresh).not.toBe(old)
     const [closed] = await db.sql<{ status: string; closed_by_label: string | null }[]>`select status, closed_by_label from store where id = ${old}`
-    expect(closed).toEqual({ status: 'closed', closed_by_label: 'DripFunnel' })
+    expect(closed).toEqual({ status: 'closed', closed_by_label: 'Shopevy' })
     expect(await ownerEmail(old)).toBe('demo-fashion@demo.dripfunnel.invalid')
     expect(await ownerEmail(fresh)).toBe('demo-fashion-2@demo.dripfunnel.invalid')
     expect(await db.sql`select 1 from outbox where store_id = ${fresh} and kind = ${demoTemplateKind}`).toHaveLength(1)

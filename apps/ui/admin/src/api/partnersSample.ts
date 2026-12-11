@@ -73,7 +73,7 @@ const passing: Record<GoLiveCheck, boolean> = { portalHost: true, emailDomain: t
 export const samplePartners: readonly SamplePartner[] = [
   {
     id: 'df',
-    name: 'DripFunnel',
+    name: 'Shopevy',
     house: true,
     kind: 'House partner',
     region: 'Global',
@@ -87,8 +87,8 @@ export const samplePartners: readonly SamplePartner[] = [
       { name: 'Arjun Menon', role: 'Platform lead', email: 'arjun@dripfunnel.com' },
     ],
     history: [event('2024-02-03T00:00:00Z', 'partner.created', 'Arjun Menon'), event('2024-02-03T00:00:00Z', 'partner.approved', 'Arjun Menon')],
-    checklist: allDone('Ravi', 'DripFunnel'),
-    branding: { productName: 'DripFunnel', primaryColor: '#EC844F', accentColor: '#0A2A4A', poweredBy: 'house' },
+    checklist: allDone('Ravi', 'Shopevy'),
+    branding: { productName: 'Shopevy', primaryColor: '#121226', accentColor: '#8B75FF', poweredBy: 'house' },
     domains: domainsFor('dripfunnel.ai', 'store.dripfunnel.ai'),
     aiKeys: [{ name: 'Production', provider: 'anthropic', status: 'ok', isDefault: true, lastTestedAt: '2026-09-28T09:10:00Z' }],
     plans: [
@@ -197,13 +197,13 @@ export const samplePartners: readonly SamplePartner[] = [
     ],
     checklist: [
       { item: 'company', ...done('Jonas', 'Kaufladen Digital', 'Kaufladen Digital GmbH, Berlin') },
-      { item: 'branding', ...done('Priya', 'DripFunnel') },
+      { item: 'branding', ...done('Priya', 'Shopevy') },
       { item: 'portalHost', ...done('Jonas', 'Kaufladen Digital', 'shop.kaufladen.de is live') },
       { item: 'emailSender', ...progress('mail.kaufladen.de: waiting for DNS') },
-      { item: 'plan', ...done('Priya', 'DripFunnel', 'Basis and Plus are priced') },
+      { item: 'plan', ...done('Priya', 'Shopevy', 'Basis and Plus are priced') },
       { item: 'legal', ...done('Jonas', 'Kaufladen Digital') },
       { item: 'paymentMethod', ...done('Jonas', 'Kaufladen Digital') },
-      { item: 'payoutDetails', ...missing('Add the bank account DripFunnel pays you into') },
+      { item: 'payoutDetails', ...missing('Add the bank account Shopevy pays you into') },
     ],
     branding: { productName: 'Kaufladen Shop', primaryColor: '#2A2F8F', accentColor: '#FFCC00', poweredBy: 'on' },
     domains: domainsFor('kaufladen.de', 'shop.kaufladen.de', ['email']),
@@ -257,7 +257,7 @@ export const samplePartners: readonly SamplePartner[] = [
     contacts: [{ name: 'Ben Tallis', role: 'Owner (invited)', email: 'ben@tallis.studio' }],
     history: [event('2026-09-25T00:00:00Z', 'partner.created', 'Maya Ortiz')],
     checklist: [
-      { item: 'company', ...done('Maya', 'DripFunnel', 'Tallis Studio Pty Ltd, Melbourne') },
+      { item: 'company', ...done('Maya', 'Shopevy', 'Tallis Studio Pty Ltd, Melbourne') },
       { item: 'branding', ...missing('Logo, colours and font') },
       { item: 'portalHost', ...progress('shops.tallis.studio: waiting for DNS') },
       ...(['emailSender', 'plan', 'legal', 'paymentMethod', 'payoutDetails'] as const).map((item) => ({ item, ...missing('Not started') })),
@@ -283,9 +283,9 @@ export const samplePartners: readonly SamplePartner[] = [
     contacts: [{ name: 'Freya Lind', role: 'Owner (invitation held)', email: 'freya@nordlicht.media' }],
     history: [event('2026-09-23T00:00:00Z', 'partner.created', 'Priya Shah'), event('2026-09-24T00:00:00Z', 'partner.set_up', 'Priya Shah')],
     checklist: [
-      { item: 'company', ...done('Priya', 'DripFunnel', 'Nordlicht Media AB, Stockholm') },
-      { item: 'branding', ...done('Priya', 'DripFunnel') },
-      { item: 'portalHost', ...done('Priya', 'DripFunnel') },
+      { item: 'company', ...done('Priya', 'Shopevy', 'Nordlicht Media AB, Stockholm') },
+      { item: 'branding', ...done('Priya', 'Shopevy') },
+      { item: 'portalHost', ...done('Priya', 'Shopevy') },
       { item: 'emailSender', ...progress('mail.nordlicht.media: verifying') },
       ...(['plan', 'legal', 'paymentMethod', 'payoutDetails'] as const).map((item) => ({ item, ...missing('Not started') })),
     ],

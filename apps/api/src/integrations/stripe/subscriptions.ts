@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { form, stripeId, stripeRequester, StripeRefused, StripeUnavailable, subscriptionSchema, invoiceSchema, type StripeInvoice, type StripeSubscription } from './api'
 
-// A store's plan on DripFunnel's platform account (SAAS §7.2): its customer, its subscription and a change scheduled
+// A store's plan on Shopevy's platform account (SAAS §7.2): its customer, its subscription and a change scheduled
 // for the period's end. Each write that charges carries the caller's idempotency key, so a retry or a second tab
 // gets Stripe's first answer back instead of a second charge.
 

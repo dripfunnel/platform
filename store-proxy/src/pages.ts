@@ -1,5 +1,5 @@
 // The pages the edge Worker writes itself (storefront LIVE-SHOP.md §5 step 2, PREVIEW.md §5 step 3). None shows store data
-// beyond the shop's own name on its own host, and none carries a DripFunnel contact route (SAAS §4.2).
+// beyond the shop's own name on its own host, and none carries a Shopevy contact route (SAAS §4.2).
 
 type PageKind = 'closed' | 'degraded' | 'missing' | 'noDemo'
 

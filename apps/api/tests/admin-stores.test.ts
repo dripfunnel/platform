@@ -291,7 +291,7 @@ describe('suspend and restore (§5.3, SAAS.md §4.2)', () => {
     expect((await run(restore, as('staff-engineer'), { id: kiko, reason: 'x' })).code).toBe('FORBIDDEN')
   })
 
-  it('suspend stores the merchant-visible reason and who, pauses the storefront and tells the Owner through the outbox with no DripFunnel route; restore returns to the previous status', async () => {
+  it('suspend stores the merchant-visible reason and who, pauses the storefront and tells the Owner through the outbox with no Shopevy route; restore returns to the previous status', async () => {
     const kiko = await storeIdOf('Kiko Kids')
     const before = await db.sql`select 1 from outbox where store_id = ${kiko}`
     const result = (await run<Out>(suspend, as('staff-engineer'), { id: kiko, reason: 'Fraud review' })).data?.['suspendStore']
@@ -301,7 +301,7 @@ describe('suspend and restore (§5.3, SAAS.md §4.2)', () => {
     const entries = await entriesFor(kiko, storeAudit.suspendStore)
     expect(entries).toHaveLength(1)
     expect(entries[0]).toMatchObject({ reason: 'Fraud review', visibility: 'partner', changes: [{ field: 'status', before: 'past_due', after: 'suspended', redacted: false }] })
-    // The review flag is DripFunnel's own note.
+    // The review flag is Shopevy's own note.
     expect((await entriesFor(kiko, storeAudit.emergencyFlagged))[0]?.visibility).toBe('staff')
     const effects = await db.sql<{ kind: string; payload: Record<string, unknown> }[]>`select kind, payload from outbox where store_id = ${kiko} order by created_at`
     expect(effects.length - before.length).toBe(2)

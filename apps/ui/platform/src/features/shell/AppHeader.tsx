@@ -5,7 +5,7 @@ import { Link } from '@tanstack/react-router'
 import { signOut } from '../../api/auth'
 import type { Me } from '../../api/me'
 import { staffSession } from '../../api/staffSession'
-import logo from '../../assets/dripfunnel-logo-inverse.svg'
+import logo from '../../assets/shopevy-logo-inverse.svg'
 import { fill, messages } from '../../messages'
 import './partner.css'
 import { SearchPalette } from './SearchPalette'
@@ -18,8 +18,8 @@ export interface AppHeaderProps {
   onOpenMenu: () => void
 }
 
-// The prototype's header: DripFunnel's mark and "Partners", then the partner's name as "who
-// you're signed in for" (FIRST-RELEASE.md §2.2). DripFunnel-branded, never the partner's look.
+// The prototype's header: Shopevy's mark and "Partners", then the partner's name as "who
+// you're signed in for" (FIRST-RELEASE.md §2.2). Shopevy-branded, never the partner's look.
 export const AppHeader = ({ me, menuOpen, onOpenMenu }: AppHeaderProps) => {
   const role = words.roles[me.role]
   // A setup session is the staff member, who has no timeline in the partner's log (§2.2).

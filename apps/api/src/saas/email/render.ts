@@ -2,7 +2,7 @@
 // alike. Every value is escaped; nothing from a payload reaches the HTML unescaped.
 
 export interface Brand {
-  /** The name readers know: the partner's product name, or DripFunnel. */
+  /** The name readers know: the partner's product name, or Shopevy. */
   name: string
   primary: string
   accent: string
@@ -106,7 +106,7 @@ ${panels ? `<tr><td style="padding:14px 28px 4px"><table role="presentation" wid
 }
 
 export const renderEmail = (brand: Brand, content: EmailContent, words: FooterWords): { subject: string; text: string; html: string } => {
-  const primary = hexColor.test(brand.primary) ? brand.primary : '#0a2a4a'
+  const primary = hexColor.test(brand.primary) ? brand.primary : '#121226'
   const accent = hexColor.test(brand.accent) ? brand.accent : primary
   const contact = supportContact(brand)
   const footer = [contact ? words.support(contact) : null, brand.poweredBy ? words.poweredBy : null].filter((line): line is string => line !== null)

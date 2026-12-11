@@ -11,7 +11,7 @@ type Steps = {
 }
 
 // ARCHITECTURE.md §4 step 3: the partner's answer; else the last look saved on the device; else
-// DripFunnel's defaults (a null brand). A partner with no look yet is an answer, not a failure.
+// Shopevy's defaults (a null brand). A partner with no look yet is an answer, not a failure.
 export const loadBrand = async ({ fetch, readSaved, save }: Steps): Promise<LoadedBrand> => {
   try {
     const brand = await fetch()

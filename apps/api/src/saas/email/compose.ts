@@ -52,7 +52,7 @@ export interface EmailHosts {
   invoiceLinks?: LinkSigner | null
 }
 
-/** Who the email speaks for: DripFunnel to its partners and staff, a partner to its merchants (SAAS §3.6). */
+/** Who the email speaks for: Shopevy to its partners and staff, a partner to its merchants (SAAS §3.6). */
 export type Voice = { kind: 'dripfunnel' } | { kind: 'partner'; label: string | null; emailHost: string | null }
 
 export type Prepared =
@@ -77,8 +77,8 @@ export class NoPortalHost extends NotYet {
   }
 }
 
-// The DripFunnel look, from the style guide's tokens (apps/ui/shared/ui/tokens.css).
-const dripfunnel: Brand = { name: 'DripFunnel', primary: '#0a2a4a', accent: '#ec844f', supportEmail: null, supportUrl: null, poweredBy: false }
+// The Shopevy look, from the style guide's tokens (apps/ui/shared/ui/tokens.css).
+const dripfunnel: Brand = { name: 'Shopevy', primary: '#121226', accent: '#5b3df5', supportEmail: null, supportUrl: null, poweredBy: false }
 
 const id = z.uuid()
 const email = z.string().max(320)
@@ -236,7 +236,7 @@ export const prepareEmail = async (tx: ScopedSql, row: { payload: unknown; partn
     }
     case 'staff-invitation': {
       const p = parse(t)
-      // Staff email is DripFunnel's own: a row filed under any partner is not one.
+      // Staff email is Shopevy's own: a row filed under any partner is not one.
       if (row.partnerId !== null) return { send: false, reason: 'tenant_mismatch' }
       const token = await mintStaffInvitationToken(tx, p.staffInvitationId, now)
       if (!token) return { send: false, reason: 'link_closed' }
@@ -471,7 +471,7 @@ export const prepareEmail = async (tx: ScopedSql, row: { payload: unknown; partn
       if (m === 'mismatch') return { send: false, reason: 'tenant_mismatch' }
       if (!m || m.to.length === 0) return { send: false, reason: 'no_recipient' }
       const w = en.storeSuspended
-      // The partner's support, never DripFunnel's (SAAS §4.2): without one, no contact line.
+      // The partner's support, never Shopevy's (SAAS §4.2): without one, no contact line.
       const contact = m.brand.supportEmail ?? m.brand.supportUrl
       const paragraphs = [w.body(m.store.name), w.reason(p.reason), ...(contact ? [w.contact(contact)] : [])]
       return { send: true, accountSecurity: false, to: m.to, voice: m.voice, brand: m.brand, content: { subject: w.subject(m.store.name), heading: w.heading, paragraphs } }
@@ -482,7 +482,7 @@ export const prepareEmail = async (tx: ScopedSql, row: { payload: unknown; partn
       if (m === 'mismatch') return { send: false, reason: 'tenant_mismatch' }
       if (!m || m.to.length === 0) return { send: false, reason: 'no_recipient' }
       const w = en.storeArchived
-      // The partner's support, never DripFunnel's (SAAS §4.2): without one, no contact line.
+      // The partner's support, never Shopevy's (SAAS §4.2): without one, no contact line.
       const contact = m.brand.supportEmail ?? m.brand.supportUrl
       const paragraphs = [w.body(m.store.name), w.data, ...(contact ? [w.contact(contact)] : [])]
       return { send: true, accountSecurity: false, to: m.to, voice: m.voice, brand: m.brand, content: { subject: w.subject(m.store.name), heading: w.heading, paragraphs } }

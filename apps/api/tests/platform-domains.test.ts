@@ -88,7 +88,7 @@ describe('the two addresses', () => {
     ])
     expect(ns?.fallbackSender).toBeNull()
     expect(ns?.add).toEqual({ allowed: false })
-    // Until the sender is live, mail goes from DripFunnel's domain (SAAS §3.6).
+    // Until the sender is live, mail goes from Shopevy's domain (SAAS §3.6).
     await db.sql`update partner_domain set status = 'waiting' where partner_id = ${ids.kl} and kind = 'email'`
     const kl = (await run<Overview>(overview, callerOf(ids.kl, 'partner-owner'))).data?.partnerDomains
     expect(kl?.addresses.find((a) => a.kind === 'email')?.status).toBe('waiting')
@@ -118,7 +118,7 @@ describe('adding an address', () => {
     expect((await run<Added>(add, callerOf(ids.fresh, 'partner-support'), { kind: 'portal', host: 'store.freshpartner.example' })).code).toBe('FORBIDDEN')
   })
 
-  it('lets the house partner add a DripFunnel host and nobody else', async () => {
+  it('lets the house partner add a Shopevy host and nobody else', async () => {
     const house = (await db.sql<{ id: string }[]>`select id from partner where is_house`)[0]?.id ?? ''
     const owner = callerOf(house, 'partner-owner')
     expect((await run<Added>(add, callerOf(ids.fresh, 'partner-owner'), { kind: 'portal', host: 'store.dripfunnel.ai' })).data?.addPartnerDomain.reason).toBe('DRIPFUNNEL_DOMAIN')

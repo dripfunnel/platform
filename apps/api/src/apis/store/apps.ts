@@ -46,7 +46,7 @@ export const registerApps = (builder: StoreBuilder) => {
       // "Open app" goes here; nothing of the app runs in the portal (decided on #337).
       siteUrl: t.exposeString('site_url'),
       scopes: t.exposeStringList('scopes'),
-      // True while DripFunnel has the app suspended: its access is paused.
+      // True while Shopevy has the app suspended: its access is paused.
       suspended: t.boolean({ resolve: (g) => g.app_status !== 'live' }),
       installedByName: t.exposeString('installed_by_name', { nullable: true }),
       installedAt: t.string({ resolve: (g) => g.installed_at.toISOString() }),

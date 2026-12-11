@@ -22,7 +22,7 @@ export const storeOf = (over: Partial<RolloutStore> = {}): RolloutStore => ({
   storeId: '02bb1673-31b8-4025-8625-c82cf5ccb9ac',
   storeName: 'Jaipur Looms',
   storeCode: 'jaipur-looms',
-  partnerName: 'Dripfunnel',
+  partnerName: 'Shopevy',
   canary: true,
   fromVersion: '0.6.1',
   state: 'pinned',

@@ -14,7 +14,7 @@ const info = z.object({
 const found = z.object({ query: z.object({ searchinfo: z.object({ totalhits: z.number().int() }).optional(), pages: z.record(z.string(), z.object({ pageid: z.number().int(), index: z.number().int().optional(), title: z.string(), imageinfo: z.array(info).min(1) })).optional() }).optional() })
 
 const api = 'https://commons.wikimedia.org/w/api.php'
-const agent = 'DripFunnel/1.0 (https://dripfunnel.ai; stock image picker)'
+const agent = 'Shopevy/1.0 (https://dripfunnel.ai; stock image picker)'
 const perPage = 24
 const free = /^(?:cc0|cc[ -]zero|public domain|pd)\b/i
 /** Commons' structured data for CC0 (P275) or public domain (P6216), so a page isn't mostly files `free` then drops. */

@@ -198,7 +198,7 @@ describe('partner(id) (§4.2, §4.3)', () => {
 
   it('the permission block depends on the role and the record', async () => {
     const kaufladen = await partnerIdOf('Kaufladen Digital')
-    const house = await partnerIdOf('DripFunnel')
+    const house = await partnerIdOf('Shopevy')
     const paused = await partnerIdOf('Southwind Retail')
     const tallis = await partnerIdOf('Tallis Studio')
     const nordlicht = await partnerIdOf('Nordlicht Media')
@@ -293,7 +293,7 @@ describe('approval (§4.3, two staff unless a Super admin counts for both)', () 
     const nordlicht = await partnerIdOf('Nordlicht Media')
     await db.sql`update partner set state = 'awaiting', submitted_at = ${now}, submitted_by_kind = 'partner_user', submitted_by_label = 'Freya Lind' where id = ${nordlicht}`
     await db.sql`update partner_domain set status = 'live', found = expected where partner_id = ${nordlicht}`
-    await db.sql`update partner_setup_item set status = 'done', done_at = now(), done_by_kind = 'staff', done_by_label = 'DripFunnel' where partner_id = ${nordlicht}`
+    await db.sql`update partner_setup_item set status = 'done', done_at = now(), done_by_kind = 'staff', done_by_label = 'Shopevy' where partner_id = ${nordlicht}`
     // A priced plan (its version 1 is the table's trigger's): the go-live check reads the price.
     await db.sql`
       with p as (insert into plan (partner_id, name, status) values (${nordlicht}, 'Standard', 'live') returning id, partner_id)
@@ -338,7 +338,7 @@ describe('send back, pause and resume (§4.3)', () => {
     expect((await run<Out>(resume, as('staff-super-admin'), { id: northstar, reason: 'Paid' })).data?.['resumePartner']).toMatchObject({ ok: true, state: 'live' })
     expect((await db.sql<{ paused_at: Date | null }[]>`select paused_at from partner where id = ${northstar}`)[0]?.paused_at).toBeNull()
     expect(await entriesFor(northstar, partnerAudit.resumePartner)).toHaveLength(1)
-    expect((await run<Out>(pause, as('staff-super-admin'), { id: await partnerIdOf('DripFunnel'), reason: 'x' })).data?.['pausePartner']).toMatchObject({ ok: false, code: 'HOUSE_PARTNER' })
+    expect((await run<Out>(pause, as('staff-super-admin'), { id: await partnerIdOf('Shopevy'), reason: 'x' })).data?.['pausePartner']).toMatchObject({ ok: false, code: 'HOUSE_PARTNER' })
   })
 })
 
@@ -366,7 +366,7 @@ describe('createPartner and the Owner invitation (§4.3)', () => {
 
     expect((await run<Out>(create, as('staff-super-admin'), { input: { name: '', ownerEmail: 'not-an-email', country: 'France', sendInvitation: true } })).data?.['createPartner']).toMatchObject({ ok: false, code: 'INVALID_INPUT' })
     expect((await run(create, as('staff-support'), { input: { name: 'X', ownerEmail: 'x@x.example', country: 'FR', sendInvitation: false } })).code).toBe('FORBIDDEN')
-    // A well-formed code DripFunnel doesn't sell in is refused by the server, not only by the console's list.
+    // A well-formed code Shopevy doesn't sell in is refused by the server, not only by the console's list.
     expect((await run<Out>(create, as('staff-super-admin'), { input: { name: 'Nowhere Partner', ownerEmail: 'x@nowhere.example', country: 'ZZ', sendInvitation: false } })).data?.['createPartner']).toMatchObject({ ok: false, code: 'INVALID_INPUT' })
     expect((await run<Out>(create, as('staff-super-admin'), { input: { name: 'Proto Partner', ownerEmail: 'x@proto.example', country: 'constructor', sendInvitation: false } })).data?.['createPartner']).toMatchObject({ ok: false, code: 'INVALID_INPUT' })
   })
@@ -381,9 +381,9 @@ describe('createPartner and the Owner invitation (§4.3)', () => {
     expect(await count()).toBe(users)
     expect(await db.sql`select 1 from outbox where payload->>'to' = 'two@twin.example'`).toHaveLength(0)
 
-    // Names are unique across DripFunnel, so refusing a duplicate tells any creator, a Partner
+    // Names are unique across Shopevy, so refusing a duplicate tells any creator, a Partner
     // manager not assigned the other partner included, that the name is taken: a partner's name,
-    // to DripFunnel staff only (decided on #61).
+    // to Shopevy staff only (decided on #61).
     expect((await run<Out>(create, as('staff-partner-manager'), input('Twin Partner', 'pm@twin.example'))).data?.['createPartner']).toMatchObject({ ok: false, code: 'NAME_TAKEN', id: null })
 
     await db.sql`update partner set state = 'closed' where id = ${first?.id ?? ''}`
@@ -737,7 +737,7 @@ describe('partner managers (ACCESS.md §5.4, #60)', () => {
 
 describe('every mutation records exactly one entry in its own transaction', () => {
   it('a refused mutation leaves no entry', async () => {
-    const house = await partnerIdOf('DripFunnel')
+    const house = await partnerIdOf('Shopevy')
     const before = await db.sql<{ n: string }[]>`select count(*)::text as n from activity_log where partner_id = ${house}`
     await run(`mutation($id: ID!, $reason: String!) { pausePartner(id: $id, reason: $reason) { ok } }`, as('staff-super-admin'), { id: house, reason: 'x' })
     const after = await db.sql<{ n: string }[]>`select count(*)::text as n from activity_log where partner_id = ${house}`

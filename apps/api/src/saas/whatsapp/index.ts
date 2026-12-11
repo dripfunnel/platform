@@ -53,14 +53,14 @@ export interface PartnerWhatsAppAccounts {
   forPartner: (tx: ScopedSql, partnerId: string) => Promise<PartnerWhatsAppAccount | null>
 }
 
-/** DripFunnel's account as a partner may use it, opened only to send; its settings say which templates it has. */
+/** Shopevy's account as a partner may use it, opened only to send; its settings say which templates it has. */
 export interface OurWhatsAppAccount {
   settings: WhatsAppSettings
   open: () => Promise<PartnerWhatsAppAccount | null>
 }
 
 /**
- * DripFunnel's WhatsApp for a partner (#1543): null while Admin hasn't enabled it for the partner, or while DripFunnel's own
+ * Shopevy's WhatsApp for a partner (#1543): null while Admin hasn't enabled it for the partner, or while Shopevy's own
  * isn't usable (switched off, rejected, or without an approved `code.portal`). System scope.
  */
 export type OurWhatsApp = (tx: ScopedSql, partnerId: string) => Promise<OurWhatsAppAccount | null>
@@ -72,7 +72,7 @@ export const openWhatsAppAccount = async (secrets: SecretBox | null, row: { key_
   return settings.success && accessToken ? { ...settings.data, accessToken } : null
 }
 
-/** DripFunnel's account as a Super admin saved it, usable only while on, Working and with an approved `code.portal`. */
+/** Shopevy's account as a Super admin saved it, usable only while on, Working and with an approved `code.portal`. */
 export const savedOurWhatsApp =
   (secrets: SecretBox | null) =>
   async (tx: ScopedSql): Promise<OurWhatsAppAccount | null> => {
@@ -83,7 +83,7 @@ export const savedOurWhatsApp =
     return { settings: settings.data, open: () => openWhatsAppAccount(secrets, row) }
   }
 
-/** DripFunnel's WhatsApp for the partners Admin enabled it for (#1543): `account` reads it, from the database or the stand-in. */
+/** Shopevy's WhatsApp for the partners Admin enabled it for (#1543): `account` reads it, from the database or the stand-in. */
 export const ourWhatsAppFor =
   (account: (tx: ScopedSql) => Promise<OurWhatsAppAccount | null>): OurWhatsApp =>
   async (tx, partnerId) =>
@@ -108,7 +108,7 @@ export const whatsappSendsCodes = async (tx: ScopedSql, secrets: SecretBox | nul
   return Boolean(sender?.settings?.templates['code.portal'])
 }
 
-/** The partner's own account or DripFunnel's, opened; an own account that can't be opened never hands over to ours. */
+/** The partner's own account or Shopevy's, opened; an own account that can't be opened never hands over to ours. */
 export const whatsappAccountsFor = (secrets: SecretBox | null, ours: OurWhatsApp): PartnerWhatsAppAccounts => ({
   forPartner: async (tx, partnerId) => (await (await whatsappSenderFor(tx, secrets, ours, partnerId))?.open()) ?? null,
 })

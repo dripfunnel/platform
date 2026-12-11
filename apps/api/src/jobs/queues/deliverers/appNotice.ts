@@ -56,7 +56,7 @@ export const appNoticeDeliverer = (sql: postgres.Sql, deps: AppNoticeDeps): Deli
       store: { id: effect.storeId, name: found.app.store_name },
       ...(token ? { token, api: `https://${found.host}/api` } : {}),
     })
-    const headers = { 'content-type': 'application/json', 'user-agent': 'DripFunnel-Webhooks/1', 'dripfunnel-event': `app.${n.notice}`, 'dripfunnel-delivery': effect.id, 'dripfunnel-signature': await signWebhook(secret, body, at) }
+    const headers = { 'content-type': 'application/json', 'user-agent': 'Shopevy-Webhooks/1', 'dripfunnel-event': `app.${n.notice}`, 'dripfunnel-delivery': effect.id, 'dripfunnel-signature': await signWebhook(secret, body, at) }
     const sent = await postPublic(found.app.webhook_url, body, headers, { lookup: deps.lookup, timeoutMs: webhookTimeoutMs, ...(deps.fetchImpl ? { fetchImpl: deps.fetchImpl } : {}) })
     if (!sent.ok) return failed(new Error(sent.code.toLowerCase()))
     if (sent.status < 200 || sent.status >= 300) return failed(new Error('status'))

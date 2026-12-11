@@ -1,8 +1,8 @@
 import '@dripfunnel/shared/ui/auth.css'
 import '@dripfunnel/shared/ui/states.css'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import logoOnDark from '../../assets/dripfunnel-logo-inverse.svg'
-import logo from '../../assets/dripfunnel-logo.svg'
+import logoOnDark from '../../assets/shopevy-logo-inverse.svg'
+import logo from '../../assets/shopevy-logo.svg'
 import { messages } from '../../messages'
 
 const words = messages.auth
@@ -16,7 +16,7 @@ export interface AuthFrameProps {
   children: ReactNode
 }
 
-// The signed-out card of the prototype: DripFunnel's mark and "Partners", a heading that takes
+// The signed-out card of the prototype: Shopevy's mark and "Partners", a heading that takes
 // focus when it changes so a screen reader hears the step, the body, then the step's form.
 export const AuthFrame = ({ title, body, error, footer, children }: AuthFrameProps) => {
   const headingRef = useRef<HTMLHeadingElement>(null)

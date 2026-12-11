@@ -25,7 +25,7 @@ describe('brandTokens', () => {
     expect(brandTokens(brand())).toMatchObject({ '--df-color-side': '#1B3A5B', '--df-color-brand': '#2BB673', '--df-color-brand-contrast': 'var(--df-color-ink)' })
   })
 
-  it('keeps DripFunnel’s own colours for what the partner hasn’t set', () => {
+  it('keeps Shopevy’s own colours for what the partner hasn’t set', () => {
     expect(brandTokens(brand({ primaryColor: null, accentColor: null }))).toEqual({})
   })
 

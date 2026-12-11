@@ -372,7 +372,7 @@ describe('payout account and card', () => {
     expect((await run<{ setPayoutAccount: { reason: string } }>(q.payout, callerOf(ids.ns, 'partner-owner'), { t: 'btok_refused' })).data?.setPayoutAccount.reason).toBe('TOKEN_REFUSED')
   })
 
-  it("keeps the card Stripe's hosted field made, and follows DripFunnel's invoices to the partner", async () => {
+  it("keeps the card Stripe's hosted field made, and follows Shopevy's invoices to the partner", async () => {
     const owner = callerOf(ids.ns, 'partner-owner')
     expect((await run<{ setPaymentMethod: { ok: boolean } }>(q.pay, owner, { t: 'pm_good1234' })).data?.setPaymentMethod.ok).toBe(true)
     expect((await run<{ paymentMethod: unknown }>(q.card, owner)).data?.paymentMethod).toEqual({ brand: 'visa', last4: '3009', expires: '2028-12', status: 'on_file' })
@@ -404,7 +404,7 @@ describe('payout account and card', () => {
 })
 
 describe('who bills, and one partner never another', () => {
-  it('has every partner bill its own merchants, with no way left to choose DripFunnel (#1743)', async () => {
+  it('has every partner bill its own merchants, with no way left to choose Shopevy (#1743)', async () => {
     const finance = callerOf(ids.ns, 'partner-finance')
     await expect(run('mutation { setBillingMode(mode: "dripfunnel") { ok } }', finance)).rejects.toThrow(/setBillingMode/)
   })

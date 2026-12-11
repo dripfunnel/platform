@@ -20,7 +20,7 @@ const Margin = ({ price }: { price: PlanPrice | undefined }) => {
   return <strong className="df-margin df-margin--keep">{fill(words.keep, { amount: formatAmount(price.margin.amount), of: formatAmount(price.margin.of) })}</strong>
 }
 
-// Prices per currency (§7.2): what merchants pay, with DripFunnel's fee and the margin the API quotes beside each.
+// Prices per currency (§7.2): what merchants pay, with Shopevy's fee and the margin the API quotes beside each.
 export const PriceRows = ({ draft, quoted, disabled, onChange }: PriceRowsProps) => (
   <section className="df-panel df-editor-card" aria-labelledby="plan-prices">
     <div className="df-stack">

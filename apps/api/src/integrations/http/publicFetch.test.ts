@@ -17,7 +17,7 @@ describe('fetchPublic', () => {
       return new Response(png)
     }
     await fetchPublic('https://cdn.example.com/a.png', { lookup: lookup({ 'A cdn.example.com': ['93.184.216.34'] }), maxBytes: 10, fetchImpl })
-    expect(seen[0]?.['user-agent']).toMatch(/^DripFunnel\/\d+\.\d+ \(https:\/\/dripfunnel\.ai; /)
+    expect(seen[0]?.['user-agent']).toMatch(/^Shopevy\/\d+\.\d+ \(https:\/\/dripfunnel\.ai; /)
   })
 
   it('refuses plain http, an address, a local name, and a name resolving to a private address, before any request', async () => {

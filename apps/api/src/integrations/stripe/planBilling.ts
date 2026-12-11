@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { form, stripeClient, stripeId, stripeRequester, type StripeApi } from './api'
 import { storeBillingStripe, type StoreBillingStripe, type SubscriptionPrice } from './subscriptions'
 
-// Plan billing on the partner's own Stripe account (#1943; SAAS §7.5): the same calls as DripFunnel's account (#329),
+// Plan billing on the partner's own Stripe account (#1943; SAAS §7.5): the same calls as Shopevy's account (#329),
 // made with the partner's key, plus its keys' check and Stripe Checkout for the first payment.
 
 export const stripeKeysSchema = z.strictObject({

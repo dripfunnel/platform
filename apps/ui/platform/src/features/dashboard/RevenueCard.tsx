@@ -5,7 +5,7 @@ import { fill, formatAmount, formatDate, messages } from '../../messages'
 
 const words = messages.dashboard.revenue
 
-// Merchant payments, DripFunnel's fee and the payout, kept apart and labelled (FIRST-RELEASE §1, §5).
+// Merchant payments, Shopevy's fee and the payout, kept apart and labelled (FIRST-RELEASE §1, §5).
 export const RevenueCard = ({ revenue, fresh, partner, rangeLabel }: { revenue: DashboardData['revenue']; fresh: boolean; partner: string; rangeLabel: string }) => (
   <DashboardCard title={words.title} aside={<span className="df-muted">{rangeLabel}</span>}>
     <Link to="/billing" className="df-revenue-row">

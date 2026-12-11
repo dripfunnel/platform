@@ -48,7 +48,7 @@ describe('an entry in plain words', () => {
   it('names who did what, with the reason, never only the code', () => {
     expect(entryText(entry('e1'))).toBe('Maya Chen extended Lumen Candle Co.’s trial: customer request')
     expect(entryText(entry('e4'))).toBe('Jess Moreno suspended Lumen Candle Co. (refused)')
-    expect(entryText(entry('e5'))).toBe('DripFunnel: partner.domain_checked')
+    expect(entryText(entry('e5'))).toBe('Shopevy: partner.domain_checked')
   })
 
   it('names support acting as a team member, and tags setup and support sessions', () => {
@@ -94,7 +94,7 @@ describe('the Activity log', () => {
 
   it('shows each applied filter as a removable chip, with Clear all', async () => {
     const text = textOf(await log({ filter: { who: 'setup', result: 'denied', storeId: 's1', date: '7d', action: 'store.suspended' } }))
-    for (const chip of ['Who: DripFunnel setup', 'Result: Denied', 'Store: Lumen Candle Co.', 'Date: Last 7 days', 'Action: Store suspended']) expect(text).toContain(chip)
+    for (const chip of ['Who: Shopevy setup', 'Result: Denied', 'Store: Lumen Candle Co.', 'Date: Last 7 days', 'Action: Store suspended']) expect(text).toContain(chip)
     expect(text).toContain(words.filters.clear)
     const html = await log({ filter: { result: 'denied' } })
     expect(html).toMatch(/<button type="button" class="df-chip" aria-label="Remove filter Result: Denied">/)

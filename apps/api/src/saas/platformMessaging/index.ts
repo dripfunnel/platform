@@ -44,7 +44,7 @@ import { accountForRoute, openSmsAccount, savedServes, type PartnerSmsAccount } 
 import { reasonText, staffEntry } from '#saas/staff/index'
 import { openWhatsAppAccount, type PartnerWhatsAppAccount } from '#saas/whatsapp/index'
 
-// DripFunnel's own SMS and WhatsApp accounts in the admin console, and the per-partner switches that let a partner use them
+// Shopevy's own SMS and WhatsApp accounts in the admin console, and the per-partner switches that let a partner use them
 // (#1543; THIRD-PARTY-ACCESS §4). The accounts are `platform_credential` rows, every column app_system's alone, so each
 // read and write runs in system scope with the staff member as the actor; the API's permissions decide who reaches it.
 
@@ -170,7 +170,7 @@ export const createPlatformMessagingService = ({ sql, staff, facts, activity, se
     })
   }
 
-  /** Which saved account serves a route; null hands it to the first of the route's providers DripFunnel holds. */
+  /** Which saved account serves a route; null hands it to the first of the route's providers Shopevy holds. */
   const setSmsRoute = (route: string, provider: string | null, reason: unknown): Promise<MessagingResult> => {
     const why = reasonText.safeParse(reason)
     const which = smsRoutes.find((r) => r === route)
@@ -274,7 +274,7 @@ export const createPlatformMessagingService = ({ sql, staff, facts, activity, se
     })
   }
 
-  // DripFunnel's Google Maps browser key (#1612): one key, sealed like an account, shown as "AIza…abcd". On needs a Working key;
+  // Shopevy's Google Maps browser key (#1612): one key, sealed like an account, shown as "AIza…abcd". On needs a Working key;
   // off stops every partner's use of it. A partner's own key and its choice are untouched either way.
   const mapsKey = () =>
     withSystemScope(sql, async (tx) => {
@@ -365,8 +365,8 @@ export const createPlatformMessagingService = ({ sql, staff, facts, activity, se
   type SwitchResult = { ok: true; value: Record<MessagingKind, boolean> } | { ok: false; reason: 'INVALID_INPUT' | 'NOT_FOUND' }
 
   /**
-   * Lets a partner use DripFunnel's account for a channel, or stops it (#1543). Off moves each route or WhatsApp the partner
-   * set to DripFunnel's back to its own account, or to none; its choice stays for when it is on again.
+   * Lets a partner use Shopevy's account for a channel, or stops it (#1543). Off moves each route or WhatsApp the partner
+   * set to Shopevy's back to its own account, or to none; its choice stays for when it is on again.
    */
   const setPartnerSwitch = (partnerId: string, channel: string, enabled: boolean, reason: unknown): Promise<SwitchResult> => {
     const why = reasonText.safeParse(reason)

@@ -1,7 +1,7 @@
 import { SmsRefused, smsTimeoutMs, SmsUnavailable, type SmsAccountCheck, type SmsSender } from '#core/sms'
 import { amzDate, authorization } from '#integrations/ses/index'
 
-// DripFunnel's or a partner's own AWS SNS account for texts (THIRD-PARTY-ACCESS §2.8, #1017): the Query API's Publish to a
+// Shopevy's or a partner's own AWS SNS account for texts (THIRD-PARTY-ACCESS §2.8, #1017): the Query API's Publish to a
 // phone number, signed with SigV4 by an IAM user allowed only `sns:Publish` and `sns:GetSMSAttributes`.
 
 export interface SnsCredentials {

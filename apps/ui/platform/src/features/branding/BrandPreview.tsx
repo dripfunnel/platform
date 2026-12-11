@@ -6,6 +6,7 @@ import { initials } from '@dripfunnel/shared/ui'
 import type { CSSProperties } from 'react'
 import type { Money } from '@dripfunnel/shared/format'
 import { formatAmount, formatCount, messages } from '../../messages'
+import shopevyMark from '../../assets/shopevy-mark.svg'
 import { BrandFileImage } from './BrandFileImage'
 import type { BrandDraft } from './brandDraft'
 
@@ -87,7 +88,7 @@ const SignInCard = ({ draft, mode }: { draft: BrandDraft; mode: PreviewMode }) =
       <span className="pv-field">{words.password}</span>
       <span className="pv-button">{words.signIn}</span>
       <span className="pv-link">{words.forgot}</span>
-      {draft.words.poweredBy && <span className="pv-powered">{words.poweredBy}</span>}
+      {draft.words.poweredBy && <span className="pv-powered"><img src={shopevyMark} alt="" />{words.poweredBy}</span>}
     </div>
   </div>
 )
@@ -125,7 +126,7 @@ const Header = ({ draft, device }: { draft: BrandDraft; device: PreviewDevice })
             <strong>{formatCount(sampleOrders)}</strong>
           </span>
         </div>
-        {draft.words.poweredBy && <span className="pv-powered">{words.poweredBy}</span>}
+        {draft.words.poweredBy && <span className="pv-powered"><img src={shopevyMark} alt="" />{words.poweredBy}</span>}
       </div>
     </div>
   </div>

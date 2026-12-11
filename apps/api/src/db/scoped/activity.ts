@@ -90,7 +90,7 @@ export interface KeysetPage {
 
 /**
  * A shopper's own entries, by the columns it may read (migration 0064) and the filters on them; the rest come back empty,
- * as LOGGING §4 shows nobody outside DripFunnel the address. Paged as `selectActivity`.
+ * as LOGGING §4 shows nobody outside Shopevy the address. Paged as `selectActivity`.
  */
 export const selectOwnActivity = async (tx: ScopedSql, query: Pick<ActivityQuery, 'action' | 'from' | 'to' | 'result'>, page: KeysetPage, limit: number): Promise<ActivityRow[]> => {
   const backwards = page.before !== undefined

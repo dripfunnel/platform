@@ -143,7 +143,7 @@ export const WhatsAppPanel = ({ mayChange, blocked, onToast }: WhatsAppPanelProp
   const { enabled, account, dripfunnel, choice, sender } = loaded.status
   const names = account ? namesOf(account) : { language: '', templates: {} }
   const ours = sender === 'dripfunnel'
-  // DripFunnel's account already carries codes; the partner's own needs code.portal named and Working (ACCESS §4).
+  // Shopevy's account already carries codes; the partner's own needs code.portal named and Working (ACCESS §4).
   const canTurnOn = ours || (account !== null && servesCodes(account))
   // Why On isn't offered yet, also what the disabled Turn on points to.
   const why = ours ? null : account?.status === 'rejected' ? words.rejectedNote : account && !enabled && !canTurnOn ? words.needsCodeTemplate : null

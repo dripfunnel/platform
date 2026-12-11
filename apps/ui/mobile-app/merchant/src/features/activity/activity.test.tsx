@@ -126,7 +126,7 @@ describe('Store activity (the Manager’s)', () => {
 
     expect(hasText(renderer, 'Refunded: ₹0 → ₹30')).toBe(true)
     expect(hasText(renderer, 'Reason: Arrived damaged')).toBe(true)
-    expect(hasText(renderer, 'During a DripFunnel support session')).toBe(true)
+    expect(hasText(renderer, 'During a Shopevy support session')).toBe(true)
   })
 
   it('names the agent behind a support session, and shows everything in that session', async () => {

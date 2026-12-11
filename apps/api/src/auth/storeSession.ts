@@ -8,7 +8,7 @@ export const absoluteMs = 12 * 60 * 60 * 1000
 export const rememberIdleMs = 7 * 24 * 60 * 60 * 1000
 export const rememberAbsoluteMs = 30 * 24 * 60 * 60 * 1000
 
-// White label: the name says nothing about DripFunnel, and `__Host-` pins it to the portal host.
+// White label: the name says nothing about Shopevy, and `__Host-` pins it to the portal host.
 export const storeCookieName = '__Host-portal_session'
 
 export interface UserSession {

@@ -8,7 +8,7 @@ import type { Deliverer } from '../outbox-relay'
 
 export interface EmailDelivererOptions {
   hosts: EmailHosts
-  /** The verified SES domain DripFunnel and the partners' fallback senders send from (SAAS §3.6). */
+  /** The verified SES domain Shopevy and the partners' fallback senders send from (SAAS §3.6). */
   senderDomain: string
   /** EMAIL_SUPPRESSION_KEY, which keys the suppression list's hashes. */
   suppressionKey: string

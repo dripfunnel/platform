@@ -170,9 +170,9 @@ export const createPartnerPlansService = ({ sql, caller, facts, activity, now }:
     return { currency: p.currency, monthly, yearly: p.yearly === null ? null : { amount: p.yearly, currency: p.currency }, fee: f, converted, margin }
   }
 
-  const chargedBy = () => `DripFunnel for ${caller.partner.name}`
+  const chargedBy = () => `Shopevy for ${caller.partner.name}`
 
-  // A plan's own fee, or for a new one, until DripFunnel sets it, the lowest the contract charges
+  // A plan's own fee, or for a new one, until Shopevy sets it, the lowest the contract charges
   // (read once per request: `lowest`); null when no fee is known, so the margin reads `noFee`.
   const feeOf = (row: CatalogueRow | null, lowest: number | null): number | null => row?.fee ?? lowest
 

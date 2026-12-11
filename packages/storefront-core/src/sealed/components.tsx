@@ -46,11 +46,23 @@ export const PreviewBanner = ({ t, className }: Styled & { t: Translate }) => {
   )
 }
 
-/** Part: line. */
+const ShopevyMark = () => (
+  <svg part="mark" viewBox="3 12 58 40" aria-hidden="true" focusable="false">
+    <path d="M5 32 L22 14 H53 a6 6 0 0 1 6 6 V44 a6 6 0 0 1 -6 6 H22 Z" fill="#5B3DF5" stroke="#5B3DF5" strokeWidth="2" strokeLinejoin="round" />
+    <circle cx="19" cy="32" r="3.8" fill="#FFFFFF" />
+    <path d="M28 41 L36 33 L42 37 L52 26" fill="none" stroke="#FFFFFF" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M46 25.5 H52.5 V32" fill="none" stroke="#FF7A59" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+
+/** Parts: line, mark. */
 export const PoweredBy = ({ brand, t, className }: Styled & { brand: string | null; t: Translate }) =>
   brand ? (
     <Sealed part="powered" className={className}>
-      <span part="line">{t('powered.by', { brand })}</span>
+      <span part="line">
+        <ShopevyMark />
+        {t('powered.by', { brand })}
+      </span>
     </Sealed>
   ) : null
 

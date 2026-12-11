@@ -16,7 +16,7 @@ import { createPlatformMessagingService } from '#saas/platformMessaging/index'
 import { seed } from '../scripts/seed/seed'
 import { createTestDatabase, type TestDatabase } from './support/database'
 
-// Card #1612: a partner's own Google Maps key, DripFunnel's key, DripFunnel's two switches and the partner's choice, through both
+// Card #1612: a partner's own Google Maps key, Shopevy's key, Shopevy's two switches and the partner's choice, through both
 // real schemas, the services and the database; and which key a store's maps use.
 
 let db: TestDatabase
@@ -104,7 +104,7 @@ const removeOwn = `mutation { removeMapsKey { ok reason } }`
 const choose = `mutation($account: String!) { setMapsChoice(account: $account) { ok reason } }`
 
 const keyFor = (storeId: string) => storeMapsKey(db.sql, box)(storeId)
-/** DripFunnel's key usable for Northstar: saved and Working, on, and switched on for the partner. */
+/** Shopevy's key usable for Northstar: saved and Working, on, and switched on for the partner. */
 const giveOurs = async (partnerId: string) => {
   verdict = { status: 'ok' }
   await admin(saveOurs, sa(), { key: ourKey, ...why })
@@ -140,7 +140,7 @@ afterAll(async () => {
   await db.drop()
 })
 
-describe('DripFunnel’s key in the admin console', () => {
+describe('Shopevy’s key in the admin console', () => {
   it('saves it sealed, shows only “AIza…abcd”, tests it and removes it, and no entry carries the key', async () => {
     expect((await admin(readOurs, sa())).data).toEqual({ platformMapsKey: { enabled: false, hooksHost: 'hooks.dripfunnel.ai', key: null } })
     expect((await admin(saveOurs, sa(), { key: ourKey, ...why })).data?.['savePlatformMapsKey']).toEqual({ ok: true, reason: null, status: 'ok', problem: null })
@@ -251,7 +251,7 @@ describe('a partner’s own key', () => {
     expect((await partner(readOwn, ids.ns)).data?.['mapsKey']).toMatchObject({ key: null })
   })
 
-  it('may choose DripFunnel’s key only while it is usable for the partner, and never sees another partner’s key', async () => {
+  it('may choose Shopevy’s key only while it is usable for the partner, and never sees another partner’s key', async () => {
     await partner(saveOwn, ids.ns, { key: ownKey })
     expect((await partner(choose, ids.ns, { account: 'dripfunnel' })).data?.['setMapsChoice']).toEqual({ ok: false, reason: 'DRIPFUNNEL_UNAVAILABLE' })
     expect((await partner(choose, ids.ns, { account: 'other' })).data?.['setMapsChoice']).toEqual({ ok: false, reason: 'INVALID_INPUT' })
@@ -259,7 +259,7 @@ describe('a partner’s own key', () => {
     expect((await partner(readOwn, ids.ns)).data?.['mapsKey']).toMatchObject({ dripfunnel: true, choice: null, sender: 'own' })
     expect((await partner(choose, ids.ns, { account: 'dripfunnel' })).data?.['setMapsChoice']).toEqual({ ok: true, reason: null })
     expect((await partner(readOwn, ids.ns)).data?.['mapsKey']).toMatchObject({ choice: 'dripfunnel', sender: 'dripfunnel' })
-    // Kaufladen was never let in, so it sees neither DripFunnel's key being usable nor Northstar's own.
+    // Kaufladen was never let in, so it sees neither Shopevy's key being usable nor Northstar's own.
     const other = await partner(readOwn, ids.kl)
     expect(other.data?.['mapsKey']).toEqual({ key: null, dripfunnel: false, choice: null, sender: null })
     expect((await partner(choose, ids.kl, { account: 'dripfunnel' })).data?.['setMapsChoice']).toEqual({ ok: false, reason: 'DRIPFUNNEL_UNAVAILABLE' })
@@ -279,13 +279,13 @@ describe('which key a store’s maps use', () => {
     expect(await keyFor(ids.nsStore), 'on, but not for the partner').toBeNull()
   })
 
-  it('is the partner’s own, DripFunnel’s where the partner is let in, and the partner’s choice while both are usable', async () => {
+  it('is the partner’s own, Shopevy’s where the partner is let in, and the partner’s choice while both are usable', async () => {
     await partner(saveOwn, ids.ns, { key: ownKey })
     expect(await keyFor(ids.nsStore)).toBe(ownKey)
     await giveOurs(ids.ns)
     expect(await keyFor(ids.nsStore), 'both, no choice').toBe(ownKey)
     await partner(choose, ids.ns, { account: 'dripfunnel' })
-    expect(await keyFor(ids.nsStore), 'both, chose DripFunnel’s').toBe(ourKey)
+    expect(await keyFor(ids.nsStore), 'both, chose Shopevy’s').toBe(ourKey)
     await admin(setSwitch, sa(), { partnerId: ids.ns, channel: 'maps', enabled: false, ...why })
     expect(await keyFor(ids.nsStore), 'Admin stopped it for the partner: its own').toBe(ownKey)
     await admin(setSwitch, sa(), { partnerId: ids.ns, channel: 'maps', enabled: true, ...why })
@@ -293,7 +293,7 @@ describe('which key a store’s maps use', () => {
     expect(await keyFor(ids.nsStore), 'Super admin turned it off: its own').toBe(ownKey)
     await admin(onOurs, sa(), { enabled: true, ...why })
     await partner(removeOwn, ids.ns)
-    expect(await keyFor(ids.nsStore), 'no own key: DripFunnel’s, though the choice was its own default').toBe(ourKey)
+    expect(await keyFor(ids.nsStore), 'no own key: Shopevy’s, though the choice was its own default').toBe(ourKey)
   })
 
   it('falls to the other key when the chosen one is rejected, and never uses another partner’s key', async () => {
@@ -308,7 +308,7 @@ describe('which key a store’s maps use', () => {
     expect(await keyFor(ids.klStore), 'Kaufladen’s own').toBe(otherKey)
     expect(await keyFor(ids.nsStore), 'Northstar never gets Kaufladen’s').toBe(ourKey)
     await admin(setSwitch, sa(), { partnerId: ids.ns, channel: 'maps', enabled: false, ...why })
-    expect(await keyFor(ids.nsStore), 'Northstar: rejected own and no DripFunnel').toBeNull()
+    expect(await keyFor(ids.nsStore), 'Northstar: rejected own and no Shopevy').toBeNull()
   })
 })
 

@@ -96,7 +96,7 @@ export const selectSealedSmsAccount = async (tx: ScopedSql, partnerId: string, p
 export const selectSealedSmsAccounts = (tx: ScopedSql, partnerId: string): Promise<{ provider: SmsProvider; key_enc: string; settings: unknown }[]> =>
   tx<{ provider: SmsProvider; key_enc: string; settings: unknown }[]>`select provider, key_enc, settings from partner_credential where partner_id = ${partnerId} and kind = 'sms'`
 
-/** A route's provider, or DripFunnel's account where Admin enabled it for the partner (#1543). */
+/** A route's provider, or Shopevy's account where Admin enabled it for the partner (#1543). */
 export type SmsRouteChoice = SmsProvider | 'dripfunnel'
 
 export interface SmsPrefs {

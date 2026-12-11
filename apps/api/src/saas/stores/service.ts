@@ -420,10 +420,10 @@ export const createStoresService = (deps: StoresServiceDeps) => {
       if (!result.ok) return { ok: false, code: result.code === 'REASON_REQUIRED' ? 'REASON_REQUIRED' : 'INVALID_STATE' }
       const emergency = staff.role === 'staff-engineer'
       await activity.record(tx, entry(store, storeAudit.suspendStore, parsed.data, { changes: [{ field: 'status', before: store.status, after: 'suspended' }] }))
-      // FIRST-RELEASE §5.3: an Engineer on call's suspension is reviewed by a Super admin; that is DripFunnel's note, not the partner's.
+      // FIRST-RELEASE §5.3: an Engineer on call's suspension is reviewed by a Super admin; that is Shopevy's note, not the partner's.
       if (emergency) await activity.record(tx, entry(store, storeAudit.emergencyFlagged, null, { visibility: 'staff' }))
-      // SAAS.md §4.2: the Owner is told, pointed at their partner's support, never DripFunnel's;
-      // the storefront's degraded rule is purged. Neither payload carries a DripFunnel route.
+      // SAAS.md §4.2: the Owner is told, pointed at their partner's support, never Shopevy's;
+      // the storefront's degraded rule is purged. Neither payload carries a Shopevy route.
       await queueSideEffect(tx, {
         kind: 'email',
         idempotencyKey: `store-suspended:${store.id}:${now().toISOString()}`,

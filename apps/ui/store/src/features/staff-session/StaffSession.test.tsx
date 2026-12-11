@@ -25,13 +25,13 @@ const banner = () =>
   renderToString(<ImpBanner {...copy.bar(session, 28 * 60)} host={session.host} endLabel={copy.end} onEnd={noop} back={{ label: copy.back, href: adminConsoleUrl }} />)
 
 describe('the store’s staff-session bar', () => {
-  it('says Support, never DripFunnel, and offers End and Back but no way to close it', () => {
+  it('says Support, never Shopevy, and offers End and Back but no way to close it', () => {
     const html = banner()
     const text = textOf(html)
     expect(text).toContain('Impersonating Rohan Verma')
     expect(text).toContain('Support session by Neha Rao')
     expect(text).toContain(session.host)
-    expect(text).not.toContain('DripFunnel')
+    expect(text).not.toContain('Shopevy')
     expect(html).toContain('role="status"')
     expect(html).toContain(`href="${adminConsoleUrl}"`)
     expect(html.match(/<button/g)).toHaveLength(1)

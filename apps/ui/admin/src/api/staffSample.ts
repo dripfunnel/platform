@@ -1,4 +1,4 @@
-// DripFunnel's own staff, served the way #39 would: paged by cursor, each action allowed or
+// Shopevy's own staff, served the way #39 would: paged by cursor, each action allowed or
 // refused with its reason. It stands in for the server until #68 wires the screen to #39.
 import type { StaffRole } from '../features/shell/staffRoles'
 import { pageByCursor, type PageRequest } from '@dripfunnel/shared/graphql'

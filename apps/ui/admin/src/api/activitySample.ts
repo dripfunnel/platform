@@ -34,12 +34,12 @@ const person = (id: string, name: string, email: string, kind: PersonKind, membe
 })
 
 const staff = [
-  person('st-arjun', 'Arjun Menon', 'arjun@dripfunnel.com', 'staff', [['DripFunnel', 'Super admin']], 'staff-super-admin'),
-  person('st-priya', 'Priya Shah', 'priya.shah@dripfunnel.com', 'staff', [['DripFunnel', 'Partner manager']], 'staff-partner-manager'),
-  person('st-maya', 'Maya Ortiz', 'maya.ortiz@dripfunnel.com', 'staff', [['DripFunnel', 'Partner manager']], 'staff-partner-manager'),
-  person('st-neha', 'Neha Rao', 'neha@dripfunnel.com', 'staff', [['DripFunnel', 'Support']], 'staff-support'),
-  person('st-lena', 'Lena Fischer', 'lena@dripfunnel.com', 'staff', [['DripFunnel', 'Engineer on call']], 'staff-engineer'),
-  person('st-tom', 'Tom Becker', 'tom@dripfunnel.com', 'staff', [['DripFunnel', 'Finance']], 'staff-finance'),
+  person('st-arjun', 'Arjun Menon', 'arjun@dripfunnel.com', 'staff', [['Shopevy', 'Super admin']], 'staff-super-admin'),
+  person('st-priya', 'Priya Shah', 'priya.shah@dripfunnel.com', 'staff', [['Shopevy', 'Partner manager']], 'staff-partner-manager'),
+  person('st-maya', 'Maya Ortiz', 'maya.ortiz@dripfunnel.com', 'staff', [['Shopevy', 'Partner manager']], 'staff-partner-manager'),
+  person('st-neha', 'Neha Rao', 'neha@dripfunnel.com', 'staff', [['Shopevy', 'Support']], 'staff-support'),
+  person('st-lena', 'Lena Fischer', 'lena@dripfunnel.com', 'staff', [['Shopevy', 'Engineer on call']], 'staff-engineer'),
+  person('st-tom', 'Tom Becker', 'tom@dripfunnel.com', 'staff', [['Shopevy', 'Finance']], 'staff-finance'),
 ]
 
 const partnerUsers = [

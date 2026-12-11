@@ -35,7 +35,7 @@ describe('Create store', () => {
     const html = await form('partner-owner')
     const text = textOf(html)
     for (const label of Object.values(words.fields)) if (label !== words.fields.namePlaceholder) expect(text).toContain(label)
-    expect(text).toContain('$29.00 / month, charged by DripFunnel for Northstar Commerce, after a 14-day trial.')
+    expect(text).toContain('$29.00 / month, charged by Shopevy for Northstar Commerce, after a 14-day trial.')
     expect(text).toContain('Starter · $29.00 / month')
     expect(text).toContain(words.invitation)
     expect(text).toContain('Merchants can also sign up at store.northstar.com/signup.')

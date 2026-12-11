@@ -120,7 +120,7 @@ export const listActivity = async (
   const more = rows.length > limit
   // Reading backwards, the extra row is the oldest one fetched, which sits first.
   const page_ = before ? rows.slice(more ? 1 : 0) : rows.slice(0, limit)
-  // LOGGING.md §4: the address and user agent are shown to staff and to nobody outside DripFunnel.
+  // LOGGING.md §4: the address and user agent are shown to staff and to nobody outside Shopevy.
   const staff = !isTenantContext(context) && !isPartnerContext(context)
   const items = staff ? page_ : page_.map((row) => ({ ...row, ip: null, user_agent: null }))
   const first = items[0]

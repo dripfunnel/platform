@@ -21,40 +21,40 @@ Last updated: 2026-12-07 (partner sign-up and Go live, §2, §6.1, §6.2, §9). 
 
 ---
 
-You are designing the **DripFunnel partner console**: the web app a **partner** uses to run
-its own white-label commerce business on DripFunnel. Produce a **clickable, high-fidelity
+You are designing the **Shopevy partner console**: the web app a **partner** uses to run
+its own white-label commerce business on Shopevy. Produce a **clickable, high-fidelity
 prototype** with realistic sample data. A first prototype exists and this brief restates what
 it draws; where the brief corrects it (§12), the brief wins.
 
 ## 1. The business in one paragraph
 
-DripFunnel is a commerce platform that other companies resell under their own name. A
+Shopevy is a commerce platform that other companies resell under their own name. A
 **partner** (an agency, reseller, payments company or marketplace operator) is invited by
-DripFunnel, sets up its **own branded store platform**, and sells it to **merchants**. Each
+Shopevy, sets up its **own branded store platform**, and sells it to **merchants**. Each
 merchant gets a **store**: they sign in to the partner's **merchant portal** (at the partner's
 own address, e.g. `store.northstar.com`, in the partner's logo, colours and name) and build
-their online shop there. The partner's merchants may never see the word "DripFunnel" unless
+their online shop there. The partner's merchants may never see the word "Shopevy" unless
 the partner's contract keeps a "Powered by" line. The partner decides the look of that
 portal, the plans and prices merchants can buy, and it looks after its merchants' accounts.
-**DripFunnel collects the merchants' subscription payments on the partner's behalf and pays
+**Shopevy collects the merchants' subscription payments on the partner's behalf and pays
 the partner out every month**, keeping its wholesale fee; a partner may instead bill its
 merchants itself.
 
-This console is the partner's control room. It is **DripFunnel-branded** (it's our product
+This console is the partner's control room. It is **Shopevy-branded** (it's our product
 for our customers, the partners) and is used by partner staff only.
 
 ## 2. What the partner can and can't do
 
 **Can**, for its own merchants only:
 - white-label the merchant portal: its look, words, addresses and emails;
-- create plans, prices and limits merchants buy, within DripFunnel's maximums;
+- create plans, prices and limits merchants buy, within Shopevy's maximums;
 - see and manage its merchants' **accounts**: create a store, plan, trial, limit overrides,
   billing status, domains, setup and publishing status, usage; suspend and restore; retry a
   stuck setup step;
 - see each store's **monthly sales and order totals** in reports;
 - open a merchant's portal **read-only for support**, if the merchant allows it, and ask the
   merchant to allow changes for that one session;
-- see its money: merchant payments, payouts, DripFunnel's invoices;
+- see its money: merchant payments, payouts, Shopevy's invoices;
 - run its team and its own activity log.
 
 **Can't, and the design must never suggest it can**:
@@ -88,7 +88,7 @@ Admins can."). The server decides every permission; the screen only shows the an
 | Stores: create, change plan, limit overrides, suspend, restore, resend invitation, retry a setup step | ✓ | ✓ | | | |
 | Stores: extend trial; billing status when the partner bills itself | ✓ | ✓ | | ✓ | |
 | Support sessions (read-only; ask the merchant for write access) | ✓ | ✓ | ✓ | | |
-| Billing: merchant payments, payouts, DripFunnel's invoices (the Billing menu is absent for Support) | ✓ | view | | ✓ | view |
+| Billing: merchant payments, payouts, Shopevy's invoices (the Billing menu is absent for Support) | ✓ | view | | ✓ | view |
 | Billing settings, payout account, payment method | ✓ | | | ✓ | |
 | Team: invite, change role, remove | ✓ | not Owners | | | |
 | Transfer ownership; require 2-factor for the team | ✓ | | | | |
@@ -98,7 +98,7 @@ The Support menu is absent for Finance and Read-only; the Billing menu is absent
 
 ## 4. Look and feel
 
-- **DripFunnel-branded**, clean and commercial, in the DripFunnel style guide's look: orange
+- **Shopevy-branded**, clean and commercial, in the Shopevy style guide's look: orange
   `#EC844F` actions with a `#4A1B0C` label, navy `#0A2A4A` headings and side bar, text
   `#14181F` on `#FDFAF7`, Manrope headings and Inter text, IBM Plex Mono for small labels,
   8 px buttons and fields, 12 px cards, 16 px dialogs. Design **light and dark**.
@@ -110,7 +110,7 @@ The Support menu is absent for Finance and Read-only; the Billing menu is absent
 - **Status is word + colour + icon**, never colour alone. WCAG 2.2 AA; every control reachable
   by keyboard, focus visible, reduced motion respected.
 - **Money always with its currency and who charges it** ("$49.00 / month, charged by
-  DripFunnel for Northstar"; "billed by Northstar" when the partner bills itself). Dates with
+  Shopevy for Northstar"; "billed by Northstar" when the partner bills itself). Dates with
   the time zone. Plain words, sentence case.
 - **The partner's own brand appears only inside preview frames** (Branding's portal preview,
   the email preview, the plan-picker preview), clearly framed as "In your brand. The console
@@ -119,7 +119,7 @@ The Support menu is absent for Finance and Read-only; the Billing menu is absent
 
 ## 5. The shell
 
-- **Header**: the DripFunnel mark and the small label "Partners"; the partner's name and
+- **Header**: the Shopevy mark and the small label "Partners"; the partner's name and
   initials as "Signed in for"; a search box (⌘K) over its stores by name, code, domain or
   owner email, with results showing owner email, domain and status; a Help link; the
   signed-in user's name and role with a menu holding Appearance (System · Light · Dark), **My
@@ -143,9 +143,9 @@ The Support menu is absent for Finance and Read-only; the Billing menu is absent
 
 - **Strips under the header**, full width, in this order when several apply: the partner's
   state while not Live (Draft → "Open checklist"; Awaiting approval → "What happens next";
-  Sent back → "See what to fix"); the setup-session bar a DripFunnel staff member sees
+  Sent back → "See what to fix"); the setup-session bar a Shopevy staff member sees
   ("Setting up Northstar · 1 h 12 min left" with End) and the notice the partner's team sees
-  meanwhile ("DripFunnel is setting up your console: Priya, until 16:30" → See their changes);
+  meanwhile ("Shopevy is setting up your console: Priya, until 16:30" → See their changes);
   Paused, Offboarding and Closed; contract ending, in grace, lapsed; store limit reached;
   payout account failed; payment method declined; domains stopped working; offline; stale
   ("Some numbers are from 17:12. Stripe and GitHub are slow to answer."). Read-only states
@@ -161,8 +161,8 @@ The Support menu is absent for Finance and Read-only; the Billing menu is absent
 
 ### 6.1 Accept invitation and sign in
 
-A new partner **signs up** ("Become a DripFunnel partner": company name, your name, work email,
-country; then "Check your email"), or DripFunnel creates the partner and emails its Owner an
+A new partner **signs up** ("Become a Shopevy partner": company name, your name, work email,
+country; then "Check your email"), or Shopevy creates the partner and emails its Owner an
 invitation; the Owner or an Admin invites the rest of the team. No Google button anywhere.
 
 - **Accept invitation** ("Join {partner}"): the partner, the role, the invited email ("The
@@ -197,8 +197,8 @@ up {product}" with "You can leave and come back; your progress is saved."
   "{partner} enters this itself" with a lock; to the Owner "Your turn"; to any other role "Owner
   adds this". They are not go-live checks: Submit says "Payment method and payout details can come
   later."
-- **Who completed it**: items done in a staff setup session say "Done by DripFunnel"; the
-  Owner's first sign-in after staff set things up shows a welcome card ("DripFunnel has set up
+- **Who completed it**: items done in a staff setup session say "Done by Shopevy"; the
+  Owner's first sign-in after staff set things up shows a welcome card ("Shopevy has set up
   most of {product} for you. Check what's done and finish the rest.").
 - **Go live** (Owner, Admin) runs the go-live checks first (portal host live, email domain
   verified or the fallback sender accepted, a priced plan, legal pages). Disabled with "Finish
@@ -206,7 +206,7 @@ up {product}" with "You can leave and come back; your progress is saved."
   straight away, on your plans and in your branding."
 - **Awaiting approval** (partners submitted before 2026-12-07 only): "Submitted on {date}"; **What happens next** in three steps (Contract
   and KYC check → Setup review → Decision, "Usually within 2 business days"). **Sent back**:
-  DripFunnel's reason verbatim, the fix as a link (e.g. "Add an Impressum to your legal
+  Shopevy's reason verbatim, the fix as a link (e.g. "Add an Impressum to your legal
   pages"), the checklist reopened, **Submit again**. **Live**: a one-time card — "{product} is
   live at {host}. New signups there become your stores. Share your sign-up link:
   {host}/signup" — then the Dashboard of §6.3.
@@ -222,7 +222,7 @@ words ("94% of August so far, with 2 days to go", "+4% vs July").
 | Card | Shows |
 |---|---|
 | Stores | Active, On trial, Past due, Suspended, each a link; "N in total"; "N new this month" |
-| Revenue | Merchant subscriptions collected, DripFunnel's fee, your payout so far, comparison, next payout date; "Collected by DripFunnel for {partner}. CAD is converted at the payout rate." |
+| Revenue | Merchant subscriptions collected, Shopevy's fee, your payout so far, comparison, next payout date; "Collected by Shopevy for {partner}. CAD is converted at the payout rate." |
 | Needs attention | Past due (days) → Open billing; Setup stuck ("Storefront building for 43 min") → Retry setup; Domain stuck ("waiting for DNS for 2 days") → Re-check; Trial ending → Extend trial; "Nothing needs you right now." when empty |
 | Signups | Started and completed in the range; "34% of trials became paid stores · up from 29% last month" |
 | Usage | "N near a limit"; the four closest with a bar ("4,210 of 5,000 products"); "No store is at 80% of a limit." |
@@ -254,7 +254,7 @@ sentence of the reason) · **Cancelled** ("Since 2 Sep").
 **Create store**: "For a merchant you've signed yourself. Merchants can also sign up at
 {host}/signup." Store name, owner's name and email, country (the partner's countries), plan
 (Live plans with the monthly price in that currency), trial (No trial · 7 · 14 · 30 days); a
-price line ("$49.00 / month, charged by DripFunnel for Northstar, after a 14-day trial." — the trial length is the plan's, SAAS.md §6.1);
+price line ("$49.00 / month, charged by Shopevy for Northstar, after a 14-day trial." — the trial length is the plan's, SAAS.md §6.1);
 "The owner gets an invitation to set their own password." Then **Setting up {store}** with
 five steps (Account · Store · Portal ready · Storefront building · Done), "This takes under
 two minutes. You can leave this page.", and "Ready in 1 min 42 s." → Open the store · Create
@@ -270,7 +270,7 @@ retry the card on {date}." Tabs:
 |---|---|
 | Overview | "You see this store's account. Its orders, customers and products are the merchant's; open a support session to view them." Account (owner, country, created, plan and price with who charges, people and suppliers count, sales last month and orders as totals), Contacts (the merchant-side users), Plan and status history (before → after, who) |
 | Plan and limits | The plan and price with Change plan; usage bars (products, staff seats, suppliers, AI design prompts, "Publish now" presses) with "Near the limit" at 80% and "At the limit" at 100%; Overrides for this store (what, reason, who, when) and Add override |
-| Billing | Subscription, price, next charge ("First charge 11 Oct, when the trial ends"), payment status (Paid · Failed · No card yet), card ending 4417, "Charged by DripFunnel for Northstar" or "You bill this merchant yourself"; Invoices; a Billing status select when the partner bills itself |
+| Billing | Subscription, price, next charge ("First charge 11 Oct, when the trial ends"), payment status (Paid · Failed · No card yet), card ending 4417, "Charged by Shopevy for Northstar" or "You bill this merchant yourself"; Invoices; a Billing status select when the partner bills itself |
 | Storefront | Live · Building · Failed · Own storefront; the live link (no preview address); last publish; "Read-only. The merchant designs and publishes their shop." |
 | Domains | The custom domain, status, "Waiting since {date}", the CNAME record with Copy and what we found, Re-check now |
 | Setup | The five signup steps with Done · Working · "Taking longer than usual" · Failed · Waiting, and **Retry this step** (Owner, Admin) |
@@ -287,18 +287,18 @@ aren't touched.").
 
 ### 6.5 Plans
 
-"What your merchants can buy, within DripFunnel's maximums." Prices are what merchants pay;
-"DripFunnel keeps its wholesale fee and pays you the rest monthly."
+"What your merchants can buy, within Shopevy's maximums." Prices are what merchants pay;
+"Shopevy keeps its wholesale fee and pays you the rest monthly."
 
 - **Plans list**: name and description, prices (monthly · yearly per currency, with
-  "DripFunnel's fee $18.00 / store / month" under them), trial, stores on it (a link), status
+  "Shopevy's fee $18.00 / store / month" under them), trial, stores on it (a link), status
   (Live · Draft · Retired). Buttons: Compare plans, Defaults for new stores, New plan.
 - **Plan editor**: name and description merchants see, trial, prices per currency; beside each
-  price DripFunnel's fee and the margin ("You keep $31.00 of $49.00", or in red "Below
-  DripFunnel's fee: you'd lose $3.00 per store"); the **entitlement matrix** with three kinds
+  price Shopevy's fee and the margin ("You keep $31.00 of $49.00", or in red "Below
+  Shopevy's fee: you'd lose $3.00 per store"); the **entitlement matrix** with three kinds
   of row — **on/off** (custom domain, offers, suppliers, remove "Powered by", A+ content, size
   charts), **limits** (products, staff seats, suppliers, languages, currencies), **monthly
-  allowances** ("Publish now" presses, AI design prompts). Every row shows "DripFunnel max
+  allowances** ("Publish now" presses, AI design prompts). Every row shows "Shopevy max
   20,000" (or, for "Powered by", "Allowed by your contract" / "Not allowed in your first
   contract year"); a value above the maximum is marked "Can't be more than 20,000." and Save is
   disabled with "Fix the highlighted rows first." Make live is refused until every currency has
@@ -312,7 +312,7 @@ aren't touched.").
   below it **Preview · what merchants see at signup**: the plan picker in the partner's look,
   framed "In your brand. The console itself doesn't change."
 - **Defaults for new stores**: default plan, trial length, and the countries, currencies,
-  languages, payment providers and couriers merchants may use, from what DripFunnel offers in
+  languages, payment providers and couriers merchants may use, from what Shopevy offers in
   the partner's region. "Only new stores get these; existing stores don't change."
 
 ### 6.6 Branding (white-labelling the merchant portal)
@@ -328,8 +328,8 @@ Merchants still see the published version. This affects 86 stores." with Discard
   with "Fix the contrast first." while a pair fails. **Preview · merchant portal**: Sign in ·
   Sign up · Home · Products · Settings, at Desktop or Phone, Light or Dark, in a frame.
 - **Words**: support email and URL, help-centre link, terms, privacy policy, data-processing
-  agreement ("Needed before DripFunnel can approve you."), Impressum for a German partner
-  ("Required in Germany."), and Show "Powered by DripFunnel" with the contract's note ("Your
+  agreement ("Needed before Shopevy can approve you."), Impressum for a German partner
+  ("Required in Germany."), and Show "Powered by Shopevy" with the contract's note ("Your
   contract lets you remove it." / "Your contract keeps this line on for the first year.",
   disabled).
 - **Emails**: seven templates — Verification code, Invitation, Password reset, Trial ending,
@@ -351,10 +351,10 @@ name.") — each with status (Waiting for DNS · Verifying · Issuing certificat
 Failed), "Waiting since {date}" or "Checked 12 min ago", **Re-check now** (every role), and a
 record table: Type, Name, Value to add (Copy, and a plain-words line: "DKIM: signs every
 email so inboxes trust it."), What we see. There is no shop address: every store is at
-`{slug}.my-store.one`, on DripFunnel's own domain (decided 2026-10-15, USERS-AND-DOMAINS §2).
+`{slug}.my-store.one`, on Shopevy's own domain (decided 2026-10-15, USERS-AND-DOMAINS §2).
 
 **Add an address** (Owner, Admin, while one is missing), three steps: what it is for
-and the hostname (refused: not an address, a DripFunnel domain, already yours, a bare domain
+and the hostname (refused: not an address, a Shopevy domain, already yours, a bare domain
 for the sender — "Use a subdomain, like mail.northstar.com"; a root domain for
 the portal is allowed with a warning that the website would stop working) → the DNS records
 to add, with Copy ("Changes usually show up within an hour, and can take up to 48.") → "Saved.
@@ -373,7 +373,7 @@ merchants sign up."
 
 - **Growth**: "Trials converted at 34% this month, up from 29%." Signups per month; Month ·
   Signups · New stores · Trial to paid · Churned · Net stores.
-- **Revenue**: collected per month; Month · Collected for you · DripFunnel's fee · Your
+- **Revenue**: collected per month; Month · Collected for you · Shopevy's fee · Your
   payout; MRR by plan; failed payments and recoveries. "All amounts in USD; CAD payments are
   converted at the payout rate."
 - **Plans**: stores per plan; plan changes this month (Starter → Growth · 3).
@@ -385,22 +385,22 @@ merchants sign up."
 
 ### 6.9 Billing
 
-"Your merchants' payments, your payouts and DripFunnel's invoices, kept apart." Absent for
+"Your merchants' payments, your payouts and Shopevy's invoices, kept apart." Absent for
 Support; Owner, Admin, Finance and Read-only see it; Owner and Finance change it. A stale
 strip ("Payment status from 17:42; Stripe is slow to respond.") with Refresh now. Before Live:
 "Merchant payments and payouts appear once {product} is live."
 
-- **Your merchants' payments** ("Collected by DripFunnel for Northstar."): failed payments
+- **Your merchants' payments** ("Collected by Shopevy for Northstar."): failed payments
   being retried (store, amount, why, "Retry 30 Sep, 06:00 PT · attempt 4 of 4"), then every
   payment: Date · Store · Amount · Charged by · Status (Paid · Failed · Recovered · Refunded)
   · Card.
-- **Your payouts** ("What DripFunnel pays you: merchant payments minus DripFunnel's fees."):
+- **Your payouts** ("What Shopevy pays you: merchant payments minus Shopevy's fees."):
   "Next payout 1 Oct: about $2,522.40 so far, to Chase ending 1180." — or held because the
-  payout account failed verification or the contract lapsed. Month · Collected · DripFunnel's
+  payout account failed verification or the contract lapsed. Month · Collected · Shopevy's
   fee · Adjustments (with the note) · Payout · Paid on · Status · To (last 4 only).
-- **DripFunnel's invoices** ("What you owe DripFunnel for separate fees in your contract. Not
+- **Shopevy's invoices** ("What you owe Shopevy for separate fees in your contract. Not
   merchant payments."): id, date, what, amount, status, Tax invoice (PDF).
-- **Every partner bills its own merchants** (#1743): there is no choice. Billing shows DripFunnel's
+- **Every partner bills its own merchants** (#1743): there is no choice. Billing shows Shopevy's
   invoices and the partner's Razorpay account (#1744); the Stores list has a Billing status column,
   each store's Billing tab a Billing status select, and the merchant's plan reads "billed by
   Northstar" everywhere.
@@ -427,7 +427,7 @@ writes are allowed; the blocked list above stays blocked even then.
   **Return to session**. Refused with the reason: the role; "{owner} has turned off partner
   support for {store}. Ask them to turn it on in Settings › Support access."; the user hasn't
   accepted their invitation; the account is suspended; the store is cancelled; "{colleague} is
-  signed in as {user} now. Ends in 12 min." Never lists the partner's own team, DripFunnel
+  signed in as {user} now. Ends in 12 min." Never lists the partner's own team, Shopevy
   staff or shoppers.
 - **Starting a session**, two steps: **Why** (reason required, ticket link optional) →
   **Confirm**: "You'll act as {user} ({role}, {store}) for 30 minutes, read-only until {owner}
@@ -444,19 +444,19 @@ writes are allowed; the blocked list above stays blocked even then.
 ### 6.11 Activity log
 
 "Everything done in this console and on your store accounts. Never what happens inside a
-store." Its team's actions; DripFunnel staff actions on its account and its merchants'
-accounts; DripFunnel setup sessions; partner support sessions; account events (signups, plan
+store." Its team's actions; Shopevy staff actions on its account and its merchants'
+accounts; Shopevy setup sessions; partner support sessions; account events (signups, plan
 and status changes, payments, payouts, DNS checks, stuck setups). Never anything inside a
 store, never a shopper.
 
 - **Find a person first**: a typeahead over the partner's team ("Your team · Admin") and its
   merchants' owners ("Owner of Juniper & Co."); choosing one shows "{name}'s timeline" with
   Show everyone.
-- **Filters** as chips: Who (Your team · DripFunnel staff · DripFunnel setup · Support
+- **Filters** as chips: Who (Your team · Shopevy staff · Shopevy setup · Support
   sessions · Account events), Action, Result (Success · Denied · Failed), Store, Date. "17
   entries · newest first"; "Nothing matches. Try another person or remove a filter."
 - Rows in plain words ("Maya extended Lumen Candle Co.'s trial to 4 Oct: customer request"),
-  setup-session rows tagged "DripFunnel setup", each expandable to When · Who · Store · Before ·
+  setup-session rows tagged "Shopevy setup", each expandable to When · Who · Store · Before ·
   After · Reason. Show more; Export CSV. Read-only. The same entries appear on each store's
   Activity tab and as My activity.
 
@@ -466,7 +466,7 @@ store, never a shopper.
 
 - **Company**, read-only: legal name, address, tax id, region; main contact (the Owner) and
   billing contact (Finance); the contract (agreement, term, wholesale fees per plan, the
-  "Powered by" clause, payout schedule) with "Read-only. Ask your DripFunnel partner manager
+  "Powered by" clause, payout schedule) with "Read-only. Ask your Shopevy partner manager
   to change it."
 - **Team**: name ("(you)"), email, role (a select; Owner offered to Owners only), last sign-in
   ("Invitation sent" when pending), 2-factor (On · Off), Remove; **Transfer ownership**
@@ -479,11 +479,11 @@ store, never a shopper.
 - **Payout and payment**: the payout account ("Chase ending 1180 · Verified", or Verifying ·
   Verification failed · Missing; "Only the last 4 digits are ever shown. Payouts go out on
   the 1st of each month in USD.") with Add / Change account (Owner, Finance: account holder,
-  account number or IBAN; "DripFunnel checks it with a small test deposit. Payouts pause until
+  account number or IBAN; "Shopevy checks it with a small test deposit. Payouts pause until
   it's verified."); the payment method ("Visa ending 3009 · On file", or Declined · Missing;
-  "DripFunnel charges this card for its invoices, such as priority support.") with Add /
+  "Shopevy charges this card for its invoices, such as priority support.") with Add /
   Change card (Owner, Finance) **through a hosted payment field: the card number is typed into
-  the payment provider's frame, never into a DripFunnel form**. In a staff setup session both
+  the payment provider's frame, never into a Shopevy form**. In a staff setup session both
   read "Payment method and payout details stay with {partner}. {partner} enters these itself."
 - **Security**: one switch, Owner only — "Require 2-factor for everyone on the team", with
   "2-factor is off for: Alex Kim. If you require it, they'll set it up at their next sign-in."
@@ -526,7 +526,7 @@ payout about $2,522.40 on 1 Oct to Chase ending 1180.
 
 Also design the **onboarding** version of the console for **Kaufladen Digital** (Germany and
 Austria, EUR, German and English; Jonas, Owner; Petra, Admin), a partner **sent back** for a
-missing Impressum: branding done, plans not priced, email sender pending DNS, and DripFunnel
+missing Impressum: branding done, plans not priced, email sender pending DNS, and Shopevy
 staff (Priya) in a setup session.
 
 ## 9. The interface must never
@@ -534,7 +534,7 @@ staff (Priya) in a setup session.
 - Show a merchant's orders, customers or products, or any report that lists them.
 - Show a secret, password, full card or bank number, or take a card number in its own form.
 - Show a price without its currency and who charges it, or mix merchant payments, payouts
-  and DripFunnel's invoices without labels.
+  and Shopevy's invoices without labels.
 - Confuse Trial, Active, Past due, Suspended and Cancelled.
 - Let a branding or plan change reach merchants without a preview and a clear "this affects
   86 stores".
@@ -546,7 +546,7 @@ staff (Priya) in a setup session.
 
 Do not design these; the first release leaves them out: **Announcements** (messages and
 incident banners to merchants), **partner state changes** (pause, offboard, close and the
-contract's renewal are DripFunnel's actions; the console only shows their strips, §5),
+contract's renewal are Shopevy's actions; the console only shows their strips, §5),
 **promotions on plans**, **a user's own profile and 2-factor settings** (a user who skipped
 2-factor enrols when the Owner requires it), **changing company details** (a request to the
 partner manager), and **Google sign-in**.
@@ -573,7 +573,7 @@ you must not reproduce, and what is kept exactly as the prototype draws it.
 | The prototype shows | Design this instead |
 |---|---|
 | Support sessions with full access as the user ("Impersonate"; "Changes you save are logged as Priya as Jenna") | Read-only, with write access only after the merchant allows it for that session (§6.10). The flow, the banner and the blocked list stay |
-| A payment-method dialog that takes a raw card number | A hosted payment field from the payment provider; the card number never touches DripFunnel (§6.12) |
+| A payment-method dialog that takes a raw card number | A hosted payment field from the payment provider; the card number never touches Shopevy (§6.12) |
 | No environment marker | A grey strip naming the environment on every host but production (§5) |
 | Everyone sets up an authenticator app when accepting an invitation | 2-factor offered with "Skip for now", and required only when the Owner's Security switch is on (§6.1, §6.12) |
 

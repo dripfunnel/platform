@@ -11,9 +11,9 @@ const factsSchema = z.object({
     pausedAt: z.string().nullable(),
     pauseReason: z.string().nullable(),
     storeCount: z.number().int().nonnegative(),
-    // Portal or email sender hosts whose records stopped pointing at DripFunnel.
+    // Portal or email sender hosts whose records stopped pointing at Shopevy.
     brokenHosts: z.array(z.string()),
-    // A DripFunnel staff member setting the console up, as the partner's team sees it.
+    // A Shopevy staff member setting the console up, as the partner's team sees it.
     setupSession: z.object({ staffName: z.string(), endsAt: z.string() }).nullable(),
     // Who bills the partner's merchants, which decides what Billing shows (§11.4).
     billingMode: z.enum(['dripfunnel', 'own']),

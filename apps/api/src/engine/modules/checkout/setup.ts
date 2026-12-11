@@ -153,7 +153,7 @@ export const createPaymentSetup = (deps: PaymentSetupDeps) => {
     })
   }
 
-  /** The address on Stripe to approve DripFunnel's app at; Stripe returns to the hooks host (hooks/stripeConnect.ts). */
+  /** The address on Stripe to approve Shopevy's app at; Stripe returns to the hooks host (hooks/stripeConnect.ts). */
   const startStripe = async (): Promise<SetupResult<string>> => {
     // A support session never connects an account for the merchant (ACCESS §8), as with Connect Shopify.
     if (context.caller.kind === 'support') return { ok: false, reason: 'SUPPORT_SESSION' }

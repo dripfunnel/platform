@@ -1,7 +1,7 @@
 import { Icon, initials, type IconName } from '@dripfunnel/shared/ui'
 import { Fragment, useEffect, useRef, type ReactNode } from 'react'
-import logoInverse from '../../assets/dripfunnel-logo-inverse.svg'
-import logo from '../../assets/dripfunnel-logo.svg'
+import logoInverse from '../../assets/shopevy-logo-inverse.svg'
+import logo from '../../assets/shopevy-logo.svg'
 import { currentBrand } from '../../brand/current'
 import { messages } from '../../messages'
 import { EnvironmentStrip } from '../shell/EnvironmentStrip'
@@ -16,7 +16,7 @@ interface LegalLink {
   url: string
 }
 
-// The partner's own pages (SAAS §3.4); one it hasn't set is left out, never DripFunnel's.
+// The partner's own pages (SAAS §3.4); one it hasn't set is left out, never Shopevy's.
 const legalLinks = (): LegalLink[] => {
   const brand = currentBrand()
   return [
@@ -57,7 +57,7 @@ export interface AuthFrameProps {
 }
 
 // PortalAuth's frame (designs/PortalAuth.dc.html): the brand panel on the left, in the partner's look
-// on its host (its mark and name, never DripFunnel's; store README §2), the form on the right; on a phone, the form alone.
+// on its host (its mark and name, never Shopevy's; store README §2), the form on the right; on a phone, the form alone.
 export const AuthFrame = ({ panel, title, sub, back, step, stepCount = 4, icon, notice, children }: AuthFrameProps) => {
   const brand = currentBrand()
   const heading = useRef<HTMLHeadingElement>(null)

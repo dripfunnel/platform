@@ -117,7 +117,7 @@ const applyMerchantInvoice = async (tx: ScopedSql, invoice: StripeInvoice, refun
   if (paid) {
     const transfer = charge?.transfer && typeof charge.transfer === 'object' ? charge.transfer : null
     if (transfer) {
-      // Stripe converted the partner's part into the payout currency; DripFunnel's fee converts at the same rate.
+      // Stripe converted the partner's part into the payout currency; Shopevy's fee converts at the same rate.
       if (upper(transfer.currency) !== payoutCurrency) return mismatched(store.partner_id)
       fee = share(appFee, transfer.amount, Math.max(amount - appFee, 0))
       gross = transfer.amount + fee
@@ -173,7 +173,7 @@ const applyMerchantInvoice = async (tx: ScopedSql, invoice: StripeInvoice, refun
   return placed(store.partner_id)
 }
 
-// DripFunnel's invoice to the partner (§11.3), and what its payment says about the card.
+// Shopevy's invoice to the partner (§11.3), and what its payment says about the card.
 const applyPartnerInvoice = async (tx: ScopedSql, invoice: StripeInvoice, type: string, at: Date): Promise<Placed> => {
   const partnerId = await selectPartnerByCustomer(tx, invoice.customer)
   if (!partnerId) return null
@@ -182,7 +182,7 @@ const applyPartnerInvoice = async (tx: ScopedSql, invoice: StripeInvoice, type: 
       partnerId,
       stripeInvoiceId: invoice.id,
       number: invoice.number ?? null,
-      what: (invoice.description ?? invoice.lines?.data[0]?.description ?? 'DripFunnel invoice').slice(0, 300),
+      what: (invoice.description ?? invoice.lines?.data[0]?.description ?? 'Shopevy invoice').slice(0, 300),
       amount: invoice.amount_due,
       currency: upper(invoice.currency),
       status: invoice.status === 'paid' ? 'paid' : invoice.status === 'void' ? 'void' : 'open',

@@ -7,7 +7,7 @@ import type { StaffRole } from '../shell/staffRoles'
 import { formatDate, messages } from '../../messages'
 
 // A category’s sample catalog on the Store categories screen (CATALOG-DESIGN K13a): every role sees it; Super admin alone
-// adds DripFunnel’s default sample, resets it or removes it, each with a reason; a refused check lists its problems in place.
+// adds Shopevy’s default sample, resets it or removes it, each with a reason; a refused check lists its problems in place.
 
 const words = messages.storeCategories
 const api = vi.hoisted(() => ({ addDefaultStoreCategorySample: vi.fn(), removeStoreCategorySample: vi.fn() }))
@@ -75,7 +75,7 @@ describe('a category’s sample catalog', () => {
     expect(screen.getByRole('link', { name: `${words.sample.create}: Watches` }).getAttribute('href')).toBe('/categories/c6/sample')
   })
 
-  it('lets only Super admin add, reset or remove it, and offers the default only where DripFunnel has one', async () => {
+  it('lets only Super admin add, reset or remove it, and offers the default only where Shopevy has one', async () => {
     await show('staff-support')
     expect(screen.queryByRole('button', { name: new RegExp(words.sample.addDefault) })).toBeNull()
     expect(screen.queryByRole('button', { name: new RegExp(words.sample.reset) })).toBeNull()

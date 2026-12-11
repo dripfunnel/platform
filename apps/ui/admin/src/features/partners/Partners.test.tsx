@@ -40,7 +40,7 @@ describe('Partners list', () => {
   it('badges the house partner, and only the house partner', async () => {
     const html = await render()
     expect(html.match(/df-house-badge/g)).toHaveLength(1)
-    expect(textOf(html)).toContain(`DripFunnel${words.houseBadge}`)
+    expect(textOf(html)).toContain(`Shopevy${words.houseBadge}`)
   })
 
   it('links each partner to its page and its store count to Stores, filtered', async () => {

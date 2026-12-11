@@ -2,8 +2,8 @@
 // refused, expired. The button leaves for the Worker, which redirects to Microsoft (#89).
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useId, useRef, useState } from 'react'
-import logoOnDark from '../../assets/dripfunnel-logo-inverse.svg'
-import logo from '../../assets/dripfunnel-logo.svg'
+import logoOnDark from '../../assets/shopevy-logo-inverse.svg'
+import logo from '../../assets/shopevy-logo.svg'
 import { messages } from '../../messages'
 import { useScreenState } from '@dripfunnel/shared/ui'
 import { harnessEnabled } from '../../harness'

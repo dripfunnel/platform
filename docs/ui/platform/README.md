@@ -1,14 +1,14 @@
 # ui/platform: the partner console
 
 `apps/ui/platform` at **`platform.dripfunnel.ai`**: the console **partners** use to run
-their white-label business on DripFunnel. It calls the **Platform API** at `/api` on the
-same host. It is DripFunnel-branded for every partner (not white-labelled), and serves
-**partner users only**: DripFunnel staff use the admin console
+their white-label business on Shopevy. It calls the **Platform API** at `/api` on the
+same host. It is Shopevy-branded for every partner (not white-labelled), and serves
+**partner users only**: Shopevy staff use the admin console
 ([../admin/](../admin/README.md)), merchants use their partner's portal
 ([../store/](../store/README.md)).
 
 A **partner** is a company that resells the platform to its own merchants under its own
-brand: an agency, reseller, payments company or marketplace operator. **DripFunnel is also a
+brand: an agency, reseller, payments company or marketplace operator. **Shopevy is also a
 partner** (the house partner) and uses this console exactly like the others.
 
 **Status: the shell** (routes, role-aware menu, header, strips, `/states`; #111) on fixtures,
@@ -30,7 +30,7 @@ Last updated: 2026-12-07 (partners sign up and go live themselves, §1). Before:
 
 ## 1. What it does
 
-- **Onboard**: sign up at `/sign-up` (or accept DripFunnel's invitation), set everything up
+- **Onboard**: sign up at `/sign-up` (or accept Shopevy's invitation), set everything up
   while in *Draft*, then **Go live** once the go-live checks pass; no approval (SAAS §3.2).
   Until then, merchants can't sign up under the partner.
 - **Brand**: the portal's look (logo, colours, font, favicon, sign-in page), words (product
@@ -38,17 +38,17 @@ Last updated: 2026-12-07 (partners sign up and go live themselves, §1). Before:
 - **Addresses**: its one portal host (`store.<partnerdomain>`) and the email sender domain, each
   with the DNS records to add and live verification. A partner has no shop or preview address:
   every store is at `{slug}.my-store.one` and its preview at `{slug}-preview.my-store.one`, on
-  DripFunnel's own domain (decided 2026-10-15, `../../USERS-AND-DOMAINS.md` §2), and the console shows no store's preview address (removed on #518).
-- **Offer**: its plans, prices and entitlements for its merchants, within DripFunnel's
+  Shopevy's own domain (decided 2026-10-15, `../../USERS-AND-DOMAINS.md` §2), and the console shows no store's preview address (removed on #518).
+- **Offer**: its plans, prices and entitlements for its merchants, within Shopevy's
   platform ceilings; allowed templates, regions, currencies, languages and providers.
 - **Merchants, at account level**: list and search its merchants; create a merchant (the
   Owner gets an invitation); plans, trials, limits, billing status; domain, provisioning and
   publishing status; usage against plan; suspend and restore.
 - **Support**: open a merchant's portal **read-only**, under the merchant's consent setting,
   with a reason, time-limited and logged (USERS-AND-DOMAINS.md §4.1).
-- **Money**: DripFunnel collects merchants' subscriptions on the partner's behalf and pays
+- **Money**: Shopevy collects merchants' subscriptions on the partner's behalf and pays
   the partner out monthly (first); a "bill my own merchants" setting follows (SAAS.md §7.1).
-  Plus its own invoices from DripFunnel.
+  Plus its own invoices from Shopevy.
 - **Reports**: signups, active stores, trial conversion, churn, plan mix, subscription
   revenue and payouts, usage, setup health, and each store's monthly sales and order totals
   (never orders, customers or products).
@@ -84,7 +84,7 @@ this table is the same rules by screen area and must stay in step with it.
 | Merchants: change plan, price, limits, entitlements ("Publish now" allowance), trial | ✓ | ✓ | | trial and billing fields only | |
 | Merchants: suspend, restore | ✓ | ✓ | | | |
 | Support sessions (read-only), request write elevation | ✓ | ✓ | ✓ | | |
-| Partner billing with DripFunnel: invoices, payment method, payouts | ✓ | view | | ✓ | view |
+| Partner billing with Shopevy: invoices, payment method, payouts | ✓ | view | | ✓ | view |
 | Team: invite, change role, remove | ✓ | not Owners | | | |
 | Security: require 2-factor for the whole team | ✓ | | | | |
 | Close or offboard the partner, transfer partner ownership | ✓ | | | | |
@@ -110,7 +110,7 @@ names each permission.
 | Branding | Look, words and legal pages, email templates, publishing and history | F |
 | Domains | Portal host, email sender, merchants' own domains | M (scoped) |
 | Reports | Growth, revenue, plans, store performance, usage, setup health | N (scoped) |
-| Billing | Merchants' payments, payouts, DripFunnel's invoices, who bills the merchants | H (payer side) |
+| Billing | Merchants' payments, payouts, Shopevy's invoices, who bills the merchants | H (payer side) |
 | Support | Users, start a session, sessions | J (scoped) |
 | Activity log | Own users, own account, merchants' accounts (search by person) | P (scoped) |
 | Settings | Company (read-only), Team, Payout and payment, Security | O (scoped) |
@@ -134,7 +134,7 @@ The shared structure is in [../README.md](../README.md) §2. On top of it:
 - **Every query is the caller's partner.** The Platform API scopes every operation to the
   signed-in user's partner; the SPA never sends a partner id as authority and has no
   partner switcher. *(If one company may own several partners, decide how, SAAS.md §14.)*
-- **DripFunnel look**, no `brand/` folder. The branding studio *previews* the partner's
+- **Shopevy look**, no `brand/` folder. The branding studio *previews* the partner's
   look by rendering portal screens with the partner's tokens, never by restyling this app.
 - **Support sessions** open the merchant's portal in a new tab on the partner's portal host
   (FIRST-RELEASE.md §12.2); how the handoff reaches that host is *(decide)*
@@ -185,11 +185,11 @@ from the admin one.
 
 ## 7. Open questions
 
-- ~~Can a partner hide DripFunnel completely, or is "Powered by" sometimes required?~~ Settled:
+- ~~Can a partner hide Shopevy completely, or is "Powered by" sometimes required?~~ Settled:
   the partner's contract decides, clause by clause (CONSOLE-DESIGN.md §3 fact 18,
   FIRST-RELEASE.md §8.2).
 - Can a partner override the automatic publish interval for its plans? (The "Publish now"
-  allowance is the partner's, within DripFunnel's ceiling: SAAS.md §6.1.)
+  allowance is the partner's, within Shopevy's ceiling: SAAS.md §6.1.)
 - Can one company own several partners?
 - ~~Partner sign-in: 2-factor required? Google sign-in?~~ Settled 2026-10-01 on #109: 2-factor
   optional, the Owner may require it for the team; Google sign-in not in the first release

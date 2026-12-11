@@ -60,7 +60,7 @@ const HowToGetKey = ({ hooksHost }: { hooksHost: string | null }) => {
   )
 }
 
-/** DripFunnel's Google Maps browser key (#1613): shown as its last four, set up and checked with Google, switched On or Off. */
+/** Shopevy's Google Maps browser key (#1613): shown as its last four, set up and checked with Google, switched On or Off. */
 export const MapsPanel = ({ data, manage, testing, problem, onAction, onTest }: { data: PlatformMaps; manage: boolean; problem: MapsProblem | null } & Pick<MessagingProps, 'testing' | 'onAction' | 'onTest'>) => {
   const noteId = useId()
   const { enabled, key } = data

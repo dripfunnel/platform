@@ -3,7 +3,7 @@ import { withSystemScope } from '#db/scoped/index'
 import { selectPortalBrand } from '#db/scoped/portalBrand'
 import { brandFiles, type BrandFile } from './shell'
 
-// The partner's live logos and favicon on its own portal host (white label: no DripFunnel URL),
+// The partner's live logos and favicon on its own portal host (white label: no Shopevy URL),
 // streamed from R2. Only the published version's files are ever served.
 
 const prefix = '/api/brand/'

@@ -12,7 +12,7 @@ const secret = `AIza${'b'.repeat(31)}Zx9q`
 const key = (o: object = {}) => ({ hint: 'AIza…Zx9q', status: 'ok', lastTestedAt: '2026-11-19T09:00:00Z', ...o })
 type Status = { key: object | null; dripfunnel?: boolean; choice?: string | null }
 const none: Status = { key: null }
-// The API's answer, whose key draws by its own rule: DripFunnel's only where it's there and chosen, or nothing else works.
+// The API's answer, whose key draws by its own rule: Shopevy's only where it's there and chosen, or nothing else works.
 const answerOf = (s: Status) => ({ dripfunnel: false, choice: null, ...s, sender: senderOf(s.choice ?? null, (s.key as { status?: string } | null)?.status === 'ok', s.dripfunnel ?? false) })
 const ok = { ok: true, reason: null, status: 'ok', problem: null }
 
@@ -142,7 +142,7 @@ describe('Google Maps on Integrations', () => {
     expect(await screen.findByText(words.none)).toBeTruthy()
   })
 
-  it('offers DripFunnel’s key only where Admin switched it on, and saves the choice', async () => {
+  it('offers Shopevy’s key only where Admin switched it on, and saves the choice', async () => {
     status = { key: key(), dripfunnel: false }
     const { unmount } = render(<MapsPanel mayChange blocked={null} onToast={vi.fn()} />)
     await screen.findByText('AIza…Zx9q')
@@ -166,7 +166,7 @@ describe('Google Maps on Integrations', () => {
     expect(await screen.findByText(words.sender.ours)).toBeTruthy()
   })
 
-  it('says DripFunnel’s key draws the maps while the partner has none of its own, and what removing says then', async () => {
+  it('says Shopevy’s key draws the maps while the partner has none of its own, and what removing says then', async () => {
     status = { key: null, dripfunnel: true }
     render(<MapsPanel mayChange blocked={null} onToast={vi.fn()} />)
     expect(await screen.findByText(words.noneOurs)).toBeTruthy()

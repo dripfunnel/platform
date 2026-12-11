@@ -35,7 +35,7 @@ export const parseMapsKey = (raw: unknown): { ok: true; key: string } | { ok: fa
   return parsed.success ? { ok: true, key: parsed.data.key } : { ok: false }
 }
 
-/** What a key shows back, a partner's or DripFunnel's: never the key. */
+/** What a key shows back, a partner's or Shopevy's: never the key. */
 export const mapsKeyDto = (r: { key_prefix: string; status: 'untested' | 'ok' | 'rejected'; last_tested_at: Date | null }) => ({ hint: r.key_prefix, status: r.status, lastTestedAt: r.last_tested_at })
 
 export const mapsProblemOf = (check: Extract<MapsKeyCheck, { status: 'rejected' }>): Problem => ({ problem: check.problem })
@@ -58,7 +58,7 @@ export const createPartnerMapsService = ({ sql, caller, facts, activity, secrets
   const target = { type: 'maps_key', id: partnerId, label: 'Google Maps' }
   const lock = (tx: ScopedSql) => serialise(tx, `partner_maps:${partnerId}`)
 
-  // DripFunnel's key is read in system scope; only whether it is there for this partner leaves it.
+  // Shopevy's key is read in system scope; only whether it is there for this partner leaves it.
   const oursUsable = () => withSystemScope(sql, (tx) => selectOurMapsUsable(tx, partnerId))
 
   const account = async () => {
@@ -108,7 +108,7 @@ export const createPartnerMapsService = ({ sql, caller, facts, activity, secrets
     })
   }
 
-  /** Without its key, a store's maps fall to DripFunnel's if it is usable for the partner, else go: no key means no map. */
+  /** Without its key, a store's maps fall to Shopevy's if it is usable for the partner, else go: no key means no map. */
   const remove = (): Promise<MapsKeyResult> =>
     withScope(sql, context, async (tx): Promise<MapsKeyResult> => {
       await lock(tx)

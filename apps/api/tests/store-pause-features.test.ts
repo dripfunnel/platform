@@ -140,14 +140,14 @@ describe('catalogue sections, "Powered by" and the live site', () => {
   it('hides each section the plan lacks from the Shop API, and the next publish shows "Powered by" again', async () => {
     const all = { sizeCharts: true, badges: true, faqs: true, related: true, aplus: true, video: true, specs: true }
     const source = () => withSystemScope(db.sql, (tx) => selectSnapshotSource(tx, t.storeA1, shopDomain))
-    const brand = (await db.sql<{ powered_by: string; product_name: string | null }[]>`select powered_by, product_name from partner where id = ${t.partnerA}`)[0]
+    const brand = (await db.sql<{ powered_by: string }[]>`select powered_by from partner where id = ${t.partnerA}`)[0]
     expect(await featuresInPlan(db.sql, context(t.storeA1), all, clock)).toEqual(all)
     expect((await source())?.powered_by).toBeNull()
     await db.sql`update storefront set changes_since = null, changed_kinds = '{}' where store_id = ${t.storeA1}`
 
     await onPlan(plans.basic)
     expect(await featuresInPlan(db.sql, context(t.storeA1), all, clock)).toEqual({ ...all, sizeCharts: false, badges: false, faqs: false, related: false, aplus: false, video: false })
-    expect((await source())?.powered_by).toBe(brand?.powered_by === 'off' ? null : brand?.product_name)
+    expect((await source())?.powered_by).toBe(brand?.powered_by === 'off' ? null : 'Shopevy')
     // The live site waits for the automatic publish, which carries the change.
     expect(await db.sql`select changes_since is not null as waiting, 'settings' = any(changed_kinds) as settings from storefront where store_id = ${t.storeA1}`).toEqual([{ waiting: true, settings: true }])
     expect((await logged(t.storeA1, 'plan.feature_paused')).map((e) => e.target_id)).toEqual(expect.arrayContaining(['aplus', 'powered_by_removal', 'custom_domain', 'own_delivery']))
