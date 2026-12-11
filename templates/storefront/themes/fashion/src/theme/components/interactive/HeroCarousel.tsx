@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Link, ThemeImage, useReducedMotion, useStorefront } from '@dripfunnel/storefront-core/theme'
+import { Link, ThemeImage, useReducedMotion, useStorefront } from '@shopevy/storefront-core/theme'
 import { home, hero as styles } from '../styles/home'
 
 const Arrow = ({ back = false, className }: { back?: boolean; className: string }) => (
