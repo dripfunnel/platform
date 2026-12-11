@@ -13,6 +13,9 @@ Shopevy is a white-label commerce platform with three tiers of users. Each
 tier has its own clickable prototype. Everything is dummy data. Nothing talks
 to a backend.
 
+**Colours (#1993):** the prototypes still draw DripFunnel's orange `#EC844F` and navy; they aren't recoloured yet.
+Take colour from `Shopevy Style Guide.dc.html` and the `--df-*` tokens, never from a prototype.
+
 | Tier | Who | Prototype | Entry file |
 | --- | --- | --- | --- |
 | **Store** | A merchant running one shop, plus their staff and suppliers | Merchant portal | `DF Store Prototype.dc.html` |
@@ -140,7 +143,7 @@ required parts. Every control also reads from the URL
 (`?region=US&device=phone&page=product&arg=p1`), so a state can be linked
 and captured.
 
-**Required components** carry `data-req` and show an purple dashed outline
+**Required components** carry `data-req` and show a purple dashed outline
 with **Mark required parts**: the price with its tax label, the payment
 element, legal and compliance notices, the consent banner, the preview
 banner, the "Powered by" line, and the checkout steps. The AI restyles them
@@ -330,7 +333,7 @@ narrow screens; phone turns it into an overlay drawer with a scrim.
 
 - Group headings: IBM Plex Mono 10px, 0.12em, uppercase, `#B8B6D4`.
 - Rows are **full-bleed** — no radius, no inset — so the hit target is the whole strip. 18px outline icon, 1.6px stroke. Hover is 6–8% white.
-- **Active row:** 10% white ground + **3px `#5B3DF5` left marker** + white Manrope 700. Never an purple fill — purple means action, and an active row is a location. (Platform uses a 16% purple ground with the same marker.)
+- **Active row:** 10% white ground + **3px `#5B3DF5` left marker** + white Manrope 700. Never a purple fill — purple means action, and an active row is a location. (Platform uses a 16% purple ground with the same marker.)
 - **Badges:** small purple fill with a count — the one purple fill allowed in the bar, because it is work waiting. Every badge has a spoken label (`3 need attention`).
 - **Notes:** `view only`, `stock only`, `7 days left` in 11px `#B8B6D4`, right-aligned.
 - Items a role cannot use are **absent, not disabled**. Items that exist but can't be opened *yet* (during provisioning) show a padlock at 60% opacity. Locked means "not yet"; absent means "not for you".
