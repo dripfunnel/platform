@@ -1,6 +1,6 @@
 # ARCHITECTURE.md: storefront template
 
-How DripFunnel's storefronts are built. The template's source lives in the `platform` repo at
+How Shopevy's storefronts are built. The template's source lives in the `platform` repo at
 `templates/storefront/`; every store gets its own public storefront repo created from it when
 its merchant first picks a template. **The AI writes the store's theme code**: React pages and
 components styled with Tailwind classes (CSS Modules still valid), the shopper-facing words per language and the store's own pages,
@@ -900,7 +900,7 @@ their own cards.
     order summary, #313); anything else through
     `::part`. The page's HTML carries each component's words, for crawlers and the no-JavaScript
     check, until core renders it in its root.
-  - Parts: the price `amount`, `was`, `tax`; the preview banner `banner`; "Powered by" `line`;
+  - Parts: the price `amount`, `was`, `tax`; the preview banner `banner`; "Powered by" `line` and the Shopevy `mark`;
     legal notices `section`, `title`, `body`; the consent banner `banner`, `title`, `body`,
     `choice`, `button`; Cookie settings `button`; breadcrumbs `list`, `item`, `link`, `current`;
     the order summary `panel`, `lines`, `line`, `photo`, `name`, `version`, `rows`, `row`, `saving`, `total`, `note`;
@@ -1214,8 +1214,8 @@ changes don't rebuild, adapted to SSG)*:
      **"has unpublished changes"**, with what changed and when, in an engine table.
    - **"Publish now"**: the merchant presses it in the portal and a live catalogue build
      runs. Each press uses one **catalogue build from the plan's monthly allowance**. **The
-     allowance is set per plan by the partner** in the partner console (or by DripFunnel staff
-     on its behalf), within the platform ceiling DripFunnel sets (../api/SAAS.md §6.1,
+     allowance is set per plan by the partner** in the partner console (or by Shopevy staff
+     on its behalf), within the platform ceiling Shopevy sets (../api/SAAS.md §6.1,
      CONSOLE-DESIGN G2). The button shows what is waiting ("12 products changed since 10:40"),
      how many publishes are left this month, and when the next automatic publish is due. At
      zero it explains itself and points to the automatic publish and the upgrade (Owner only).
@@ -1651,7 +1651,7 @@ fits (suggested on #483).
 - ~~Hosted checkout (engine-served) vs in-theme checkout for AI storefronts: both, or one?~~ AI storefronts check out in the theme; own storefronts use the hosted checkout by default and may build their own (decided 2026-10-05 on #337).
 - ~~Image resizing: Cloudflare image resizing, or engine-generated variants?~~ Cloudflare image resizing (decided 2026-10-05 on #337).
 - ~~Analytics providers to support in core (GA4, Meta Pixel, others), and per-brand defaults.~~ GA4, Meta Pixel, Google Tag Manager, after consent (decided 2026-10-05 on #337).
-- ~~Who approves visual changes from a core major upgrade: the merchant, or DripFunnel staff?~~ The merchant (decided 2026-10-05 on #337).
+- ~~Who approves visual changes from a core major upgrade: the merchant, or Shopevy staff?~~ The merchant (decided 2026-10-05 on #337).
 - ~~Does the AI edit the theme's code, and how does a design start?~~ It writes the theme's code inside the walls of §3, from a template after a brand step (decided 2026-10-08 on #470, reversing that day's site-data design; §1, §6).
 - ~~Which content pages and sections may the theme add without new core support (blog, lookbook,
   store locator)?~~ FAQ, lookbook, the merchant's own pages **and a blog** (SAPI 24); any custom page the AI writes (§3.1); no store locator (decided 2026-10-05 on #337).

@@ -76,7 +76,7 @@
 class Component extends DCLogic {
   state = { closing: false, pendingDown: null, cardOpen: false, method: 'card', cf: { num: '', exp: '', cvc: '', vpa: '', err: '' } };
   invDoc(i, bt, app, plan, money, per) {
-    const amt = i.amount ?? per; const R = app.R; const partner = (app.st.brand && app.st.brand.name) || 'DripFunnel'; const rate = R.key === 'IN' ? 0.18 : R.key === 'DE' ? 0.19 : 0; const tax = amt * rate;
+    const amt = i.amount ?? per; const R = app.R; const partner = (app.st.brand && app.st.brand.name) || 'Shopevy'; const rate = R.key === 'IN' ? 0.18 : R.key === 'DE' ? 0.19 : 0; const tax = amt * rate;
     app.doc({ title: 'Invoice', fromName: partner, from: [partner, R.key === 'IN' ? 'Bengaluru 560001, India · GSTIN 29AAKCD1234Q1Z2' : R.key === 'DE' ? 'Berlin 10115, Germany · USt-IdNr. DE312345678' : 'Wilmington, DE 19801, USA', 'billing@dripfunnel.com'], meta: [['Invoice', i.id], ['Date', new Date(i.date).toLocaleDateString(R.locale)], ['Status', i.status]], toLabel: 'Bill to', to: [bt.name, bt.addr, ...(bt.taxId ? [R.taxIdLabel + ': ' + bt.taxId] : []), bt.email],
       cols: [{ l: 'Description' }, { l: 'Amount', al: 'right' }], rows: [[(i.label === 'Plan fee' ? plan.name : i.label) + ' plan · ' + ((i.period || app.st.billing) === 'year' ? 'yearly' : 'monthly'), money(amt)]],
       totals: [['Subtotal', money(amt)], ...(rate ? [[(R.key === 'IN' ? 'GST' : 'VAT') + ' ' + rate * 100 + '%', money(tax)]] : []), ['Total', money(amt + tax), true]], note: 'Paid with ' + (app.data('card') || 'card') + '. We never take a fee on your shop’s orders.' });
@@ -84,7 +84,7 @@ class Component extends DCLogic {
   renderVals() {
     const app = this.props.app; if (!app) return {};
     const { caps: c, phone } = app; const s = this.state; const st = app.st; const PL = app.PLANS;
-    const partnerName = (st.brand && st.brand.name) || 'DripFunnel';
+    const partnerName = (st.brand && st.brand.name) || 'Shopevy';
     const yearly = st.billing === 'year'; const pp = k => app.planPrice(k); const money = v => (pp('starter') || { f: x => String(x) }).f(v);
     const plusTax = app.R.key === 'IN' ? 'plus GST' : app.R.key === 'DE' ? 'plus VAT' : 'plus sales tax where it applies';
     const info = app.data('storeInfo') || {}; const bt = app.data('billTo') || { name: info.legal || info.name, addr: [info.street, info.city, info.postal].filter(Boolean).join(', '), taxId: info.taxId || '', email: info.email };

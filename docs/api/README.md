@@ -9,7 +9,7 @@ disagrees.
 layer rules and a local Postgres with a migration runner and a `/health` DB check exist and
 pass every gate. There is no engine or feature code yet.
 
-Last updated: 2026-11-18 (#1590: a Shop API cart or checkout call reads in one scoped transaction, §7). Before: 2026-11-17 (#1543: texts wait without `CREDENTIALS_KEK` or `SMS_LOCAL`, DripFunnel's SMS values gone, §5). Before: 2026-11-17 (#1542: a partner's own SMS account sends without DripFunnel's values, §5). Before: 2026-11-16 (#1017: texts wait without DripFunnel's SMS values, §5). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`, its hosts without `dev-`). Before: 2026-11-09 (#1367: the nightly cart purge keeps a cart holding a shopper's upload, §5.1). Before: 2026-11-05 (#1301: sweeps handed to the placed fetch handler, §5). Before: 2026-11-05 (#1300: a deliverer's own timeout; rows one at a time again, §5). Before: 2026-11-05 (#1267: the relay wakes itself when a sweep runs out of budget, and a deliverer may take rows concurrently, §5). Before: 2026-11-01 (#1124: system scope in one statement, each console's session check in one query, §7). Before: 2026-11-01 (#1086: the production database on PlanetScale, §7). Before: 2026-10-31 (#1071: the dev database on PlanetScale, §7). Before: 2026-10-31 (#1061: `withScope` sets the role with the settings, in one statement, §7). Before: 2026-10-26 (#842: dispatch, offer rounds and positions; the every-minute group and the relay's budget, §5.1). Before: 2026-10-26 (#840: pushes wait without `EXPO_PUSH_TOKEN`, §5). Before: 2026-10-23 (#839: the Delivery API built, `src/apis/delivery`, §1–§3). Before: 2026-10-22 (the Delivery API, its caller and folder, proposed: DELIVERY.md, §1–§3). Before: 2026-10-12 (#639: `dbLatencyMs` in the `/health` answer). Before: 2026-10-11 (#317: the storefront clean-up in the daily cron). Before: 2026-10-08 (#470: the sandbox Durable Objects; no GitHub webhook).
+Last updated: 2026-11-18 (#1590: a Shop API cart or checkout call reads in one scoped transaction, §7). Before: 2026-11-17 (#1543: texts wait without `CREDENTIALS_KEK` or `SMS_LOCAL`, Shopevy's SMS values gone, §5). Before: 2026-11-17 (#1542: a partner's own SMS account sends without Shopevy's values, §5). Before: 2026-11-16 (#1017: texts wait without Shopevy's SMS values, §5). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`, its hosts without `dev-`). Before: 2026-11-09 (#1367: the nightly cart purge keeps a cart holding a shopper's upload, §5.1). Before: 2026-11-05 (#1301: sweeps handed to the placed fetch handler, §5). Before: 2026-11-05 (#1300: a deliverer's own timeout; rows one at a time again, §5). Before: 2026-11-05 (#1267: the relay wakes itself when a sweep runs out of budget, and a deliverer may take rows concurrently, §5). Before: 2026-11-01 (#1124: system scope in one statement, each console's session check in one query, §7). Before: 2026-11-01 (#1086: the production database on PlanetScale, §7). Before: 2026-10-31 (#1071: the dev database on PlanetScale, §7). Before: 2026-10-31 (#1061: `withScope` sets the role with the settings, in one statement, §7). Before: 2026-10-26 (#842: dispatch, offer rounds and positions; the every-minute group and the relay's budget, §5.1). Before: 2026-10-26 (#840: pushes wait without `EXPO_PUSH_TOKEN`, §5). Before: 2026-10-23 (#839: the Delivery API built, `src/apis/delivery`, §1–§3). Before: 2026-10-22 (the Delivery API, its caller and folder, proposed: DELIVERY.md, §1–§3). Before: 2026-10-12 (#639: `dbLatencyMs` in the `/health` answer). Before: 2026-10-11 (#317: the storefront clean-up in the daily cron). Before: 2026-10-08 (#470: the sandbox Durable Objects; no GitHub webhook).
 
 | Document | Covers |
 |---|---|
@@ -42,7 +42,7 @@ doesn't belong to, and a test proves it (`src/router.test.ts`, `src/index.test.t
 
 | API | Served at | Schema | Client | Who calls it | Scope of every operation |
 |---|---|---|---|---|---|
-| **Admin API** (`src/apis/admin`) | `admin.dripfunnel.ai/api` | `schema/admin.graphql` | `apps/ui/admin` | DripFunnel staff (company SSO + 2FA) | The whole platform: every partner, every merchant account. Staff role decides what is allowed |
+| **Admin API** (`src/apis/admin`) | `admin.dripfunnel.ai/api` | `schema/admin.graphql` | `apps/ui/admin` | Shopevy staff (company SSO + 2FA) | The whole platform: every partner, every merchant account. Staff role decides what is allowed |
 | **Platform API** (`src/apis/platform`) | `platform.dripfunnel.ai/api` | `schema/platform.graphql` | `apps/ui/platform` | Partner users | **The caller's own partner only**, and its merchants at account level |
 | **Store API** (`src/apis/store`) | `/api` on each partner's portal host | `schema/store.graphql` | `apps/ui/store`, integrations (API keys), installed apps | Merchants, their staff, vendors; API keys; apps; support sessions (read-only) | **The acting store**, and for vendors their own `seller_id` |
 | **Shop API** (`src/apis/shop`) | `/shop-api` on each storefront host | `schema/shop.graphql` | `@dripfunnel/storefront-core`, merchants' own storefronts, the store's shop app | Shoppers (public store key + optional customer session) | One store, public data only |
@@ -54,8 +54,8 @@ doesn't belong to, and a test proves it (`src/router.test.ts`, `src/index.test.t
 
 | Put it in | When the operation… | Examples |
 |---|---|---|
-| **Admin API** | spans partners, or is DripFunnel's decision | Approve or pause a partner; every store across partners; staff and staff roles; fleet rollouts; platform settings and ceilings; integration health; platform-wide activity log; partner (wholesale) billing as the biller |
-| **Platform API** | is a partner managing itself or its merchants' accounts | Its branding, domains, email sender; its plans, prices and entitlements (within platform ceilings); its merchants' accounts, plans, trials, suspend and restore; its billing with DripFunnel as the payer; its team; start a support session |
+| **Admin API** | spans partners, or is Shopevy's decision | Approve or pause a partner; every store across partners; staff and staff roles; fleet rollouts; platform settings and ceilings; integration health; platform-wide activity log; partner (wholesale) billing as the biller |
+| **Platform API** | is a partner managing itself or its merchants' accounts | Its branding, domains, email sender; its plans, prices and entitlements (within platform ceilings); its merchants' accounts, plans, trials, suspend and restore; its billing with Shopevy as the payer; its team; start a support session |
 | **Store API** | happens inside one store | Catalogue, stock, orders, customers, offers, storefront, settings, people and vendors, the store's own subscription |
 | **Shop API** | a shopper or storefront needs it | Catalogue, search, cart, checkout, customer account, store content |
 | **Delivery API** | a rider needs it | Sign-in, profile, online and position, offers, carrying a delivery |
@@ -65,7 +65,7 @@ doesn't belong to, and a test proves it (`src/router.test.ts`, `src/index.test.t
   passes the caller's partner as the scope, the Admin API resolver passes the staff member's
   chosen target. Separate schemas are what stop a partner reaching a staff-only field.
 - **Nothing above a store goes in the Store API**: partners, plans, billing between
-  DripFunnel and partners, provisioning, staff (PLATFORM-PROMPT §5.5).
+  Shopevy and partners, provisioning, staff (PLATFORM-PROMPT §5.5).
 - **Nothing a shopper shouldn't see goes in the Shop API**, and no Shop API field returns a
   Store API type (PLATFORM-PROMPT §5.9).
 - **Support access** is started from the Admin API (staff) or the Platform API (partner
@@ -130,7 +130,7 @@ apps/api/
     apis/
       graphql/              Workers-compatible GraphQL server (Yoga + Pothos), scope.ts
                             (per-resolver API, permission and scope declaration)
-      admin/                Admin API, for DripFunnel staff
+      admin/                Admin API, for Shopevy staff
       platform/             Platform API, for partners
       store/                Store API: schema and resolvers per engine module
       shop/                 Shop API: catalog, cart, checkout, account, content

@@ -15,8 +15,8 @@ Last updated: 2026-12-07 (partners sign up themselves and go Live once the go-li
 
 | User | Who | Signs in at | Does | Never sees |
 |---|---|---|---|---|
-| **Admin** | DripFunnel staff | `admin.dripfunnel.ai` (staff only) | Runs the whole platform: approves and manages partners, sees every partner and merchant at account level, fleet, billing, integrations | Nothing is hidden, but store-level access is only ever by **impersonating a user** (§4.2), audited; staff never open a support session (§4.1) |
-| **Partner** | A company that white-labels the platform and sells it to its merchants. **DripFunnel is also a partner** (the house partner) and onboards its own merchants the same way | `platform.dripfunnel.ai` (the same host for every partner; not white-labeled) | Self-onboards, sets its branding and domains, its plans and prices, and manages its merchants at account level | Other partners; merchants' customers, orders and catalogues (§4) |
+| **Admin** | Shopevy staff | `admin.dripfunnel.ai` (staff only) | Runs the whole platform: approves and manages partners, sees every partner and merchant at account level, fleet, billing, integrations | Nothing is hidden, but store-level access is only ever by **impersonating a user** (§4.2), audited; staff never open a support session (§4.1) |
+| **Partner** | A company that white-labels the platform and sells it to its merchants. **Shopevy is also a partner** (the house partner) and onboards its own merchants the same way | `platform.dripfunnel.ai` (the same host for every partner; not white-labeled) | Self-onboards, sets its branding and domains, its plans and prices, and manages its merchants at account level | Other partners; merchants' customers, orders and catalogues (§4) |
 | **Merchant** | Owns a store, with their staff (Owner, Manager, Staff) | The partner's **portal host**, e.g. `store.partnerdomain.com`, in the partner's look | Lists products, sets up the storefront and its domain, runs orders and offers, invites vendors | Other merchants; the partner's other data |
 | **Vendor** (seller) | A supplier the merchant invites to list products in the merchant's store | The same partner portal host as the merchant | Manages only their own products, stock and (by tier) their order lines | The merchant's and other vendors' data (unchanged from the archived design) |
 | **Customer** | Buys from a merchant's store | The merchant's storefront domain, or the store's own shop app | Browses, buys, manages their account and orders, tracks a delivery | Everything else |
@@ -40,7 +40,7 @@ a separate, unrelated account, so white label never leaks (api/ACCESS.md §2).
 
 | Hostname | Serves | Who uses it | Set up by |
 |---|---|---|---|
-| `admin.dripfunnel.ai` | The admin console (`apps/ui/admin`) and the Admin API at `/api` | DripFunnel staff (Admin) only | Fixed |
+| `admin.dripfunnel.ai` | The admin console (`apps/ui/admin`) and the Admin API at `/api` | Shopevy staff (Admin) only | Fixed |
 | `platform.dripfunnel.ai` | The platform console (`apps/ui/platform`) and the Platform API at `/api` | Partner users only | Fixed |
 | **Partner portal host**, chosen by the partner (suggested `store.<partnerdomain>`) | The merchant portal (`apps/ui/store`) in the partner's look, and the Store API at `/api` | Merchants, their staff, vendors | Partner, on `platform.dripfunnel.ai` |
 | `{slug}-preview.my-store.one` | Each merchant's storefront **preview** (client-rendered SPA, live data) ([storefront/PREVIEW.md](storefront/PREVIEW.md)) | The merchant and their team, by a signed link | Fixed: one wildcard on our own zone |
@@ -49,7 +49,7 @@ a separate, unrelated account, so white label never leaks (api/ACCESS.md §2).
 | The merchant's own domain, e.g. `www.merchantbrand.com` | The merchant's **live** storefront (static build) | Customers | Merchant, in the portal |
 | The partner's email sender domain | Email from the partner's platform (verification, invitations, receipts, order emails) | None (email only) | Partner (SES DKIM, SPF, DMARC records) |
 
-DripFunnel, as the house partner, uses the same pattern (decided): `store.dripfunnel.ai`, and
+Shopevy, as the house partner, uses the same pattern (decided): `store.dripfunnel.ai`, and
 its stores are on `my-store.one` like every other partner's.
 
 **Every store's free addresses are on one domain we own, `my-store.one`, for every partner**
@@ -80,10 +80,10 @@ portal host.
 2. Sets up branding, portal host, email sender domain, plans and prices, and legal pages.
    Each domain shows the DNS records to add and live verification status.
 3. **Goes live** from the checklist once the go-live checks pass (SAAS §3.2). There is no
-   approval, KYC or contract step; DripFunnel's Super admins and Partner managers are emailed,
+   approval, KYC or contract step; Shopevy's Super admins and Partner managers are emailed,
    and can pause the partner. Until it is Live, **merchants can't sign up under it**.
 4. The Owner invites the rest of the partner's team; nobody joins a partner any other way.
-5. **DripFunnel staff can do all of this for the partner** (decided 2026-09-29), in part or
+5. **Shopevy staff can do all of this for the partner** (decided 2026-09-29), in part or
    in full, when the partner needs help: every step from 2 onward, including going live,
    through a **setup session** opened from the admin console (ACCESS §8.2). It
    works before the Owner has accepted, and the Owner's invitation can be held until the
@@ -154,19 +154,19 @@ partner and merchant.
 - **Changing anything** (for example fixing a product for the merchant) needs the merchant's
   approval for that one session: support requests write access, an Owner or a Manager clicks
   "Allow" or "Deny" (decided 2026-10-05 on #337), and the elevation is logged.
-- These rules are for **partner support**. DripFunnel staff don't use support sessions; they
+- These rules are for **partner support**. Shopevy staff don't use support sessions; they
   impersonate users (§4.2).
 
 ### 4.2 Staff impersonation (decided 2026-09-28)
 
-- **DripFunnel staff can sign in as any partner user or any store user** (Owner, Manager,
+- **Shopevy staff can sign in as any partner user or any store user** (Owner, Manager,
   Staff, supplier users), from the admin console, to see and do exactly what that person can.
   Never as another staff member, never as a shopper.
 - **Full access as the user**: the staff member acts with that person's permissions,
   including writes, **except** changing the user's password, 2-factor or sign-in methods, payout details (in a store, the payment gateways shoppers pay through), or ownership (transferring the store or partner, or changing the Owner). Those stay blocked even while impersonating, so
   the real user can never be locked out and money can never be redirected.
 - **No consent needed**: it works whatever the merchant's Support access setting says. **The
-  platform's terms must say so**: partners' and merchants' terms state that DripFunnel
+  platform's terms must say so**: partners' and merchants' terms state that Shopevy
   staff may sign in as their users for support, without asking (decided; exact wording by
   legal).
 - **Only Super admin and Support** can start one, with a **reason or ticket**, after
@@ -175,7 +175,7 @@ partner and merchant.
   reason.
 - **Visible**: the impersonated side sees a banner while it's open (every person signed in
   to that store, or that partner's console): "Support (Arjun) is signed in as Priya. Ends in
-  28 min." Always "Support", never "DripFunnel", so white label holds. The staff member sees an unremovable bar
+  28 min." Always "Support", never "Shopevy", so white label holds. The staff member sees an unremovable bar
   naming the user, the store or partner, and the time left.
 - **Customer accounts** (shoppers) are the one kind of store data staff also see directly,
   read-only, in the admin console's Customers menu, without impersonating (decided

@@ -5,7 +5,7 @@ keeps. Read with [ARCHITECTURE.md](ARCHITECTURE.md): that document says *how* a 
 shoppers (theme code written by the AI, fenced by walls, rendered with core); this one says
 *what good work looks like*.
 
-**The aim:** every store looks like itself. Two stores on DripFunnel should not look like the
+**The aim:** every store looks like itself. Two stores on Shopevy should not look like the
 same theme with different colours. The AI has full freedom over the look and the front-end
 behaviour; the core package and the engine guarantee the commerce.
 
@@ -21,7 +21,7 @@ Last updated: 2026-11-27 (#1769: the gallery without Classic, Market and "Start 
   the preview and approve. They never see code, files or this template.
 - **The shopper** is on a phone most of the time, anywhere in the world, in their own
   language and currency.
-- **The brand** (DripFunnel or a white-label partner) may set rules every store under it
+- **The brand** (Shopevy or a white-label partner) may set rules every store under it
   follows, such as the "Powered by" line (CONSOLE-DESIGN §3 fact 18).
 
 ---
@@ -151,7 +151,7 @@ Design floors the gates check, whatever the look:
 
 - Stores under a white-label brand follow that brand's rules: whether "Powered by" shows,
   and the preview domain. Brands **may not** constrain fonts, colours or layouts (decided 2026-10-05 on #337).
-- The house brand (DripFunnel) sets no visual constraints beyond the floors in §5.
+- The house brand (Shopevy) sets no visual constraints beyond the floors in §5.
 
 ## 8. Preview vs live
 

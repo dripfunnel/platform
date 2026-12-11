@@ -1,13 +1,13 @@
 # PLATFORM-PROMPT.md
 
-The prompt for the session that designs the **new DripFunnel platform**: its architecture, data
+The prompt for the session that designs the **new Shopevy platform**: its architecture, data
 model, build order and product design. It replaces the first platform's plan, which was
 built on a third-party commerce framework (removed from the workspace 2026-09-28; what still
 held is ported into this repo).
 
 Last updated: 2026-12-04 (#1903: other answers for a version in the cart are a line of their own, §5.4). Before: 2026-11-20 (#1521: a switched-on flat rate is the cart's delivery price before an address, §5.4; decided 2026-11-16, built today). Before: 2026-11-16 (#1504: WhatsApp reminders go through Meta's Cloud API). Before: 2026-11-11 (#1347: a cart or order line names its version by its choices when it has no name, §5.4). Before: 2026-11-09 (#1369: uploads built, `UPLOAD_IN_USE`, §5.4). Before: 2026-11-09 (#1368: product customisation built, the webhooks' payload unchanged, §5.4). Before: 2026-11-09 (#1367: product customisation, how the engine prices and checks a line's answers, §5.4). Before: 2026-11-02 (#1008: 2-factor optional for everyone, the people pool). Before: 2026-11-01 (#1086: Postgres is on PlanetScale). Before: 2026-10-22 (the rider as a fifth caller, proposed: DELIVERY.md). Before: 2026-10-18 (#790: the one secret a store repo reads is the org's `GHCR_PULL_TOKEN`, for the build image's pull). Before: 2026-10-09 (§5.6: storefronts in R2 behind one edge Worker, built on GitHub Actions).
 
-**The change, in one line:** DripFunnel no longer runs on a third-party commerce framework.
+**The change, in one line:** Shopevy no longer runs on a third-party commerce framework.
 **We build our own headless commerce engine, architected like established headless engines**
 (a GraphQL Shop API and an admin-side Store API, configurable operations, custom fields, an
 event bus and job queue), but designed for
@@ -33,11 +33,11 @@ Paste §1 to start a session. Everything after §1 is also specification.
 
 ## 1. The prompt
 
-> You are the lead architect and product designer for **DripFunnel**, a multi-tenant commerce
+> You are the lead architect and product designer for **Shopevy**, a multi-tenant commerce
 > platform. Merchants sign up, get an online store, pay a subscription, and design their
 > storefront by describing changes in words to an AI. A merchant can invite **vendors**
 > (suppliers) whose products appear in the merchant's catalogue and who see only their own.
-> **Partners** can resell the platform under their own brand (white label). DripFunnel staff
+> **Partners** can resell the platform under their own brand (white label). Shopevy staff
 > run everything from **DF Admin**.
 >
 > **It is a headless platform, like Shopify.** The commerce engine exposes a
@@ -160,7 +160,7 @@ in [SAAS.md](SAAS.md), DESIGN-BRIEF, CATALOG-DESIGN-PROMPT and OFFERS-DESIGN-PRO
    and no half-made store on failure. [SAAS-PLAN §4]
 9. **Stores are global**: region-driven tax, units, formats, languages, currencies and product
    compliance, never hard-coded to India. [CATALOG-DESIGN §3 facts 36–48]
-10. **White label**: brands above stores, DripFunnel as the house brand, DF Admin for staff.
+10. **White label**: brands above stores, Shopevy as the house brand, DF Admin for staff.
     [CONSOLE-DESIGN]
 
 **Storefront and AI**
@@ -375,7 +375,7 @@ leaks structurally hard:
 
 ### 5.3 White-label brands
 
-- `brand` sits above `store`; every store belongs to exactly one brand; DripFunnel is the house
+- `brand` sits above `store`; every store belongs to exactly one brand; Shopevy is the house
   brand.
 - Brand look (design tokens), words, portal domain, email sender domain (SPF, DKIM, DMARC),
   storefront subdomain pattern, plans and entitlements, allowed templates, regions,
@@ -679,7 +679,7 @@ or admin console (ACCESS.md §8), integrations and apps:
 Mature headless commerce engines have settled on a few patterns. Copy these ideas
 deliberately:
 
-| Copy | The established pattern | Change for DripFunnel |
+| Copy | The established pattern | Change for Shopevy |
 |---|---|---|
 | **Shop API / Store API split** | Two GraphQL schemas and endpoints, different auth, a permission declared per resolver | Every resolver also declares its **tenant and seller scope**, enforced by the context, not only a permission (§5.1, §2 item 17). A Platform API sits above both (§4). |
 | **Configurable operations** | Operation definitions with typed `args`: promotion conditions and actions, shipping eligibility checkers and calculators, payment handlers, fulfilment handlers | A registry of **platform-defined** operations with typed, validated args and UI hints, instantiated **per store**. Add the ones the OFFERS and CATALOG prompts need (collections, first order, shipping country, tiered, per-currency amounts) as ordinary operations. Merchants configure them; they never upload code. |
@@ -824,7 +824,7 @@ release is everything the Store prototype draws plus the designed-but-undrawn pa
 ## 10. Open questions: ask, don't assume
 
 **The change itself**
-- ~~Is there **live data on the first platform** (the existing DripFunnel store, any tenant
+- ~~Is there **live data on the first platform** (the existing Shopevy store, any tenant
   stores) that must be migrated, and is there a cut-over date?~~ **No: a fresh start** (decided
   2026-10-05 on #284).
 - ~~Existing tenant storefront repos: rewrite their `core/` against the new API, or recreate
@@ -851,13 +851,13 @@ release is everything the Store prototype draws plus the designed-but-undrawn pa
 - ~~Can a store switch between an AI storefront and its own, and do plans differ?~~ **Switch any time**; the partner decides per plan whether 'own' is included (decided 2026-10-05 on #337).
 - ~~Can vendors have their own API keys?~~ Later (ACCESS.md §5.6).
 - ~~Apps: public marketplace or private per-store apps first? Embedded UI in the portal?~~ **Private apps first**, shown as links to their own site, no embedded pages, no marketplace (decided 2026-10-05 on #337).
-- ~~Developer docs and the SDK: branded per white-label brand, or always DripFunnel?~~ **Always DripFunnel** for now (decided 2026-10-05 on #337).
+- ~~Developer docs and the SDK: branded per white-label brand, or always Shopevy?~~ **Always Shopevy** for now (decided 2026-10-05 on #337).
 - ~~API rate limits and quotas per plan?~~ **Per plan from day one**, as entitlements (SAPI 19) enforced on API keys and the Shop API (SAPI 20) (decided 2026-10-05 on #337).
 
 **Commerce scope for the first release**
 - ~~Which regions at launch? Which payment providers and couriers?~~ ~~US sales tax?~~ **Decided
   2026-10-04 on #184** (§8): India and the US, the providers and couriers listed there, Stripe Tax.
-- ~~Vendor payouts: does DripFunnel or the merchant pay vendors (Stripe Connect, Razorpay
+- ~~Vendor payouts: does Shopevy or the merchant pay vendors (Stripe Connect, Razorpay
   Route), or is it outside the platform?~~ **Settled 2026-10-02**: outside, from a per-store
   supplier ledger (§5.4 Payments); in-platform payouts later.
 - ~~Refunds, returns and cancellations across vendors: first release or later?~~ **Designed
@@ -874,7 +874,7 @@ release is everything the Store prototype draws plus the designed-but-undrawn pa
 - ~~A person with stores under two brands: which look?~~ Settled: one account per partner
   (ACCESS.md §2).
 - Plans and their entitlements: names and contents. (Decided: the partner sets the monthly
-  "Publish now" allowance per plan within DripFunnel's ceiling; the automatic publish
+  "Publish now" allowance per plan within Shopevy's ceiling; the automatic publish
   interval is an admin console setting with per-plan overrides; failed builds never count.
   See SAAS.md §6, §9.)
 

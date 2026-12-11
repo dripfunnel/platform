@@ -1,7 +1,7 @@
 # FIRST-RELEASE.md: the admin console, kept simple
 
 The first version of the admin console (`apps/ui/admin`, `admin.dripfunnel.ai`): only what
-DripFunnel staff need to **manage partners and stores**. Everything else in
+Shopevy staff need to **manage partners and stores**. Everything else in
 [CONSOLE-DESIGN.md](CONSOLE-DESIGN.md) waits for a later release (§11).
 
 **Status: specification, not built.** Decided 2026-09-28: the menu starts with Dashboard,
@@ -9,7 +9,7 @@ Partners and Stores. **Decided 2026-09-30: all nine menus in §2 ship** — Appr
 Provisioning, Activity log and Staff are confirmed rather than folded into Partners and
 Stores, because a queue of work waiting needs a list to work from.
 
-Last updated: 2026-12-07 (partners go live without approval; Approvals holds only partners submitted before, §6). Before: 2026-12-03 (#1894: Extend trial also reopens a trial that ran out, §5.3). Before: 2026-12-01 (#1799: a template's demo store is named after the template, with the theme's own wordmark and mark as its logo and favicon, §11d). Before: 2026-11-30 (#1789: SMS accounts include AWS Notify, codes only, §11 Messaging). Before: 2026-11-30 (#1777: a Super admin's Preview remakes a demo older than its category's sample, §11d). Before: 2026-11-27 (#1769: Templates lists by key, the retired "Start from scratch" last, §1). Before: 2026-11-26 (#1732: Templates' Preview opens the demo's open address, §11d, §12). Before: 2026-11-26 (Templates' Category filter, and each store category's Templates link to it, §11b, §11d). Before: 2026-11-24 (Templates, §2, §11d, §12; a category's starting template on Store categories, §11b). Before: 2026-11-20 (in the sample editor: up to 20 photos a product with a main one, a photo per collection, and a product description with the merchant portal's formatting, §11b). Before: 2026-11-19 (#1613: the Google Maps panel in Platform settings and the maps switch on a partner's Overview are built, §4.3, §11c, §12; #1612: their API). Before: 2026-11-17 (#1544: Platform settings › Messaging, DripFunnel’s SMS and WhatsApp accounts, §2, §11, §11c, §12; a partner’s DripFunnel’s messaging switches on its Overview, §4.2, §4.3). Before: 2026-11-16 (the sample editor, §11b, §12; store categories: §2, §5.1, §11b, §12). Before: 2026-11-06 (#1312: Rollouts, §2, §11, §11a, §12). Before: 2026-11-05 (#1289: an impersonation lasts 90 minutes, §8). Before: 2026-10-28 (#852: the Delivery app tab on a store, §5.2). Before: 2026-10-27 (#935: the store's repository name on the Storefront tab). Before: 2026-10-15 (#745: no shop wildcard on a partner's Domains, built). Before: 2026-10-14 (#730: Retry and Undo run a failed `create-storefront` job, §12). Before: 2026-10-11 (#518: no preview address on a partner's Domains or a store's Storefront tab).
+Last updated: 2026-12-07 (partners go live without approval; Approvals holds only partners submitted before, §6). Before: 2026-12-03 (#1894: Extend trial also reopens a trial that ran out, §5.3). Before: 2026-12-01 (#1799: a template's demo store is named after the template, with the theme's own wordmark and mark as its logo and favicon, §11d). Before: 2026-11-30 (#1789: SMS accounts include AWS Notify, codes only, §11 Messaging). Before: 2026-11-30 (#1777: a Super admin's Preview remakes a demo older than its category's sample, §11d). Before: 2026-11-27 (#1769: Templates lists by key, the retired "Start from scratch" last, §1). Before: 2026-11-26 (#1732: Templates' Preview opens the demo's open address, §11d, §12). Before: 2026-11-26 (Templates' Category filter, and each store category's Templates link to it, §11b, §11d). Before: 2026-11-24 (Templates, §2, §11d, §12; a category's starting template on Store categories, §11b). Before: 2026-11-20 (in the sample editor: up to 20 photos a product with a main one, a photo per collection, and a product description with the merchant portal's formatting, §11b). Before: 2026-11-19 (#1613: the Google Maps panel in Platform settings and the maps switch on a partner's Overview are built, §4.3, §11c, §12; #1612: their API). Before: 2026-11-17 (#1544: Platform settings › Messaging, Shopevy’s SMS and WhatsApp accounts, §2, §11, §11c, §12; a partner’s Shopevy’s messaging switches on its Overview, §4.2, §4.3). Before: 2026-11-16 (the sample editor, §11b, §12; store categories: §2, §5.1, §11b, §12). Before: 2026-11-06 (#1312: Rollouts, §2, §11, §11a, §12). Before: 2026-11-05 (#1289: an impersonation lasts 90 minutes, §8). Before: 2026-10-28 (#852: the Delivery app tab on a store, §5.2). Before: 2026-10-27 (#935: the store's repository name on the Storefront tab). Before: 2026-10-15 (#745: no shop wildcard on a partner's Domains, built). Before: 2026-10-14 (#730: Retry and Undo run a failed `create-storefront` job, §12). Before: 2026-10-11 (#518: no preview address on a partner's Domains or a store's Storefront tab).
 
 Rules that still apply in full: [README.md](README.md) (roles, never-do list),
 [../README.md](../README.md) (how every SPA is built), [../../api/ACCESS.md](../../api/ACCESS.md)
@@ -93,7 +93,7 @@ One page, today at a glance. Every number links to the list it counts, already f
 
 | Column | Notes |
 |---|---|
-| Partner | Logo and name; "House partner" badge for DripFunnel |
+| Partner | Logo and name; "House partner" badge for Shopevy |
 | State | Draft · Awaiting approval · Live · Paused · Offboarding · Closed (SAAS.md §3.1) |
 | Stores | Count, links to Stores filtered by this partner |
 | Portal host | e.g. `store.northstar.com`, with its status (live, waiting for DNS, failed) |
@@ -109,7 +109,7 @@ Header: logo, name, state, portal host, and the actions (§4.3). Tabs:
 
 | Tab | Contents |
 |---|---|
-| **Overview** | Partner details and contacts, the contract (fee currency, other currencies, "Powered by" term, or "No contract yet"), its AI keys' status, **DripFunnel's messaging** (§4.3), state history, setup checklist with each item's status |
+| **Overview** | Partner details and contacts, the contract (fee currency, other currencies, "Powered by" term, or "No contract yet"), its AI keys' status, **Shopevy's messaging** (§4.3), state history, setup checklist with each item's status |
 | **Stores** | This partner's stores (the Stores list, pre-filtered) |
 | **Branding** | Read-only preview of its look, words and "Powered by" setting |
 | **Domains** | Portal host and email sender domain (no shop wildcard: stores are at `{slug}.my-store.one`, #745): each with the expected DNS records and status, and "Re-check now" |
@@ -121,15 +121,15 @@ Header: logo, name, state, portal host, and the actions (§4.3). Tabs:
 
 | Action | Who | Needs | Consequence stated before confirming |
 |---|---|---|---|
-| **Create partner** | Super admin, Partner manager | Name, Owner email, country, the contract (as **Set contract**; the fee currency starts as the country's); **staff choose** whether to send the Owner invitation now or hold it until setup is done (decided 2026-09-30) | Creates a Draft partner and invites its Owner to the partner console, or holds the invitation for **Send Owner invitation** later. A name another partner that isn't closed already has, ignoring case, is refused with `NAME_TAKEN`, also for a Partner manager not assigned that partner: names are unique across DripFunnel, and only staff learn one is taken (decided on #61). A country DripFunnel doesn't sell in is refused with `INVALID_INPUT` |
-| **Set contract** | Super admin, Partner manager | Fee currency, the other currencies plans may be priced in, the "Powered by" term (always shown · shown in the first contract year · a plan may remove it), a reason; in any state but closed (decided 2026-10-06) | "The partner's plan editor offers a price in each of these currencies." Currencies are those of the countries DripFunnel sells in, with no conversion rate set here (a rate already stated is kept, unless the fee currency changes: a rate is per unit of the fee currency, so a new one clears them all, and the entry records each rate cleared). A new fee currency while fees or charges are stated in the old one is refused with `FEE_CURRENCY_IN_USE`. Taking off a currency a draft or Live plan still has prices in is refused with `CURRENCY_IN_USE`. Recorded as `partner.contract_set`, visible to the partner |
+| **Create partner** | Super admin, Partner manager | Name, Owner email, country, the contract (as **Set contract**; the fee currency starts as the country's); **staff choose** whether to send the Owner invitation now or hold it until setup is done (decided 2026-09-30) | Creates a Draft partner and invites its Owner to the partner console, or holds the invitation for **Send Owner invitation** later. A name another partner that isn't closed already has, ignoring case, is refused with `NAME_TAKEN`, also for a Partner manager not assigned that partner: names are unique across Shopevy, and only staff learn one is taken (decided on #61). A country Shopevy doesn't sell in is refused with `INVALID_INPUT` |
+| **Set contract** | Super admin, Partner manager | Fee currency, the other currencies plans may be priced in, the "Powered by" term (always shown · shown in the first contract year · a plan may remove it), a reason; in any state but closed (decided 2026-10-06) | "The partner's plan editor offers a price in each of these currencies." Currencies are those of the countries Shopevy sells in, with no conversion rate set here (a rate already stated is kept, unless the fee currency changes: a rate is per unit of the fee currency, so a new one clears them all, and the entry records each rate cleared). A new fee currency while fees or charges are stated in the old one is refused with `FEE_CURRENCY_IN_USE`. Taking off a currency a draft or Live plan still has prices in is refused with `CURRENCY_IN_USE`. Recorded as `partner.contract_set`, visible to the partner |
 | **Set up for partner** | Super admin, Partner manager | Reason or ticket; re-authentication | "Opens Northstar's partner console for you for 2 hours. You can do its whole setup and submit it for approval. Its payment and payout details stay with Northstar." (ACCESS §8.2) |
 | **Send Owner invitation** | Super admin, Partner manager | A held invitation | Sends it; the Owner sees whatever setup is already done |
 | **Approve** | Super admin, Partner manager | Go-live checks pass; note on contract and KYC; **a second approver unless a Super admin ran the setup** (below). The first of two approvals is recorded and the partner stays awaiting, showing "1 of 2 approvals"; the same staff member cannot approve twice (built on #33) | "Merchants can sign up at store.northstar.com from now on." |
 | **Send back** | Super admin, Partner manager | Reason (shown to the partner) | Back to Draft with the reason |
 | **Pause** | Super admin | Reason | "No new merchant signups; its 86 stores keep running." |
 | **Resume** | Super admin | Reason (decided on #19) | Sign-ups open again |
-| **DripFunnel's SMS** / **DripFunnel's WhatsApp** / **DripFunnel's Google Maps key** on or off (#1544, #1612) | Super admin, Partner manager (its assigned partners) | Reason, shown in the partner's activity too | On: "Northstar may send texts through DripFunnel's SMS accounts on each route it has no account of its own for, and on any it picks DripFunnel's for; its own SMS switch still decides." Off: each route (or WhatsApp) it sends through DripFunnel's goes back to its own account or, without one, to none, its people on the phone method then signing in without 2-factor where neither channel reaches them; its choice is kept. Other roles see each switch's state, disabled with the reason. Both start off (THIRD-PARTY-ACCESS §4) |
+| **Shopevy's SMS** / **Shopevy's WhatsApp** / **Shopevy's Google Maps key** on or off (#1544, #1612) | Super admin, Partner manager (its assigned partners) | Reason, shown in the partner's activity too | On: "Northstar may send texts through Shopevy's SMS accounts on each route it has no account of its own for, and on any it picks Shopevy's for; its own SMS switch still decides." Off: each route (or WhatsApp) it sends through Shopevy's goes back to its own account or, without one, to none, its people on the phone method then signing in without 2-factor where neither channel reaches them; its choice is kept. Other roles see each switch's state, disabled with the reason. Both start off (THIRD-PARTY-ACCESS §4) |
 
 **Who may approve** (decided 2026-09-30). Two staff must be involved, except that a Super
 admin counts for both:
@@ -138,7 +138,7 @@ admin counts for both:
 |---|---|
 | **Super admin**, in a setup session (ACCESS §8.2) | That Super admin may approve it alone |
 | **Partner manager**, in a setup session | A second approver, who is **not** the staff member who did the setup |
-| **The partner itself**, with no setup session | Two staff approvers — nobody at DripFunnel has looked at it yet |
+| **The partner itself**, with no setup session | Two staff approvers — nobody at Shopevy has looked at it yet |
 | **Resend Owner invitation** | Super admin, Partner manager, Support | | New link, old one stops working |
 | **Impersonate a partner user** | Super admin, Support | A user from the Team tab; reason or ticket; re-authentication | "Full access as Maya in Northstar's console for 90 minutes; Northstar's team sees a banner." (§8) |
 
@@ -446,7 +446,7 @@ reads it (`storeCategories.read`); only a Super admin adds, edits, archives or r
 - **Archive / Restore**: with a reason; Archive restates that the stores that chose it keep it and every other store's
   picker loses it. Nothing is ever deleted.
 - **Sample catalog** (CATALOG-DESIGN K13a, DATA-MODEL §7.2): each row says "Sample: 6 products · 2 collections · INR ·
-  added <date>" or "No sample". No file is uploaded (decided 2026-11-16): where DripFunnel ships built-in data for the
+  added <date>" or "No sample". No file is uploaded (decided 2026-11-16): where Shopevy ships built-in data for the
   category, a Super admin's **Add default sample** (or **Reset to default sample**) adds it with a reason, its photos copied
   once; a refused check keeps the dialog open with its problems by line. Remove takes a reason and says stores that added it
   keep their products.
@@ -454,18 +454,18 @@ reads it (`storeCategories.read`); only a Super admin adds, edits, archives or r
   opens `/categories/{id}/sample`: the products (photo, name, formatted description as the merchant portal's, SKU, price, stock,
   shown, collections) and the collections.
   A Super admin adds, edits and deletes products (1 to 50, each with a unique SKU), adds, renames and deletes collections
-  (1 to 10, each with a product), uploads up to 20 photos per product, several at a time (the first is its main photo; **Make main** moves another to the front; 60 in the whole sample), and a photo per collection (each stored once in DripFunnel's storage;
+  (1 to 10, each with a product), uploads up to 20 photos per product, several at a time (the first is its main photo; **Make main** moves another to the front; 60 in the whole sample), and a photo per collection (each stored once in Shopevy's storage;
   a collection's becomes the shop collection's image when a shop adds the sample), and **Save changes**
   sends the whole sample with a reason; refused lines are listed in place and a leave guard keeps unsaved edits.
 
 ## 11c. Platform settings › Messaging
 
-The first screen of CONSOLE-DESIGN §R (R1), built on #1544 on #1543's API; there is no prototype screen. DripFunnel's own SMS and
+The first screen of CONSOLE-DESIGN §R (R1), built on #1544 on #1543's API; there is no prototype screen. Shopevy's own SMS and
 WhatsApp accounts, which partners use only where Admin switched them on for the partner (§4.3) and the partner chose them or has
 none of its own (THIRD-PARTY-ACCESS §4). Every role reads it (`messaging.read`); only a Super admin changes it (`messaging.manage`,
 ACCESS §5.4), and every other role sees "Status only". No one ever sees a secret: each comes back as its last four.
 
-- **SMS, routes**: India (+91) and Other countries, each with the account that sends it now ("Sent by DripFunnel's MSG91 account",
+- **SMS, routes**: India (+91) and Other countries, each with the account that sends it now ("Sent by Shopevy's MSG91 account",
   or "No account sends these") and the pick ("whichever is set up", or a provider). **Change** (once a route's provider has an
   account) picks MSG91 or AWS SNS for India, Twilio or AWS SNS for the rest, or whichever is set up, restating which account will
   send; an account that can't serve the route can't be picked.
@@ -474,13 +474,13 @@ ACCESS §5.4), and every other role sees "Status only". No one ever sees a secre
   tested* or *Rejected*, when last tested, and for MSG91 and SNS whether India's DLT details and seven template ids are in. **Set
   up** or **Replace** opens the provider's form (the partner console's fields, typed in full on every save, checked for each
   provider's shapes before sending and by the provider before it is kept); **Test** checks it again; **Remove** restates which
-  account sends each of its routes next, or that partners relying on DripFunnel's then send no texts there.
+  account sends each of its routes next, or that partners relying on Shopevy's then send no texts there.
 - **WhatsApp**: On or Off, the WhatsApp Business Account ID, phone-number ID, token as "…abcd", template language, each template's
   name or "Not used", *Working*, *Not tested* or *Rejected* and the last check. **Set up WhatsApp** or **Replace account** (the
   token typed again each time; while On, `code.portal` can't be blank), **Test** (naming what Meta refused; a rejection turns it
   off), **Turn on** (only with `code.portal` named and *Working*, else it says why), **Turn off** and **Remove**, which restate that
   every partner using it goes back to its own account or, without one, to no WhatsApp.
-- **Google Maps** (built on #1613, on #1612's API): DripFunnel's browser key for the warehouse form's map and
+- **Google Maps** (built on #1613, on #1612's API): Shopevy's browser key for the warehouse form's map and
   the shopper's address pin, shown as "AIza…abcd", On or Off, *Working*, *Not checked* or *Rejected* and when last checked, with
   **Set up** or **Replace key**, **Test** (naming what Google refused), **Remove**, and a collapsible **How to get a key** that
   names the three APIs, the referrer to allow (this environment's real hooks host, which the Admin API returns as `platformMapsKey.hooksHost`, the Worker's own `HOOKS_HOST`), the API restriction and the Google roles, with links to Google's pages. A key restricted to websites can't be fully tested from here, so *Working* means Google knows the key (THIRD-PARTY-ACCESS §2.12). On is offered only with a
@@ -506,7 +506,7 @@ starting template from migrations (DATA-MODEL §7.2, §7.8).
   "None"), how many stores' storefronts were made from it, and Preview. An address no template has says so, with a way back.
   Store categories links each category's template to its card (`/templates/{collection}#{key}`).
 - **Preview** (decided 2026-11-24): a category template opens as its demo store's preview (DATA-MODEL §7.2, 0416): a hidden
-  store under DripFunnel's own partner named after the template ("Thread"), with the template's own wordmark and mark as its logo and
+  store under Shopevy's own partner named after the template ("Thread"), with the template's own wordmark and mark as its logo and
   favicon (each theme's `src/theme/media/logo.png` and `favicon.png`), and the
   category's sample products and collections, in the template's ready-built preview; never published, test-mode checkout,
   in a new tab. A Super admin's first **Preview** makes it ("Preview being set up", logged as
@@ -564,7 +564,7 @@ own them:
 | Confirm the proposed menus, or fold Approvals into Partners and Provisioning into Stores | **Confirmed, not folded**: all nine menus ship | §2 |
 | Does a partner's approval need a second approver, and may the staff member who set it up approve it? | Two staff must be involved, **except a Super admin counts for both** | §4.3 |
 | May Partner managers pause a partner, or only Super admins? | **Super admin only** — §4.3 already said so; the question was stale | §4.3 |
-| What does a suspended store's storefront show? | A notice telling shoppers to contact the store; the Owner is pointed at **their partner's** support, never DripFunnel's, so white label holds | §5.3, SAAS.md §4.2 |
+| What does a suspended store's storefront show? | A notice telling shoppers to contact the store; the Owner is pointed at **their partner's** support, never Shopevy's, so white label holds | §5.3, SAAS.md §4.2 |
 | Who sees a customer's full email and phone? | **Super admin and Support**, confirmed | §5.4 |
 | Other accounts with the same email in other stores | **Dropped.** Exact-email search already answers "is this the same person?", and it is logged. A cross-merchant view of a shopper is not something any merchant agreed to | §5.4 |
 | Send the Owner invitation on creation, or hold it? | **Staff choose**, per partner | §4.3 |

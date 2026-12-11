@@ -274,7 +274,7 @@ class Component extends DCLogic {
       ok: true, T, D, store, pe: p.inert ? 'none' : 'auto', isHome: page === 'home', isAbout: page === 'about', isContact: page === 'contact', isProduct: page === 'product', isCart: page === 'cart', isOther: !['home', 'about', 'contact', 'product', 'cart'].includes(page) && !!p.other,
       other: p.other ? { title: p.other.title, body: p.other.body || '', grid: !!p.other.grid, cols: `repeat(${Math.min(4, D.maxCols)},minmax(0,1fr))`, items: prods.slice(0, 8).map((pr, j) => ({ name: pr.name, price: pr.price, img: img(pr.hue), noPhoto: pr.hue == null ? 'No photo' : '', open: () => go('product', j) })) } : {},
       A: { ...(s.announce || {}), ol: ol('announce') }, H, secs, pagesOl: ol('pages'),
-      F: { bg: ft[0], fg: ft[1], text: f.text, ol: ol('footer'), links: (f.links || []).map(x => ({ t: x })), copy: '© ' + new Date().getFullYear() + ' ' + store + (p.powered ? ' · Powered by DripFunnel' : '') },
+      F: { bg: ft[0], fg: ft[1], text: f.text, ol: ol('footer'), links: (f.links || []).map(x => ({ t: x })), copy: '© ' + new Date().getFullYear() + ' ' + store + (p.powered ? ' · Powered by Shopevy' : '') },
       about: { headline: ab.headline, paras: String(ab.body || '').split(/\n\s*\n/).filter(Boolean).map(x => ({ t: x })), img: img(prods[1 % prods.length].hue) },
       contact: { headline: ct.headline, body: ct.body, rows: [['Email', ct.email], ['Phone', ct.phone], ['Visit', ct.address]].filter(r => r[1]).map(([k, v]) => ({ k, v })) },
       prod: { name: pr.name, price: pr.price, img: img(pr.hue), noPhoto: pr.hue == null ? 'No photo yet' : '' },
