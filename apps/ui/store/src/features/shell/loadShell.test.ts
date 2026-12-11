@@ -58,7 +58,7 @@ describe('loadShell', () => {
 
   it('names the person to the attribution snippet with their email and the store’s plan (#1986)', async () => {
     const identify = vi.fn()
-    vi.stubGlobal('funnel', { identify, track: vi.fn(), consent: vi.fn() })
+    vi.stubGlobal('funnel', { identify, track: vi.fn(), consent: vi.fn(), showConsent: vi.fn() })
     answer({ me: me({ ...acting, plan: { id: 'pl1', name: 'Growth' } }), myStores: onePage })
     await outcome()
     answer({ me: me(acting), myStores: onePage })
@@ -71,7 +71,7 @@ describe('loadShell', () => {
 
   it('names the person once while nothing about them changes, though the loader runs on every navigation (#1986)', async () => {
     const identify = vi.fn()
-    vi.stubGlobal('funnel', { identify, track: vi.fn(), consent: vi.fn() })
+    vi.stubGlobal('funnel', { identify, track: vi.fn(), consent: vi.fn(), showConsent: vi.fn() })
     answer({ me: me(acting), myStores: onePage })
     await outcome()
     await outcome()
@@ -80,7 +80,7 @@ describe('loadShell', () => {
 
   it('names nobody in a support session (#1986)', async () => {
     const identify = vi.fn()
-    vi.stubGlobal('funnel', { identify, track: vi.fn(), consent: vi.fn() })
+    vi.stubGlobal('funnel', { identify, track: vi.fn(), consent: vi.fn(), showConsent: vi.fn() })
     answer({ me: me(acting) }, { myStores: 'BLOCKED_FOR_SUPPORT' })
     expect((await outcome()).data?.inSupport).toBe(true)
     expect(identify).not.toHaveBeenCalled()

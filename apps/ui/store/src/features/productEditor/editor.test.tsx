@@ -178,7 +178,7 @@ describe('the product editor', () => {
     const stubFunnel = () => {
       localStorage.clear()
       const track = vi.fn()
-      vi.stubGlobal('funnel', { identify: vi.fn(), track, consent: vi.fn() })
+      vi.stubGlobal('funnel', { identify: vi.fn(), track, consent: vi.fn(), showConsent: vi.fn() })
       return track
     }
 

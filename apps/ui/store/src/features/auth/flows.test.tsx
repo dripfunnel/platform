@@ -334,7 +334,7 @@ describe('sign-up’s number (SAAS.md §4.1)', () => {
       'sign-up/verify-phone': [{ ok: true, step: 'done', storeId: 's1' }],
     })
     const track = vi.fn()
-    vi.stubGlobal('funnel', { identify: vi.fn(), track, consent: vi.fn() })
+    vi.stubGlobal('funnel', { identify: vi.fn(), track, consent: vi.fn(), showConsent: vi.fn() })
     const { SignUp } = await import('./SignUp')
     await show(<SignUp fromGoogle />)
     await settle()
@@ -352,7 +352,7 @@ describe('sign-up’s number (SAAS.md §4.1)', () => {
   it('numbers three steps while WhatsApp is off and goes from the store to the building view', async () => {
     serve({ 'sign-up/resume': [resumed('store', { whatsapp: false, sms: true }), resumed('store', { whatsapp: false, sms: true })], 'sign-up/store': [{ ok: true, step: 'done', storeId: 's1' }] })
     const track = vi.fn()
-    vi.stubGlobal('funnel', { identify: vi.fn(), track, consent: vi.fn() })
+    vi.stubGlobal('funnel', { identify: vi.fn(), track, consent: vi.fn(), showConsent: vi.fn() })
     const { SignUp } = await import('./SignUp')
     await show(<SignUp fromGoogle />)
     await settle()
