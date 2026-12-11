@@ -1,4 +1,4 @@
-import { useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useStorefront } from '@shopevy/storefront-core/theme'
 
 /** A way to pay, in the theme's words, from the provider the engine names. */
 export const PaymentMethod = ({ provider }: { provider: string }) => {

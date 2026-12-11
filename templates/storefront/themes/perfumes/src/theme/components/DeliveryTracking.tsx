@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { Link, type OrderTracking } from '@dripfunnel/storefront-core/theme'
+import { Link, type OrderTracking } from '@shopevy/storefront-core/theme'
 import { shop } from './styles/shop'
 import { order as styles } from './styles/order'
 
