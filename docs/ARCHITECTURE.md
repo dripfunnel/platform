@@ -1,6 +1,6 @@
 # ARCHITECTURE.md: platform
 
-How the whole DripFunnel platform is laid out and deployed. **This document wins where an
+How the whole Shopevy platform is laid out and deployed. **This document wins where an
 older one disagrees**: `api/PLATFORM-PROMPT.md`, `code/ARCHITECTURE.md`,
 `storefront/ARCHITECTURE.md` and `ui/admin/CONSOLE-DESIGN.md` were written before some of the
 decisions in §1 and are being brought in line.
@@ -33,7 +33,7 @@ Actions, files in R2 served by the edge Worker, previews on `webpreview.store`, 
 | **The SPAs are built with Vite, React and TanStack Router** | Next.js static export | A pure client-side app: fast builds, no server features to avoid, typed routes and search params. Next.js stays only in the storefront template, which needs static generation. |
 | **The API runs on Cloudflare Workers** | Containers on AWS | The same edge platform as the UIs and storefronts; no servers to run; scales per request. The cost is Workers' runtime constraints (§4). |
 | **The API is served at `/api` on each UI's own hostname** (a Worker route), including partners' custom domains | A separate `api.` host; one central API domain | Same origin: `httpOnly` session cookies stay first-party, no CORS, one hostname per partner. |
-| **One third-party exception in the SPAs: the ad-attribution collector and GTM, on `www.shopevy.com` only** (#1986; India's default decided 2026-12-10 on #1978; loading before consent decided 2026-12-11 on #1986) | No third-party script in any portal | Ad attribution for DripFunnel's own sign-up funnel. In India (by browser time zone) consent is granted by default. Elsewhere both scripts load before the visitor chooses (decided 2026-12-11, replacing "nothing loads until the visitor accepts"), so the collector's own banner can ask: they start with consent denied, the collector sets no cookie and sends only id-less page views and events, and GTM's tags hold (Consent Mode v2) until Accept. Both are exceptions to api/LOGGING.md §1's rule that browsing analytics needs consent: India's default, and the id-less counts elsewhere. Details and limits: ui/README.md §2. |
+| **One third-party exception in the SPAs: the ad-attribution collector and GTM, on `www.shopevy.com` only** (#1986; India's default decided 2026-12-10 on #1978; loading before consent decided 2026-12-11 on #1986) | No third-party script in any portal | Ad attribution for Shopevy's own sign-up funnel. In India (by browser time zone) consent is granted by default. Elsewhere both scripts load before the visitor chooses (decided 2026-12-11, replacing "nothing loads until the visitor accepts"), so the collector's own banner can ask: they start with consent denied, the collector sets no cookie and sends only id-less page views and events, and GTM's tags hold (Consent Mode v2) until Accept. Both are exceptions to api/LOGGING.md §1's rule that browsing analytics needs consent: India's default, and the id-less counts elsewhere. Details and limits: ui/README.md §2. |
 | **Postgres on PlanetScale (feature environments and CI tests on Neon), reached through Cloudflare Hyperdrive** | Cloudflare D1; AWS RDS | Keeps Postgres features the design relies on (row-level security, `SKIP LOCKED`, JSONB, full-text search). The one part of the platform not on Cloudflare. Dev and production run on PlanetScale Postgres in Mumbai (dev #1071, 2026-10-31; production #1086, 2026-11-01): the same Postgres 18 and roles, cheaper always on and nearer the team. Feature environments and CI tests stay on Neon, whose branches are copies in seconds. |
 | **Background work on Cloudflare Queues, Workflows and Cron Triggers** | A polling job runner process | Workers have no always-on process. Queues carry outbox events and jobs; Workflows run durable multi-step jobs with retries and compensation (provisioning, publishing); Cron runs schedules (automatic publish, cleanups). The `job` table in Postgres stays as the record the platform console reads. |
 | **Files on Cloudflare R2** | S3 | Product photos, brand assets, imports, exports and invoices, with zero egress cost and a Worker binding. |
@@ -53,7 +53,7 @@ Actions, files in R2 served by the edge Worker, previews on `webpreview.store`, 
 | `store-proxy` (the edge Worker) | **Worker** | Sits on the zone's `*/*` route in front of the hosts that reach us through Cloudflare for SaaS, and on `*.<SHOP_DOMAIN>/*` in the shop zone (`my-store.one` in prod, `my-shop.dev` on dev, `my-store.localhost` locally; USERS-AND-DOMAINS §2). Partner portal hosts: `/api/*` to the API Worker's default `fetch` through a service binding (so its placement applies, §6), the rest to the store Pages project. Storefront hosts and `*.<SHOP_DOMAIN>`: each store's built files from R2, `/shop-api/*` to the API Worker's `StorefrontEdge` entrypoint, which also answers its host lookups (storefront/LIVE-SHOP.md §5, PREVIEW.md §5; decided 2026-10-09, entrypoint on #317). Our own hosts pass through (SAAS.md §8). Portal part: dev, and prod once the routes are applied after the first promote (setup/prod.md §3.5 step 6); the storefront part is built (#317) and is bound on dev once #287's bucket and the dev shop zone exist | every partner portal host; every merchant domain; `*.<SHOP_DOMAIN>` |
 | `apps/ui/store` | **Pages** (static SPA) | Merchant and vendor portal, in the partner's look | Each partner's portal host (e.g. `store.<partnerdomain>`), chosen by the partner |
 | `apps/ui/platform` | **Pages** (static SPA) | The platform console for **Partner** users | `platform.dripfunnel.ai` |
-| `apps/ui/admin` | **Pages** (static SPA) | The admin console for **DripFunnel staff**, managing every partner and platform (older docs: DF Admin) | `admin.dripfunnel.ai` |
+| `apps/ui/admin` | **Pages** (static SPA) | The admin console for **Shopevy staff**, managing every partner and platform (older docs: DF Admin) | `admin.dripfunnel.ai` |
 | `apps/ui/mobile-app/merchant` | **Mobile app** (Expo; iOS and Android), one build per partner, built and submitted by hand, never by the pipelines (§6) | Merchants and vendors on their phones, in the partner's look; it calls `/api/` on the partner's portal host with a bearer token ([mobile-app/merchant/REACT-NATIVE.md](mobile-app/merchant/REACT-NATIVE.md) §5) | none of its own: the partner's portal host |
 | `apps/ui/mobile-app/shop` *(proposed)* | **Mobile app** (Expo), one build per store, by hand | The store's customers: browse, buy, track a delivery ([mobile-app/shop/](mobile-app/shop/FIRST-RELEASE.md)) | none of its own: `/shop-api/` on `{slug}.<SHOP_DOMAIN>` |
 | `apps/ui/mobile-app/delivery` *(proposed)* | **Mobile app** (Expo), one build per store, by hand | The store's riders: offers, pickup, delivery, cash on delivery ([mobile-app/delivery/](mobile-app/delivery/FIRST-RELEASE.md)) | none of its own: `/delivery-api/` on `{slug}.<SHOP_DOMAIN>` |
@@ -108,7 +108,7 @@ platform/
     ui/
       store/                Pages SPA: merchants, their staff, vendors
       platform/             Pages SPA: Partners
-      admin/                Pages SPA: DripFunnel staff (Admin)
+      admin/                Pages SPA: Shopevy staff (Admin)
       shared/               only code more than one SPA uses
       mobile-app/
         shared/             @dripfunnel/mobile-shared: the API client, format, intl, theme and secure storage the three apps use
@@ -299,7 +299,7 @@ outbox rows ─▶ Queues ───────────▶ ┘   shop · hoo
 - **Fetching a URL a user gave us** (an import's image addresses, built on #301; a studio sample site's pictures, storefront/AI-STUDIO.md §8): https on a public
   name only, every address it resolves to public (through DoH, before the request and again for
   each redirect), a timeout, a size cap and bounded retries (`integrations/http/publicFetch.ts`). It sends a
-  User-Agent that names DripFunnel, because some hosts (Wikimedia among them) refuse a request without one.
+  User-Agent that names Shopevy, because some hosts (Wikimedia among them) refuse a request without one.
   **One local exception (#1561):** with `DNS_LOCAL=1`, which the Worker refuses to start with anywhere but on
   `*.localhost`, an import's photo step reads an http(s) `*.localhost` link under `/shop-api/assets/` from the local
   Worker's port 8787 instead (`integrations/http/localFetch.ts`): no redirect is followed, there is a timeout and the

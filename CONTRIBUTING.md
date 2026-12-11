@@ -1,9 +1,9 @@
-# Contributing to DripFunnel
+# Contributing to Shopevy
 
 Thanks for helping build the open source alternative to Shopify. Bug reports, docs, fixes and
 features are all welcome, from people and from the AI agents they work with.
 
-This page is for contributors outside the DripFunnel team. The team's own process is in
+This page is for contributors outside the Shopevy team. The team's own process is in
 [docs/code/WORKFLOW.md](docs/code/WORKFLOW.md); the parts that apply to you are below.
 
 ## Ways to help
@@ -56,7 +56,7 @@ pnpm dev                                        # the API Worker and the three w
 
 Sample users, signing in, merchant portals on `*.localhost`, the AI studio, the mobile apps and
 troubleshooting are all in [docs/setup/local.md](docs/setup/local.md). Leave
-[dev.md](docs/setup/dev.md) and [prod.md](docs/setup/prod.md) alone: they set up DripFunnel's
+[dev.md](docs/setup/dev.md) and [prod.md](docs/setup/prod.md) alone: they set up Shopevy's
 own environments.
 
 ## Make the change
@@ -84,7 +84,7 @@ own environments.
 
 The repo is written for agents as much as people. Claude Code reads [CLAUDE.md](CLAUDE.md), and
 other agents read [AGENTS.md](AGENTS.md). Point your agent at the issue and let it follow them.
-Two things are for the DripFunnel team only, and your agent should skip them: the `create-card`
+Two things are for the Shopevy team only, and your agent should skip them: the `create-card`
 skill and [docs/code/GITHUB-MCP.md](docs/code/GITHUB-MCP.md) (both need the team's project board).
 You're responsible for what your agent writes, as you would be for your own code.
 
@@ -116,7 +116,7 @@ What happens next:
 
 ## Licence of contributions
 
-DripFunnel is [MIT licensed](LICENSE). By opening a pull request you agree that your contribution
+Shopevy is [MIT licensed](LICENSE). By opening a pull request you agree that your contribution
 is licensed under the same MIT licence, and that it's yours to give. There's no CLA to sign.
 
 ## Code of Conduct

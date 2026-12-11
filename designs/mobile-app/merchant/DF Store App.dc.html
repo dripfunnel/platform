@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="assets/favicon/round-light-64.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" href="assets/favicon/round-dark-64.png" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="assets/favicon/apple-touch-icon-180.png">
-<title>DripFunnel Store — App</title>
+<title>Shopevy Store — App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&amp;family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
@@ -27,7 +27,7 @@ a:hover{color:#00519F;}
 <div style="min-height:100vh;display:flex;flex-direction:column;background:#F3EDE8;color:#14181F;font-family:Inter,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;">
 
   <div style="background:#14181F;color:#D6DEE7;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:12px;">
-    <img src="assets/dripfunnel-mark-inverse.svg" alt="" height="18" style="height:18px;width:auto;display:block;"><span style="font-family:'IBM Plex Mono',monospace;letter-spacing:0.12em;color:#EC844F;font-weight:500;">PROTOTYPE CONTROLS</span>
+    <img src="../../assets/shopevy-mark-inverse.svg" alt="" height="18" style="height:18px;width:auto;display:block;"><span style="font-family:'IBM Plex Mono',monospace;letter-spacing:0.12em;color:#EC844F;font-weight:500;">PROTOTYPE CONTROLS</span>
     <label style="display:flex;align-items:center;gap:6px;">Role
       <select value="{{ st.role }}" onChange="{{ on.role }}" style="height:28px;border-radius:6px;border:1px solid #3A424E;background:#232A33;color:#FFFFFF;font-size:12px;padding:0 6px;">
         <option value="owner">Owner</option><option value="manager">Manager</option><option value="staff">Staff</option><option value="vendor">Supplier · Northwind (catalogue) · Business+</option><option value="vendorStock">Supplier · Northwind (stock only)</option>
@@ -49,7 +49,7 @@ a:hover{color:#00519F;}
         <option value="normal">Normal</option><option value="slow">Page is slow to load</option><option value="loadErr">Page won’t load</option><option value="notFound">Broken or old link</option><option value="expired">Session expired</option><option value="removed">Removed from this store</option><option value="invite">Invitation link (staff)</option><option value="inviteBad">Invitation expired</option>
       </select></label>
     <label style="display:flex;align-items:center;gap:6px;">Own delivery
-      <select value="{{ odc.od }}" onChange="{{ odc.onOd }}" style="height:28px;border-radius:6px;border:1px solid #3A424E;background:#232A33;color:#FFFFFF;font-size:12px;padding:0 6px;"><option value="on">On</option><option value="empty">On, no riders yet</option><option value="limit">Rider limit reached</option><option value="loading">Riders: loading</option><option value="error">Riders: load error</option><option value="na">Not switched on by DripFunnel</option></select></label>
+      <select value="{{ odc.od }}" onChange="{{ odc.onOd }}" style="height:28px;border-radius:6px;border:1px solid #3A424E;background:#232A33;color:#FFFFFF;font-size:12px;padding:0 6px;"><option value="on">On</option><option value="empty">On, no riders yet</option><option value="limit">Rider limit reached</option><option value="loading">Riders: loading</option><option value="error">Riders: load error</option><option value="na">Not switched on by Shopevy</option></select></label>
     <label style="display:flex;align-items:center;gap:6px;">Delivery
       <select value="{{ odc.dlv }}" onChange="{{ odc.onDlv }}" style="height:28px;border-radius:6px;border:1px solid #3A424E;background:#232A33;color:#FFFFFF;font-size:12px;padding:0 6px;"><option value="packing">Being packed</option><option value="searching">Looking for a rider</option><option value="unassigned">Nobody accepted</option><option value="assigned">Assigned</option><option value="picked">Picked up</option><option value="locked">Code locked</option><option value="unconfirmed">Code unconfirmed</option><option value="delivered">Delivered</option><option value="failed">Not delivered</option><option value="recalled">Recalled</option><option value="cancelled">Cancelled</option></select></label>
     <sc-for list="{{ toggles }}" as="t" hint-placeholder-count="7">
@@ -692,7 +692,7 @@ class Component extends DCLogic {
     if (s.plan === 'trial9' && c.isOwner) banners.push({ title: 'Your trial ends tomorrow.', body: 'Choose a plan to keep everything, or pick what to keep on Starter (Free).', bg: '#FFF6E5', bd: '#F2D9A6', fg: '#7A4B00', cta: 'Choose what to keep', onClick: () => this.go('keep') });
     if (s.plan === 'trialEnded' && !c.isVendor) banners.push({ title: 'Your trial ended — you’re on Starter (Free).', body: (s.graceDays ? `Your full shop stays live for ${s.graceDays} more days. ` : '') + 'Items over Starter (Free)’s limits are paused, never deleted.', bg: '#FFF6E5', bd: '#F2D9A6', fg: '#7A4B00', cta: c.isOwner ? 'Change what’s kept' : '', onClick: () => this.go('keep') });
     if (!c.isVendor && c.isOwner && c.P.bandwidth !== Infinity && s.bwUsed / c.P.bandwidth >= 0.8) banners.push({ title: `You’ve used ${Math.round(s.bwUsed / c.P.bandwidth * 100)}% of this month’s bandwidth.`, body: 'Your shop stays online.' + (c.P.extraBw ? ' Buy extra any time.' : ' Move up a plan for more.'), bg: '#FFF6E5', bd: '#F2D9A6', fg: '#7A4B00', cta: 'See usage', onClick: () => this.go('billing') });
-    if (c.P.whiteLabel && s.brand.active && c.isOwner) banners.push({ title: 'White-label is on.', body: 'Your customers see ' + s.brand.name + ' everywhere — not DripFunnel.', bg: '#EEF7F2', bd: '#C3E0D2', fg: '#1D6B47', cta: 'Edit branding', onClick: () => this.go('brand') });
+    if (c.P.whiteLabel && s.brand.active && c.isOwner) banners.push({ title: 'White-label is on.', body: 'Your customers see ' + s.brand.name + ' everywhere — not Shopevy.', bg: '#EEF7F2', bd: '#C3E0D2', fg: '#1D6B47', cta: 'Edit branding', onClick: () => this.go('brand') });
     if (s.sim.offline) banners.push({ title: 'You’re offline.', body: 'Changes are kept on this device and will save when you’re back.', bg: '#5A6472', bd: '#5A6472', fg: '#FFFFFF', cta: 'Back online', onClick: () => this.setState({ sim: { ...s.sim, offline: false } }) });
 
     const m = s.modal;

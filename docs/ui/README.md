@@ -12,8 +12,8 @@ Last updated: 2026-12-11 (#1986: the third-party script exception, §2). Before:
 | App | Guide | Host | Users | API | Look |
 |---|---|---|---|---|---|
 | `apps/ui/store` | [store/](store/README.md), [FIRST-RELEASE](store/FIRST-RELEASE.md) | each partner's portal host, e.g. `store.<partnerdomain>` | Merchants (Owner, Manager, Staff) and vendors | Store API | **The partner's** (white label) |
-| `apps/ui/platform` | [platform/](platform/README.md) | `platform.dripfunnel.ai` | Partner users | Platform API | DripFunnel |
-| `apps/ui/admin` | [admin/](admin/README.md) | `admin.dripfunnel.ai` | DripFunnel staff | Admin API | DripFunnel |
+| `apps/ui/platform` | [platform/](platform/README.md) | `platform.dripfunnel.ai` | Partner users | Platform API | Shopevy |
+| `apps/ui/admin` | [admin/](admin/README.md) | `admin.dripfunnel.ai` | Shopevy staff | Admin API | Shopevy |
 | `apps/ui/shared` | [shared/](shared/README.md) | (library) | every SPA | none of its own | tokens every app themes |
 
 ---
@@ -107,7 +107,7 @@ apps/ui/<app>/
   Never assume a country.
 - **Style only with the tokens** in `shared/ui/tokens.css` (`--df-*`). No hard-coded
   colours. The merchant portal overrides the brand tokens with the partner's look before
-  anything renders; the two consoles use DripFunnel's. DripFunnel's values come from the
+  anything renders; the two consoles use Shopevy's. Shopevy's values come from the
   style guide ([../../designs/design.md](../../designs/design.md) §5–7).
 - **Light is the default; `data-theme="dark"` on `<html>` selects the dark palette**
   (designs/design.md §5). The OS preference is a **default a person can override**, not a

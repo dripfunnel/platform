@@ -2,10 +2,10 @@
 
 The prompt for a design session that produces a **clickable prototype of the admin console**
 (`apps/ui/admin` at `admin.dripfunnel.ai`; older documents call it DF Admin): the internal
-console DripFunnel staff use to run the whole platform. It manages **partners** and their
+console Shopevy staff use to run the whole platform. It manages **partners** and their
 white-label **brands** (a partner resells the platform under its own name and look, and has
 exactly one brand), every **store** under every partner, **billing** at both levels, and the
-configuration that decides what each partner and store can do. **DripFunnel's own offering is
+configuration that decides what each partner and store can do. **Shopevy's own offering is
 one partner in this console (the house partner), managed exactly like the others**, and the
 admin console is the only operations console: there is no separate back office.
 
@@ -17,11 +17,11 @@ conventions of [`../store/CATALOG-DESIGN.md`](../store/CATALOG-DESIGN.md).
 > yet. [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md) and
 > [`../../USERS-AND-DOMAINS.md`](../../USERS-AND-DOMAINS.md) win wherever this document
 > disagrees with them. There are **two consoles**. The **admin console** is `apps/ui/admin`
-> at **`admin.dripfunnel.ai`**, for DripFunnel staff only, calling the Admin API; it manages
+> at **`admin.dripfunnel.ai`**, for Shopevy staff only, calling the Admin API; it manages
 > every partner and the platform. The **partner console** is `apps/ui/platform` at
 > **`platform.dripfunnel.ai`**, for Partner users only, calling the Platform API; the two
 > never share screens or endpoints. "Brand" in this document means a **partner**'s
-> white-label identity; DripFunnel is also a partner. A partner **signs up** on the partner
+> white-label identity; Shopevy is also a partner. A partner **signs up** on the partner
 > console, or **Admin creates** it and invites its Owner; the partner sets itself up and goes
 > live once the go-live checks pass (SAAS §3.2, decided 2026-12-07). Partners manage their merchants
 > **at account level, plus audited, consented, read-only support access**. Every part in §6
@@ -29,38 +29,38 @@ conventions of [`../store/CATALOG-DESIGN.md`](../store/CATALOG-DESIGN.md).
 > the partner console shows instead: nothing, or a counterpart scoped to that partner's own
 > merchants, with Admin-only controls left out.
 >
-> Last updated: 2026-12-07 (partners sign up and go live themselves, E, §12). Before: 2026-11-17 (#1544: R1's Messaging built, Platform settings › Messaging, and a partner's DripFunnel's messaging switches). Before: 2026-11-06 (#1312: L2 Rollouts built). Before: 2026-10-15 (#744, #745: every store's free addresses on `my-store.one`; no shop wildcard, built). Before: 2026-10-11 (#518: no preview address in either console). Before: 2026-10-09 (previews off the partner domain; fleet parts for AI-written themes on #470).
+> Last updated: 2026-12-07 (partners sign up and go live themselves, E, §12). Before: 2026-11-17 (#1544: R1's Messaging built, Platform settings › Messaging, and a partner's Shopevy's messaging switches). Before: 2026-11-06 (#1312: L2 Rollouts built). Before: 2026-10-15 (#744, #745: every store's free addresses on `my-store.one`; no shop wildcard, built). Before: 2026-10-11 (#518: no preview address in either console). Before: 2026-10-09 (previews off the partner domain; fleet parts for AI-written themes on #470).
 
 ---
 
 ## 1. The prompt
 
-> You are designing the **admin console**, the internal console of the **DripFunnel**
+> You are designing the **admin console**, the internal console of the **Shopevy**
 > commerce platform, as a **clickable prototype** with realistic sample data. Nothing of it
 > exists yet.
 >
-> **The platform in one paragraph.** DripFunnel hosts online stores on its own headless
+> **The platform in one paragraph.** Shopevy hosts online stores on its own headless
 > commerce engine. A *merchant* signs up, gets a store (its own `store` row in the engine,
 > and, unless they bring their own frontend, its own storefront repo deployed to
 > Cloudflare), pays a subscription, and runs the store from the **merchant portal**. A
 > merchant can invite *vendors* whose products appear in their catalogue. Shoppers see only
 > the storefront.
 >
-> **White-label brands.** DripFunnel sells the platform to **partners** (agencies, resellers,
+> **White-label brands.** Shopevy sells the platform to **partners** (agencies, resellers,
 > payment companies, marketplaces, large retailers) who offer it to their own merchants
 > **under their own name**. A partner's merchants sign up at the partner's portal host, see
 > the partner's logo, colours and emails, pay the partner's prices, and may never see the
-> word "DripFunnel". Each partner has exactly one **brand**. Partners sign themselves up in
-> the **partner console** and go live only once DripFunnel staff approve them here.
-> **DripFunnel itself is the house partner**: the direct-signup offering, configured on the
+> word "Shopevy". Each partner has exactly one **brand**. Partners sign themselves up in
+> the **partner console** and go live only once Shopevy staff approve them here.
+> **Shopevy itself is the house partner**: the direct-signup offering, configured on the
 > same screens as every other partner, never special-cased in the UI except that it cannot
 > be deleted.
 >
 > So the hierarchy has four levels, and every screen is clear about which level it is on:
-> **Platform** (DripFunnel staff, this console) → **Brand** (a partner, or DripFunnel) →
+> **Platform** (Shopevy staff, this console) → **Brand** (a partner, or Shopevy) →
 > **Store** (one merchant's store) → **Vendor** (a supplier inside a store).
 >
-> **Who uses the admin console.** DripFunnel staff only: founders, support agents, finance,
+> **Who uses the admin console.** Shopevy staff only: founders, support agents, finance,
 > partner managers and engineers on call. Partner users have their own console. Staff are
 > competent but busy, often in the middle of a customer's problem, and they hold
 > **dangerous power**: suspending a store takes a business offline, and a wrong billing
@@ -70,10 +70,10 @@ conventions of [`../store/CATALOG-DESIGN.md`](../store/CATALOG-DESIGN.md).
 >
 > **What a brand controls** (each is a part in §6):
 > - **Look**: portal name, logo, colours, fonts, favicon, sign-in and sign-up pages, and
->   whether "Powered by DripFunnel" shows.
+>   whether "Powered by Shopevy" shows.
 > - **Addresses**: the portal host (e.g. `store.northstarcommerce.com`), the email sender
 >   domain. Every store is at `{slug}.my-store.one` and its preview at
->   `{slug}-preview.my-store.one`, on DripFunnel's own domain, not the partner's (decided
+>   `{slug}-preview.my-store.one`, on Shopevy's own domain, not the partner's (decided
 >   2026-10-15, USERS-AND-DOMAINS §2; built on #744 and #745); neither
 >   console shows a store's preview address (removed on #518).
 > - **Messages**: emails (verification, invitations, billing receipts, alerts), legal pages,
@@ -81,7 +81,7 @@ conventions of [`../store/CATALOG-DESIGN.md`](../store/CATALOG-DESIGN.md).
 > - **Offer**: which plans its merchants can buy, at what prices, with which features, limits,
 >   storefront templates, regions, currencies, languages, payment and courier providers, and
 >   AI allowance.
-> - **Money**: how DripFunnel bills the partner, and how the partner's merchants are billed.
+> - **Money**: how Shopevy bills the partner, and how the partner's merchants are billed.
 >
 > **Read first.** [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md) (the admin console is
 > `apps/ui/admin`, a static SPA on Cloudflare Pages, calling the Admin API at `/api` on
@@ -119,8 +119,8 @@ The admin console is for insiders, so it may use platform terms, but it uses the
 
 | Say this | Behind it | Meaning |
 |---|---|---|
-| **Platform** | the admin console and Admin API; platform-scoped tables | Everything DripFunnel runs. |
-| **Brand** | the brand fields on the engine's `partner` row (look, words, domains, offer) | A partner's white-label identity, or DripFunnel's (the **house brand**). |
+| **Platform** | the admin console and Admin API; platform-scoped tables | Everything Shopevy runs. |
+| **Brand** | the brand fields on the engine's `partner` row (look, words, domains, offer) | A partner's white-label identity, or Shopevy's (the **house brand**). |
 | **Partner** | engine `partner` row, with its Partner users | The company behind a brand: its contacts, contract, and billing account. A partner has exactly one brand (decided, USERS-AND-DOMAINS §2). |
 | **Partner user** | a Partner identity with a partner role: Owner, Admin, Support, Finance, Read-only (proposed) | A partner's own staff, who use the partner console (`apps/ui/platform`). |
 | **Store** | engine `store` row; every tenant-owned row carries its `store_id` | One merchant's store. Never "tenant" or "channel" on screen. |
@@ -130,7 +130,7 @@ The admin console is for insiders, so it may use platform terms, but it uses the
 | **Storefront** | per-store public repo holding the AI-written theme on `@dripfunnel/storefront-core`, built by its GitHub Actions workflow, served from R2 by one edge Worker (live) on `{slug}.my-store.one` or the merchant's domain, with the preview on `{slug}-preview.my-store.one` | What shoppers see. A store may use its own frontend instead. |
 | **Plan** | engine `plan` table, per partner | What a merchant buys. Each brand has its own plan list. |
 | **Entitlement** | engine `entitlement` rows on a plan, enforced on the server | One feature or limit inside a plan (on/off, a limit, or a meter). |
-| **Wholesale price** | partner contract terms (release: decide) | What DripFunnel charges the partner per store or per plan. |
+| **Wholesale price** | partner contract terms (release: decide) | What Shopevy charges the partner per store or per plan. |
 | **Retail price** | the partner's plan prices | What the partner charges its merchant. |
 | **Subscription status** | the store's subscription status, from Stripe Billing | Trial · Active · Past due · Cancelled · Suspended. |
 | **Template** | the storefront template (`templates/storefront`) | The code a store's storefront repo starts from. |
@@ -169,10 +169,10 @@ why it shapes the interface. The engine is specified in
    portal host. It resolves the partner **from the hostname** and applies the brand's look,
    words and emails before anything renders, including sign-in, sign-up, password reset and
    invitation emails. The portal host a merchant signs up on decides which partner the new
-   store belongs to. The two consoles are DripFunnel-branded for every user.
+   store belongs to. The two consoles are Shopevy-branded for every user.
 5. **One person, one login, many stores, within a partner** (DESIGN-BRIEF fact 1;
    ACCESS.md §2). Accounts are per partner (decided 2026-09-28): someone who owns a store
-   under Northstar and supplies a store under DripFunnel has two unrelated accounts, and no
+   under Northstar and supplies a store under Shopevy has two unrelated accounts, and no
    brand's sign-in can reveal another's stores. Staff search by email finds both; C3 lists
    each account with its stores.
 6. **Email goes through Amazon SES** with one verified sender domain per partner (DKIM, SPF,
@@ -182,7 +182,7 @@ why it shapes the interface. The engine is specified in
    payments that take shoppers' money. Stripe webhooks are processed idempotently, so a
    store's status can be minutes behind Stripe. **Plans and entitlements are engine
    tables** (CATALOG-DESIGN §3 fact 27), enforced on the server, not only hidden in the UI.
-   White label adds a second billing relationship (DripFunnel → partner) on top of the first
+   White label adds a second billing relationship (Shopevy → partner) on top of the first
    (someone → merchant). Which parts of billing ship first is (release: decide).
 8. **"Past due" is a designed state, not a lock-out** (DESIGN-BRIEF fact 9): the portal blocks
    writes, the storefront degrades at the edge rather than disappearing. The engine caches
@@ -219,7 +219,7 @@ why it shapes the interface. The engine is specified in
     Cloudflare API token, SES credentials, the AI provider key and the Neon connection all
     live in Workers secrets; merchants' API keys and public store keys are hashed at rest.
     The admin console shows **that** a credential is set, when it was rotated and whether it
-    works, never the value. DripFunnel's own SMS and WhatsApp accounts are the exception to
+    works, never the value. Shopevy's own SMS and WhatsApp accounts are the exception to
     where they live (THIRD-PARTY-ACCESS §1): a Super admin types them in once on Platform
     settings › Messaging, they are sealed in Postgres, and only their last four come back (#1544).
 14. **Privacy rules from the portal still hold.** Never reveal whether an email has an account
@@ -242,16 +242,16 @@ why it shapes the interface. The engine is specified in
     (light and dark), mark/favicon, primary and accent colours, font, corner style, sign-in
     background. Contrast is checked (WCAG AA) before saving.
 18. **Brand words**: product name ("Northstar Shops"), support email and URL, help centre link,
-    terms, privacy policy, data-processing agreement, and the "Powered by DripFunnel" line
+    terms, privacy policy, data-processing agreement, and the "Powered by Shopevy" line
     (on, off, or plan-dependent for the partner).
 19. **Brand offer**: plans, prices and entitlements for its merchants; allowed storefront
     templates; allowed regions, currencies and languages; allowed payment and courier
     providers; AI allowance; whether vendors (multi-seller) are offered; default settings for
     new stores.
-20. **Brand money**: DripFunnel bills the partner (per store, per plan, revenue share, minimum
+20. **Brand money**: Shopevy bills the partner (per store, per plan, revenue share, minimum
     commitment, or a flat fee: *ask*), and the merchant is billed either **by the partner**
-    (the partner invoices its merchants; DripFunnel never sees them as payers) or **by
-    DripFunnel on the partner's behalf** (Stripe Connect or similar, with a payout to the
+    (the partner invoices its merchants; Shopevy never sees them as payers) or **by
+    Shopevy on the partner's behalf** (Stripe Connect or similar, with a payout to the
     partner). These are different products; design both and ask which is first.
 21. **A store belongs to exactly one brand.** Moving a store between brands (a partner buys
     another's customers, a merchant leaves an agency) changes its look, emails, plans and
@@ -292,9 +292,9 @@ Use fictional companies only. Money in each brand's currency, formatted with
 
 | Brand | Kind | Region | Stores | Notes |
 |---|---|---|---|---|
-| **DripFunnel** | House brand | Global | 1,240 | Direct signups. Cannot be deleted. |
+| **Shopevy** | House brand | Global | 1,240 | Direct signups. Cannot be deleted. |
 | **Northstar Commerce** | Agency | US, Canada | 86 | Own portal host live; email domain verified; "Powered by" hidden. |
-| **Bazaar Cloud** | Reseller | India, UAE | 312 | INR and AED plans; billing by DripFunnel on its behalf; one failed domain. |
+| **Bazaar Cloud** | Reseller | India, UAE | 312 | INR and AED plans; billing by Shopevy on its behalf; one failed domain. |
 | **Kaufladen Digital** | Payments company | Germany, Austria | 40 | Draft brand: look done, plans not priced, email domain pending DNS. |
 | **Loom & Thread** | Marketplace operator | UK | 1 store, 64 vendors | A single large store white-labelled for itself. |
 
@@ -374,14 +374,14 @@ this partner, never that they have stores elsewhere (§3 fact 14). First release
 Owner sees on first sign-in (USERS-AND-DOMAINS §3), ending in "Go live" (until 2026-12-07,
 "Submit for approval"). Contract and billing terms are shown read-only once Admin sets them;
 Admin creates partners here too, but no longer approves them (SAAS §3.2). When staff
-work through the checklist for the partner (E5), the partner console shows DripFunnel's
+work through the checklist for the partner (E5), the partner console shows Shopevy's
 banner and marks the items staff completed. First release:
 [FIRST-RELEASE.md](../platform/FIRST-RELEASE.md) §4.
 
 - E1. A guided checklist, not a wizard: partner details, contract and billing terms, look,
   addresses, messages, offer, go live. It can be saved and resumed; the brand stays **Draft**
   until it goes **Live** (Awaiting approval only for brands submitted before 2026-12-07).
-- E2. Start from a copy of another brand's offer (usually DripFunnel's).
+- E2. Start from a copy of another brand's offer (usually Shopevy's).
 - E3. Go-live checks: portal host live, email domain verified (or fallback accepted), at
   least one priced plan, legal pages set (the test signup was dropped on #421). Each failed check explains
   itself and links to the fix. (Admin's approval of contract, KYC and billing was retired on
@@ -407,7 +407,7 @@ choice limited to what its contract allows. First release:
   home, product list, settings, on desktop and phone, light and dark. Switch between brands
   side by side.
 - F3. **Name and words**: product name, support email and URL, help centre, terms, privacy,
-  data-processing agreement, "Powered by DripFunnel" (on / off / by partner's plan).
+  data-processing agreement, "Powered by Shopevy" (on / off / by partner's plan).
 - F4. **Portal host**: enter it, show the DNS records to add, verification and certificate
   progress, live (§3 fact 3). What the portal shows at the old address after a change.
 - F5. **Email**: sender name and address, SPF / DKIM / DMARC records with status, fallback
@@ -426,7 +426,7 @@ choice limited to what its contract allows. First release:
 
 **Partner console:** scoped counterpart: its own plans, prices and entitlements (including
 "Publish now" allowances), within the platform ceiling and its contract; wholesale cost shown
-read-only; allowed templates, regions and providers chosen from what DripFunnel allows it.
+read-only; allowed templates, regions and providers chosen from what Shopevy allows it.
 First release: [FIRST-RELEASE.md](../platform/FIRST-RELEASE.md) §7 (G8, promotions, is not
 drawn).
 
@@ -450,26 +450,26 @@ drawn).
 
 ### H. Billing
 
-**Partner console:** scoped counterpart: its own billing with DripFunnel (H1: invoices,
+**Partner console:** scoped counterpart: its own billing with Shopevy (H1: invoices,
 payment method, status), payouts to itself (H5), and its merchants' billing status, trials
-and plan changes (H2, H4, H6). Which merchant billing actions a partner takes when DripFunnel
+and plan changes (H2, H4, H6). Which merchant billing actions a partner takes when Shopevy
 bills on its behalf is *(ask)*. First release: [FIRST-RELEASE.md](../platform/FIRST-RELEASE.md)
 §11.
 
 Two relationships, never mixed on one screen without labels (§3 fact 20).
 
-- H1. **Partner billing** (DripFunnel → partner): contract terms, invoices, what each invoice
+- H1. **Partner billing** (Shopevy → partner): contract terms, invoices, what each invoice
   counts (stores × plan, usage over allowance, revenue share, minimum commitment), payment
   status, credit notes, tax invoices per the partner's country (VAT, GST).
 - H2. **Merchant billing** (per store): plan, price, next charge, payment method (last 4
   digits only), invoices, trial end, status history. Labelled with **who bills the merchant**:
-  "Billed by Bazaar Cloud" or "Billed by DripFunnel for Bazaar Cloud".
+  "Billed by Bazaar Cloud" or "Billed by Shopevy for Bazaar Cloud".
 - H3. **Actions** (Finance): change plan, extend trial, apply credit, issue a refund, retry a
   failed payment, mark an invoice paid (bank transfer), cancel at period end or now. Each
   shows the money effect before confirming ("Refund ₹4,999.00 to card ending 4242").
 - H4. **Dunning**: stores past due by age (1–7, 8–14, 15+ days), retry schedule, emails sent,
   and the moment a store moves from past due to suspended *(ask the policy)*.
-- H5. **Payouts to partners** when DripFunnel bills on their behalf: period, gross, fees,
+- H5. **Payouts to partners** when Shopevy bills on their behalf: period, gross, fees,
   payout, status.
 - H6. **Usage billing**: AI and build overage per store, shown before it is invoiced.
 - H7. Stripe is down or a webhook is delayed: what the screens show, and that a store's
@@ -530,7 +530,7 @@ Decided 2026-09-28 (USERS-AND-DOMAINS §4.2, ACCESS.md §8.1):
 - J4. An unremovable bar for the staff member ("You are signed in as Priya Mehta (Owner,
   Mehta Textiles). Ends in 28 min. End now"), and a banner on the impersonated side for
   everyone signed in to that store or partner console ("Support (Arjun) is signed in as
-  Priya. Ends in 28 min."). Always "Support", never "DripFunnel".
+  Priya. Ends in 28 min."). Always "Support", never "Shopevy".
 - J5. Every action is logged as "Arjun as Priya" in the activity log, the store's or
   partner's log, and the user's own activity.
 
@@ -590,7 +590,7 @@ merchants' custom domain status, read-only. First release:
 ### N. Usage and costs
 
 **Partner console:** scoped counterpart: usage against plan for its own merchants (N1, N2),
-and what it pays DripFunnel; never DripFunnel's own costs (N3). First release:
+and what it pays Shopevy; never Shopevy's own costs (N3). First release:
 [FIRST-RELEASE.md](../platform/FIRST-RELEASE.md) §5, §10 (Usage), §11.
 
 - N1. Per brand and per store: build minutes, AI tokens and cost, storage, bandwidth *(if
@@ -612,7 +612,7 @@ the last Owner cannot be removed or demoted. First release:
 ### P. Audit log
 
 **Partner console:** scoped counterpart: entries for its own brand and merchants, including
-its users' actions and support sessions. DripFunnel staff actions on its partner account and
+its users' actions and support sessions. Shopevy staff actions on its partner account and
 its merchants' accounts do appear there (LOGGING.md §6, settled). First release:
 [FIRST-RELEASE.md](../platform/FIRST-RELEASE.md) §13.
 
@@ -641,17 +641,17 @@ staff notes. Not in the first release: the prototype draws no Announcements scre
 - R1. Integration health and credentials: Stripe (platform billing), the GitHub App, the
   Cloudflare API token, SES, the AI provider, Neon. Status, last check, rotated on, **never
   the value** (§3 fact 13). **Messaging is built** (#1544, on #1543's API), as **Platform
-  settings › Messaging**, the menu's first screen: DripFunnel's own SMS accounts (MSG91, Twilio,
+  settings › Messaging**, the menu's first screen: Shopevy's own SMS accounts (MSG91, Twilio,
   AWS SNS, and AWS Notify for one-time codes only, #1789) and which sends each route, and its WhatsApp account with its On or Off, entered here
   because they live in Postgres, not as Worker secrets (THIRD-PARTY-ACCESS §1, §4). A Super admin
   sets up, tests, replaces and removes them, picks each route's account and turns WhatsApp on or
   off, each with a reason; every other role sees the status only (last four, *Working* or
-  *Rejected*, last check). On a partner's page, **DripFunnel's SMS** and **DripFunnel's WhatsApp**
+  *Rejected*, last check). On a partner's page, **Shopevy's SMS** and **Shopevy's WhatsApp**
   switch whether that partner may use them (FIRST-RELEASE §4.2).
-- R2. Platform-wide feature flags (on for DripFunnel only, for chosen brands, or for a
+- R2. Platform-wide feature flags (on for Shopevy only, for chosen brands, or for a
   percentage of stores), with "affects every brand" warnings (§3 fact 16).
 - R3. Platform limits a brand cannot exceed (G2).
-- R4. Platform legal documents (the partner agreement) and DripFunnel's own entity details
+- R4. Platform legal documents (the partner agreement) and Shopevy's own entity details
   for invoices.
 - R5. **Automatic publish schedule**: how often every store with unpublished catalogue
   changes is published to its live site. A platform default interval, with an override per
@@ -699,7 +699,7 @@ USERS-AND-DOMAINS §4); how partners take part in personal-data requests is *(as
   charges it.
 - Let impersonation be silent, unbounded in time, or writable by default.
 - Delete a store or a brand without an export offered and a retention period stated.
-- Treat DripFunnel as special in the UI other than the "House brand" badge and not being
+- Treat Shopevy as special in the UI other than the "House brand" badge and not being
   deletable.
 - Show a Partner user anything from another partner, including that a person also has a
   store elsewhere.
@@ -718,10 +718,10 @@ USERS-AND-DOMAINS §4); how partners take part in personal-data requests is *(as
 - ~~How do partners join?~~ **Settled (2026-09-29)**: invite only. **Changed 2026-12-07**: a
   partner signs up itself, or Admin creates it, and it goes live once the go-live checks pass,
   with no approval (USERS-AND-DOMAINS §3, SAAS §3.2).
-- **Money model**: does DripFunnel bill the partner only, bill merchants on the partner's
+- **Money model**: does Shopevy bill the partner only, bill merchants on the partner's
   behalf (Stripe Connect), or both? Wholesale pricing: per store, per plan, revenue share,
   minimums? (§3 fact 20)
-- Can a partner hide DripFunnel completely (portal, emails, storefront, invoices), or is
+- Can a partner hide Shopevy completely (portal, emails, storefront, invoices), or is
   "Powered by" sometimes required?
 - ~~One login across brands~~ **Settled**: accounts are per partner (§3 fact 5).
 - ~~Can a partner own several brands?~~ **Settled**: no; one partner has exactly one brand,

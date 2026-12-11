@@ -22,7 +22,7 @@ change or keep other people's data.
 
 ## What we're most interested in
 
-DripFunnel is multi-tenant, so the most serious problems are those that cross a boundary:
+Shopevy is multi-tenant, so the most serious problems are those that cross a boundary:
 
 - one store, vendor, brand or partner seeing or changing another's data, including through counts,
   search results, exports, logs or error messages;

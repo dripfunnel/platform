@@ -50,7 +50,7 @@ Last updated: 2026-11-18 (#1563: the designer's and the studio's changes start a
 | **Expo Router** for navigation *(proposed)* | React Navigation configured by hand | Expo's default. File routes like the SPAs' TanStack Router, so screens and URLs (deep links) line up with the web portal. |
 | **The SPAs' folder pattern**: thin routes, `features/<area>/`, `api/<area>.ts`, `messages/`, `brand/` *(proposed)* | A mobile-specific layout | A developer moves between `apps/ui/store` and the app without relearning. The code itself is not shared (REACT-NATIVE.md §2). |
 | **No state library** at first: screens call `api/` functions, as the SPAs do *(proposed)* | Redux, Zustand or React Query from day one | No dependency without a stated need (AGENTS.md "Dependencies"). Added when caching, or an offline queue after the first release (§5), needs it. |
-| **Theme tokens as a TypeScript object**, filled from DripFunnel's values and overridden by the brand query *(proposed)* | Reading `shared/ui/tokens.css` | React Native has no CSS variables. The values match the `--df-*` tokens. |
+| **Theme tokens as a TypeScript object**, filled from Shopevy's values and overridden by the brand query *(proposed)* | Reading `shared/ui/tokens.css` | React Native has no CSS variables. The values match the `--df-*` tokens. |
 | **Jest with the `jest-expo` preset** for component tests; logic tests can stay on Vitest *(proposed)* | Vitest for everything | React Native components need its Babel transform and native mocks, which `jest-expo` provides. The gates stay `typecheck`, `lint`, `test`. |
 
 ---
@@ -111,7 +111,7 @@ Built in #497 up to step 3, and in #498 for steps 4–5.
 2. Read the partner's portal domain from the build configuration (`expo-constants`).
 3. Call the Store API's public brand query on that domain, and build the theme from it. Show
    the splash screen until it answers. If it fails, use the last look saved on the device,
-   else DripFunnel's defaults.
+   else Shopevy's defaults.
 4. Read the session token from secure storage. If there is none, or the API says it has
    expired, go to sign-in.
 5. Load the person's stores (`myStores`): one store opens directly; several show the chooser.
@@ -138,7 +138,7 @@ Built in #497 up to step 3, and in #498 for steps 4–5.
   integration that isn't connected, never "the network is down". `PLAN_LIMIT` is what the API sends for a
   plan gate (ui/README.md §3 names it `PLAN_LIMIT_REACHED`), so both are known. Each operation's answer is
   decoded with a zod schema written from `apps/api/schema/` (`typedQuery`), as the SPAs do.
-- **The look** (`@dripfunnel/mobile-shared/theme`, `src/brand/`): the tokens are DripFunnel's `--df-*` values as a TypeScript
+- **The look** (`@dripfunnel/mobile-shared/theme`, `src/brand/`): the tokens are Shopevy's `--df-*` values as a TypeScript
   object, light and dark. The mode is light until the signed-in person's own choice is known (ui/README.md
   §4; the session is #498). The partner's primary colour becomes the header and its accent the brand colour, and
   `corner` halves or removes the radii, as the portal applies them (`apps/ui/store` `brand/applyBrand.ts`).
