@@ -129,6 +129,11 @@ describe('the codemods', () => {
     expect(pinned).toEqual({ dependencies: { react: '19', '@shopevy/storefront-core': '4.1.0' } })
   })
 
+  it('drops the old name from every dependency list, also when the store holds both names', () => {
+    const repo = '{"dependencies":{"@dripfunnel/storefront-core":"4.0.0","@shopevy/storefront-core":"4.0.0"},"devDependencies":{"@dripfunnel/storefront-core":"4.0.0","vitest":"4"},"peerDependencies":{"@dripfunnel/storefront-core":"*"}}'
+    expect(JSON.parse(pinCore(repo, '4.1.0'))).toEqual({ dependencies: { '@shopevy/storefront-core': '4.1.0' }, devDependencies: { vitest: '4' }, peerDependencies: {} })
+  })
+
   it('renames a store’s imports of core’s old name on its way to 4.1.0, and leaves new ones alone', () => {
     const before = new Map([
       ['src/theme/pages/HomePage.tsx', "import { Price } from '@dripfunnel/storefront-core/theme'\nexport const HomePage = () => <Price />\n"],

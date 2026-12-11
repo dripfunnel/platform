@@ -58,8 +58,9 @@ export const pinCore = (packageJson: string, version: string): string => {
   if (typeof pkg !== 'object' || pkg === null || Array.isArray(pkg)) throw new Error('package.json is not an object')
   const record = pkg as Record<string, unknown>
   const deps = record['dependencies']
-  const dependencies = Object.fromEntries(Object.entries(typeof deps === 'object' && deps !== null && !Array.isArray(deps) ? deps : {}).filter(([name]) => name !== oldCorePackage))
-  return `${JSON.stringify({ ...record, dependencies: { ...dependencies, [corePackage]: version } }, null, 2)}\n`
+  const withoutOld = (value: unknown) => Object.fromEntries(Object.entries(typeof value === 'object' && value !== null && !Array.isArray(value) ? value : {}).filter(([name]) => name !== oldCorePackage))
+  const others = Object.fromEntries(['devDependencies', 'peerDependencies', 'optionalDependencies'].filter((key) => key in record).map((key) => [key, withoutOld(record[key])]))
+  return `${JSON.stringify({ ...record, ...others, dependencies: { ...withoutOld(deps), [corePackage]: version } }, null, 2)}\n`
 }
 
 type Words = { [key: string]: string | Words }
