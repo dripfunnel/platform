@@ -235,12 +235,29 @@ export interface PaymentAccountRow {
   position: number
 }
 
-/** The ways the store takes payment now, as checkout shows them. */
-export const selectLivePaymentAccounts = (tx: ScopedSql, storeId: string): Promise<PaymentAccountRow[]> =>
-  tx<PaymentAccountRow[]>`
-    select id, provider, mode, public_key, bank_details, position from payment_provider_account
-    where store_id = ${storeId} and status = 'live' and not paused_by_plan order by position, provider
-  `
+export interface PayableRow {
+  accounts: PaymentAccountRow[]
+  /** The shopper's live market's countries, else the primary market's; null when the store has neither. */
+  market_countries: string[] | null
+}
+
+/** The ways the store takes payment now, as checkout shows them, with the shopper's market's countries (#1933), in one statement. */
+export const selectPayable = async (tx: ScopedSql, storeId: string, marketId: string | null): Promise<PayableRow> =>
+  (
+    await tx<PayableRow[]>`
+      select
+        coalesce((
+          select json_agg(json_build_object('id', a.id, 'provider', a.provider, 'mode', a.mode, 'public_key', a.public_key, 'bank_details', a.bank_details, 'position', a.position) order by a.position, a.provider)
+          from payment_provider_account a where a.store_id = ${storeId} and a.status = 'live' and not a.paused_by_plan
+        ), '[]'::json) as accounts,
+        -- The picked market when it is live, else the primary one (is_primary sorts the picked one first).
+        (
+          select m.countries from market m
+          where m.store_id = ${storeId} and m.deleted_at is null and m.status = 'active' and (m.is_primary ${marketId ? tx`or m.id = ${marketId}` : tx``})
+          order by m.is_primary limit 1
+        ) as market_countries
+    `
+  )[0] ?? { accounts: [], market_countries: null }
 
 /** An order line's answer as placement snapshotted it (DATA-MODEL §7.6; cart/answers.ts snapshotOf). */
 export interface SnapshotAnswer {

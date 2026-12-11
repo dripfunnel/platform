@@ -824,7 +824,8 @@ through. Your site stays live."), as is a support session.
   styled like that notice, only when catalogue changes wait): what changed and since when
   ("12 products changed since 10:40"), presses left this month, the next automatic publish, and
   **Publish now** (Owner; at zero it explains itself and points to the automatic publish and the
-  upgrade); the live site at Desktop or Phone; "'Powered by DripFunnel' shows in your footer on
+  upgrade; a press that doesn't go live says why at once, in the rollback notice's reasons, else
+  asks to try again in a few minutes, #1931); the live site at Desktop or Phone; "'Powered by DripFunnel' shows in your footer on
   {plan}. Remove it" (the upgrade).
 - **Assets tab** (2026-10-30, drawn in `PortalStorefront`): the store's own images and videos in a grid with name, type, size and
   "Used on your site" or "Not used"; search by name, **Upload** (PNG, JPEG, WebP, MP4), **Rename**, and **Delete**, which a file
@@ -1413,7 +1414,7 @@ session token is handed out once and sent back as `X-Shop-Session`; signing in w
 account's. The Store API's `customerAccounts` (the mode and how many accounts have an email, a number, only a number) and
 `saveCustomerAccounts(mode)` are the Owner's (`settings`).
 **Built on #309 (SAPI 10), part 1:** `paymentOptions` (the ways the store takes payment, in its region's order, a
-transfer's bank details with it), `placeOrder(provider, ageConfirmed)` (`AGE_CONFIRMATION_REQUIRED` when the cart holds an age-restricted product and it isn't true, #1443; a ready cart becomes an order numbered `order_prefix` + the
+transfer's bank details with it; PhonePe and cash on delivery only in a market including India, or the store's primary one when the shopper picked none, and `placeOrder` refuses them elsewhere as `METHOD_UNAVAILABLE`, #1933), `placeOrder(provider, ageConfirmed)` (`AGE_CONFIRMATION_REQUIRED` when the cart holds an age-restricted product and it isn't true, #1443; a ready cart becomes an order numbered `order_prefix` + the
 next number, its lines, parts per owner, delivery and tax snapshotted at today's price; cash on delivery and bank transfer
 hold the stock at once, checked again under lock, `OUT_OF_STOCK` when it's gone; a transfer is due in 3 days), and
 `order(id)` (the shopper's own, a guest's by its cart token; `shippingOption` and a courier's `shippingMethod`, worded by the

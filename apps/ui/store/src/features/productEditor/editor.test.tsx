@@ -75,7 +75,7 @@ const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve
 
 const show = async (acting: Acting, path = '/products/p1', readOnly = false) => {
   const root = createRootRoute({ component: Outlet })
-  const app = createRoute({ getParentRoute: () => root, id: '_app', loader: () => ({ acting, state: { readOnly } }), component: Outlet })
+  const app = createRoute({ getParentRoute: () => root, id: '_app', loader: () => ({ me: { id: 'u1' }, acting, state: { readOnly } }), component: Outlet })
   const list = createRoute({ getParentRoute: () => app, path: '/products', component: () => <p>The list</p> })
   const editor = createRoute({ getParentRoute: () => app, path: '/products/$productId', component: ProductEditor })
   const story = createRoute({ getParentRoute: () => app, path: '/products/$productId/story', component: () => <p>The A+ editor</p> })
@@ -165,6 +165,46 @@ describe('the product editor', () => {
     await settle()
     expect(api.saveProduct).toHaveBeenCalledTimes(1)
     expect(router.state.location.pathname).toBe('/products/p9')
+  })
+
+  describe('the funnel’s Activated stage (#1986)', () => {
+    const saveNew = async () => {
+      await show(owner, '/products/new')
+      fireEvent.change(field(words.name.label), { target: { value: 'Kurta' } })
+      fireEvent.change(field(words.price.price), { target: { value: '1299' } })
+      fireEvent.click(screen.getAllByRole('button', { name: words.saveNew })[0] as HTMLElement)
+      await settle()
+    }
+    const stubFunnel = () => {
+      localStorage.clear()
+      const track = vi.fn()
+      vi.stubGlobal('funnel', { identify: vi.fn(), track, consent: vi.fn(), showConsent: vi.fn() })
+      return track
+    }
+
+    it('sends activated on the first new product only, once per user', async () => {
+      const track = stubFunnel()
+      api.saveProduct.mockResolvedValue({ id: 'p9', revision: 1, approval: null })
+      api.loadProduct.mockResolvedValue(cushion({ id: 'p9', name: 'Kurta' }))
+      await saveNew()
+      cleanup()
+      await saveNew()
+      expect(track.mock.calls).toEqual([['activated', { feature: 'first_product' }]])
+    })
+
+    it('sends nothing when a new product’s save is refused, or an existing one is edited', async () => {
+      const track = stubFunnel()
+      api.saveProduct.mockRejectedValueOnce(new ApiError('NOT_CONNECTED', 'offline'))
+      await saveNew()
+      cleanup()
+      api.saveProduct.mockResolvedValue({ id: 'p1', revision: 3, approval: null })
+      await show(owner)
+      fireEvent.change(field(words.name.label), { target: { value: 'Cushion' } })
+      fireEvent.click(screen.getAllByRole('button', { name: words.save })[0] as HTMLElement)
+      await settle()
+      expect(api.saveProduct).toHaveBeenCalledTimes(2)
+      expect(track).not.toHaveBeenCalled()
+    })
   })
 
   it('keeps an existing product saved at its new revision when reading it back fails', async () => {

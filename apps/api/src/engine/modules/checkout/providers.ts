@@ -17,6 +17,13 @@ export const isManual = (p: string): p is ManualProvider => manualProviders.some
 export const providersFor = (country: string | null): readonly PaymentProvider[] =>
   country === 'IN' ? ['razorpay', 'cashfree', 'phonepe', 'cod', 'bank_transfer'] : country === 'US' ? ['stripe', 'paypal', 'bank_transfer'] : []
 
+/** Ways to pay that work only in India: offered only in a market including India, or with none (decided on #1933). */
+const indiaOnly: readonly PaymentProvider[] = ['phonepe', 'cod']
+
+/** The store country's providers for a shopper in a market with these countries; null when the store has no market. */
+export const providersIn = (country: string | null, marketCountries: readonly string[] | null): readonly PaymentProvider[] =>
+  marketCountries === null || marketCountries.includes('IN') ? providersFor(country) : providersFor(country).filter((p) => !indiaOnly.includes(p))
+
 export type PaymentKind = 'card' | 'cod' | 'bank_transfer'
 export const kindOf = (p: PaymentProvider): PaymentKind => (p === 'cod' ? 'cod' : p === 'bank_transfer' ? 'bank_transfer' : 'card')
 

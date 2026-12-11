@@ -18,7 +18,7 @@ import {
   recordPaid,
   reserveLine,
   selectCustomerOrders,
-  selectLivePaymentAccounts,
+  selectPayable,
   selectShopOrder,
   type ShopOrderSummaryRow,
   selectSnapshotVersions,
@@ -39,7 +39,7 @@ import { deliverOrder } from '#engine/modules/deliveries/index'
 import { lockUsableGiftCard, redeemGiftCard, setCartGiftCard } from '#db/scoped/giftCards'
 import type { StripeTaxDeps } from '#engine/modules/tax/index'
 import { closeLatestAttempt, settleOrder, type SettleDeps } from './payments'
-import { cardPaymentMs, isManual, kindOf, openAccount, paymentProviders, providersFor, transferDaysMs, type PaymentKind, type PaymentProvider } from './providers'
+import { cardPaymentMs, isManual, kindOf, openAccount, paymentProviders, providersFor, providersIn, transferDaysMs, type PaymentKind, type PaymentProvider } from './providers'
 
 // Placing an order and paying for it (SAPI 10; PLATFORM-PROMPT §5.4 Payments). The cart is priced as its shopper, then the
 // snapshot, number, held stock and payment are written in system scope, as nothing a shopper writes may be a price or state.
@@ -121,17 +121,24 @@ export interface CheckoutDeps extends Omit<CartDeps, 'allowNewCart'> {
   returnUrl: (orderId: string) => string
 }
 
+/** The store's live payment accounts, and the countries of the shopper's market (null when the store has none). */
+interface Payable {
+  accounts: readonly PaymentAccountRow[]
+  marketCountries: readonly string[] | null
+}
+
 // In the region's own order, as Payment setup lists them.
 const rank = (country: string | null, provider: string) => providersFor(country).findIndex((p) => p === provider)
 
 /** The ways to pay at checkout: a card provider with this mode's keys, else its test keys (PREVIEW §5 step 6), in the keys' mode. */
-const optionsOf = (accounts: readonly PaymentAccountRow[], country: string | null, mode: PaymentMode, gateways: PaymentGateways): PaymentOption[] => {
+const optionsOf = ({ accounts, marketCountries }: Payable, country: string | null, mode: PaymentMode, gateways: PaymentGateways): PaymentOption[] => {
   const seen = new Set<string>()
+  const allowed = providersIn(country, marketCountries)
   return [...accounts]
     .sort((a, b) => rank(country, a.provider) - rank(country, b.provider) || Number(b.mode === mode) - Number(a.mode === mode))
     .flatMap((a) => {
       const provider = paymentProviders.find((p) => p === a.provider)
-      if (!provider || seen.has(provider) || !providersFor(country).includes(provider)) return []
+      if (!provider || seen.has(provider) || !allowed.includes(provider)) return []
       const keysMode = isCardProvider(provider) && provider !== 'stripe' ? a.mode : mode
       const liveKeysOnPreview = keysMode === 'live' && mode === 'test'
       if (isCardProvider(provider) && (liveKeysOnPreview || !gateways[provider]?.available(keysMode))) return []
@@ -152,8 +159,11 @@ export const createCheckout = (deps: CheckoutDeps) => {
   const customerId = context.caller.kind === 'shopper' ? context.caller.customerId : null
   const settleDeps: SettleDeps = { sql, activity, gateways: deps.gateways, secrets: deps.secrets, now }
 
-  const liveAccounts = () => withScope(sql, context, (tx) => selectLivePaymentAccounts(tx, storeId))
-  const options = async (): Promise<PaymentOption[]> => optionsOf(await liveAccounts(), deps.country, mode, deps.gateways)
+  const payable = async (tx: ScopedSql): Promise<Payable> => {
+    const row = await selectPayable(tx, storeId, deps.marketId)
+    return { accounts: row.accounts, marketCountries: row.market_countries }
+  }
+  const options = async (): Promise<PaymentOption[]> => optionsOf(await withScope(sql, context, payable), deps.country, mode, deps.gateways)
 
   const placedEntry = (orderId: string, number: string): ActivityEntry => ({
     category: 'write',
@@ -268,7 +278,7 @@ export const createCheckout = (deps: CheckoutDeps) => {
 
   /** "Pay" (FIRST-RELEASE §19): a card payment is started before placing, so no order exists that couldn't be paid. */
   const place = async (provider: string, app?: AppPaymentInput, ageConfirmed = false): Promise<CheckoutResult<PlacedOrder>> => {
-    const { cart, also: accounts } = await createCartService({ ...deps, allowNewCart: async () => false }).cartAnd((tx) => selectLivePaymentAccounts(tx, storeId))
+    const { cart, also: payableHere } = await createCartService({ ...deps, allowNewCart: async () => false }).cartAnd(payable)
     if (!cart) return { ok: false, reason: 'NOT_FOUND' }
     // Sold out since the shopper reached payment: said as such, however the race fell (before the lock or under it).
     if (cart.lines.some((l) => l.problem === 'short' || l.problem === 'unavailable')) return { ok: false, reason: 'OUT_OF_STOCK' }
@@ -285,7 +295,7 @@ export const createCheckout = (deps: CheckoutDeps) => {
     const covered = gift !== null && cart.amountDue.amount === 0n
     if ((gift && mode === 'test') || covered !== (provider === giftCardMethod)) return { ok: false, reason: 'METHOD_UNAVAILABLE' }
     // One read, with the cart's: the option and the account the payment names can't drift apart.
-    const option = covered ? giftCardOption : optionsOf(accounts, deps.country, mode, deps.gateways).find((o) => o.provider === provider)
+    const option = covered ? giftCardOption : optionsOf(payableHere, deps.country, mode, deps.gateways).find((o) => o.provider === provider)
     if (!option) return { ok: false, reason: 'METHOD_UNAVAILABLE' }
     let card: { attemptId: string; accountId: string; started: PaymentStart } | null = null
     if (isCardProvider(option.provider)) {
@@ -293,7 +303,7 @@ export const createCheckout = (deps: CheckoutDeps) => {
       if (!begun.ok) return begun
       card = begun.value
     }
-    const manualAccountId = card ? null : (accounts.find((a) => a.provider === option.provider)?.id ?? null)
+    const manualAccountId = card ? null : (payableHere.accounts.find((a) => a.provider === option.provider)?.id ?? null)
     try {
       return await withSystemScope(sql, async (tx) => {
         const locked = await lockCart(tx, storeId, cart.id)

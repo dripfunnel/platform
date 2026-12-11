@@ -7,7 +7,7 @@ own guide says what that app is for, who uses it and what it may do.
 **Status: skeleton.** Each app has a sign-in route and a home route; `shared/` has a button,
 design tokens, the GraphQL client and money formatting.
 
-Last updated: 2026-11-05 (#1237: the studio's one live socket, §1 and §3). Before: 2026-11-01 (#1122: signed-in visitors on sign-in pages, §5). Before: 2026-10-11.
+Last updated: 2026-12-11 (#1986: the third-party script exception, §2). Before: 2026-11-05 (#1237: the studio's one live socket, §1 and §3). Before: 2026-11-01 (#1122: signed-in visitors on sign-in pages, §5). Before: 2026-10-11.
 
 | App | Guide | Host | Users | API | Look |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@ Last updated: 2026-11-05 (#1237: the studio's one live socket, §1 and §3). Bef
 | **Static SPAs on Cloudflare Pages**, no server code | Next.js with server routes | A UI deploy can't break the API; the UI is plain static files at the edge (../ARCHITECTURE.md §1). |
 | **Vite, React, TanStack Router** (file routes, typed params and search) | Next.js static export | Fast builds, no server features to avoid, typed URLs. |
 | **One SPA per audience**, each with its own host and API | One console with role switches | A screen or endpoint for staff can't be reached from a partner or merchant session; each app ships only what its users may see. |
-| **Each SPA talks only to `/api` on its own host** | A shared `api.` host | Same origin: `httpOnly` cookies stay first-party, no CORS. |
+| **Each SPA talks only to `/api` on its own host** (one exception: the attribution collector and GTM on `www.shopevy.com`, §2, #1986) | A shared `api.` host | Same origin: `httpOnly` cookies stay first-party, no CORS. |
 | **One WebSocket next to GraphQL: the studio's live progress, `/api/studio/live`** (decided 2026-11-04 on #1237) | Polling; server-sent events; a socket that also takes requests | The merchant sees each step of a change within 2 s. It only carries events: every write still goes through GraphQL, so its access and audit don't change. |
 | **Types come from `apps/api/schema/*.graphql`** | Importing `apps/api` | No server code can reach a browser bundle; lint forbids the import. |
 | **`shared/` only for what a second app needs** | Shared components in advance | No speculative abstractions; move code the moment a second app needs it. |
@@ -129,6 +129,14 @@ apps/ui/<app>/
   request for a font, so no visitor's IP address or User-Agent reaches a font host, and
   `font-src 'self'` keeps working when a CSP lands. Add a weight by adding it to that one
   file; the token font stacks still fall back to the system font.
+- **The one third-party script exception** (#1986; India's default decided 2026-12-10 on #1978): on
+  `www.shopevy.com` only, the merchant portal loads an attribution collector and Google
+  Tag Manager on every page, except in staff support and impersonation sessions. Outside India
+  both load before the visitor chooses (decided 2026-12-11 on #1986, replacing "nothing loads
+  until the visitor accepts"), with consent denied until they accept the collector's banner: no
+  cookie, only id-less events, GTM's tags held (docs/ui/store/README.md §6, api/LOGGING.md §1). A CSP there must allow both origins,
+  and the GTM container must hold only attribution tags, since any tag can read the signed-in
+  page. No other host or app loads a third-party script.
 - **Accessibility is WCAG 2.2 AA**: keyboard, screen reader, visible focus, contrast, reduced
   motion. Phone first in the merchant portal; desktop first in the consoles, which must
   still work on a phone for the essentials.

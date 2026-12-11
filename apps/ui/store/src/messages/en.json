@@ -1112,6 +1112,11 @@
       "light": "Light",
       "dark": "Dark"
     },
+    "cookies": {
+      "title": "Cookies",
+      "sub": "Whether we may learn which ads and links bring people here. Everything works either way.",
+      "open": "Cookie settings"
+    },
     "sessions": {
       "title": "Where you’re signed in",
       "thisBrowser": "This browser",
@@ -3491,8 +3496,9 @@
       "ratesUndated": "{example} · reference rates from the European Central Bank",
       "noRate": "There’s no reference rate for this currency yet, so converted prices wait until one arrives.",
       "typedNote": "Products can’t be bought in {code} until you type a {code} price on them.",
-      "stopTitle": "Stop converting {code} automatically?",
-      "stopBody": "You’ll type a {code} price on each product. Until you do, those products can’t be bought in {code}. Converted prices are kept as your starting prices.",
+      "stopTitle": "Stop automatic {code} conversion?",
+      "stopBody": "{code} prices will no longer update automatically. You’ll need to enter a {code} price for each product manually. Until you add a {code} price, those products won’t be available for purchase in {code}.",
+      "stopNote": "Note: Previously converted prices will be kept as starting prices, so you can edit them if needed.",
       "stopConfirm": "Set prices myself",
       "addCurrency": "+ Add a currency",
       "saveCurrencies": "Save currencies",
@@ -8953,7 +8959,8 @@
         "going_live": "Going live…"
       },
       "done": "Your catalogue changes are live",
-      "failed": "That publish didn’t go live. Your site hasn’t changed.",
+      "failed": "That publish didn’t go live. Your site hasn’t changed. Try again in a few minutes.",
+      "failedBecause": "That publish didn’t go live: {reason} Your site hasn’t changed.",
       "seePlans": "See plans",
       "refused": {
         "NOTHING_LIVE": "Publish your design first.",

@@ -57,8 +57,9 @@ afterAll(async () => {
   await db?.drop()
 })
 
-const shop = async (source: string, cart: string | null = null) => {
-  const found = await resolveShopper(db.sql, new Request(`https://${host}/shop-api`, { headers: cart ? { 'x-shop-cart': cart } : {} }), host, 'shop.example')
+const shop = async (source: string, cart: string | null = null, market: string | null = null) => {
+  const headers = { ...(cart ? { 'x-shop-cart': cart } : {}), ...(market ? { 'x-shop-market': market } : {}) }
+  const found = await resolveShopper(db.sql, new Request(`https://${host}/shop-api`, { headers }), host, 'shop.example')
   if (found.kind !== 'found') throw new Error('no store')
   const contextValue: ShopContext = { sql: db.sql, shopper: found.shopper, origin: `https://${host}`, activity: activityLog, facts: { requestId: 'r', ip: '203.0.113.5', userAgent: null }, couriers: null, allowAttempt: async () => true, allowNewCart: async () => true, now: () => new Date() }
   const result = await graphql({ schema: shopSchema as GraphQLSchema, source, contextValue })
@@ -85,7 +86,7 @@ const readyCart = async (quantity: number, versionId = kurta) => {
   await shop('mutation { checkout { id } }', token)
   return token
 }
-const place = (token: string, provider: string) => shop(`mutation { placeOrder(provider: "${provider}") { orderId number total { amount } provider instructions } }`, token)
+const place = (token: string, provider: string, market: string | null = null) => shop(`mutation { placeOrder(provider: "${provider}") { orderId number total { amount } provider instructions } }`, token, market)
 const reserved = async () => (await db.sql<{ reserved: number }[]>`select reserved from stock_level where version_id = ${kurta}`)[0]?.reserved
 
 describe('Settings › Payment setup', () => {
@@ -100,6 +101,50 @@ describe('Settings › Payment setup', () => {
       { provider: 'cod', kind: 'cod', instructions: null },
       { provider: 'bank_transfer', kind: 'bank_transfer', instructions: 'HDFC 50100 IFSC HDFC0001' },
     ])
+  })
+})
+
+describe('ways to pay by the shopper’s market (#1933)', () => {
+  const options = async (market: string | null) => ((await shop('{ paymentOptions { provider } }', null, market)).data?.['paymentOptions'] as { provider: string }[]).map((o) => o.provider)
+  let uk = ''
+  let surat = ''
+  beforeAll(async () => {
+    uk = (await db.sql<{ id: string }[]>`insert into market (store_id, name, countries, currency, language) values (${stores.india}, 'UK', '["GB"]', 'INR', 'en-GB') returning id`)[0]?.id ?? ''
+    surat = (await db.sql<{ id: string }[]>`insert into market (store_id, name, countries, currency, language) values (${stores.other}, 'UK', '["GB"]', 'INR', 'en-GB') returning id`)[0]?.id ?? ''
+  })
+
+  it('offers cash on delivery in the Home market (India), and with no market picked', async () => {
+    const home = (await db.sql<{ id: string }[]>`select id from market where store_id = ${stores.india} and is_primary`)[0]?.id ?? ''
+    expect(await options(home)).toEqual(['cod', 'bank_transfer'])
+    expect(await options(null)).toEqual(['cod', 'bank_transfer'])
+  })
+
+  it('leaves cash on delivery out in a market without India, keeps the transfer, and refuses a cash-on-delivery order there', async () => {
+    expect(await options(uk)).toEqual(['bank_transfer'])
+    const token = await readyCart(1)
+    expect((await place(token, 'cod', uk)).code).toBe('METHOD_UNAVAILABLE')
+    expect(await reserved()).toBe(0)
+  })
+
+  it('never takes another store’s market: the shopper gets this store’s primary market, here outside India', async () => {
+    await db.sql`update market set countries = '["FR"]' where store_id = ${stores.india} and is_primary`
+    try {
+      expect(await options(surat)).toEqual(['bank_transfer'])
+      expect(await options(null)).toEqual(['bank_transfer'])
+    } finally {
+      await db.sql`update market set countries = '["IN"]' where store_id = ${stores.india} and is_primary`
+    }
+  })
+
+  it('falls back to the primary market when the picked one is inactive or deleted', async () => {
+    for (const change of [db.sql`update market set status = 'inactive' where id = ${uk}`, db.sql`update market set deleted_at = now() where id = ${uk}`]) {
+      await change
+      try {
+        expect(await options(uk)).toEqual(['cod', 'bank_transfer'])
+      } finally {
+        await db.sql`update market set status = 'active', deleted_at = null where id = ${uk}`
+      }
+    }
   })
 })
 
