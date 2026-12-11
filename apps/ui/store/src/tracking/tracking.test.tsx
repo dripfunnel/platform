@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { messages } from '../messages'
+import { Cookies } from '../features/profile/Cookies'
 import { ConsentBar } from './ConsentBar'
-import { chooseTracking, decide, resetTrackingForTests, startTracking, type Visit } from './tracking'
+import { chooseTracking, choiceInForce, decide, offersChoice, resetTrackingForTests, startTracking, type Visit } from './tracking'
 
 const words = messages.trackingConsent
+const cookieWords = messages.profile.cookies
 const visit = (over: Partial<Visit> = {}): Visit => ({ hostname: 'www.shopevy.com', pathname: '/sign-up', timeZone: 'Asia/Kolkata', choice: null, staffTab: false, ...over })
 const loaded = () => [...document.head.querySelectorAll('script[src]')].map((s) => s.getAttribute('src'))
 const collector = 'https://funnel-collect.dripfunnel-dev.workers.dev/s.js'
@@ -89,5 +91,38 @@ describe('the consent bar', () => {
     fireEvent.click(screen.getByRole('button', { name: words.reject }))
     expect(screen.queryByRole('region', { name: words.label })).toBeNull()
     expect(loaded()).toEqual([])
+  })
+})
+
+describe('changing the choice later (#1986)', () => {
+  it('tells an already loaded collector when consent is withdrawn, and when it is given again', () => {
+    startTracking(visit())
+    const consent = vi.fn()
+    window.funnel = { identify: vi.fn(), track: vi.fn(), consent }
+    chooseTracking('denied')
+    chooseTracking('granted')
+    expect(consent.mock.calls).toEqual([['denied'], ['granted']])
+    expect(loaded()).toEqual([collector, gtm])
+  })
+
+  it('offers the choice on the tracked host only, never in a staff tab, and shows India’s default as Allow', () => {
+    expect(offersChoice(visit())).toBe(true)
+    expect(offersChoice(visit({ hostname: 'mystore.dripfunnel.com' }))).toBe(false)
+    expect(offersChoice(visit({ staffTab: true }))).toBe(false)
+    expect(choiceInForce(visit())).toBe('granted')
+    expect(choiceInForce(visit({ timeZone: 'Europe/Berlin' }))).toBeNull()
+    expect(choiceInForce(visit({ choice: 'denied' }))).toBe('denied')
+  })
+
+  it('lets the person change it on My profile', () => {
+    const { unmount } = render(<Cookies shown={false} />)
+    expect(screen.queryByRole('radiogroup', { name: cookieWords.label })).toBeNull()
+    unmount()
+    render(<Cookies shown />)
+    fireEvent.click(screen.getByRole('radio', { name: cookieWords.granted }))
+    expect(loaded()).toEqual([collector, gtm])
+    fireEvent.click(screen.getByRole('radio', { name: cookieWords.denied }))
+    expect(localStorage.getItem('df-tracking')).toBe('denied')
+    expect(screen.getByRole('radio', { name: cookieWords.denied }).getAttribute('aria-checked')).toBe('true')
   })
 })

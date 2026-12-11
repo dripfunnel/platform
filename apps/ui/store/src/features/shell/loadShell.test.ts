@@ -13,6 +13,7 @@ vi.mock('../../api/supportSession', () => ({ holdsSupportSession: api.holdsSuppo
 vi.mock('../../api/sample', async (actual) => ({ ...(await actual<typeof import('../../api/sample')>()), shellSample: api.shellSample }))
 
 const { loadShell } = await import('./loadShell')
+const { resetTrackingForTests } = await import('../../tracking/tracking')
 
 const acting: Acting = { store: { id: 's1', name: 'Kesari Threads' }, role: 'owner', tier: null, seller: null, plan: null, permissions: [] }
 const me = (held: Acting | null): Me => ({ id: 'u1', name: 'Farhan', email: 'farhan@example.com', acting: held })
@@ -47,6 +48,7 @@ const toChooser = { to: '/stores', search: { next: '/orders?status=open' } }
 describe('loadShell', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    resetTrackingForTests()
     api.shellSample.mockReturnValue(null)
     const items = new Map<string, string>()
     vi.stubGlobal('localStorage', { getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => void items.set(k, v), removeItem: (k: string) => void items.delete(k) })
@@ -65,6 +67,15 @@ describe('loadShell', () => {
       ['u1', { email: 'farhan@example.com', plan: 'Growth' }],
       ['u1', { email: 'farhan@example.com' }],
     ])
+  })
+
+  it('names the person once while nothing about them changes, though the loader runs on every navigation (#1986)', async () => {
+    const identify = vi.fn()
+    vi.stubGlobal('funnel', { identify, track: vi.fn(), consent: vi.fn() })
+    answer({ me: me(acting), myStores: onePage })
+    await outcome()
+    await outcome()
+    expect(identify).toHaveBeenCalledOnce()
   })
 
   it('names nobody in a support session (#1986)', async () => {

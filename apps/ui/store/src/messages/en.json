@@ -1118,6 +1118,13 @@
       "light": "Light",
       "dark": "Dark"
     },
+    "cookies": {
+      "title": "Cookies",
+      "sub": "Whether we may learn which ads and links bring people here. Everything works either way.",
+      "label": "Ad cookies",
+      "granted": "Allow",
+      "denied": "Don’t allow"
+    },
     "sessions": {
       "title": "Where you’re signed in",
       "thisBrowser": "This browser",

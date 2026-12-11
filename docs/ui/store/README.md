@@ -222,10 +222,12 @@ The shared structure is in [../README.md](../README.md) §2. On top of it:
   (staff sessions), reloads included. A visitor whose browser time zone is India's
   (`Asia/Kolkata`) is tracked by default (decided 2026-12-10 on #1978). Anyone else sees a
   consent bar with Accept and Reject of equal weight, and nothing loads until they accept. The
-  choice is kept in `localStorage` (`df-tracking`). Calls made before the collector loads are
+  choice is kept in `localStorage` (`df-tracking`), and My profile's Cookies card changes it
+  at any time; withdrawing it after the scripts loaded sends the collector `consent('denied')`. Calls made before the collector loads are
   queued and replayed. The funnel's events:
   - `signup`, once, when a sign-up's last step succeeds (the store, or the number's code);
-  - `identify(id, { email, plan })` when the shell opens a store: `s.js` hashes the email in the
+  - `identify(id, { email, plan })` when the shell opens a store, again only when one of them
+    changes: `s.js` hashes the email in the
     browser, and `plan` is the acting store's plan name, left out when it has none;
   - `activated` with `feature: 'first_product'`, when a user's first new product saves, once per
     user (`df-activated:<userId>`).

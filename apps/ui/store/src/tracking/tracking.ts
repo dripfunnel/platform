@@ -94,9 +94,26 @@ export const startTracking = (visit: Visit = currentVisit()): Decision => {
   return decision
 }
 
+/** Scripts already loaded can't be unloaded, so a change of mind reaches the collector as a consent call. */
 export const chooseTracking = (choice: Choice) => {
   write(() => localStorage, choiceKey, choice)
-  if (choice === 'granted') loadScripts()
+  if (loaded) window.funnel?.consent(choice)
+  else if (choice === 'granted') loadScripts()
+}
+
+/** Whether this tab may offer the choice at all: the tracked host, never a staff tab. */
+export const offersChoice = (visit: Visit = currentVisit()) => visit.hostname === trackedHost && !visit.staffTab && !isStaffEntry(visit.pathname)
+
+/** The choice in force: the saved one, else India's default (decide). */
+export const choiceInForce = (visit: Visit = currentVisit()): Choice | null => visit.choice ?? (decide(visit) === 'on' ? 'granted' : null)
+
+let identified = ''
+/** Sent again only when the person, email or plan changes; the shell's loader runs on every navigation. */
+export const identifyOnce = (id: string, email: string, plan: string | undefined) => {
+  const key = [id, email, plan ?? ''].join('\n')
+  if (!window.funnel || key === identified) return
+  identified = key
+  window.funnel.identify(id, plan ? { email, plan } : { email })
 }
 
 /** The funnel's Activated stage (#1986): a user's first new product, sent once per user. */
@@ -109,4 +126,5 @@ export const trackActivated = (userId: string) => {
 
 export const resetTrackingForTests = () => {
   loaded = false
+  identified = ''
 }
