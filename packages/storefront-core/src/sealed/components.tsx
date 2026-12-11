@@ -55,12 +55,12 @@ const ShopevyMark = () => (
   </svg>
 )
 
-/** Parts: line, mark. */
+/** Parts: line, and mark: the Shopevy mark, drawn only beside the Shopevy name (the brand publishing.ts sends). */
 export const PoweredBy = ({ brand, t, className }: Styled & { brand: string | null; t: Translate }) =>
   brand ? (
     <Sealed part="powered" className={className}>
       <span part="line">
-        <ShopevyMark />
+        {brand === 'Shopevy' && <ShopevyMark />}
         {t('powered.by', { brand })}
       </span>
     </Sealed>
