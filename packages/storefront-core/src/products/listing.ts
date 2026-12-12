@@ -254,22 +254,32 @@ const ahead = `0px 0px ${aheadPx}px 0px`
  */
 export const useLoadOnScroll = (listing: Pick<Listing, 'fetchMore' | 'hasMore' | 'loadingMore' | 'moreFailed'>): RefObject<HTMLDivElement | null> => {
   const ref = useRef<HTMLDivElement>(null)
-  const [near, setNear] = useState(false)
+  // A new object for every report, so a report the same as the last still runs the check below.
+  const [seen, setSeen] = useState({ near: false })
+  const observer = useRef<IntersectionObserver | null>(null)
   const fetchMore = useRef(listing.fetchMore)
   fetchMore.current = listing.fetchMore
   useEffect(() => {
     const element = ref.current
     if (!element || typeof IntersectionObserver !== 'function') return
-    const observer = new IntersectionObserver(([entry]) => setNear(entry?.isIntersecting ?? false), { rootMargin: ahead })
-    observer.observe(element)
-    return () => observer.disconnect()
+    const watching = new IntersectionObserver(([entry]) => setSeen({ near: entry?.isIntersecting ?? false }), { rootMargin: ahead })
+    observer.current = watching
+    watching.observe(element)
+    return () => watching.disconnect()
   }, [])
   const { hasMore, loadingMore, moreFailed } = listing
   useEffect(() => {
+    const element = ref.current
+    if (!seen.near || !element || !hasMore || loadingMore || moreFailed) return
     // Measured again: a page just appended may have pushed it away before the observer says so.
-    const still = (ref.current?.getBoundingClientRect().top ?? Infinity) < innerHeight + aheadPx
-    if (near && still && hasMore && !loadingMore && !moreFailed) fetchMore.current()
-  }, [near, hasMore, loadingMore, moreFailed])
+    if (element.getBoundingClientRect().top < innerHeight + aheadPx) {
+      fetchMore.current()
+      return
+    }
+    // The observer reports only changes, so scrolling back within a frame would leave it silent for good: ask afresh.
+    observer.current?.unobserve(element)
+    observer.current?.observe(element)
+  }, [seen, hasMore, loadingMore, moreFailed])
   return ref
 }
 
