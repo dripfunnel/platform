@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { isThemePath, mediaFolder, type ThemeFile } from '@dripfunnel/storefront-core/guard'
+import { isThemePath, mediaFolder, type ThemeFile } from '@shopevy/storefront-core/guard'
 import type { Plugin } from 'esbuild'
 
 // The theme's own images (#1405): read as bytes, copied into the bundle's assets/ under a name from their content, and

@@ -82,7 +82,7 @@ export const StorefrontPill = ({ storefront }: { storefront: StorefrontState }) 
 export const DomainNote = ({ domain }: { domain: StoreDomain }) =>
   domain.status === 'live' ? null : <StatusPill {...statusPill(domain.status)} />
 
-// "DripFunnel for Northstar" or the partner itself: who charges the merchant (§1, §11.4).
+// "Shopevy for Northstar" or the partner itself: who charges the merchant (§1, §11.4).
 export const chargedByOf = (mode: BillingMode, partner: string): string => (mode === 'own' ? partner : fill(words.chargedByDripFunnel, { partner }))
 
 export const planNameOf = (plan: { name: string } | null): string => plan?.name ?? words.noPlan

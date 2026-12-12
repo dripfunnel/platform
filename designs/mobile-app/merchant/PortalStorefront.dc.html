@@ -46,7 +46,7 @@
             <sc-if value="{{ m.isUser }}" hint-placeholder-val="{{ false }}"><div style="align-self:flex-end;max-width:85%;background:#F1EEEA;color:#14181F;border-radius:12px 12px 4px 12px;padding:10px 12px;font-size:14px;white-space:pre-wrap;">{{ m.text }}</div></sc-if>
             <sc-if value="{{ m.isAi }}" hint-placeholder-val="{{ true }}">
               <div style="display:flex;flex-direction:column;gap:6px;max-width:94%;">
-                <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#5A6472;">DripFunnel AI</span>
+                <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#5A6472;">Shopevy AI</span>
                 <span style="font-size:14px;color:#14181F;">{{ m.text }}</span>
                 <sc-if value="{{ m.hasChanged }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:6px;"><sc-for list="{{ m.changed }}" as="c" hint-placeholder-count="2"><span style="height:22px;padding:0 8px;border-radius:5px;background:#EEF7F2;color:#1D6B47;border:1px solid #CBE6D6;font-size:12px;display:flex;align-items:center;">{{ c.t }}</span></sc-for></div></sc-if>
                 <sc-if value="{{ m.canUndo }}" hint-placeholder-val="{{ false }}"><button onClick="{{ m.undo }}" style="align-self:flex-start;height:28px;padding:0;border:0;background:transparent;color:#B8541F;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">Undo this change</button></sc-if>
@@ -56,7 +56,7 @@
             <sc-if value="{{ m.isNote }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:10px;font-size:12px;color:#5A6472;"><span style="flex:1;height:1px;background:#E8E2DC;"></span><span>{{ m.text }}</span><span style="flex:1;height:1px;background:#E8E2DC;"></span></div></sc-if>
             <sc-if value="{{ m.isErr }}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size:13px;color:#A1261B;background:#FDECEC;border:1px solid #F3C7C2;border-radius:8px;padding:8px 10px;">{{ m.text }}</div></sc-if>
           </sc-for>
-          <sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:4px;"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#5A6472;">DripFunnel AI</span><span style="font-size:14px;color:#434A55;">Working on it — the preview updates as soon as it’s ready.</span></div></sc-if>
+          <sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:4px;"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#5A6472;">Shopevy AI</span><span style="font-size:14px;color:#434A55;">Working on it — the preview updates as soon as it’s ready.</span></div></sc-if>
         </div>
         <div style="flex:none;border-top:1px solid #E8E2DC;padding:12px;display:flex;flex-direction:column;gap:8px;">
           <sc-if value="{{ showSugs }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-wrap:wrap;gap:6px;"><sc-for list="{{ sugs }}" as="sg" hint-placeholder-count="3"><button onClick="{{ sg.onClick }}" style="min-height:30px;padding:4px 10px;border:1px solid #D7D3CD;border-radius:15px;background:#FFFFFF;color:#434A55;font-size:12px;cursor:pointer;text-align:left;" style-hover="background:#F7F2ED;">{{ sg.t }}</button></sc-for></div></sc-if>
@@ -137,7 +137,7 @@
           <div style="height:{{ ov.h }};overflow:auto;background:{{ ov.bg }};display:flex;justify-content:center;padding:{{ ov.pad }};">
             <div style="width:{{ ov.w }};zoom:{{ ov.zoom }};flex:none;border-radius:{{ ov.r }};overflow:hidden;align-self:flex-start;"><dc-import name="SitePreview" site="{{ live }}" products="{{ prods }}" store="{{ store }}" device="{{ ov.device }}" currency="{{ cur }}" locale="{{ locale }}" powered="{{ powered }}" hint-size="100%,900px"></dc-import></div>
           </div>
-          <sc-if value="{{ powered }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 14px;border-top:1px solid #E8E2DC;font-size:13px;color:#5A6472;display:flex;gap:6px;flex-wrap:wrap;"><span>“Powered by DripFunnel” shows in your footer on {{ planName }}.</span><button onClick="{{ a.powered }}" style="border:0;padding:0;background:none;color:#B8541F;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">Remove it</button></div></sc-if>
+          <sc-if value="{{ powered }}" hint-placeholder-val="{{ false }}"><div style="padding:10px 14px;border-top:1px solid #E8E2DC;font-size:13px;color:#5A6472;display:flex;gap:6px;flex-wrap:wrap;"><span>“Powered by Shopevy” shows in your footer on {{ planName }}.</span><button onClick="{{ a.powered }}" style="border:0;padding:0;background:none;color:#B8541F;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">Remove it</button></div></sc-if>
         </div>
       </sc-if>
     </div>
@@ -307,7 +307,7 @@ class Component extends DCLogic {
     app.set('storefront', x => ({ ...x, prompts: (x.prompts || 0) + 1, chat: [...(x.chat || []), { id: uid, role: 'user', text: msg, at: uid }] }));
     this.setState({ busy: true, prompt: '' });
     const names = this.prods(app).map(p => p.name).join(', ');
-    const sys = `You are the design assistant inside DripFunnel, an online-shop builder. You edit one storefront, described as JSON.
+    const sys = `You are the design assistant inside Shopevy, an online-shop builder. You edit one storefront, described as JSON.
 Shop: ${app.storeName}, based in ${app.R.city}. It sells: ${names || 'nothing yet (sample products are shown)'}.
 The merchant is looking at the ${this.state.page} page on ${this.state.device}.
 ${earlier ? 'Earlier requests in this session:\n' + earlier + '\n' : ''}Schema: ${L.SCHEMA}
@@ -526,7 +526,7 @@ Reply with ONLY minified JSON and nothing else: {"site":{...the full updated sit
         send: () => this.ask(), nav: pg => this.setState({ page: pg }), publish: () => this.publish(), discard: () => this.discard(),
         exitStudio: () => { this.setStudio(false); this.setState({ tab: 'design', changed: [] }); },
         openStudio: () => this.openStudio(), openGallery: () => this.setGallery(true), closeGallery: () => this.setGallery(false),
-        viewLive: () => app.toast('Opens ' + host + ' in a new tab'), powered: () => app.upgradeTo('Removing “Powered by DripFunnel”', 'starter'),
+        viewLive: () => app.toast('Opens ' + host + ' in a new tab'), powered: () => app.upgradeTo('Removing “Powered by Shopevy”', 'starter'),
         connect: () => this.connect(), check: () => this.check(),
         cancelDomain: () => { app.set('storefront', x => ({ ...x, domains: x.domains.filter(d => d.status !== 'dns') })); this.setState({ checks: 0, checkMsg: '' }); },
         seoCancel: () => this.setState({ seo: null }),

@@ -52,7 +52,7 @@ export const domainsPages = {
   // Live, failed and verifying, the email sender not live yet.
   mixed: page([{ ...portal, status: 'failed', records: portal.records.map((r) => ({ ...r, found: r.purpose === 'pointer' ? 'old-host.example.net' : null, matches: false })) }, email]),
   allLive: page([live(portal), live(email)], { fallbackSender: null, canAdd: false }),
-  // The DNS failing scenario: the portal and the email sender stopped pointing at DripFunnel.
+  // The DNS failing scenario: the portal and the email sender stopped pointing at Shopevy.
   failing: page([{ ...portal, status: 'broken', records: portal.records.map((r) => ({ ...r, found: '192.0.2.10', matches: false })) }, { ...email, status: 'broken' }], { canAdd: false }),
   // Support: two added, Add refused by the role.
   support: page([portal, none('email')], { canAdd: false }),

@@ -1,7 +1,7 @@
 import type { SmsProvider, SmsRoute } from '#core/sms'
 import type { ScopedSql } from './index'
 
-// DripFunnel's own SMS and WhatsApp accounts (#1543, migration 0410): system scope only, every column, as the Admin API
+// Shopevy's own SMS and WhatsApp accounts (#1543, migration 0410): system scope only, every column, as the Admin API
 // reads and writes them for staff. A partner reads only its own two switches on `partner`.
 
 export type MessagingKind = 'sms' | 'whatsapp' | 'maps'
@@ -51,7 +51,7 @@ export const deleteOurAccount = async (tx: ScopedSql, id: string): Promise<void>
 }
 
 export interface OurMessaging {
-  /** DripFunnel's provider per route; null leaves it to the route's first provider it holds an account for. */
+  /** Shopevy's provider per route; null leaves it to the route's first provider it holds an account for. */
   routes: Record<SmsRoute, SmsProvider | null>
   whatsappEnabled: boolean
   mapsEnabled: boolean

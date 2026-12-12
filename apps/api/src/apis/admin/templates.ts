@@ -38,7 +38,7 @@ const words: Record<PreviewRefusal, string> = {
   NOT_FOUND: 'That template has no preview.',
   NO_DEMO: 'This template’s preview isn’t set up yet. A Super admin sets it up by opening it once.',
   NO_SAMPLE: 'Its store category has no sample catalog yet. Add one on Store categories first.',
-  NO_HOUSE_PARTNER: 'DripFunnel’s own partner isn’t set up here, so there is nowhere to keep the demo store.',
+  NO_HOUSE_PARTNER: 'Shopevy’s own partner isn’t set up here, so there is nowhere to keep the demo store.',
   PREVIEW_OFF: 'Demos aren’t switched on here (SHOP_DOMAIN).',
 }
 

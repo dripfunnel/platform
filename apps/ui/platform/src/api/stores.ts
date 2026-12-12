@@ -15,7 +15,7 @@ export type StorefrontState = (typeof storefrontStates)[number]
 export const createdWindows = ['month', '30d', '90d'] as const
 export type CreatedWindow = (typeof createdWindows)[number]
 
-// Who bills the merchants (§11.4): DripFunnel for the partner, or the partner itself, which then sets each store's billing status.
+// Who bills the merchants (§11.4): Shopevy for the partner, or the partner itself, which then sets each store's billing status.
 export const billingModes = ['dripfunnel', 'own'] as const
 export type BillingMode = (typeof billingModes)[number]
 

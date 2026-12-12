@@ -1,4 +1,4 @@
-import { Price, useStorefront, type Money } from '@dripfunnel/storefront-core/theme'
+import { Price, useStorefront, type Money } from '@shopevy/storefront-core/theme'
 
 export const Bad = ({ money }: { money: Money }) => {
   const { t, locale } = useStorefront()

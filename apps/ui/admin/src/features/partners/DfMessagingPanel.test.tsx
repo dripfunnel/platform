@@ -5,7 +5,7 @@ import { fill, messages } from '../../messages'
 import { stubApiSequence } from '../../testing/apiStub'
 import { DfMessagingPanel } from './DfMessagingPanel'
 
-// A partner's DripFunnel's SMS, WhatsApp and Google Maps key switches (#1544, #1613): Super admin and Partner manager change them with a reason.
+// A partner's Shopevy's SMS, WhatsApp and Google Maps key switches (#1544, #1613): Super admin and Partner manager change them with a reason.
 
 const words = messages.partner.overview.dfMessaging
 const partner = { id: '0a1b2c3d-0000-4000-8000-000000000001', name: 'Northstar' }
@@ -24,8 +24,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('DripFunnel’s messaging on a partner’s page', () => {
-  it('turns DripFunnel’s SMS on with a reason, after saying what that lets the partner do', async () => {
+describe('Shopevy’s messaging on a partner’s page', () => {
+  it('turns Shopevy’s SMS on with a reason, after saying what that lets the partner do', async () => {
     const api = stubApiSequence({ data: { partnerDfMessaging: switches(false, true) } }, { data: { setPartnerDfMessaging: switches(true, true) } })
     const onToast = vi.fn()
     render(<DfMessagingPanel partner={partner} mayChange onToast={onToast} />)
@@ -42,7 +42,7 @@ describe('DripFunnel’s messaging on a partner’s page', () => {
     expect(await screen.findByRole('button', { name: `${words.turnOff}: ${words.channels.sms}` })).toBeTruthy()
   })
 
-  it('turns DripFunnel’s Google Maps key on with a reason, after saying what the partner’s stores will do', async () => {
+  it('turns Shopevy’s Google Maps key on with a reason, after saying what the partner’s stores will do', async () => {
     const api = stubApiSequence({ data: { partnerDfMessaging: switches(false, false, false) } }, { data: { setPartnerDfMessaging: switches(false, false, true) } })
     const onToast = vi.fn()
     render(<DfMessagingPanel partner={partner} mayChange onToast={onToast} />)

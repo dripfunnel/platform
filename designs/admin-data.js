@@ -5,7 +5,7 @@ const doms = (base, portal, o) => { o = o || {}; return [dm('Portal host', porta
 const PL = (n, price, cur, lim, stores) => ({ n, price, cur, lim, stores });
 const TM = (n, e, role, last) => ({ n, e, role, last });
 const PARTNERS = [
- { id:'df', name:'DripFunnel', house:true, ai:'ok', aiAt:'2026-09-28T08:00:00Z', kind:'House partner', region:'Global', country:'India', state:'live', host:'store.dripfunnel.com', owner:['Ravi Kapoor','ravi@dripfunnel.com'], created:'2024-02-03', stores:1240, newWeek:38, color:'#EC844F', ink:'#4A1B0C', accent:'#0A2A4A', product:'DripFunnel', powered:null, setup:[1,1,1,1,1,1,1,1], inv:'active', legal:true, test:true, sign:[41,38,1], median:'5 min 50 s',
+ { id:'df', name:'Shopevy', house:true, ai:'ok', aiAt:'2026-09-28T08:00:00Z', kind:'House partner', region:'Global', country:'India', state:'live', host:'store.dripfunnel.com', owner:['Ravi Kapoor','ravi@dripfunnel.com'], created:'2024-02-03', stores:1240, newWeek:38, color:'#EC844F', ink:'#4A1B0C', accent:'#0A2A4A', product:'Shopevy', powered:null, setup:[1,1,1,1,1,1,1,1], inv:'active', legal:true, test:true, sign:[41,38,1], median:'5 min 50 s',
   domains: doms('dripfunnel.com','store.dripfunnel.com'), contacts:[['Ravi Kapoor','Owner','ravi@dripfunnel.com'],['Arjun Menon','Platform lead','arjun@dripfunnel.com']],
   plans:[PL('Starter (Free)',0,'USD','10 products · owner only',402),PL('Growth',29,'USD','100 products · 2 staff',511),PL('Growth Pro',79,'USD','5,000 products · 5 staff',244),PL('Business',149,'USD','Unlimited products · 15 staff',83)],
 
@@ -20,11 +20,11 @@ const PARTNERS = [
   plans:[PL('Starter',1499,'INR','250 products · 1 staff',120),PL('Growth',4999,'INR','2,000 products · 3 staff',96),PL('Pro',9999,'INR','Unlimited products · 10 staff',31),PL('Starter UAE',69,'AED','250 products · 1 staff',29),PL('Growth UAE',219,'AED','2,000 products · 3 staff',26),PL('Pro UAE',549,'AED','Unlimited products · 10 staff',10)],
 
   hist:[['2025-01-22','Created as draft by Maya Ortiz'],['2025-01-30','Submitted for approval'],['2025-02-03','Approved by Arjun Menon: contract signed, KYC passed'],['2025-02-03','Live']] },
- { id:'kl', name:'Kaufladen Digital', kind:'Payments company', region:'Germany, Austria', country:'Germany', state:'awaiting', submitted:'2026-09-26T09:40:00Z', reviewer:'Maya Ortiz', host:'shop.kaufladen.de', owner:['Jonas Weber','jonas@kaufladen.de'], created:'2026-09-08', stores:40, newWeek:0, color:'#2A2F8F', ink:'#FFFFFF', accent:'#FFCC00', product:'Kaufladen Shop', powered:true, setup:[1,1,1,1,'w',1,1,0], inv:'active', short:'Kaufladen', by:{2:['Priya','DripFunnel'],5:['Priya','DripFunnel']}, legal:true, test:true, sign:[0,0,0], median:'—',
+ { id:'kl', name:'Kaufladen Digital', kind:'Payments company', region:'Germany, Austria', country:'Germany', state:'awaiting', submitted:'2026-09-26T09:40:00Z', reviewer:'Maya Ortiz', host:'shop.kaufladen.de', owner:['Jonas Weber','jonas@kaufladen.de'], created:'2026-09-08', stores:40, newWeek:0, color:'#2A2F8F', ink:'#FFFFFF', accent:'#FFCC00', product:'Kaufladen Shop', powered:true, setup:[1,1,1,1,'w',1,1,0], inv:'active', short:'Kaufladen', by:{2:['Priya','Shopevy'],5:['Priya','Shopevy']}, legal:true, test:true, sign:[0,0,0], median:'—',
   domains: doms('kaufladen.de','shop.kaufladen.de',{mail:'waiting'}), contacts:[['Jonas Weber','Owner','jonas@kaufladen.de'],['Petra Lang','Legal','petra@kaufladen.de']],
   plans:[PL('Basis',25,'EUR','500 products · 2 staff',24),PL('Plus',69,'EUR','5,000 products · 5 staff',16),PL('Enterprise (draft)',null,'EUR','Limits not set',0)],
 
-  hist:[['2026-09-08','Created as draft by Maya Ortiz'],['2026-09-15','Set up by Priya Shah (DripFunnel): branding, plans'],['2026-09-19','Submitted for approval'],['2026-09-22','Sent back by Maya Ortiz: legal pages missing an Impressum'],['2026-09-26','Submitted again']] },
+  hist:[['2026-09-08','Created as draft by Maya Ortiz'],['2026-09-15','Set up by Priya Shah (Shopevy): branding, plans'],['2026-09-19','Submitted for approval'],['2026-09-22','Sent back by Maya Ortiz: legal pages missing an Impressum'],['2026-09-26','Submitted again']] },
  { id:'lt', name:'Loom & Thread', short:'Loom & Thread', kind:'Marketplace operator', region:'UK', country:'United Kingdom', state:'live', host:'sellers.loomandthread.co.uk', owner:['Olivia Grant','olivia@loomandthread.co.uk'], created:'2025-09-12', stores:1, newWeek:0, color:'#5B3A29', ink:'#FFFFFF', accent:'#D9A441', product:'Loom & Thread Sellers', powered:true, setup:[1,1,1,1,1,1,1,1], inv:'active', legal:true, test:true, sign:[0,0,0], median:'—',
   domains: doms('loomandthread.co.uk','sellers.loomandthread.co.uk'), contacts:[['Olivia Grant','Owner','olivia@loomandthread.co.uk']],
   plans:[PL('Marketplace',1200,'GBP','Unlimited products · up to 100 suppliers',1)],
@@ -33,9 +33,9 @@ const PARTNERS = [
  { id:'ts', name:'Tallis Studio', kind:'Agency', region:'Australia', country:'Australia', state:'draft', host:'shops.tallis.studio', owner:['Ben Tallis','ben@tallis.studio'], created:'2026-09-25', stores:0, newWeek:0, color:'#3D5A40', ink:'#FFFFFF', accent:'#E3B23C', product:'Tallis Shops', powered:true, setup:[1,'w',0,0,0,0,0,0], inv:'sent', invSent:'2026-09-25T11:03:00Z', legal:false, test:false, sign:[0,0,0], median:'—',
   domains: doms('tallis.studio','shops.tallis.studio',{portal:'waiting',mail:'waiting'}), contacts:[['Ben Tallis','Owner (invited)','ben@tallis.studio']], plans:[],
   hist:[['2026-09-25','Created as draft by Maya Ortiz. Owner invited']] },
- { id:'nl', name:'Nordlicht Media', short:'Nordlicht', kind:'Agency', region:'Sweden, Norway', country:'Sweden', state:'draft', inv:'held', host:'shops.nordlicht.media', owner:['Freya Lind','freya@nordlicht.media'], created:'2026-09-23', stores:0, newWeek:0, color:'#3B2F63', ink:'#FFFFFF', accent:'#7FD1C7', product:'Nordlicht Shops', powered:true, setup:[1,0,1,1,'w',0,0,0], by:{0:['Priya','DripFunnel'],2:['Priya','DripFunnel'],3:['Priya','DripFunnel'],4:['Priya','DripFunnel']}, legal:false, test:false, sign:[0,0,0], median:'—',
+ { id:'nl', name:'Nordlicht Media', short:'Nordlicht', kind:'Agency', region:'Sweden, Norway', country:'Sweden', state:'draft', inv:'held', host:'shops.nordlicht.media', owner:['Freya Lind','freya@nordlicht.media'], created:'2026-09-23', stores:0, newWeek:0, color:'#3B2F63', ink:'#FFFFFF', accent:'#7FD1C7', product:'Nordlicht Shops', powered:true, setup:[1,0,1,1,'w',0,0,0], by:{0:['Priya','Shopevy'],2:['Priya','Shopevy'],3:['Priya','Shopevy'],4:['Priya','Shopevy']}, legal:false, test:false, sign:[0,0,0], median:'—',
   domains: doms('nordlicht.media','shops.nordlicht.media',{mail:'waiting'}), contacts:[['Freya Lind','Owner (invitation held)','freya@nordlicht.media']], plans:[],
-  hist:[['2026-09-23','Created as draft by Priya Shah. Owner invitation held'],['2026-09-24','Set up by Priya Shah (DripFunnel): company details, branding, portal host, email domain']] },
+  hist:[['2026-09-23','Created as draft by Priya Shah. Owner invitation held'],['2026-09-24','Set up by Priya Shah (Shopevy): company details, branding, portal host, email domain']] },
 ];
 const ST = o => ({ support:true, suppliers:0, setup:'done', sf:'ai-live', people:[1,1,2], ver:'v12', build:'2026-09-26T11:20:00Z', pub:'2026-09-26T11:32:00Z', hist:[], ...o });
 const STORES = [
@@ -106,13 +106,13 @@ const IMPS = [
  { id:'im3', staffId:'neha', staff:'Neha Rao', user:'priya', p:'bz', s:'s1', role:'Owner', supplier:null, reason:'Size chart not showing', ticket:'https://support.dripfunnel.com/t/48102', start:'2026-09-21T11:10:00Z', open:false, ended:'2026-09-21T11:24:00Z', how:'Ended by staff' },
 ];
 const PEOPLE = {
- arjun:['Arjun Menon','arjun@dripfunnel.com','DripFunnel staff',[['DripFunnel staff','Super admin']]],
- maya:['Maya Ortiz','maya@dripfunnel.com','DripFunnel staff',[['DripFunnel staff','Partner manager']]],
- priyas:['Priya Shah','priya.shah@dripfunnel.com','DripFunnel staff',[['DripFunnel staff','Partner manager']]],
- neha:['Neha Rao','neha@dripfunnel.com','DripFunnel staff',[['DripFunnel staff','Support']]],
- lena:['Lena Fischer','lena@dripfunnel.com','DripFunnel staff',[['DripFunnel staff','Engineer on call']]],
- tom:['Tom Becker','tom@dripfunnel.com','DripFunnel staff',[['DripFunnel staff','Finance']]],
- sam:['Sam Lee','sam@dripfunnel.com','DripFunnel staff',[['DripFunnel staff','Read-only']]],
+ arjun:['Arjun Menon','arjun@dripfunnel.com','Shopevy staff',[['Shopevy staff','Super admin']]],
+ maya:['Maya Ortiz','maya@dripfunnel.com','Shopevy staff',[['Shopevy staff','Partner manager']]],
+ priyas:['Priya Shah','priya.shah@dripfunnel.com','Shopevy staff',[['Shopevy staff','Partner manager']]],
+ neha:['Neha Rao','neha@dripfunnel.com','Shopevy staff',[['Shopevy staff','Support']]],
+ lena:['Lena Fischer','lena@dripfunnel.com','Shopevy staff',[['Shopevy staff','Engineer on call']]],
+ tom:['Tom Becker','tom@dripfunnel.com','Shopevy staff',[['Shopevy staff','Finance']]],
+ sam:['Sam Lee','sam@dripfunnel.com','Shopevy staff',[['Shopevy staff','Read-only']]],
  aditi:['Aditi R.','Shopper account','Shopper',[['Mehta Textiles · Bazaar Cloud','Shopper']]],
  nskey:['Northstar production key','API key · created by Diego Alvarez','API key',[['Northstar Commerce','API key']]],
 };
@@ -145,7 +145,7 @@ const ACTIVITY = [
  A('a14','2026-09-28T08:47:00Z',null,'System','System','Domain','DNS check: shop.mapleandpine.ca is still waiting for DNS','ns','s6','failed',{whoN:'System'}),
  A('a15','2026-09-28T08:30:00Z','mayachen','Partner user','Partner','Plan change','Maya Chen changed the Scale plan price for new stores','ns',null,'success',{before:'$69 / month',after:'$79 / month',ip:'73.92.14.201'}),
  A('a16','2026-09-28T07:55:00Z','lena','Staff','Security','Sign-in','Lena signed in with Google Workspace and 2-factor',null,null,'success',{ip:'88.130.4.19'}),
- A('a17','2026-09-28T06:12:00Z',null,'Unknown','Security','Sign-in','Admin console sign-in refused: account isn’t in the DripFunnel workspace',null,null,'denied',{whoN:'Unknown',ip:'102.89.3.7'}),
+ A('a17','2026-09-28T06:12:00Z',null,'Unknown','Security','Sign-in','Admin console sign-in refused: account isn’t in the Shopevy workspace',null,null,'denied',{whoN:'Unknown',ip:'102.89.3.7'}),
  A('a18','2026-09-27T18:12:00Z','neha','Staff','Admin','Invitation','Neha resent the owner invitation for Saffron Street','bz','s9','success',{ip:'103.21.44.9'}),
  A('a19','2026-09-27T15:30:00Z',null,'System','Partner','Impersonation','Impersonation ended (expired): Arjun as Maya Chen','ns',null,'success',{ ...IM2, whoN:'System' }),
  A('a19b','2026-09-27T15:12:00Z','arjun','Impersonation','Partner','Plan change','Arjun as Maya Chen republished the Scale plan so its price shows on the signup page','ns',null,'success',{ ...IM2, before:'Scale · hidden on signup', after:'Scale · shown on signup', ip:'49.36.12.7' }),

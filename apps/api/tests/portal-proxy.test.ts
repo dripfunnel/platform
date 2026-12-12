@@ -36,7 +36,7 @@ beforeAll(async () => {
   db = await createTestDatabase()
   t = await seedTenants(db.sql)
   const [other] = await db.sql<{ id: string }[]>`insert into partner (name) values ('Partner C') returning id`
-  const [ours] = await db.sql<{ id: string }[]>`insert into partner (name) values ('DripFunnel') returning id`
+  const [ours] = await db.sql<{ id: string }[]>`insert into partner (name) values ('Shopevy') returning id`
   await db.sql`
     insert into partner_domain (partner_id, kind, host, status, record_type, expected) values
       (${t.partnerA}, 'portal', ${hostA}, 'live', 'CNAME', 'x'),
@@ -104,7 +104,7 @@ describe('the default fetch, as store-proxy’s binding calls it', () => {
   })
 
   it('still serves a registered portal host on our own zone, which has a route of its own', async () => {
-    expect(await viaPublic(ownHost)).toEqual({ status: 200, name: 'DripFunnel' })
+    expect(await viaPublic(ownHost)).toEqual({ status: 200, name: 'Shopevy' })
     expect((await viaPublic('store2.dripfunnel.ai')).status).toBe(404)
   })
 })

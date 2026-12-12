@@ -198,13 +198,17 @@ describe('useSearch', () => {
 
 describe('useLoadOnScroll', () => {
   const Scrolled = ({ listing }: { listing: Parameters<typeof useLoadOnScroll>[0] }) => <div ref={useLoadOnScroll(listing)} />
+  const observed = vi.fn()
   const observing = () => {
     const seen: ((entries: { isIntersecting: boolean }[]) => void)[] = []
     vi.stubGlobal('IntersectionObserver', class {
       constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
         seen.push(callback)
       }
-      observe() {}
+      observe() {
+        observed()
+      }
+      unobserve() {}
       disconnect() {}
     })
     return (isIntersecting: boolean) => act(() => seen.forEach((c) => c([{ isIntersecting }])))
@@ -224,6 +228,26 @@ describe('useLoadOnScroll', () => {
     expect(fetchMore).toHaveBeenCalledTimes(1)
     rerender(<Scrolled listing={base} />)
     expect(fetchMore).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks again when a page it added pushed the end away, and loads once a report says it is near again, even the same report', () => {
+    const near = observing()
+    observed.mockClear()
+    const fetchMore = vi.fn()
+    const base = { fetchMore, hasMore: true, loadingMore: false, moreFailed: false }
+    const top = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    const { rerender } = render(<Scrolled listing={base} />)
+    near(true)
+    expect(fetchMore).toHaveBeenCalledTimes(1)
+    rerender(<Scrolled listing={{ ...base, loadingMore: true }} />)
+    top.mockReturnValue({ top: innerHeight + 5000 } as DOMRect)
+    rerender(<Scrolled listing={base} />)
+    expect(fetchMore).toHaveBeenCalledTimes(1)
+    expect(observed).toHaveBeenCalledTimes(2)
+    top.mockReturnValue({ top: 0 } as DOMRect)
+    near(true)
+    expect(fetchMore).toHaveBeenCalledTimes(2)
+    top.mockRestore()
   })
 })
 

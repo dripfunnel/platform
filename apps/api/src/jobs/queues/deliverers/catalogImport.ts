@@ -130,7 +130,7 @@ export const importPhotosDeliverer = (sql: postgres.Sql, assets: AssetStore | nu
     if (!parsed.success) throw new Error('import.photos: bad payload')
     const p = parsed.data
     const deps = catalogImportDeps(sql, p, effect, now)
-    // A sample import's photos are DripFunnel's copies (DATA-MODEL §7.2): only its job sets sampleCategoryId, and only that
+    // A sample import's photos are Shopevy's copies (DATA-MODEL §7.2): only its job sets sampleCategoryId, and only that
     // sample's own map can name an R2 key. Every other import's photo is fetched as before, with no extra query.
     const sampleCategoryId = p.sampleCategoryId
     const fetchPhoto: PhotoFetch = async (url) => {

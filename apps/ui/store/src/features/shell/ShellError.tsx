@@ -11,7 +11,7 @@ import { suspendedBody } from './StoreBanners'
 
 const words = messages.shell.loadError
 
-// Why and whom to contact, the partner's support never DripFunnel's (SAAS §4.2), and a way on.
+// Why and whom to contact, the partner's support never Shopevy's (SAAS §4.2), and a way on.
 const Suspended = ({ suspended }: { suspended: StoreSuspended }) => {
   const navigate = useNavigate()
   const chooser = messages.chooseStore

@@ -412,7 +412,7 @@
     "impersonating": "Impersonating {user}",
     "impersonatingDetail": "({role}, {where}) · Support session by {staff}",
     "setup": "Setup session for {partner}",
-    "setupDetail": "· You’re in as {staff} (DripFunnel)",
+    "setupDetail": "· You’re in as {staff} (Shopevy)",
     "endsIn": "Ends in {time}",
     "end": "End session",
     "endFailed": "That didn’t end the session. Try again, or end it from the admin console.",
@@ -420,19 +420,19 @@
     "action": "Back to the admin console",
     "close": "Close",
     "notice": "Support ({staff}) is signed in as {user}. Ends in {time}.",
-    "noticeSetup": "DripFunnel is setting up your console: {staff}, until {time}.",
+    "noticeSetup": "Shopevy is setting up your console: {staff}, until {time}.",
     "ended": "This session has ended",
     "expired": "Your time as {user} is up",
     "expiredSetup": "Your time is up",
     "endedBody": {
-      "admin": "It was ended from the DripFunnel admin console. Everything saved stays.",
+      "admin": "It was ended from the Shopevy admin console. Everything saved stays.",
       "portal": "You ended it here. The admin console has been updated. Everything saved stays.",
       "expiry": "The session timed out. Everything saved stays. Start a new one from the admin console if you need more time."
     },
     "pending": "Signing you in…",
     "invalid": {
       "title": "This link no longer works",
-      "body": "Staff session links work once, from the DripFunnel admin console. Start a new session there."
+      "body": "Staff session links work once, from the Shopevy admin console. Start a new session there."
     }
   },
   "supportSession": {
@@ -450,7 +450,7 @@
     "closeMenu": "Close the menu",
     "homeLink": "Store home",
     "productLabel": "Store",
-    "logoAlt": "DripFunnel",
+    "logoAlt": "Shopevy",
     "help": "Help",
     "opensInNewTab": "(opens in a new tab)",
     "groups": {
@@ -690,7 +690,7 @@
     }
   },
   "auth": {
-    "logoAlt": "DripFunnel",
+    "logoAlt": "Shopevy",
     "productLabel": "Store",
     "privacy": "Privacy",
     "help": "Help",
@@ -3626,12 +3626,12 @@
       "erased": "{name} erased",
       "notAvailable": {
         "title": "Own delivery isn’t part of your plan",
-        "body": "DripFunnel switches it on for Enterprise stores once it’s agreed."
+        "body": "Shopevy switches it on for Enterprise stores once it’s agreed."
       },
       "refused": {
         "notInPlan": "Own delivery isn’t part of your plan, so riders can’t be managed.",
-        "riderLimit": "Your plan allows {count} riders. Remove a rider, or ask DripFunnel to raise your limit.",
-        "riderLimitNoCount": "Your plan doesn’t include more riders. Remove a rider, or ask DripFunnel to raise your limit.",
+        "riderLimit": "Your plan allows {count} riders. Remove a rider, or ask Shopevy to raise your limit.",
+        "riderLimitNoCount": "Your plan doesn’t include more riders. Remove a rider, or ask Shopevy to raise your limit.",
         "PHONE_TAKEN": "That number is already one of your riders.",
         "RATE_LIMITED": "That rider has had three texts in the last 24 hours. Try again later.",
         "RIDER_HAS_PARCEL": "They’re carrying an order: recall it first.",
@@ -7122,7 +7122,7 @@
     "title": "Billing",
     "payLine": "What you pay {partner} for your shop. Nobody takes a fee on your orders.",
     "collected": {
-      "dripfunnel": "DripFunnel collects it on {partner}’s behalf.",
+      "dripfunnel": "Shopevy collects it on {partner}’s behalf.",
       "partner": "{partner} bills you directly, so plan changes go through them.",
       "razorpay": "{partner} bills you through Razorpay: choose or change your plan here.",
       "stripe": "{partner} bills you through Stripe: choose or change your plan here."
@@ -8091,14 +8091,14 @@
       },
       "claude": {
         "title": "Sign in with Claude",
-        "ready": "Sign in at Claude with your own account and paste the code it shows back here. DripFunnel never sees your password.",
-        "risk": "This uses Claude Code’s sign-in, not an Anthropic registration for DripFunnel. Anthropic’s terms don’t allow it, so Anthropic may refuse it or restrict your account. An API key is the supported way.",
+        "ready": "Sign in at Claude with your own account and paste the code it shows back here. Shopevy never sees your password.",
+        "risk": "This uses Claude Code’s sign-in, not an Anthropic registration for Shopevy. Anthropic’s terms don’t allow it, so Anthropic may refuse it or restrict your account. An API key is the supported way.",
         "go": "Sign in with Claude"
       },
       "chatgpt": {
         "title": "Sign in with ChatGPT",
-        "ready": "Sign in at ChatGPT with your own account and paste the address it ends on back here. DripFunnel never sees your password.",
-        "risk": "This uses the Codex CLI’s sign-in, not an OpenAI registration for DripFunnel. OpenAI may refuse it or change it without notice. An API key is the dependable way.",
+        "ready": "Sign in at ChatGPT with your own account and paste the address it ends on back here. Shopevy never sees your password.",
+        "risk": "This uses the Codex CLI’s sign-in, not an OpenAI registration for Shopevy. OpenAI may refuse it or change it without notice. An API key is the dependable way.",
         "go": "Sign in with ChatGPT"
       },
       "key": {
@@ -8129,7 +8129,7 @@
         "tested": "The key works",
         "testedRejected": "The provider rejected the key",
         "removeTitle": "Remove your AI account?",
-        "removeBody": "The key is deleted from DripFunnel. AI runs go back to using only your plan’s runs, and the switch is turned off.",
+        "removeBody": "The key is deleted from Shopevy. AI runs go back to using only your plan’s runs, and the switch is turned off.",
         "removeGo": "Remove account",
         "removed": "AI account removed"
       },
@@ -8157,7 +8157,7 @@
         "expired": "This sign-in has expired. Reconnect it.",
         "rejected": "The provider no longer accepts this sign-in. AI runs that need it stop until you reconnect or disconnect it.",
         "removeTitle": "Disconnect your {provider} account?",
-        "removeBody": "DripFunnel deletes the sign-in here. Revoke it in {provider} too if you want it gone there. AI runs go back to using only your plan’s runs, and the switch is turned off. You can sign in again at any time.",
+        "removeBody": "Shopevy deletes the sign-in here. Revoke it in {provider} too if you want it gone there. AI runs go back to using only your plan’s runs, and the switch is turned off. You can sign in again at any time.",
         "removeGo": "Disconnect",
         "removed": "{provider} account disconnected",
         "badLink": "The sign-in address isn’t one we can trust. Nothing was changed. Use an API key instead."

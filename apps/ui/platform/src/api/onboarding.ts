@@ -32,7 +32,7 @@ const onboardingSchema = z.object({
           key: z.enum(checklistItems),
           status: z.enum(itemStatuses),
           detail: z.string().nullable(),
-          // "DripFunnel" for a staff setup session, otherwise a team member's first name.
+          // "Shopevy" for a staff setup session, otherwise a team member's first name.
           doneBy: z.string().nullable(),
           to: z.enum(consoleLinks),
         }),

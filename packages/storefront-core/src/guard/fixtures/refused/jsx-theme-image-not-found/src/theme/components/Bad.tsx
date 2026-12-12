@@ -1,4 +1,4 @@
-import { ThemeImage, useStorefront } from '@dripfunnel/storefront-core/theme'
+import { ThemeImage, useStorefront } from '@shopevy/storefront-core/theme'
 
 export const Bad = () => {
   const { t } = useStorefront()

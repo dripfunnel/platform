@@ -1,7 +1,7 @@
 import { SmsRefused, smsTimeoutMs, SmsUnavailable, type SmsAccountCheck, type SmsSender } from '#core/sms'
 import { amzDate, authorization } from '#integrations/ses/index'
 
-// A partner's or DripFunnel's AWS End User Messaging Notify configuration: one-time codes only, in AWS's own template
+// A partner's or Shopevy's AWS End User Messaging Notify configuration: one-time codes only, in AWS's own template
 // (THIRD-PARTY-ACCESS §2.8, §4). https://docs.aws.amazon.com/pinpoint/latest/apireference_smsvoicev2/
 
 export interface NotifyCredentials {

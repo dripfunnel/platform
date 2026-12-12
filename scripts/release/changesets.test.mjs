@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { addsChangelogHeading, changesetProblem, coreBump, touchesCore } from './changesets.mjs'
 
-const changeset = (bump, name = '@dripfunnel/storefront-core') => `---\n"${name}": ${bump}\n---\n\nWhy it changed.\n`
+const changeset = (bump, name = '@shopevy/storefront-core') => `---\n"${name}": ${bump}\n---\n\nWhy it changed.\n`
 
 describe('touchesCore', () => {
   it('sees a change under packages/storefront-core', () => {
@@ -18,14 +18,14 @@ describe('touchesCore', () => {
 describe('coreBump', () => {
   it('reads the bump for the core package, quoted or not', () => {
     assert.equal(coreBump(changeset('minor')), 'minor')
-    assert.equal(coreBump("---\n'@dripfunnel/storefront-core': major\n---\n"), 'major')
-    assert.equal(coreBump('---\n@dripfunnel/storefront-core: patch\n---\n'), 'patch')
+    assert.equal(coreBump("---\n'@shopevy/storefront-core': major\n---\n"), 'major')
+    assert.equal(coreBump('---\n@shopevy/storefront-core: patch\n---\n'), 'patch')
   })
 
   it('ignores other packages, bad bumps and text outside the front matter', () => {
     assert.equal(coreBump(changeset('minor', '@dripfunnel/api')), undefined)
     assert.equal(coreBump(changeset('huge')), undefined)
-    assert.equal(coreBump('"@dripfunnel/storefront-core": minor\n'), undefined)
+    assert.equal(coreBump('"@shopevy/storefront-core": minor\n'), undefined)
   })
 })
 
@@ -72,8 +72,8 @@ describe('changesetProblem', () => {
 
 describe('addsChangelogHeading', () => {
   it('finds the heading changeset version writes, and not a stray edit', () => {
-    assert.equal(addsChangelogHeading('@@ -1 +1,3 @@\n # @dripfunnel/storefront-core\n+\n+## 1.0.0', '1.0.0'), true)
-    assert.equal(addsChangelogHeading('@@ -1 +1,2 @@\n # @dripfunnel/storefront-core\n+', '1.0.0'), false)
+    assert.equal(addsChangelogHeading('@@ -1 +1,3 @@\n # @shopevy/storefront-core\n+\n+## 1.0.0', '1.0.0'), true)
+    assert.equal(addsChangelogHeading('@@ -1 +1,2 @@\n # @shopevy/storefront-core\n+', '1.0.0'), false)
     assert.equal(addsChangelogHeading(' ## 1.0.0', '1.0.0'), false)
   })
 })

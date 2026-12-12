@@ -1,7 +1,7 @@
 import type { Brand } from '../api/brand'
 import { buildTheme, radii, type Mode, type Theme } from '@dripfunnel/mobile-shared/theme'
 
-// The partner's look over DripFunnel's tokens, as the portal applies it (apps/ui/store brand/applyBrand.ts):
+// The partner's look over Shopevy's tokens, as the portal applies it (apps/ui/store brand/applyBrand.ts):
 // the primary colour is the header, which carries white text; the accent is the brand colour, which carries
 // dark text. The published brand passed both contrast checks (SAAS.md §3.3).
 const darken = (hex: string, by: number): string => {

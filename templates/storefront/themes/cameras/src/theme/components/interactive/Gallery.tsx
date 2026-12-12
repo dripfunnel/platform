@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Image, useStorefront, Video, type Photo, type VideoFile } from '@dripfunnel/storefront-core/theme'
+import { Image, useStorefront, Video, type Photo, type VideoFile } from '@shopevy/storefront-core/theme'
 import { product as styles } from '../styles/product'
 
 /** The chosen picture large, the rest as thumbnails, and the product's video last. */

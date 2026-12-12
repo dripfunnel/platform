@@ -18,7 +18,7 @@ export interface StoreCategoryRow {
 export interface StaffCategoryRow extends StoreCategoryRow {
   /** Stores that chose it, for the archive's consequence. */
   store_count: number
-  /** DripFunnel ships built-in sample data for it (0401). */
+  /** Shopevy ships built-in sample data for it (0401). */
   has_default_sample: boolean
   /** Its starting template (0409), set by migration. */
   template_key: string | null
@@ -138,7 +138,7 @@ export const selectSampleCategoryIds = async (tx: ScopedSql): Promise<string[]> 
 export const sampleExists = async (tx: ScopedSql, categoryId: string): Promise<boolean> =>
   (await tx`select 1 from store_category_sample where category_id = ${categoryId}`).length > 0
 
-/** DripFunnel's built-in sample for a category (0406), which staff add as its sample with one click; collection_photos is
+/** Shopevy's built-in sample for a category (0406), which staff add as its sample with one click; collection_photos is
  *  {collection name: public URL} (0423). */
 export const selectDefaultSample = async (tx: ScopedSql, categoryId: string): Promise<{ file: string; currency: string; collection_photos: Record<string, string> } | null> =>
   (await tx<{ file: string; currency: string; collection_photos: Record<string, string> }[]>`select file, currency::text as currency, collection_photos from store_category_default_sample where category_id = ${categoryId}`)[0] ?? null

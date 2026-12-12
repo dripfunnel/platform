@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useStorefront } from '@shopevy/storefront-core/theme'
 
 type Place = { location: string; history: number; top: number }
 

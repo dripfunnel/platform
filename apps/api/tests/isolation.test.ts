@@ -781,7 +781,7 @@ describe('the backstop itself', () => {
     expect(unpinned.map((row) => row.relname)).toEqual([])
   })
 
-  it('keeps DripFunnel’s own SMS and WhatsApp accounts and routes from every caller but the system (#1543)', async () => {
+  it('keeps Shopevy’s own SMS and WhatsApp accounts and routes from every caller but the system (#1543)', async () => {
     for (const context of [partnerCaller(t.partnerA), staff, storeCaller(t.partnerA, t.storeA1), shopper(t.partnerA, t.storeA1, null)]) {
       for (const table of ['platform_credential', 'platform_messaging']) {
         await expect(withScope(db.sql, context, (tx) => tx`select * from ${tx(table)}`)).rejects.toThrow(/permission denied/i)

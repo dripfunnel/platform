@@ -28,7 +28,7 @@ import { partnerEntry, type PageInfo } from '#saas/activity/index'
 import { decodePage, pageOf, type PageRequest } from '#saas/staff/index'
 
 // Billing on the Platform API (ui/platform/FIRST-RELEASE.md §11, §14.3; SAAS §7; #201): the
-// partner's merchants' payments, its payouts and DripFunnel's invoices, who bills, and the payout
+// partner's merchants' payments, its payouts and Shopevy's invoices, who bills, and the payout
 // account and card, which reach Stripe only as tokens made in the browser.
 
 export const billingAudit = {
@@ -38,7 +38,7 @@ export const billingAudit = {
 
 export const billingPageSize = 25
 const retryingMax = 20
-// Billing's retry schedule on DripFunnel's Stripe account (Revenue recovery): four tries, the
+// Billing's retry schedule on Shopevy's Stripe account (Revenue recovery): four tries, the
 // prototype's "attempt 4 of 4". When the dunning policy is decided (SAAS §7.3) this follows it.
 export const retryAttempts = 4
 
@@ -267,7 +267,7 @@ export const createPartnerBillingService = ({ sql, caller, facts, activity, stri
     })
   }
 
-  // §14.3: the card Stripe's hosted field turned into a payment method, for DripFunnel's invoices.
+  // §14.3: the card Stripe's hosted field turned into a payment method, for Shopevy's invoices.
   const setPaymentMethod = async (raw: unknown): Promise<BillingResult> => {
     const token = cardToken.safeParse(raw)
     if (!token.success) return { ok: false, reason: 'INVALID_INPUT' }

@@ -396,7 +396,7 @@ real AI request; `--score-only` spends none. Compare models or a prompt change b
    `main` elsewhere is refused (`MAIN_MOVED`) and nothing changes. Each push has the caller's key
    (`storefront_push`): a retry returns the first push's commit, and one retried after a crash
    rebuilds the identical commit (the same tree, parent and date) and finds it on `main` or in its
-   history, so a push never lands twice. Commits are authored as `DripFunnel <noreply@dripfunnel.com>`.
+   history, so a push never lands twice. Commits are authored as `Shopevy <noreply@dripfunnel.com>`.
 
 ---
 
@@ -645,7 +645,7 @@ real AI request; `--score-only` spends none. Compare models or a prompt change b
   - the bundle's page loads one module by an absolute `/assets/` path and has no inline script; the
     theme's chunks import core's runtime by relative path from `assets/core/`, which the container serves
     from its image and a preview's host maps to `core/{version}/` (PREVIEW §3);
-  - every commit is authored by `DripFunnel <noreply@dripfunnel.com>`, and git runs with no config of
+  - every commit is authored by `Shopevy <noreply@dripfunnel.com>`, and git runs with no config of
     its own, no hooks and the `file` protocol only;
   - the server refuses to start when a variable that looks like a credential is set, and blocks
     `fetch`, sockets, HTTP and DNS inside its own process on top of the container's `enableInternet: false`.
@@ -685,7 +685,7 @@ real AI request; `--score-only` spends none. Compare models or a prompt change b
   renewal never closes the frame. The id is 128 random bits (22 base64url characters) kept only as its SHA-256 in
   `studio_session`, which references the portal session: signing out deletes it. A renewal re-checks the caller as
   the Store API resolved them on that request; a seat that lost the studio deletes the session at once. The Owner
-  changes, a Manager views, and the Staff role and suppliers get no studio (ACCESS §5.1 `publish`). DripFunnel staff
+  changes, a Manager views, and the Staff role and suppliers get no studio (ACCESS §5.1 `publish`). Shopevy staff
   impersonating the Owner change; a support session acting as the Owner views, and changes once the store allows it
   (ACCESS §8, §8.1). A studio session is live only while its portal session is fully signed in: `stage = 'full'`,
   inside both its absolute and idle bounds; one opened in an impersonation or support session, while that is open.

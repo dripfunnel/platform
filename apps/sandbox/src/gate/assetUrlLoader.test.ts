@@ -1,4 +1,4 @@
-import { isThemePath, mediaFolder } from '@dripfunnel/storefront-core/guard'
+import { isThemePath, mediaFolder } from '@shopevy/storefront-core/guard'
 import { build } from 'esbuild'
 import { describe, expect, it } from 'vitest'
 import { mediaUrlPlugin } from './bundle'

@@ -3,7 +3,7 @@ import '@dripfunnel/shared/ui/shell.css'
 import '@dripfunnel/shared/ui/states.css'
 import { Link } from '@tanstack/react-router'
 import type { Me } from '../../api/me'
-import logo from '../../assets/dripfunnel-logo-inverse.svg'
+import logo from '../../assets/shopevy-logo-inverse.svg'
 import { fill, messages } from '../../messages'
 import { SearchButton } from './SearchButton'
 

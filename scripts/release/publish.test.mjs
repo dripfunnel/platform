@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { devVersion, distTag, packVersion, publishedVersion, releasable, releaseCommit, tagFor } from './publish.mjs'
+import { devVersion, distTag, oldTagFor, packVersion, publishedVersion, releasable, releaseCommit, tagFor } from './publish.mjs'
 
 describe('tagFor', () => {
   it('names the tag the way changesets does', () => {
-    assert.equal(tagFor('1.4.0'), '@dripfunnel/storefront-core@1.4.0')
+    assert.equal(tagFor('1.4.0'), '@shopevy/storefront-core@1.4.0')
+  })
+
+  it('knows the tags of versions released under core\'s old name', () => {
+    assert.equal(oldTagFor('4.0.0'), '@dripfunnel/storefront-core@4.0.0')
   })
 })
 

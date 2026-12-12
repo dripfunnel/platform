@@ -6,25 +6,25 @@
   background: var(--df-color-page);
   color: var(--df-color-text);
   font-family: var(--df-font);
-  --df-color-brand: #ec844f;
-  --df-color-brand-hover: #d96c33;
-  --df-color-brand-contrast: #4a1b0c;
+  --df-color-brand: #5b3df5;
+  --df-color-brand-hover: #4a2ee0;
+  --df-color-brand-contrast: #ffffff;
   /* Dark text on a light brand colour, the same in both themes: a partner's accent carries it (SAAS §3.3). */
-  --df-color-ink: #14181f;
-  --df-color-page: #fdfaf7;
+  --df-color-ink: #121226;
+  --df-color-page: #fbfaff;
   --df-color-surface: #ffffff;
-  --df-color-heading: #0a2a4a;
-  --df-color-text: #14181f;
-  --df-color-muted: #5a6472;
+  --df-color-heading: #121226;
+  --df-color-text: #121226;
+  --df-color-muted: #5b5d74;
   /* "Strong secondary": table text and labels (design.md §5). */
-  --df-color-text-strong: #434a55;
-  --df-color-link: #b8541f;
-  --df-color-link-hover: #8f4017;
-  --df-color-border: #e8e2dc;
-  --df-color-field-border: #d7d3cd;
-  --df-color-focus: #00519f;
-  --df-color-skeleton: #efeae4;
-  --df-color-backdrop: rgb(10 22 34 / 0.55);
+  --df-color-text-strong: #42445c;
+  --df-color-link: #5b3df5;
+  --df-color-link-hover: #3f24c9;
+  --df-color-border: #e5e3f0;
+  --df-color-field-border: #d2cfe2;
+  --df-color-focus: #4a2ee0;
+  --df-color-skeleton: #f1f0f9;
+  --df-color-backdrop: rgb(11 11 26 / 0.55);
   --df-color-danger: #a1261b;
   --df-color-danger-surface: #fdecec;
   --df-color-danger-border: #f3c7c2;
@@ -40,15 +40,15 @@
   --df-color-success: #1d6b47;
   --df-color-success-surface: #eef7f2;
   --df-color-success-border: #cbe6d6;
-  --df-color-neutral: #4a5360;
-  --df-color-neutral-surface: #f1eeea;
-  --df-color-neutral-border: #e0dad3;
-  --df-color-hover: #f7f2ed;
-  /* Its focus ring is always #2e7bd1: the light one has too little contrast on navy. */
-  --df-color-side: #0a2a4a;
-  --df-color-side-text: #b8c7d6;
-  --df-color-side-focus: #2e7bd1;
-  --df-color-side-row: #d6dee7;
+  --df-color-neutral: #4f5168;
+  --df-color-neutral-surface: #f1f0f9;
+  --df-color-neutral-border: #e5e3f0;
+  --df-color-hover: #efecfe;
+  /* Its focus ring is always #8b75ff: the light one has too little contrast on the dark side bar. */
+  --df-color-side: #121226;
+  --df-color-side-text: #b8b6d4;
+  --df-color-side-focus: #8b75ff;
+  --df-color-side-row: #dcdaee;
   --df-color-side-strong: #ffffff;
   --df-color-side-hover: rgb(255 255 255 / 0.06);
   --df-color-side-active: rgb(255 255 255 / 0.1);
@@ -64,10 +64,10 @@
   --df-color-session-edge: #b7791f;
   --df-color-session-stripe: rgb(0 0 0 / 0.06);
   /* A QR code to scan (2-factor setup): dark on light in both themes, since readers can't decode it inverted. */
-  --df-color-qr: #14181f;
+  --df-color-qr: #121226;
   --df-color-qr-ground: #ffffff;
-  --df-shadow-floating: 0 18px 44px -20px rgb(10 42 74 / 0.5);
-  --df-shadow-raised: 0 1px 2px rgb(10 42 74 / 0.08);
+  --df-shadow-floating: 0 18px 44px -20px rgb(18 18 38 / 0.5);
+  --df-shadow-raised: 0 1px 2px rgb(18 18 38 / 0.08);
   --df-radius-small: 6px;
   --df-radius: 8px;
   --df-radius-card: 12px;
@@ -94,21 +94,21 @@ body {
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --df-color-brand-hover: #f09a6d;
-  --df-color-page: #0a1622;
-  --df-color-surface: #12222f;
+  --df-color-brand-hover: #6e52ff;
+  --df-color-page: #0b0b1a;
+  --df-color-surface: #121226;
   --df-color-heading: #ffffff;
-  --df-color-text: #d6dee7;
-  --df-color-muted: #8a9aab;
+  --df-color-text: #e8e7f4;
+  --df-color-muted: #b8b6d4;
   /* design.md §5 gives no dark value for "strong secondary", so it maps to the body text
      rather than inventing a hex. */
   --df-color-text-strong: var(--df-color-text);
-  --df-color-link: #ec844f;
-  --df-color-link-hover: #f09a6d;
-  --df-color-border: #1e3242;
-  --df-color-field-border: #2a3f52;
-  --df-color-focus: #2e7bd1;
-  --df-color-skeleton: #1a2c3b;
+  --df-color-link: #a796ff;
+  --df-color-link-hover: #c4b8ff;
+  --df-color-border: #2b2a4a;
+  --df-color-field-border: #3b3a5e;
+  --df-color-focus: #8b75ff;
+  --df-color-skeleton: #1c1c3a;
   --df-color-backdrop: rgb(0 0 0 / 0.6);
   --df-color-danger: #f29a90;
   --df-color-danger-surface: #34110f;
@@ -123,11 +123,11 @@ body {
   --df-color-success: #7fd1a5;
   --df-color-success-surface: #0f2a1e;
   --df-color-success-border: #1f4a35;
-  --df-color-neutral: #b8c7d6;
-  --df-color-neutral-surface: #1a2a38;
-  --df-color-neutral-border: #2a3f52;
-  --df-color-hover: #16293a;
-  --df-color-side: #050d14;
+  --df-color-neutral: #b8b6d4;
+  --df-color-neutral-surface: #1c1c3a;
+  --df-color-neutral-border: #3b3a5e;
+  --df-color-hover: #1c1c3a;
+  --df-color-side: #0f0f22;
   --df-shadow-floating: 0 18px 44px -20px rgb(0 0 0 / 0.7);
   --df-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4);
 }

@@ -1,6 +1,6 @@
 import { SignJWT } from 'jose'
 
-// The DripFunnel Provisioning GitHub App (THIRD-PARTY-ACCESS.md §2.3): a JWT signed with WebCrypto, then a short-lived
+// The Shopevy Provisioning GitHub App (THIRD-PARTY-ACCESS.md §2.3): a JWT signed with WebCrypto, then a short-lived
 // installation token per session, limited to the App's five permissions. No token is ever logged, kept or returned.
 
 export const githubApi = 'https://api.github.com'

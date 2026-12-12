@@ -532,7 +532,7 @@ describe('the upgrade bot’s commit (storefront ARCHITECTURE §7.1, #485)', () 
     expect(versions).toEqual(['0.5.0'])
     expect(drafts.objects.has(upgradeBundle(t.storeA2, answer.commit))).toBe(true)
     const files = filesOf(answer.commit).files
-    expect(JSON.parse(files.find((f) => f.path === 'package.json')?.content ?? '{}')).toMatchObject({ dependencies: { '@dripfunnel/storefront-core': '0.5.0' } })
+    expect(JSON.parse(files.find((f) => f.path === 'package.json')?.content ?? '{}')).toMatchObject({ dependencies: { '@shopevy/storefront-core': '0.5.0' } })
     // The new core's template files, and never the theme, the generated files or the workflow (#1416).
     const skeleton = files.filter((f) => !f.path.startsWith('src/theme/') && !f.path.startsWith('content/') && f.path !== 'routes.json' && f.path !== 'package.json')
     expect(skeleton).toEqual([{ path: 'AGENTS.md', content: '# Store\n\n## Adding an image\n' }, { path: 'src/app/theme-media/route.dev.ts', content: 'export const GET = () => null\n' }, { path: 'src/app/old.ts', content: null }])

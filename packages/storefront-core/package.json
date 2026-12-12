@@ -1,7 +1,7 @@
 {
-  "name": "@dripfunnel/storefront-core",
-  "version": "4.0.0",
-  "description": "The locked commerce core every DripFunnel storefront runs on.",
+  "name": "@shopevy/storefront-core",
+  "version": "4.1.0",
+  "description": "The locked commerce core every Shopevy storefront runs on.",
   "license": "MIT",
   "type": "module",
   "repository": { "type": "git", "url": "https://github.com/dripfunnel/platform.git", "directory": "packages/storefront-core" },

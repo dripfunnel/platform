@@ -1,4 +1,4 @@
-// States: draft (the checklist), awaiting (what happens next), sentback (DripFunnel's reason).
+// States: draft (the checklist), awaiting (what happens next), sentback (Shopevy's reason).
 // Harness: ?partner= picks the state (api/me.ts), ?setup=dripfunnel shows the welcome card.
 import { ConfirmDialog } from '@dripfunnel/shared/ui'
 import '@dripfunnel/shared/ui/shell.css'

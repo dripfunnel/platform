@@ -281,7 +281,7 @@ export const createStaffSessionsService = ({ sql, staff, facts, activity, reauth
           storeId: t.store_id,
           access: { kind: 'impersonation', id: sessionId },
           target: { type: t.target_kind, id: t.target_id, label: `${t.name} <${t.email}>` },
-          // The partner or the store sees that DripFunnel acted in its account (LOGGING §6).
+          // The partner or the store sees that Shopevy acted in its account (LOGGING §6).
           visibility: t.store_id ? 'store' : 'partner',
           changes: ticketText.data ? [{ field: 'ticket', before: null, after: ticketText.data }] : [],
         }),

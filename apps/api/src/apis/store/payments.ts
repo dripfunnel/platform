@@ -98,7 +98,7 @@ export const registerPayments = (builder: StoreBuilder) => {
       resolve: async (_, args, ctx) =>
         answered(await setup(ctx).connect(args.provider, { bankDetails: args.bankDetails, mode: args.mode === 'TEST' ? 'test' : args.mode === 'LIVE' ? 'live' : null, credentials: args.keys ?? null })),
     }),
-    // The address on Stripe to approve DripFunnel's app at; Stripe brings the merchant back with a one-time key.
+    // The address on Stripe to approve Shopevy's app at; Stripe brings the merchant back with a one-time key.
     connectStripe: t.string({
       extensions: { access: { ...configure, audit: paymentSetupAudit.connectStarted, blockedFor: ['impersonation'] } },
       resolve: async (_, __, ctx) => answered(await setup(ctx).startStripe()),

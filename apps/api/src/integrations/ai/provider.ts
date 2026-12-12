@@ -53,7 +53,7 @@ export class AiDeclined extends Error {
   override name = 'AiDeclined'
 }
 
-/** The provider refused a sign-in's token: the person must sign in again, which is not the same as a key DripFunnel holds being refused. */
+/** The provider refused a sign-in's token: the person must sign in again, which is not the same as a key Shopevy holds being refused. */
 export class SignInExpired extends GatewayError {
   override name = 'SignInExpired'
   constructor() {

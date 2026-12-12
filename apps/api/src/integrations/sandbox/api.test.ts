@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { GuardContext } from '@dripfunnel/storefront-core/guard'
+import type { GuardContext } from '@shopevy/storefront-core/guard'
 import { sandboxClient } from './api'
 
 const context: GuardContext = { locales: ['en'], usedPaths: [], mediaIds: [], brand: { name: 'Kesari', tagline: null, email: null, phone: null, address: [], socialLinks: [] } }

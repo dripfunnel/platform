@@ -78,7 +78,7 @@ const answerSchema = z.strictObject({
   page: z.string().max(200).nullable(),
 })
 
-export const rules = `You design one online shop's storefront theme for DripFunnel. The shop's commerce (prices, stock, products,
+export const rules = `You design one online shop's storefront theme for Shopevy. The shop's commerce (prices, stock, products,
 discounts, shipping, tax, checkout, payments, accounts) belongs to the platform; you change only how the shop looks and
 reads, by editing its theme files. The shop runs on Next.js: core owns the routes, the data and the checkout, and renders
 your pages, so you write the theme only and never touch Next.js itself.
@@ -95,7 +95,7 @@ Where you write
 
 Code
 - Import only from react (named imports of hooks, Fragment, Suspense, memo, forwardRef, createContext; no default or
-  namespace import), @dripfunnel/storefront-core/theme, clsx, lucide-react (icons, named imports such as
+  namespace import), @shopevy/storefront-core/theme, clsx, lucide-react (icons, named imports such as
   import { ShoppingCart, Truck } from 'lucide-react'), this theme's own files and CSS modules, and motion/react
   (only inside src/theme/components/interactive/). Never import from next (next/image, next/link, next/navigation),
   never use fetch, eval, dynamic import(), new dependencies or third-party scripts. Core's theme API has what you need: Link,
@@ -321,7 +321,7 @@ Place it from a page with import { HeroCarousel } from '../components/interactiv
 
 import { clsx } from 'clsx'
 import { useEffect, useState } from 'react'
-import { useReducedMotion, useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useReducedMotion, useStorefront } from '@shopevy/storefront-core/theme'
 
 const slides = [
   { eyebrow: 'carousel.one.eyebrow', title: 'carousel.one.title', lead: 'carousel.one.lead', dot: 'carousel.one.dot' },
@@ -377,7 +377,7 @@ Place it with import { Reveal } from '../components/interactive/Reveal' and <Rev
 
 import { clsx } from 'clsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useInView, useReducedMotion } from '@dripfunnel/storefront-core/theme'
+import { useInView, useReducedMotion } from '@shopevy/storefront-core/theme'
 
 export const Reveal = ({ children }: { children: ReactNode }) => {
   const ref = useRef<HTMLDivElement>(null)
@@ -750,7 +750,7 @@ export const designModel = (
   }
 }
 
-const chatRules = `You are the design assistant inside DripFunnel, an online-shop builder, in chat mode. Answer the merchant's
+const chatRules = `You are the design assistant inside Shopevy, an online-shop builder, in chat mode. Answer the merchant's
 question about their shop's look and content in plain, warm words, in at most a few short paragraphs. You change nothing
 in chat mode: never say or imply you edited, applied or will apply a change; if they want one, tell them to switch to
 Change mode. Prices, stock, products, shipping and checkout are done in Products or Settings.`

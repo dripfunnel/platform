@@ -1,4 +1,16 @@
-# @dripfunnel/storefront-core
+# @shopevy/storefront-core
+
+## 4.1.0
+
+### Minor Changes
+
+- 908f133: A market's own path (`/uk`) opens the shop in that market (#1953). `marketPathAt` finds the path a live page was opened under and `setMarketPath` sets it: `storedShopState` then names the market to the Shop API, and `Link`, the sealed breadcrumbs, the search box, `navigate()` and the payment return address keep the path, while `useLocation()` reads the page's path without it. Off a market's path nothing changes.
+- cb43729: The sealed "Powered by" line shows the Shopevy mark before "Powered by Shopevy" (never beside another name), the studio's edit-hover ring takes the Shopevy ink (`#121226`), and the package description names Shopevy.
+- 75226dd: Core is published as `@shopevy/storefront-core`, since the GitHub organisation is now `shopevy` and its registry no longer takes `@dripfunnel/storefront-core` (#1996). A theme importing `@dripfunnel/storefront-core/theme` still validates and builds as the same module, and the 4.1.0 codemod renames those imports at a store's next upgrade, which also pins core under the new name in `package.json`. The build image is now `ghcr.io/shopevy/storefront-build`.
+
+### Patch Changes
+
+- 63b7ce4: The package is licensed under MIT, like the rest of the platform: it ships a `LICENSE` file and declares `"license": "MIT"`. No code changes.
 
 ## 4.0.0
 

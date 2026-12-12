@@ -18,7 +18,7 @@ export interface ChecklistProps {
   items: readonly ChecklistItem[]
   role: PartnerRole
   partner: string
-  // True inside a DripFunnel setup session: the partner-only items are locked for staff.
+  // True inside a Shopevy setup session: the partner-only items are locked for staff.
   staffSetup: boolean
 }
 
@@ -42,7 +42,7 @@ export const Checklist = ({ items, role, partner, staffSetup }: ChecklistProps) 
           <div className="df-checklist-body">
             {locked ? <strong>{label}</strong> : <Link to={x.to}>{label}</Link>}
             <span className="df-checklist-detail">{locked ? fill(words.entersThisItself, { partner }) : (x.detail ?? words.items[x.key].hint)}</span>
-            {x.doneBy && <span className={`df-checklist-by${x.doneBy === 'DripFunnel' ? ' df-checklist-by--staff' : ''}`}>{fill(words.doneBy, { who: x.doneBy })}</span>}
+            {x.doneBy && <span className={`df-checklist-by${x.doneBy === 'Shopevy' ? ' df-checklist-by--staff' : ''}`}>{fill(words.doneBy, { who: x.doneBy })}</span>}
           </div>
           <StatusPill tone={pill.tone} icon={pill.icon} label={pill.label} />
         </li>

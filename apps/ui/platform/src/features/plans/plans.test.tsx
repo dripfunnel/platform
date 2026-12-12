@@ -33,14 +33,14 @@ describe('the Plans list', () => {
     for (const column of Object.values(words.columns)) expect(text).toContain(column)
     expect(text).toContain('$49.00 / month · $490.00 / year')
     expect(text).toContain('CA$65.00 / month · CA$650.00 / year')
-    expect(text).toContain('DripFunnel’s fee $18.00 / store / month')
+    expect(text).toContain('Shopevy’s fee $18.00 / store / month')
     expect(text).toContain('14 days')
     expect(html).toContain('<span class="df-pill df-pill--success">')
     expect(text).not.toContain('Basic (2024)')
     expect(hrefs(html)).toContain('/stores?plan=growth')
     expect(hrefs(html)).toContain('/plans/growth')
     expect(hrefs(html)).toContain('/plans/new')
-    expect(text).toContain('charged by DripFunnel for Northstar')
+    expect(text).toContain('charged by Shopevy for Northstar')
   })
 
   it('disables New plan with the reason for Finance, Support and Read-only', async () => {
@@ -79,16 +79,16 @@ describe('the plan editor', () => {
       '/plans/growth',
     )
 
-  it('shows the matrix with DripFunnel’s ceiling on every row and the margin from the fixture beside each price', async () => {
+  it('shows the matrix with Shopevy’s ceiling on every row and the margin from the fixture beside each price', async () => {
     const allowance = { ...original, numbers: { ...original.numbers, ai_mode: '2' } }
     const html = await view({ draft: allowance, original: allowance })
     const text = textOf(html)
     for (const row of Object.values(words.editor.rows)) expect(text).toContain(row)
-    expect(text).toContain('DripFunnel max 20,000')
-    expect(text).toContain('DripFunnel max 300 / month')
+    expect(text).toContain('Shopevy max 20,000')
+    expect(text).toContain('Shopevy max 300 / month')
     expect(text).toContain(words.editor.poweredAllowed)
     expect(text).toContain('You keep $31.00 of $49.00')
-    expect(text).toContain('DripFunnel’s fee CA$24.32 / month (converted at the contract rate)')
+    expect(text).toContain('Shopevy’s fee CA$24.32 / month (converted at the contract rate)')
     expect(text).toContain('44 stores are on this plan.')
     expect(text).not.toContain(words.editor.unsaved)
   })
@@ -119,31 +119,31 @@ describe('the plan editor', () => {
     expect(isDirty(draft, original)).toBe(true)
     expect(rowsAboveCeiling(draft, editor.ceilings)).toEqual(['products'])
     expect(textOf(html)).toContain('Can’t be more than 20,000.')
-    expect(textOf(html)).toContain('Products is above DripFunnel’s maximum.')
+    expect(textOf(html)).toContain('Products is above Shopevy’s maximum.')
     expect(textOf(html)).toContain(words.editor.unsaved)
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Save changes<\/button>/)
     expect(textOf(html)).toContain(words.editor.fixRows)
     expect(inputOf(draft, editor.ceilings)?.entitlements.products).toBe(25000)
   })
 
-  it('lets a row with no DripFunnel maximum take any number, and saves it', async () => {
+  it('lets a row with no Shopevy maximum take any number, and saves it', async () => {
     const open = { ...editor, ceilings: { ...editor.ceilings, amounts: { ...editor.ceilings.amounts, suppliers: null } } }
     const draft = { ...original, numbers: { ...original.numbers, suppliers: '999999' } }
     expect(rowsAboveCeiling(draft, open.ceilings)).toEqual([])
     const html = await view({ editor: open, draft })
     expect(textOf(html)).toContain(words.editor.noCeiling)
-    expect(textOf(html)).not.toContain('above DripFunnel’s maximum')
+    expect(textOf(html)).not.toContain('above Shopevy’s maximum')
     expect(html).toMatch(/<button(?![^>]*disabled)[^>]*>Save changes<\/button>/)
   })
 
-  it('shows no fee and no margin where DripFunnel has no fee for a currency yet', async () => {
+  it('shows no fee and no margin where Shopevy has no fee for a currency yet', async () => {
     const quoted = (editor.plan?.prices ?? []).map((price) => ({ ...price, fee: null, margin: { kind: 'noFee' as const } }))
     const text = textOf(await view({ quoted }))
     expect(text).toContain(words.editor.noFee)
-    expect(text).not.toContain('DripFunnel’s fee')
+    expect(text).not.toContain('Shopevy’s fee')
     const page = plansPages['partner-owner']
     const unfeed = { ...page, items: page.items.map((plan) => ({ ...plan, prices: plan.prices.map((price) => ({ ...price, fee: null })) })) }
-    expect(textOf(await render(<Plans me={owner} page={unfeed} forced={null} busy={false} onMakeDefault={noop} onReload={noop} />))).not.toContain('DripFunnel’s fee')
+    expect(textOf(await render(<Plans me={owner} page={unfeed} forced={null} busy={false} onMakeDefault={noop} onReload={noop} />))).not.toContain('Shopevy’s fee')
   })
 
   it('adds how many paid stores stay on the plan to the renewal and retire toasts, and nothing when none do', () => {
@@ -230,7 +230,7 @@ describe('the plan editor', () => {
       expect(inputOf(blank, fresh.ceilings)?.entitlements.ai_prompts).toBe(0)
     })
 
-    it('hides it for Included and saves DripFunnel’s maximum, or Unlimited where there is none', async () => {
+    it('hides it for Included and saves Shopevy’s maximum, or Unlimited where there is none', async () => {
       const included = { ...blank, numbers: numbersWith(blank, 'ai_mode', '1') }
       expect(aiRow(await editorView(included))).toBeNull()
       expect(inputOf(included, fresh.ceilings)?.entitlements.ai_prompts).toBe(1000)

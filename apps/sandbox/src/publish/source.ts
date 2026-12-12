@@ -1,6 +1,6 @@
 import { mkdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { mediaFolder, type ThemeFile } from '@dripfunnel/storefront-core/guard'
+import { mediaFolder, type ThemeFile } from '@shopevy/storefront-core/guard'
 import { gitIn } from '../git'
 import { isThemePath } from '../paths'
 

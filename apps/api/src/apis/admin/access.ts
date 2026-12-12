@@ -36,7 +36,7 @@ export interface AdminContext extends Record<string, unknown> {
   storeCategories?: StoreCategoryAdminService | null
   /** Storefront templates (`storeCategories.read`); null when signed out. */
   templates?: TemplateAdminService | null
-  /** DripFunnel's SMS and WhatsApp (`messaging.read`, `messaging.manage`, `partners.messaging`); null when signed out. */
+  /** Shopevy's SMS and WhatsApp (`messaging.read`, `messaging.manage`, `partners.messaging`); null when signed out. */
   messaging?: PlatformMessagingService | null
 }
 

@@ -27,7 +27,7 @@ import type {
 export type SampleStore = Omit<Store, 'actions' | 'impersonate' | 'job' | 'setup'> & { setup: SampleSetup; before: StoreState | null }
 
 const partnerNames: Record<string, string> = {
-  df: 'DripFunnel',
+  df: 'Shopevy',
   ns: 'Northstar Commerce',
   bz: 'Bazaar Cloud',
   kl: 'Kaufladen Digital',

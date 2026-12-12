@@ -53,7 +53,7 @@ describe('the seed', () => {
     const statuses = await db.sql<{ status: string }[]>`select distinct status from store order by status`
     expect(statuses.map((r) => r.status)).toEqual(['active', 'cancelled', 'past_due', 'suspended', 'trial'])
     const [house] = await db.sql<{ name: string }[]>`select name from partner where is_house`
-    expect(house?.name).toBe('DripFunnel')
+    expect(house?.name).toBe('Shopevy')
     const jobs = await db.sql<{ state: string; step: string }[]>`select state, step from job where state <> 'done' order by step`
     expect(jobs).toEqual([
       { state: 'running', step: 'firstBuild' },
@@ -124,7 +124,7 @@ describe('the fields the admin console shows', () => {
     ])
     const items = await as(staff, (tx) => tx<{ item: string; status: string; done_by_label: string | null }[]>`select item, status, done_by_label from partner_setup_item where partner_id = ${id} order by item`)
     expect(items).toHaveLength(8)
-    expect(items.find((i) => i.item === 'branding')).toMatchObject({ status: 'done', done_by_label: 'DripFunnel' })
+    expect(items.find((i) => i.item === 'branding')).toMatchObject({ status: 'done', done_by_label: 'Shopevy' })
     expect(items.find((i) => i.item === 'payoutDetails')).toMatchObject({ status: 'missing', done_by_label: null })
   })
 
@@ -294,7 +294,7 @@ describe('states (SAAS.md §3.1, §4.2)', () => {
     expect(await as(staff, async (tx) => transitionPartner(tx, await row(id), { to: 'draft', reason: 'Impressum missing' }, now))).toEqual({ ok: true })
     expect(await row(id)).toMatchObject({ state: 'draft', sent_back_reason: 'Impressum missing' })
 
-    const house = await idOf('partner', 'DripFunnel')
+    const house = await idOf('partner', 'Shopevy')
     expect(await as(staff, async (tx) => transitionPartner(tx, await row(house), { to: 'paused', reason: 'x' }, now))).toEqual({ ok: false, code: 'HOUSE_PARTNER' })
     await expect(db.sql`insert into partner (name, is_house) values ('Second house', true)`).rejects.toThrow(/partner_house_key/)
   })
@@ -420,7 +420,7 @@ describe('isolation (ACCESS.md §11.1)', () => {
     // The row is still readable without them.
     expect((await as(partner(a), (tx) => tx`select id, email from partner_user`)).length).toBeGreaterThan(0)
     const peak = await idOf('store', 'Peak Supply Co.')
-    const df = await idOf('partner', 'DripFunnel')
+    const df = await idOf('partner', 'Shopevy')
     expect(await count(merchant(df, peak), 'job_detail')).toBe(0)
     await expect(count(partner(df), 'job_detail')).rejects.toThrow(/permission denied/i)
     expect(await count(staff, 'job_detail')).toBeGreaterThan(0)

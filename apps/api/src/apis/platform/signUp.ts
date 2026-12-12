@@ -14,7 +14,7 @@ import { json, readBody, refuse, type Refusal } from './authHttp'
 import type { PlatformAuthDeps } from './auth'
 
 // Partner sign-up (SAAS.md §3.2). Every valid form gets the same answer: the partner is made off the request path,
-// and its Owner's invitation email is the only sign it worked (ACCESS.md §4). While DripFunnel's WhatsApp sends
+// and its Owner's invitation email is the only sign it worked (ACCESS.md §4). While Shopevy's WhatsApp sends
 // codes, the number's code comes first, sent as the house partner's, as merchant sign-up's is (§4.1).
 
 const signUpMs = 24 * 60 * 60 * 1000
@@ -84,7 +84,7 @@ export const sendSignUpCode = async (request: Request, deps: PlatformAuthDeps) =
     const expiresAt = new Date(now.getTime() + smsCodeMs)
     await setPartnerSignupCode(tx, s.id, await hashSmsCode(`partner-signup:${s.id}`, code), expiresAt)
     await insertSignupText(tx, { partnerId: houseId, phone: s.phone, channel, sentAt: now })
-    await queuePortalCode(tx, { partnerId: houseId, channel, to: s.phone, purpose: 'verify_phone', code, expiresAt, brand: async () => 'DripFunnel', idempotencyKey: `partner-signup-phone:${s.id}:${now.toISOString()}` })
+    await queuePortalCode(tx, { partnerId: houseId, channel, to: s.phone, purpose: 'verify_phone', code, expiresAt, brand: async () => 'Shopevy', idempotencyKey: `partner-signup-phone:${s.id}:${now.toISOString()}` })
     return { hint: phoneHint(s.phone), channel, codeChannels: open }
   })
   return isRefusal(outcome) ? refuse(outcome) : json(200, { ok: true, ...outcome })

@@ -53,7 +53,7 @@ const setStatus = (host: string, status: string) => db.sql`update partner_domain
 beforeAll(async () => {
   db = await createTestDatabase()
   t = await seedTenants(db.sql)
-  const [ours] = await db.sql<{ id: string }[]>`insert into partner (name) values ('DripFunnel') returning id`
+  const [ours] = await db.sql<{ id: string }[]>`insert into partner (name) values ('Shopevy') returning id`
   await db.sql`
     insert into partner_domain (partner_id, kind, host, status, record_type, expected) values
       (${t.partnerA}, 'portal', ${hostA}, 'live', 'CNAME', 'x'),
@@ -118,7 +118,7 @@ describe('the portal host cache', () => {
   })
 
   it('serves our own zone’s portal host through the cache too', async () => {
-    expect(await viaPublic(ownHost)).toEqual({ status: 200, name: 'DripFunnel' })
+    expect(await viaPublic(ownHost)).toEqual({ status: 200, name: 'Shopevy' })
     expect([...kept.keys()]).toEqual([portalHostKey(ownHost).url])
   })
 })

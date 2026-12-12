@@ -8,7 +8,7 @@ const brand: Brand = { name: 'Northstar', primary: '#123456', accent: '#ffcc00',
 describe('renderEmail', () => {
   it('writes the same words as text and as escaped HTML, with the support line and Powered by', () => {
     const out = renderEmail(brand, { subject: 'S', heading: 'Hi <you>', paragraphs: ['A & B'], action: { label: 'Go', url: 'https://x.example/?token=a"b' }, note: 'Once.' }, en.footer)
-    expect(out.text).toBe(['Northstar', '', 'Hi <you>', '', 'A & B', '', 'Go: https://x.example/?token=a"b', '', 'Once.', '', '--', 'Questions? Contact help@northstar.example.', 'Powered by DripFunnel'].join('\n'))
+    expect(out.text).toBe(['Northstar', '', 'Hi <you>', '', 'A & B', '', 'Go: https://x.example/?token=a"b', '', 'Once.', '', '--', 'Questions? Contact help@northstar.example.', 'Powered by Shopevy'].join('\n'))
     expect(out.html).toContain('Hi &lt;you&gt;')
     expect(out.html).toContain('A &amp; B')
     expect(out.html).toContain('href="https://x.example/?token=a&quot;b"')
@@ -27,8 +27,8 @@ describe('renderEmail', () => {
 })
 
 describe('fromAddresses', () => {
-  it("sends DripFunnel's own email from the sender domain and a partner's from its label's subdomain", () => {
-    expect(fromAddresses({ kind: 'dripfunnel' }, { ...brand, name: 'DripFunnel' }, 'dripfunnel-mail.com')).toEqual(['"DripFunnel" <no-reply@dripfunnel-mail.com>'])
+  it("sends Shopevy's own email from the sender domain and a partner's from its label's subdomain", () => {
+    expect(fromAddresses({ kind: 'dripfunnel' }, { ...brand, name: 'Shopevy' }, 'dripfunnel-mail.com')).toEqual(['"Shopevy" <no-reply@dripfunnel-mail.com>'])
     expect(fromAddresses({ kind: 'partner', label: 'northstar', emailHost: null }, brand, 'dripfunnel-mail.com')).toEqual(['"Northstar" <no-reply@northstar.dripfunnel-mail.com>'])
     expect(fromAddresses({ kind: 'partner', label: null, emailHost: null }, brand, 'dripfunnel-mail.com')).toEqual(['"Northstar" <no-reply@dripfunnel-mail.com>'])
   })

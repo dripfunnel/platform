@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { completeStore, createShopClient, moneySchema, PrefilledProvider, StorefrontProvider } from '@dripfunnel/storefront-core'
+import { completeStore, createShopClient, moneySchema, PrefilledProvider, StorefrontProvider } from '@shopevy/storefront-core'
 import { themeDir } from './test/themeDir'
 
 // #1330: Classic draws a product whose versions differ in price as a range, on its cards and on its page until a version is picked.

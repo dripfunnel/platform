@@ -2,18 +2,18 @@ import type { ScopedSql } from './index'
 import type { MapsChoice } from './partnerCredentials'
 
 // Everything that decides which Google Maps key a store's maps use (#1612), in one system-scope read: the partner's choice,
-// its own key, DripFunnel's key, and DripFunnel's two switches (saas/mapsKey picks). Keys are still sealed here.
+// its own key, Shopevy's key, and Shopevy's two switches (saas/mapsKey picks). Keys are still sealed here.
 
 type KeyStatus = 'untested' | 'ok' | 'rejected'
 
 export interface StoreMapsKeys {
   choice: MapsChoice | null
-  /** DripFunnel's key, and whether Super admin turned it on and Admin let this partner use it. */
+  /** Shopevy's key, and whether Super admin turned it on and Admin let this partner use it. */
   ours: { keyEnc: string; status: KeyStatus; allowed: boolean } | null
   own: { keyEnc: string; status: KeyStatus } | null
 }
 
-/** System scope: whether DripFunnel's key is there for a partner, a Working one that Super admin and Admin both turned on. */
+/** System scope: whether Shopevy's key is there for a partner, a Working one that Super admin and Admin both turned on. */
 export const selectOurMapsUsable = async (tx: ScopedSql, partnerId: string): Promise<boolean> =>
   (
     await tx<{ usable: boolean }[]>`

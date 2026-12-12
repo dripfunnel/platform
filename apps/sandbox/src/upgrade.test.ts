@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { GuardContext, UpgradeNote } from '@dripfunnel/storefront-core/guard'
+import type { GuardContext, UpgradeNote } from '@shopevy/storefront-core/guard'
 import { buildRuntime } from './runtime/build'
 import { sandboxServer } from './server'
 
@@ -62,7 +62,7 @@ beforeAll(async () => {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   close = () => new Promise((resolve) => server.close(() => resolve()))
-  template = [...(await walk(baselineDir)), { path: 'package.json', content: '{\n  "name": "sf-store",\n  "dependencies": { "@dripfunnel/storefront-core": "1.0.0" }\n}\n' }]
+  template = [...(await walk(baselineDir)), { path: 'package.json', content: '{\n  "name": "sf-store",\n  "dependencies": { "@shopevy/storefront-core": "1.0.0" }\n}\n' }]
 })
 
 afterAll(async () => {
@@ -99,7 +99,7 @@ describe('the upgrade bot’s commit', () => {
     const files = result.body['files'] as { path: string; content: string | null }[]
     expect(files.map((f) => f.path)).toEqual(['src/theme/pages/HomePage.tsx', 'package.json'])
     expect(files[0]?.content).toContain("label={t('pages.home.title')}")
-    expect(JSON.parse(await repoFile('live', 'package.json'))).toMatchObject({ name: 'sf-store', dependencies: { '@dripfunnel/storefront-core': '1.1.0' } })
+    expect(JSON.parse(await repoFile('live', 'package.json'))).toMatchObject({ name: 'sf-store', dependencies: { '@shopevy/storefront-core': '1.1.0' } })
     expect(result.body['notes']).toEqual([{ version: '1.1.0', kind: 'minor', notes: 'The disclosure label reads the story key.' }])
     expect((await theme('live')).get('src/theme/components/Shell.tsx')).toContain('Shell')
     upgraded = { commit, bundle: await exportBundle('live') }
@@ -120,7 +120,7 @@ describe('the upgrade bot’s commit', () => {
     const themeAfter = await theme('skeleton')
     expect([...themeAfter.keys()]).toEqual([...themeBefore.keys()])
     expect([...themeAfter].filter(([path, content]) => themeBefore.get(path) !== content).map(([path]) => path)).toEqual(['src/theme/pages/HomePage.tsx'])
-    expect(JSON.parse(await repoFile('skeleton', 'package.json'))).toEqual({ name: 'sf-store', dependencies: { '@dripfunnel/storefront-core': '1.1.0' } })
+    expect(JSON.parse(await repoFile('skeleton', 'package.json'))).toEqual({ name: 'sf-store', dependencies: { '@shopevy/storefront-core': '1.1.0' } })
   })
 
   it('refuses a request outside its shape, a baseline file outside the theme, and a template file it never writes', async () => {
@@ -160,7 +160,7 @@ describe('the upgrade bot’s commit', () => {
     expect(await repoFile('fallback', 'src/app/theme-media/route.dev.ts')).toContain('GET')
     await expect(repoFile('fallback', 'src/app/old.ts')).rejects.toThrow()
     for (const f of generated) expect(await repoFile('fallback', f.path)).toBe(f.content)
-    expect(JSON.parse(await repoFile('fallback', 'package.json'))).toEqual({ name: 'sf-store', dependencies: { '@dripfunnel/storefront-core': '1.1.0' } })
+    expect(JSON.parse(await repoFile('fallback', 'package.json'))).toEqual({ name: 'sf-store', dependencies: { '@shopevy/storefront-core': '1.1.0' } })
   })
 })
 
@@ -175,7 +175,7 @@ describe('a draft started before the upgrade', () => {
     const after = await theme('draft')
     expect(after.get('content/en/pages.json')).toContain('Linen for slow days')
     expect(after.get('src/theme/pages/HomePage.tsx')).toContain("label={t('pages.home.title')}")
-    expect(JSON.parse(await repoFile('draft', 'package.json'))).toMatchObject({ dependencies: { '@dripfunnel/storefront-core': '1.1.0' } })
+    expect(JSON.parse(await repoFile('draft', 'package.json'))).toMatchObject({ dependencies: { '@shopevy/storefront-core': '1.1.0' } })
     // Rebasing again onto the same commit changes nothing.
     await fetch(`${base}/slots/draft/onto`, { method: 'PUT', body: upgraded.bundle })
     expect((await call('POST', '/slots/draft/rebase', { onto: upgraded.commit, context })).body).toMatchObject({ ok: true, changed: false, commit: rebased.body['commit'] })

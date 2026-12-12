@@ -4,7 +4,7 @@ import { sectionKeys } from './settings'
 import { query } from './client'
 
 // What the shop sells (DATA-MODEL §7.2; apps/api/schema/store.graphql `shopCategory`, `chooseShopCategory`): the
-// Owner picks one of DripFunnel's list on Home's checklist or Settings › Catalogue. Names arrive in the portal's language.
+// Owner picks one of Shopevy's list on Home's checklist or Settings › Catalogue. Names arrive in the portal's language.
 
 const categorySchema = z.object({
   id: z.string(),

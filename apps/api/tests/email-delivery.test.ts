@@ -91,7 +91,7 @@ afterAll(async () => {
 })
 
 describe('email delivery', () => {
-  it('sends a staff invitation from DripFunnel with a link that opens the invitation, minting it again after a failed send', async () => {
+  it('sends a staff invitation from Shopevy with a link that opens the invitation, minting it again after a failed send', async () => {
     const [admin] = await db.sql<StaffMember[]>`select id, email, name, role_key as role from staff_user where role_key = 'staff-super-admin' and status = 'active' limit 1`
     if (!admin) throw new Error('seed: no super admin')
     const staff = createStaffMembersService({ sql: db.sql, staff: admin, facts: factsOf(new Request('https://admin.dripfunnel.test/api')), activity: activityLog, now: () => now })
@@ -103,7 +103,7 @@ describe('email delivery', () => {
     expect(await relay(ses.api, 60_000)).toMatchObject({ delivered: 1 })
     expect(ses.sent).toHaveLength(1)
     const [mail] = ses.sent
-    expect(mail).toMatchObject({ from: `"DripFunnel" <no-reply@${senderDomain}>`, to: ['new.hire@dripfunnel.example'] })
+    expect(mail).toMatchObject({ from: `"Shopevy" <no-reply@${senderDomain}>`, to: ['new.hire@dripfunnel.example'] })
     expect(mail?.text).toContain(`https://${hosts.adminHost}/api/auth/accept-invitation?token=`)
     const invitation = await withSystemScope(db.sql, async (tx) => selectStaffInvitationByToken(tx, await hashSessionId(tokenIn(mail))))
     expect(invitation?.email).toBe('new.hire@dripfunnel.example')
@@ -129,7 +129,7 @@ describe('email delivery', () => {
     const [mail] = ses.sent
     expect(mail?.to).toEqual([store.ownerEmail])
     expect(mail?.from).toMatch(new RegExp(`<no-reply@${(await emailHostOf(store.partnerId)).replace(/\./g, '\\.')}>$`))
-    expect(mail?.from).not.toMatch(/^"DripFunnel"/)
+    expect(mail?.from).not.toMatch(/^"Shopevy"/)
     expect(mail?.subject).toBe(`${store.name} is suspended`)
     expect(mail?.html).toContain('Unpaid &lt;b&gt;invoice&lt;/b&gt; &amp; more')
     expect(mail?.html).not.toContain('<b>invoice</b>')
@@ -160,7 +160,7 @@ describe('email delivery', () => {
     const ses = fakeSes()
     expect(await relay(ses.api)).toMatchObject({ delivered: 7, retry: 0, dead: 0 })
     expect(ses.sent.map((m) => m.subject)).toEqual(
-      expect.arrayContaining(['Your DripFunnel account is locked for now', 'Your payout account couldn’t be verified', `${store.name} is back`, `${store.name}’s plan has changed`]),
+      expect.arrayContaining(['Your Shopevy account is locked for now', 'Your payout account couldn’t be verified', `${store.name} is back`, `${store.name}’s plan has changed`]),
     )
     expect(ses.sent.find((m) => m.subject === `${store.name} is changing plan`)?.text).toContain('5 November 2026 (UTC)')
     expect(await relay(ses.api, 60_000)).toMatchObject({ delivered: 0 })
@@ -173,7 +173,7 @@ describe('email delivery', () => {
     await relay(ses.api)
     const [mail] = ses.sent
     expect(mail?.to).toEqual(['moved.person@shop.example'])
-    expect(mail?.from).not.toMatch(/^"DripFunnel"/)
+    expect(mail?.from).not.toMatch(/^"Shopevy"/)
     expect(mail?.subject).toContain(store.name)
     expect(mail?.text).toContain('Staff')
     expect(mail?.text).toContain(`https://${portal?.host ?? ''}/`)
@@ -231,7 +231,7 @@ describe('email delivery', () => {
     expect(fresh?.subject).toBe(`You’re invited to ${store.name}`)
     expect(fresh?.text).toContain(`https://${portal}/accept-invite?token=`)
     expect(fresh?.text).toContain('Priya Shah invited you')
-    expect(fresh?.text).not.toContain('DripFunnel partner console')
+    expect(fresh?.text).not.toContain('Shopevy partner console')
     const [stored] = await db.sql<{ token_hash: string }[]>`select token_hash from invitation where id = ${newId}`
     expect(stored?.token_hash).toBe(await hashSessionId(tokenIn(fresh)))
     await invite('known.person@shop.example', true)
@@ -368,7 +368,7 @@ describe('email delivery', () => {
     const [invitee] = await db.sql<{ id: string }[]>`insert into partner_user (partner_id, email, name, role_key, status) values (${northstar.id}, 'invitee@northstar.example', 'Invitee', 'partner-support', 'invited') returning id`
     const [invitation] = await db.sql<{ id: string; partner_id: string }[]>`
       insert into partner_invitation (partner_id, partner_user_id, expires_at, sent_at, invited_by_kind, invited_by_label)
-      values (${northstar.id}, ${invitee?.id ?? ''}, ${new Date(now.getTime() + 7 * 86_400_000)}, ${now}, 'staff', 'DripFunnel') returning id, partner_id
+      values (${northstar.id}, ${invitee?.id ?? ''}, ${new Date(now.getTime() + 7 * 86_400_000)}, ${now}, 'staff', 'Shopevy') returning id, partner_id
     `
     const [user] = await db.sql<{ id: string }[]>`select id from partner_user where partner_id = ${northstar.id} limit 1`
     if (!other || !invitation || !user) throw new Error('seed: need two partners and a user')
@@ -540,11 +540,11 @@ describe('the Email sender is the From address', () => {
     expect(retry.sent[0]?.from).toContain(`@${(await emailRow(store.partnerId))[0]?.host}>`)
   })
 
-  it('leaves DripFunnel’s own email on its own sender, whatever the partner’s Email sender is', async () => {
+  it('leaves Shopevy’s own email on its own sender, whatever the partner’s Email sender is', async () => {
     await queue('partner-card-declined', { invoiceId: 'in_1579' }, { partnerId: northstar.id, storeId: null })
     const ses = fakeSes()
     await relay(ses.api)
-    expect(ses.sent[0]?.from).toBe(`"DripFunnel" <no-reply@${senderDomain}>`)
+    expect(ses.sent[0]?.from).toBe(`"Shopevy" <no-reply@${senderDomain}>`)
   })
 
   it('never sends one partner’s store from another partner’s Email sender', async () => {

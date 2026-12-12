@@ -2,7 +2,7 @@ import { likePattern } from './stores'
 import type { ScopedSql } from './index'
 
 // The people a partner may follow in its Activity log (ui/platform/FIRST-RELEASE.md §13): its
-// own team and its merchants' Owners, never a shopper, a supplier or DripFunnel staff.
+// own team and its merchants' Owners, never a shopper, a supplier or Shopevy staff.
 
 export interface ActivityPerson {
   kind: 'team' | 'owner'

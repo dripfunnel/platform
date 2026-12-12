@@ -131,7 +131,7 @@ const detailsInput = z.strictObject({
 
 /**
  * The tax number on invoices (SAAS §7.2: a GSTIN in India, a VAT number in the EU), read as Store info reads it;
- * `false` when it isn't one, or the country has no such number on DripFunnel's invoices.
+ * `false` when it isn't one, or the country has no such number on Shopevy's invoices.
  */
 export const invoiceTaxIdOf = (raw: string | null | undefined, country: string): { tax_id: string; tax_id_kind: 'gstin' | 'vat' } | null | false => {
   if ((raw ?? '').trim() === '') return null
@@ -147,7 +147,7 @@ export interface StoreBillingDeps {
   caller: StoreCaller
   facts: RequestFacts
   activity: ActivityLog
-  /** DripFunnel's platform Stripe account; null where its keys aren't set, and every Stripe write answers NOT_CONNECTED. */
+  /** Shopevy's platform Stripe account; null where its keys aren't set, and every Stripe write answers NOT_CONNECTED. */
   stripe: (StripeApi & StoreBillingStripe) | null
   /** Plan billing through the partner's own Razorpay account (#1744); absent where the Worker has no credentials key. */
   razorpay?: { api: RazorpayBilling; secrets: SecretBox | null } | null
@@ -201,7 +201,7 @@ export const createStoreBillingService = ({ sql, caller, facts, activity, stripe
   const inStore = <T>(work: (tx: ScopedSql) => Promise<T>) => withScope(sql, caller.context, work)
   const subscriptionRow = () => system((tx) => selectBillingSubscription(tx, storeId))
   const planBilling: PlanBillingDeps | null = razorpay ? { sql, api: razorpay.api, stripe: partnerStripe?.stripe ?? null, secrets: razorpay.secrets, activity, now } : null
-  // The Stripe a store's plan is on: the partner's own key where its subscription is there (#1943), else DripFunnel's (#329).
+  // The Stripe a store's plan is on: the partner's own key where its subscription is there (#1943), else Shopevy's (#329).
   const stripeOf = async (sub: BillingSubscriptionRow): Promise<(StripeApi & StoreBillingStripe) | null> => {
     if (sub.billing_mode !== 'own') return stripe
     if (!sub.stripe_mode || !planBilling) return null

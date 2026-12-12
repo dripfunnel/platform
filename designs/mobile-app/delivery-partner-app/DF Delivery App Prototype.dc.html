@@ -21,7 +21,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </helmet>
 <div style="min-height:100vh;display:flex;flex-direction:column;">
   <div style="background:#14181F;color:#D6DEE7;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:12px;">
-    <img src="../../assets/dripfunnel-mark-inverse.svg" alt="" height="18" style="height:18px;width:auto;display:block;">
+    <img src="../../assets/shopevy-mark-inverse.svg" alt="" height="18" style="height:18px;width:auto;display:block;">
     <span style="font-family:'IBM Plex Mono',monospace;letter-spacing:0.12em;color:#EC844F;">PROTOTYPE CONTROLS</span>
     <label style="display:flex;align-items:center;gap:6px;">Screen
       <select key="{{ ctl.k1 }}" value="{{ ctl.scr }}" onChange="{{ ctl.onScr }}" style="height:28px;border-radius:6px;border:1px solid #3A424E;background:#232A33;color:#FFFFFF;font-size:12px;padding:0 6px;"><sc-for list="{{ ctl.screens }}" as="o" hint-placeholder-count="8"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select></label>

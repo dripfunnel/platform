@@ -46,7 +46,7 @@ const preview = { 'index.html': '<!doctype html><title>Bloom</title>', 'assets/a
 const uploadTemplates = async (version = core) => {
   await putText(sites, 'templates/current.json', JSON.stringify({ core: version }))
   const skeleton = [
-    { path: 'package.json', content: JSON.stringify({ name: '@dripfunnel/storefront-template', private: true, dependencies: { '@dripfunnel/storefront-core': 'workspace:*', next: '^16.3.6' } }) },
+    { path: 'package.json', content: JSON.stringify({ name: '@dripfunnel/storefront-template', private: true, dependencies: { '@shopevy/storefront-core': 'workspace:*', next: '^16.3.6' } }) },
     { path: '.github/workflows/build.yml', content: lockedWorkflow },
     { path: '.npmrc', content: npmrc },
     { path: 'next.config.ts', content: 'export default {}\n' },
@@ -184,7 +184,7 @@ describe('the create-storefront Workflow', () => {
     expect([...(files?.keys() ?? [])].sort()).toEqual(['.env.development', '.github/workflows/build.yml', '.npmrc', 'content/en/home.json', 'next.config.ts', 'package.json', 'routes.json', 'src/app/layout.tsx', 'src/theme/pages/HomePage.tsx', 'store.config.ts'])
     expect(files?.get('.github/workflows/build.yml')).toBe(lockedWorkflow)
     expect(lockedWorkflow).toMatch(/on:\n {2}workflow_dispatch:/)
-    expect(JSON.parse(files?.get('package.json') ?? '{}')).toEqual({ name: repo, private: true, dependencies: { '@dripfunnel/storefront-core': core, next: '^16.3.6' } })
+    expect(JSON.parse(files?.get('package.json') ?? '{}')).toEqual({ name: repo, private: true, dependencies: { '@shopevy/storefront-core': core, next: '^16.3.6' } })
     expect(files?.get('store.config.ts')).toContain(`publicStoreKey: '${row?.public_store_key ?? ''}'`)
     const [named] = await db.sql<{ slug: string }[]>`select slug from store where id = ${t.storeA1}`
     expect(files?.get('.env.development')).toBe(`SHOP_API_PROXY=https://${named?.slug ?? ''}.my-store.one\n`)

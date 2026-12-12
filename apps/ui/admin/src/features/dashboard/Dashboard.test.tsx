@@ -10,7 +10,7 @@ const words = messages.dashboard
 const noop = () => undefined
 
 const partnerOptions = [
-  { id: 'df', name: 'DripFunnel' },
+  { id: 'df', name: 'Shopevy' },
   { id: 'ns', name: 'Northstar Commerce' },
   { id: 'bz', name: 'Bazaar Cloud' },
   { id: 'kl', name: 'Kaufladen Digital' },
@@ -30,7 +30,7 @@ const allPartners: DashboardData = {
     total: 1679,
     newThisWeek: 65,
     newThisWeekByPartner: [
-      { id: 'df', name: 'DripFunnel', count: 38 },
+      { id: 'df', name: 'Shopevy', count: 38 },
       { id: 'bz', name: 'Bazaar Cloud', count: 21 },
       { id: 'ns', name: 'Northstar Commerce', count: 6 },
     ],
@@ -42,8 +42,8 @@ const allPartners: DashboardData = {
     setupStuck: 1,
     total: 4,
     stores: [
-      { id: 's13', name: 'Peak Supply Co.', partnerName: 'DripFunnel', reason: { kind: 'setup', state: 'failed', step: 'repo', attempt: 2 } },
-      { id: 's5', name: 'Fjord Outdoor', partnerName: 'DripFunnel', reason: { kind: 'setup', state: 'stuck', step: 'firstBuild', attempt: 2 } },
+      { id: 's13', name: 'Peak Supply Co.', partnerName: 'Shopevy', reason: { kind: 'setup', state: 'failed', step: 'repo', attempt: 2 } },
+      { id: 's5', name: 'Fjord Outdoor', partnerName: 'Shopevy', reason: { kind: 'setup', state: 'stuck', step: 'firstBuild', attempt: 2 } },
       { id: 's4', name: 'Redline Moto Parts', partnerName: 'Northstar Commerce', reason: { kind: 'suspended', reason: 'Chargeback' } },
       { id: 's3', name: 'Kiko Kids', partnerName: 'Bazaar Cloud', reason: { kind: 'pastDue', daysPastDue: 9 } },
     ],

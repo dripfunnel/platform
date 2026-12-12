@@ -51,7 +51,7 @@ type Result = ({ ok: true; status?: 'ok' | 'rejected' } & Problem) | ({ ok: fals
 const hintOf = (secret: string) => `…${secret.slice(-4)}`
 export const whatsappProblemOf = (check: Rejected): Problem => (check.problem === 'template' ? { problem: check.problem, template: check.template } : { problem: check.problem })
 
-/** An account as typed, checked against Meta's shapes; DripFunnel's own is typed the same way (#1543). */
+/** An account as typed, checked against Meta's shapes; Shopevy's own is typed the same way (#1543). */
 export const parseWhatsAppAccount = (raw: unknown): { ok: true; accessToken: string; settings: WhatsAppSettings } | { ok: false } => {
   const parsed = saveInput.safeParse(raw)
   if (!parsed.success) return { ok: false }
@@ -62,7 +62,7 @@ export const parseWhatsAppAccount = (raw: unknown): { ok: true; accessToken: str
   return settings.success ? { ok: true, accessToken, settings: settings.data } : { ok: false }
 }
 
-/** What an account shows back, a partner's or DripFunnel's: never its token. */
+/** What an account shows back, a partner's or Shopevy's: never its token. */
 export const whatsappAccountDto = (r: Pick<PartnerWhatsAppAccountRow, 'key_prefix' | 'status' | 'last_tested_at' | 'settings'>) => {
   const settings = whatsappSettingsSchema.safeParse(r.settings)
   const s = settings.success ? settings.data : null
@@ -88,7 +88,7 @@ export interface PartnerWhatsAppDeps {
   secrets: SecretBox | null
   /** Read-only calls to Meta: nothing is sent. */
   checkWhatsApp: (account: PartnerWhatsAppAccount) => Promise<WhatsAppAccountCheck>
-  /** DripFunnel's account as this partner may use it (#1543), as the deliverer reads it. */
+  /** Shopevy's account as this partner may use it (#1543), as the deliverer reads it. */
   ourWhatsApp: OurWhatsApp
   now: () => Date
 }
@@ -100,7 +100,7 @@ export const createPartnerWhatsAppService = ({ sql, caller, facts, activity, sec
   const target = { type: 'whatsapp_account', id: partnerId, label: 'WhatsApp' }
   const lock = (tx: ScopedSql) => serialise(tx, `partner_whatsapp:${partnerId}`)
 
-  // DripFunnel's account is read in system scope, as the deliverer reads it; only whether it is there leaves it.
+  // Shopevy's account is read in system scope, as the deliverer reads it; only whether it is there leaves it.
   const oursUsable = () => withSystemScope(sql, async (tx) => (await ourWhatsApp(tx, partnerId)) !== null)
   /** Whose account would send once On (#1543): the partner's choice where both are there, else the one that is. */
   const senderNow = async (tx: ScopedSql, hasOwn: boolean, ours: boolean) => senderOf(await selectWhatsAppChoice(tx, partnerId), hasOwn, ours)
@@ -127,7 +127,7 @@ export const createPartnerWhatsAppService = ({ sql, caller, facts, activity, sec
     return withScope(sql, context, async (tx): Promise<Result> => {
       await lock(tx)
       const before = await selectWhatsAppAccount(tx, partnerId)
-      // While On, the account that will send must carry codes; DripFunnel's, where chosen, already does.
+      // While On, the account that will send must carry codes; Shopevy's, where chosen, already does.
       const ownSends = (await senderNow(tx, true, ours)) === 'own'
       if (!settings.templates['code.portal'] && ownSends && (await selectWhatsAppEnabled(tx, partnerId))) return { ok: false, reason: 'NO_CODE_TEMPLATE' }
       if (before) await updateWhatsAppAccount(tx, before.id, write)
@@ -162,7 +162,7 @@ export const createPartnerWhatsAppService = ({ sql, caller, facts, activity, sec
     })
   }
 
-  /** Removing the account turns WhatsApp off with it unless DripFunnel's is there to send, so On never stands without one. */
+  /** Removing the account turns WhatsApp off with it unless Shopevy's is there to send, so On never stands without one. */
   const remove = async (): Promise<Result> => {
     const ours = await oursUsable()
     return withScope(sql, context, async (tx): Promise<Result> => {
@@ -177,7 +177,7 @@ export const createPartnerWhatsAppService = ({ sql, caller, facts, activity, sec
     })
   }
 
-  /** On needs an account that carries codes: the partner's own with `code.portal`, or DripFunnel's where it sends (#1543). */
+  /** On needs an account that carries codes: the partner's own with `code.portal`, or Shopevy's where it sends (#1543). */
   const setEnabled = async (enabled: boolean): Promise<Result> => {
     const ours = await oursUsable()
     return withScope(sql, context, async (tx): Promise<Result> => {
@@ -198,7 +198,7 @@ export const createPartnerWhatsAppService = ({ sql, caller, facts, activity, sec
 
   /**
    * Whose account sends while both are there (#1543): `dripfunnel` only where Admin enabled it and it is usable. While On,
-   * the partner's own must carry codes to be chosen. The choice is kept when Admin turns DripFunnel's off.
+   * the partner's own must carry codes to be chosen. The choice is kept when Admin turns Shopevy's off.
    */
   const setChoice = async (choice: string): Promise<Result> => {
     if (choice !== 'own' && choice !== 'dripfunnel') return { ok: false, reason: 'INVALID_INPUT' }

@@ -39,6 +39,18 @@ export type UpgradeNote = z.infer<typeof upgradeNoteSchema>
  * "Releases"); a release with no entry needs no codemod.
  */
 export const coreUpgradeNotes: readonly UpgradeNote[] = [
+  // #2003: 4.1.0 ships #1953's market paths, #1993's Shopevy mark and #1996's new package name with its import codemod.
+  {
+    version: '4.1.0',
+    kind: 'minor',
+    security: false,
+    notes: [
+      'Core is published as @shopevy/storefront-core (#1996). The codemod renames every import of @dripfunnel/storefront-core/theme; the old name still builds as the same module until then.',
+      "A market's own path (/uk) opens the shop in that market (#1953). No theme has to change: Link, navigate() and the sealed breadcrumbs keep the path, and useLocation() reads the page's path without it.",
+      'The sealed "Powered by" line shows the Shopevy mark (#1993). It is sealed, so no theme changes.',
+    ].join('\n'),
+    codemods: [{ kind: 'replace', paths: ['src/theme/**/*.tsx', 'src/theme/**/*.ts'], find: '@dripfunnel/storefront-core/theme', replace: '@shopevy/storefront-core/theme' }],
+  },
   // #1919: 4.0.0 ships #1903's customisation questions, with #1917's invoice codemods and #1914's cart codemods again.
   {
     version: '4.0.0',

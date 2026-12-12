@@ -4,7 +4,7 @@
     "homeLink": "Admin console home",
     "productLabel": "Admin",
     "navLabel": "Admin console",
-    "navFooter": "DripFunnel staff only. Everything you do here is logged.",
+    "navFooter": "Shopevy staff only. Everything you do here is logged.",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "help": "Help",
@@ -233,7 +233,7 @@
   "partners": {
     "level": "Platform · every partner",
     "title": "Partners",
-    "sub": "Businesses that resell DripFunnel, including DripFunnel itself. Invite only: a partner exists only when staff create it.",
+    "sub": "Businesses that resell Shopevy, including Shopevy itself. Invite only: a partner exists only when staff create it.",
     "create": "Create partner",
     "houseBadge": "House partner",
     "states": {
@@ -435,12 +435,12 @@
         "lastTested": "Last tested {when}"
       },
       "dfMessaging": {
-        "title": "DripFunnel’s messaging",
-        "note": "Lets this partner use DripFunnel’s own SMS and WhatsApp accounts and its Google Maps key (Platform settings › Messaging) where it has none of its own, or where it picks DripFunnel’s. Its own On or Off still decides whether SMS and WhatsApp are used; a store shows a map only while a key is Working.",
-        "loading": "Loading DripFunnel’s messaging",
+        "title": "Shopevy’s messaging",
+        "note": "Lets this partner use Shopevy’s own SMS and WhatsApp accounts and its Google Maps key (Platform settings › Messaging) where it has none of its own, or where it picks Shopevy’s. Its own On or Off still decides whether SMS and WhatsApp are used; a store shows a map only while a key is Working.",
+        "loading": "Loading Shopevy’s messaging",
         "error": "These switches didn’t load. Nothing was changed.",
         "retry": "Try again",
-        "channels": { "sms": "DripFunnel’s SMS", "whatsapp": "DripFunnel’s WhatsApp", "maps": "DripFunnel’s Google Maps key" },
+        "channels": { "sms": "Shopevy’s SMS", "whatsapp": "Shopevy’s WhatsApp", "maps": "Shopevy’s Google Maps key" },
         "on": "On",
         "off": "Off",
         "turnOn": "Turn on",
@@ -448,22 +448,22 @@
         "denied": "Only a Super admin or this partner’s Partner manager can change this.",
         "dialogs": {
           "sms": {
-            "onTitle": "Turn on DripFunnel’s SMS for {name}?",
-            "onConsequence": "{name} may send texts through DripFunnel’s SMS accounts: on each route it has no account of its own for, and on any route it picks DripFunnel’s for. Its own SMS switch still decides whether texts go.",
-            "offTitle": "Turn off DripFunnel’s SMS for {name}?",
-            "offConsequence": "Each route {name} sends through DripFunnel’s goes back to its own account or, without one, sends no texts: people there on the phone method sign in without 2-factor while WhatsApp can’t reach them either. Its picks are kept for when you turn it on again."
+            "onTitle": "Turn on Shopevy’s SMS for {name}?",
+            "onConsequence": "{name} may send texts through Shopevy’s SMS accounts: on each route it has no account of its own for, and on any route it picks Shopevy’s for. Its own SMS switch still decides whether texts go.",
+            "offTitle": "Turn off Shopevy’s SMS for {name}?",
+            "offConsequence": "Each route {name} sends through Shopevy’s goes back to its own account or, without one, sends no texts: people there on the phone method sign in without 2-factor while WhatsApp can’t reach them either. Its picks are kept for when you turn it on again."
           },
           "whatsapp": {
-            "onTitle": "Turn on DripFunnel’s WhatsApp for {name}?",
-            "onConsequence": "{name} may send codes and cart reminders from DripFunnel’s WhatsApp number, if it has no account of its own or chooses DripFunnel’s, while DripFunnel’s WhatsApp is on. Its own WhatsApp switch still decides whether WhatsApp is used.",
-            "offTitle": "Turn off DripFunnel’s WhatsApp for {name}?",
-            "offConsequence": "If {name} sends through DripFunnel’s WhatsApp, it goes back to its own account or, without one, to no WhatsApp: sign-up stops asking for a number, codes are texted and cart reminders go by email. Its choice is kept for when you turn it on again."
+            "onTitle": "Turn on Shopevy’s WhatsApp for {name}?",
+            "onConsequence": "{name} may send codes and cart reminders from Shopevy’s WhatsApp number, if it has no account of its own or chooses Shopevy’s, while Shopevy’s WhatsApp is on. Its own WhatsApp switch still decides whether WhatsApp is used.",
+            "offTitle": "Turn off Shopevy’s WhatsApp for {name}?",
+            "offConsequence": "If {name} sends through Shopevy’s WhatsApp, it goes back to its own account or, without one, to no WhatsApp: sign-up stops asking for a number, codes are texted and cart reminders go by email. Its choice is kept for when you turn it on again."
           },
           "maps": {
-            "onTitle": "Turn on DripFunnel’s Google Maps key for {name}?",
-            "onConsequence": "{name}’s stores will use DripFunnel’s Google Maps key for the warehouse map and the shopper’s address pin: wherever {name} has no key of its own, or picks DripFunnel’s, while DripFunnel’s key is on and Working. Where there is no usable key a store shows no map.",
-            "offTitle": "Turn off DripFunnel’s Google Maps key for {name}?",
-            "offConsequence": "Each store of {name} that uses DripFunnel’s key goes back to {name}’s own key or, without one, shows no map: the warehouse form and the address pin become plain fields. Its choice is kept for when you turn it on again."
+            "onTitle": "Turn on Shopevy’s Google Maps key for {name}?",
+            "onConsequence": "{name}’s stores will use Shopevy’s Google Maps key for the warehouse map and the shopper’s address pin: wherever {name} has no key of its own, or picks Shopevy’s, while Shopevy’s key is on and Working. Where there is no usable key a store shows no map.",
+            "offTitle": "Turn off Shopevy’s Google Maps key for {name}?",
+            "offConsequence": "Each store of {name} that uses Shopevy’s key goes back to {name}’s own key or, without one, shows no map: the warehouse form and the address pin become plain fields. Its choice is kept for when you turn it on again."
           }
         },
         "reason": { "label": "Reason", "hint": "Recorded in the activity log, which this partner sees too." },
@@ -490,7 +490,7 @@
       "addedBy": "Added by {name} ({org})",
       "events": {
         "partner.created": "Created as a draft by {by}",
-        "partner.set_up": "Set up by {by} (DripFunnel)",
+        "partner.set_up": "Set up by {by} (Shopevy)",
         "partner.submitted": "Submitted for approval",
         "partner.went_live": "Taken live by {by}",
         "partner.sent_back": "Sent back by {by}",
@@ -516,7 +516,7 @@
       "productName": "Product name",
       "primary": "Primary colour",
       "accent": "Accent colour",
-      "poweredBy": "“Powered by DripFunnel”",
+      "poweredBy": "“Powered by Shopevy”",
       "powered": {
         "on": "On",
         "off": "Off",
@@ -525,7 +525,7 @@
       "notSet": "Not set"
     },
     "domains": {
-      "note": "Read-only. The partner points these at DripFunnel from their DNS provider. Checked every 10 minutes.",
+      "note": "Read-only. The partner points these at Shopevy from their DNS provider. Checked every 10 minutes.",
       "kinds": {
         "portal": "Portal host",
         "email": "Email sender domain"
@@ -593,7 +593,7 @@
       "neverSignedIn": "Not signed in yet",
       "impersonate": "Impersonate",
       "nobody": "No one has joined yet. The owner joins when they accept the invitation.",
-      "houseTeam": "DripFunnel’s own team are staff, and staff can’t be impersonated.",
+      "houseTeam": "Shopevy’s own team are staff, and staff can’t be impersonated.",
       "noOwner": "No owner yet"
     },
     "contract": {
@@ -602,7 +602,7 @@
       "set": "Set contract",
       "change": "Change contract",
       "feeCurrency": "Fee currency",
-      "feeCurrencyHint": "DripFunnel’s wholesale fee is stated and paid out in this currency. Plans are priced in it too.",
+      "feeCurrencyHint": "Shopevy’s wholesale fee is stated and paid out in this currency. Plans are priced in it too.",
       "currencies": "Other currencies plans may be priced in",
       "currenciesHint": "No conversion: the partner sets its own price in each one.",
       "noOtherCurrencies": "None",
@@ -697,15 +697,15 @@
     }
   },
   "signIn": {
-    "logoAlt": "DripFunnel",
+    "logoAlt": "Shopevy",
     "productLabel": "Admin console",
-    "footer": "For DripFunnel staff with a company Microsoft account. There is no sign-up and no password here.",
+    "footer": "For Shopevy staff with a company Microsoft account. There is no sign-up and no password here.",
     "microsoftButton": "Sign in with Microsoft",
     "tryAgain": "Try again with Microsoft",
     "states": {
       "start": {
         "title": "Sign in to the admin console",
-        "body": "Use your DripFunnel Microsoft work account."
+        "body": "Use your Shopevy Microsoft work account."
       },
       "signing": {
         "title": "Signing you in…",
@@ -721,7 +721,7 @@
       },
       "code": {
         "title": "Approve the sign-in",
-        "body": "Open Microsoft Authenticator and enter the 6-digit code shown for your DripFunnel account.",
+        "body": "Open Microsoft Authenticator and enter the 6-digit code shown for your Shopevy account.",
         "codeLabel": "6-digit code from Microsoft Authenticator",
         "codeHint": "Verify and sign in turns on once all 6 digits are in.",
         "codePlaceholder": "000000",
@@ -775,7 +775,7 @@
     },
     "empty": {
       "title": "No partners yet",
-      "body": "Partners are the companies that resell DripFunnel under their own brand. Create the first one and invite its owner.",
+      "body": "Partners are the companies that resell Shopevy under their own brand. Create the first one and invite its owner.",
       "action": "Create partner"
     },
     "loading": {
@@ -1042,7 +1042,7 @@
       "found": "We found",
       "noRecord": "—",
       "covered": "Covered",
-      "coveredBy": "Needs no record: it is on DripFunnel’s shop domain",
+      "coveredBy": "Needs no record: it is on Shopevy’s shop domain",
       "nothingFound": "Nothing found yet",
       "status": {
         "live": "Live",
@@ -1154,7 +1154,7 @@
       "title": "Internal notes",
       "sub": "Staff only · never shown to the partner or merchant",
       "label": "New internal note",
-      "placeholder": "Add a note for other DripFunnel staff",
+      "placeholder": "Add a note for other Shopevy staff",
       "add": "Add note",
       "none": "No notes yet.",
       "by": "{by} · {time}"
@@ -1375,12 +1375,12 @@
       "pass": "Pass",
       "fail": "Fail"
     },
-    "setUpBy": "Set up by {name} (DripFunnel)",
+    "setUpBy": "Set up by {name} (Shopevy)",
     "setUpByPartner": "Set up by {partner} itself",
     "approvers": {
       "alone": "{name} is a Super admin, so they may approve it alone.",
-      "second": "Needs a second approver: anyone at DripFunnel but {name}.",
-      "two": "Needs two staff approvers: nobody at DripFunnel has looked at it yet."
+      "second": "Needs a second approver: anyone at Shopevy but {name}.",
+      "two": "Needs two staff approvers: nobody at Shopevy has looked at it yet."
     },
     "empty": {
       "title": "Nothing waiting for approval",
@@ -1562,7 +1562,7 @@
       "failed": "The search didn’t work. Try again in a moment."
     },
     "personKinds": {
-      "staff": "DripFunnel staff",
+      "staff": "Shopevy staff",
       "partner_user": "Partner user",
       "person": "Store user",
       "customer": "Shopper"
@@ -1920,7 +1920,7 @@
   "staff": {
     "level": "Platform",
     "title": "Staff",
-    "sub": "DripFunnel people who can sign in to this console.",
+    "sub": "Shopevy people who can sign in to this console.",
     "invite": "Invite staff",
     "loading": "Loading staff",
     "tableLabel": "Staff",
@@ -1969,7 +1969,7 @@
       "role": "Role",
       "invite": {
         "title": "Invite staff",
-        "target": "DripFunnel admin console",
+        "target": "Shopevy admin console",
         "email": "Email",
         "emailPlaceholder": "name@dripfunnel.com",
         "emailError": "Enter an email address, such as name@dripfunnel.com.",
@@ -2202,9 +2202,9 @@
       "actionsLabel": "Actions for session {id}",
       "preview": {
         "title": "What their users see",
-        "body": "Everyone signed in to that store or partner console sees this, in the partner’s look. It always says Support, never DripFunnel.",
+        "body": "Everyone signed in to that store or partner console sees this, in the partner’s look. It always says Support, never Shopevy.",
         "impersonation": "Support ({staff}) is signed in as {user}. Ends in {time}.",
-        "setup": "DripFunnel is setting up your console: {staff}, until {time}."
+        "setup": "Shopevy is setting up your console: {staff}, until {time}."
       }
     },
     "session": {
@@ -2323,7 +2323,7 @@
         "partner": "partner",
         "store": "store"
       },
-      "confirmSetup": "You’ll open {partner}’s partner console as yourself for 2 hours, with its setup powers. You can’t change its payment method, payout details or ownership: the partner enters those itself. Anyone on {partner}’s team signed in at the same time sees that DripFunnel is setting up the console. Everything you save is logged as you, tagged “Setup session”. It can’t be extended.",
+      "confirmSetup": "You’ll open {partner}’s partner console as yourself for 2 hours, with its setup powers. You can’t change its payment method, payout details or ownership: the partner enters those itself. Anyone on {partner}’s team signed in at the same time sees that Shopevy is setting up the console. Everything you save is logged as you, tagged “Setup session”. It can’t be extended.",
       "summaryReason": "Reason:",
       "summaryTicket": "Ticket:",
       "noTicket": "No ticket link",
@@ -2592,7 +2592,7 @@
       "NOT_FOUND": "That template has no preview.",
       "NO_DEMO": "This template’s preview isn’t set up yet. A Super admin sets it up by opening it once.",
       "NO_SAMPLE": "Its store category has no sample catalog yet. Add one on Store categories first.",
-      "NO_HOUSE_PARTNER": "DripFunnel’s own partner isn’t set up here, so there is nowhere to keep the demo store.",
+      "NO_HOUSE_PARTNER": "Shopevy’s own partner isn’t set up here, so there is nowhere to keep the demo store.",
       "PREVIEW_OFF": "Previews aren’t switched on here.",
       "FORBIDDEN": "Your role can’t open template previews.",
       "other": "The preview didn’t open. Try again."
@@ -2828,7 +2828,7 @@
         "NOT_FOUND": "This category isn’t here any more.",
         "FORBIDDEN": "Only a Super admin can upload sample photos.",
         "UNAUTHENTICATED": "Your session ended. Sign in again.",
-        "NOT_CONNECTED": "The upload didn’t reach DripFunnel. Check your connection and try again."
+        "NOT_CONNECTED": "The upload didn’t reach Shopevy. Check your connection and try again."
       },
       "save": "Save changes",
       "saveTitle": "Save the sample catalog for {name}",
@@ -2859,7 +2859,7 @@
       "remove": "Remove sample",
       "addDefaultTitle": "Add the default sample catalog for {name}",
       "resetTitle": "Reset the sample catalog for {name}",
-      "addDefaultConsequence": "Adds DripFunnel’s built-in products and collections for {name}, with photos, as this category’s sample, replacing any edits. Shops in this category can then add them while they have no orders.",
+      "addDefaultConsequence": "Adds Shopevy’s built-in products and collections for {name}, with photos, as this category’s sample, replacing any edits. Shops in this category can then add them while they have no orders.",
       "removeTitle": "Remove the sample catalog for {name}?",
       "removeConsequence": "It leaves the offer for every shop in this category. Stores that already added it keep their products.",
       "removeConfirm": "Remove sample",
@@ -2875,10 +2875,10 @@
   "messaging": {
     "level": "Platform settings",
     "title": "Messaging",
-    "sub": "DripFunnel’s own SMS and WhatsApp accounts. A partner uses them only once you switch DripFunnel’s on for it on its page, and then where it has no account of its own, or picks DripFunnel’s.",
+    "sub": "Shopevy’s own SMS and WhatsApp accounts. A partner uses them only once you switch Shopevy’s on for it on its page, and then where it has no account of its own, or picks Shopevy’s.",
     "loading": "Loading messaging",
     "error": { "title": "We couldn’t load messaging", "body": "The admin service didn’t answer. Nothing was changed.", "retry": "Try again" },
-    "readOnly": { "title": "Status only", "body": "Only a Super admin can set up, test, replace or remove DripFunnel’s accounts. No one sees a secret, only its last 4 characters." },
+    "readOnly": { "title": "Status only", "body": "Only a Super admin can set up, test, replace or remove Shopevy’s accounts. No one sees a secret, only its last 4 characters." },
     "secretNote": "Each secret is stored encrypted and never shown again; only its last 4 characters are.",
     "cancel": "Cancel",
     "reason": { "label": "Reason", "hint": "Recorded in the activity log with your name." },
@@ -2894,16 +2894,16 @@
       "accountsTitle": "Accounts",
       "routes": { "india": "India (+91)", "rest": "Other countries" },
       "routeNumbers": { "india": "Indian numbers", "rest": "numbers outside India" },
-      "sentBy": "Sent by DripFunnel’s {provider} account",
-      "sentByCodes": "Sent by DripFunnel’s {provider} account: sign-in and phone codes only",
+      "sentBy": "Sent by Shopevy’s {provider} account",
+      "sentByCodes": "Sent by Shopevy’s {provider} account: sign-in and phone codes only",
       "codesOnly": "AWS Notify sends sign-in and phone codes only: no order updates or rider invites go to {numbers}.",
-      "unsent": "No account sends these: partners relying on DripFunnel’s send no texts here.",
+      "unsent": "No account sends these: partners relying on Shopevy’s send no texts here.",
       "pickAuto": "Picked: whichever is set up",
       "pick": "Picked: {provider}",
       "change": "Change who sends to {route}",
       "providers": { "msg91": "MSG91", "twilio": "Twilio", "sns": "AWS SNS", "notify": "AWS Notify" },
       "serves": {
-        "msg91": "Sends to Indian numbers, with DripFunnel’s DLT-approved templates.",
+        "msg91": "Sends to Indian numbers, with Shopevy’s DLT-approved templates.",
         "twilio": "Sends to numbers outside India.",
         "sns": "Sends to numbers outside India, and to Indian numbers once its DLT details are in.",
         "notify": "Sends sign-in and phone codes only, to Indian numbers and the other countries the Notify configuration allows, in AWS’s own wording, under the Notify configuration’s display name, never the partner’s or the store’s. No DLT registration needed; order updates and rider invites aren’t sent on its routes."
@@ -2942,27 +2942,27 @@
         "configurationId": "Notify configuration id"
       },
       "dialog": {
-        "title": "DripFunnel’s {provider} account",
-        "consequence": "Checked with {provider} before saving, with one call that sends nothing. Every partner using DripFunnel’s SMS on its routes sends through it. Every field is typed again on a replace, and the secret it replaces stops working here at once.",
+        "title": "Shopevy’s {provider} account",
+        "consequence": "Checked with {provider} before saving, with one call that sends nothing. Every partner using Shopevy’s SMS on its routes sends through it. Every field is typed again on a replace, and the secret it replaces stops working here at once.",
         "save": "Check and save",
         "hints": {
           "authKey": "In MSG91 under API › Auth key, with IP whitelisting off for it. 16 to 64 letters and digits.",
           "accountSid": "On the Twilio console’s home page: AC and 32 characters.",
           "authToken": "Next to the account SID: 32 characters.",
-          "messagingServiceSid": "Under Messaging › Services, with DripFunnel’s sender in it: MG and 32 characters.",
+          "messagingServiceSid": "Under Messaging › Services, with Shopevy’s sender in it: MG and 32 characters.",
           "accessKeyId": "An IAM user’s key allowed only sns:Publish and sns:GetSMSAttributes: AKIA or ASIA and 16 more.",
           "secretAccessKey": "Shown once by AWS when the key is made: 40 characters.",
           "region": "Where SNS sends from, such as ap-south-1.",
-          "senderId": "DripFunnel’s DLT-registered header: 3 to 11 letters or digits.",
-          "entityId": "DripFunnel’s DLT principal entity id: digits only.",
+          "senderId": "Shopevy’s DLT-registered header: 3 to 11 letters or digits.",
+          "entityId": "Shopevy’s DLT principal entity id: digits only.",
           "configurationId": "In AWS End User Messaging › Notify configurations: notify- and its id."
         },
         "notifyHints": {
           "accessKeyId": "An IAM user’s key allowed only sms-voice:SendNotifyTextMessage and sms-voice:DescribeNotifyConfigurations: AKIA or ASIA and 16 more.",
           "region": "Where the Notify configuration is, such as ap-south-1."
         },
-        "notifyNote": "AWS Notify sends sign-in and phone codes only, in AWS’s template under this configuration’s display name, never the partner’s or the store’s, for every partner using DripFunnel’s SMS. Order updates and rider invites aren’t sent on a route it serves.",
-        "templatesMsg91": "Each message’s MSG91 Flow id, all seven, each on DripFunnel’s DLT-approved template.",
+        "notifyNote": "AWS Notify sends sign-in and phone codes only, in AWS’s template under this configuration’s display name, never the partner’s or the store’s, for every partner using Shopevy’s SMS. Order updates and rider invites aren’t sent on a route it serves.",
+        "templatesMsg91": "Each message’s MSG91 Flow id, all seven, each on Shopevy’s DLT-approved template.",
         "indiaSns": "India, optional: the DLT sender id, entity id and all seven DLT template ids. Leave them all blank to send to numbers outside India only.",
         "incomplete": {
           "msg91": "Enter the auth key and all seven template ids (letters, digits, - and _).",
@@ -2972,29 +2972,29 @@
         }
       },
       "routeDialog": {
-        "title": "Who sends DripFunnel’s texts to {numbers}?",
+        "title": "Who sends Shopevy’s texts to {numbers}?",
         "label": "Account",
         "automatic": "Whichever is set up first: {order}",
         "hints": { "complete": "Set up for this route.", "incomplete": "Saved, without India’s DLT details.", "missing": "Not set up." },
-        "now": "Now: DripFunnel’s {provider} account",
+        "now": "Now: Shopevy’s {provider} account",
         "nowNone": "Now: no account",
-        "consequence": "Partners using DripFunnel’s SMS send texts to {numbers} through DripFunnel’s {provider} account.",
-        "consequenceNone": "No account will send texts to {numbers}: partners relying on DripFunnel’s send none there.",
+        "consequence": "Partners using Shopevy’s SMS send texts to {numbers} through Shopevy’s {provider} account.",
+        "consequenceNone": "No account will send texts to {numbers}: partners relying on Shopevy’s send none there.",
         "confirm": "Save"
       },
       "removeDialog": {
-        "title": "Remove DripFunnel’s {provider} account?",
+        "title": "Remove Shopevy’s {provider} account?",
         "deleted": "Its secret and details are deleted.",
-        "route": "Partners using DripFunnel’s send texts to {numbers} through DripFunnel’s {provider} account.",
-        "routeNone": "Partners relying on DripFunnel’s send no texts to {numbers}: their people on the phone method sign in without 2-factor while WhatsApp can’t reach them either.",
+        "route": "Partners using Shopevy’s send texts to {numbers} through Shopevy’s {provider} account.",
+        "routeNone": "Partners relying on Shopevy’s send no texts to {numbers}: their people on the phone method sign in without 2-factor while WhatsApp can’t reach them either.",
         "none": "It sends no route now, so no text changes.",
         "confirm": "Remove account"
       },
       "refusals": {
         "INVALID_INPUT": "Something in that isn’t in {provider}’s shape, or the reason is missing. Check each field.",
         "TEMPLATES_INCOMPLETE": "India needs all seven template ids. For an AWS SNS account that sends outside India only, leave India’s fields blank.",
-        "ACCOUNT_INCOMPLETE": "DripFunnel’s {provider} account can’t send there yet. Set it up with India’s DLT details first.",
-        "KEY_REJECTED": "{provider} rejected these details. Check them in DripFunnel’s {provider} account.",
+        "ACCOUNT_INCOMPLETE": "Shopevy’s {provider} account can’t send there yet. Set it up with India’s DLT details first.",
+        "KEY_REJECTED": "{provider} rejected these details. Check them in Shopevy’s {provider} account.",
         "PROVIDER_UNAVAILABLE": "{provider} couldn’t be reached. Nothing was changed. Try again in a minute.",
         "NOT_CONFIGURED": "Secrets can’t be stored on this server: CREDENTIALS_KEK isn’t set. Nothing was changed.",
         "NOT_FOUND": "There’s no {provider} account saved any more. Reload the page.",
@@ -3002,16 +3002,16 @@
         "NO_CODE_TEMPLATE": "That needs the code.portal template."
       },
       "toasts": {
-        "saved": "DripFunnel’s {provider} account saved.",
-        "ok": "{provider} works: it accepted DripFunnel’s account.",
-        "rejected": "{provider} rejected DripFunnel’s account.",
+        "saved": "Shopevy’s {provider} account saved.",
+        "ok": "{provider} works: it accepted Shopevy’s account.",
+        "rejected": "{provider} rejected Shopevy’s account.",
         "route": "Route saved.",
-        "removed": "DripFunnel’s {provider} account removed."
+        "removed": "Shopevy’s {provider} account removed."
       }
     },
     "maps": {
       "title": "Google Maps",
-      "note": "DripFunnel’s Google Maps browser key, for the warehouse form’s map and the shopper’s address pin. While it’s on, partners you switch DripFunnel’s Google Maps key on for may use it where they have no key of their own, or choose it. A store shows a map only while a key is Working.",
+      "note": "Shopevy’s Google Maps browser key, for the warehouse form’s map and the shopper’s address pin. While it’s on, partners you switch Shopevy’s Google Maps key on for may use it where they have no key of their own, or choose it. A store shows a map only while a key is Working.",
       "none": "No key yet. Stores of partners with no key of their own show no map until one is set up and turned on.",
       "on": "On",
       "off": "Off",
@@ -3030,7 +3030,7 @@
       "turnOff": "Turn off",
       "remove": "Remove",
       "dialog": {
-        "title": "DripFunnel’s Google Maps key",
+        "title": "Shopevy’s Google Maps key",
         "consequence": "Checked with Google before saving, with one Geocoding request. Nothing is charged to a store. A key you replace stops working here at once.",
         "save": "Check and save",
         "show": "Show key",
@@ -3039,18 +3039,18 @@
         "incomplete": "Paste the whole key: it starts with AIza and has 39 characters, letters, digits, dashes and underscores."
       },
       "onDialog": {
-        "title": "Turn on DripFunnel’s Google Maps key?",
-        "consequence": "Partners you switched DripFunnel’s Google Maps key on for can use it: those with no key of their own, or that choose it, show the warehouse map and the address pin in their stores.",
+        "title": "Turn on Shopevy’s Google Maps key?",
+        "consequence": "Partners you switched Shopevy’s Google Maps key on for can use it: those with no key of their own, or that choose it, show the warehouse map and the address pin in their stores.",
         "confirm": "Turn on"
       },
       "offDialog": {
-        "title": "Turn off DripFunnel’s Google Maps key?",
+        "title": "Turn off Shopevy’s Google Maps key?",
         "consequence": "Every partner using it goes back to its own key or, without one, to no map: the warehouse form and the address pin become plain fields. Their choices are kept for when it’s on again.",
         "confirm": "Turn off"
       },
       "removeDialog": {
-        "title": "Remove DripFunnel’s Google Maps key?",
-        "consequence": "The key is deleted, and DripFunnel’s Google Maps key goes off: every partner using it goes back to its own key or, without one, to no map.",
+        "title": "Remove Shopevy’s Google Maps key?",
+        "consequence": "The key is deleted, and Shopevy’s Google Maps key goes off: every partner using it goes back to its own key or, without one, to no map.",
         "confirm": "Remove key"
       },
       "problems": {
@@ -3068,13 +3068,13 @@
         "NO_KEY": "Set up a key and test it Working before turning it on."
       },
       "toasts": {
-        "saved": "DripFunnel’s Google Maps key saved.",
+        "saved": "Shopevy’s Google Maps key saved.",
         "ok": "The key works: Google answered it.",
-        "rejected": "Google rejected DripFunnel’s Google Maps key.",
-        "rejectedOff": "Google rejected DripFunnel’s Google Maps key, so it is off.",
-        "on": "DripFunnel’s Google Maps key is on.",
-        "off": "DripFunnel’s Google Maps key is off.",
-        "removed": "DripFunnel’s Google Maps key removed."
+        "rejected": "Google rejected Shopevy’s Google Maps key.",
+        "rejectedOff": "Google rejected Shopevy’s Google Maps key, so it is off.",
+        "on": "Shopevy’s Google Maps key is on.",
+        "off": "Shopevy’s Google Maps key is off.",
+        "removed": "Shopevy’s Google Maps key removed."
       },
       "howTo": {
         "summary": "How to get a key",
@@ -3104,8 +3104,8 @@
     },
     "whatsapp": {
       "title": "WhatsApp",
-      "note": "DripFunnel’s WhatsApp Business account on Meta’s Cloud API. While it’s on, partners you switch DripFunnel’s WhatsApp on for may send codes and cart reminders through it, from DripFunnel’s number and name; each partner’s own On still decides.",
-      "none": "No account yet. No partner can use DripFunnel’s WhatsApp until one is set up and turned on.",
+      "note": "Shopevy’s WhatsApp Business account on Meta’s Cloud API. While it’s on, partners you switch Shopevy’s WhatsApp on for may send codes and cart reminders through it, from Shopevy’s number and name; each partner’s own On still decides.",
+      "none": "No account yet. No partner can use Shopevy’s WhatsApp until one is set up and turned on.",
       "on": "On",
       "off": "Off",
       "businessAccountLabel": "WhatsApp Business Account ID",
@@ -3127,11 +3127,11 @@
       "turnOff": "Turn off",
       "remove": "Remove",
       "dialog": {
-        "title": "DripFunnel’s WhatsApp Business account",
+        "title": "Shopevy’s WhatsApp Business account",
         "consequence": "Checked with Meta before saving: the phone number, and each template you name, approved in this language. Nothing is sent. A token you replace stops working here at once.",
         "save": "Check and save",
         "businessAccountHint": "In WhatsApp Manager, under Account tools. Digits only.",
-        "phoneNumberHint": "In DripFunnel’s Meta app, under WhatsApp › API setup. Digits only, not the phone number itself.",
+        "phoneNumberHint": "In Shopevy’s Meta app, under WhatsApp › API setup. Digits only, not the phone number itself.",
         "tokenHint": "A system user’s permanent token with whatsapp_business_messaging and whatsapp_business_management. Meta shows it once; it is never shown again here.",
         "languageHint": "The language the templates are approved in, as Meta writes it: en, en_US, hi.",
         "templateHints": {
@@ -3143,18 +3143,18 @@
         "codeTemplateNeeded": "It’s on, so the code.portal template can’t be blank. Turn it off first to save without it."
       },
       "onDialog": {
-        "title": "Turn on DripFunnel’s WhatsApp?",
-        "consequence": "Partners you switched DripFunnel’s WhatsApp on for can use it: those with no account of their own, or that choose it, send codes and cart reminders from DripFunnel’s number once their own WhatsApp is on.",
+        "title": "Turn on Shopevy’s WhatsApp?",
+        "consequence": "Partners you switched Shopevy’s WhatsApp on for can use it: those with no account of their own, or that choose it, send codes and cart reminders from Shopevy’s number once their own WhatsApp is on.",
         "confirm": "Turn on"
       },
       "offDialog": {
-        "title": "Turn off DripFunnel’s WhatsApp?",
+        "title": "Turn off Shopevy’s WhatsApp?",
         "consequence": "Every partner using it goes back to its own account or, without one, to no WhatsApp: sign-up stops asking for a number, codes are texted and cart reminders go by email. Their choices are kept for when it’s on again.",
         "confirm": "Turn off"
       },
       "removeDialog": {
-        "title": "Remove DripFunnel’s WhatsApp account?",
-        "consequence": "The token, IDs and template names are deleted, and DripFunnel’s WhatsApp goes off: every partner using it goes back to its own account or, without one, to no WhatsApp.",
+        "title": "Remove Shopevy’s WhatsApp account?",
+        "consequence": "The token, IDs and template names are deleted, and Shopevy’s WhatsApp goes off: every partner using it goes back to its own account or, without one, to no WhatsApp.",
         "confirm": "Remove account"
       },
       "problems": {
@@ -3175,13 +3175,13 @@
         "NO_CODE_TEMPLATE": "That needs the code.portal template, named and Working at the last check. Replace the account to name it, then Test."
       },
       "toasts": {
-        "saved": "DripFunnel’s WhatsApp account saved.",
+        "saved": "Shopevy’s WhatsApp account saved.",
         "ok": "WhatsApp works: Meta accepted the number and every template.",
-        "rejected": "Meta rejected DripFunnel’s WhatsApp account.",
-        "rejectedOff": "Meta rejected DripFunnel’s WhatsApp account, so it is off.",
-        "on": "DripFunnel’s WhatsApp is on.",
-        "off": "DripFunnel’s WhatsApp is off.",
-        "removed": "DripFunnel’s WhatsApp account removed."
+        "rejected": "Meta rejected Shopevy’s WhatsApp account.",
+        "rejectedOff": "Meta rejected Shopevy’s WhatsApp account, so it is off.",
+        "on": "Shopevy’s WhatsApp is on.",
+        "off": "Shopevy’s WhatsApp is off.",
+        "removed": "Shopevy’s WhatsApp account removed."
       }
     }
   }

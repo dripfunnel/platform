@@ -1,6 +1,6 @@
 # DF Platform — design notes
 
-How the DripFunnel platform prototypes in this project are built, so a new
+How the Shopevy platform prototypes in this project are built, so a new
 screen can be added without re-reading 10,000 lines of source.
 
 Last updated: 2026-11-05 (#1272: the shop app's product description is an always-open Description, not a folding Details). Before: 2026-11-05 (#1243: a vague studio request's quick questions, its plan and the page-by-page build, `?state=questions`, `?state=plan`, `?state=building` and their forms). Before: 2026-11-05 (#1237: the studio's live step feed and streamed chat answer, `?state=working` and `?state=chat-streaming`). Before: 2026-11-01 (#1129: no brand colours, and the Journal tab reads Blog, on the web portal). Before: 2026-10-31 (#1078: Storefront's Pages tab removed). Before: 2026-10-23 (#854: the shop app's prototype). Before: 2026-10-23 (#837: the delivery app and own delivery). Earlier: 2026-10-15 (#744: the preview address in the Open preview toast).
@@ -9,22 +9,25 @@ Last updated: 2026-11-05 (#1272: the shop app's product description is an always
 
 ## 0. What this project is
 
-DripFunnel is a white-label commerce platform with three tiers of users. Each
+Shopevy is a white-label commerce platform with three tiers of users. Each
 tier has its own clickable prototype. Everything is dummy data. Nothing talks
 to a backend.
+
+**Colours (#1993):** the prototypes aren’t recoloured yet, so every colour this file gives (§4, §5) is the prototypes’ own,
+DripFunnel’s orange and navy. The product’s colours are Shopevy’s: take them from `Shopevy Style Guide.dc.html` and the `--df-*` tokens.
 
 | Tier | Who | Prototype | Entry file |
 | --- | --- | --- | --- |
 | **Store** | A merchant running one shop, plus their staff and suppliers | Merchant portal | `DF Store Prototype.dc.html` |
-| **Platform** | A partner reselling DripFunnel under their own brand, e.g. *Northstar Shops* | Partner console | `DF Platform Prototype.dc.html` |
-| **Admin** | DripFunnel's own staff, running every partner and store | Admin console | `DF Admin Prototype.dc.html` |
+| **Platform** | A partner reselling Shopevy under their own brand, e.g. *Northstar Shops* | Partner console | `DF Platform Prototype.dc.html` |
+| **Admin** | Shopevy's own staff, running every partner and store | Admin console | `DF Admin Prototype.dc.html` |
 | **Shopper** | A store's customers, on its storefront | The baseline storefront theme (`templates/storefront`) | `DF Storefront Prototype.dc.html` |
 | **Shopper (app)** | The same customers, in the store's own shopping app | `apps/ui/mobile-app/shop` (not built) | `DF Shop App Prototype.dc.html` |
 | **Delivery app** | A store's own riders ("delivery partners" on screen), one app per store in the store's brand | Phone app (Kesari Threads sample) | `mobile-app/delivery-partner-app/DF Delivery App Prototype.dc.html` |
 
 Plus two supporting files:
 
-- `DripFunnel Style Guide.dc.html` — the brand specimen: colour, type, buttons, forms, cards, badges, icons. Light/dark via the `defaultTheme` prop. **It is the source of truth for tokens.**
+- `Shopevy Style Guide.dc.html` — the brand specimen: colour, type, buttons, forms, cards, badges, icons. Light/dark via the `defaultTheme` prop. **It is the source of truth for tokens.**
 - `DF Store Pricing.dc.html` — public pricing page for the Store product (plans, feature comparison, FAQ, month/year toggle).
 
 The source specs are in `uploads/`: `DESIGN-BRIEF.md` (flows A–I),
@@ -166,7 +169,7 @@ Android (`apps/ui/mobile-app/shop`, not built; docs/mobile-app/shop/FIRST-RELEAS
 #854 (SH 1); it decides behaviour, layout and wording for SH 8–SH 14. Every screen is drawn for
 the two sample stores of the Storefront prototype, and the app wears **the store's** logo
 mark, colours and fonts (`BR` in the file: Kesari Threads in terracotta with Lora and Mulish,
-Juniper & Co. in green with Bricolage Grotesque and DM Sans), not DripFunnel's. There is no
+Juniper & Co. in green with Bricolage Grotesque and DM Sans), not Shopevy's. There is no
 "Powered by" line (FIRST-RELEASE §1).
 
 Screens and their states, in the Screen and State controls (every state also opens from the URL,
@@ -319,7 +322,7 @@ plan falls back to Owner with a toast.
 
 ## 4. Shared chrome (all three prototypes)
 
-**App header** — 56px, same ground as the side bar. Left: logo (DripFunnel
+**App header** — 56px, same ground as the side bar. Left: logo (Shopevy
 inverse, or the partner's mark and name when white-labelled) and a store /
 partner switcher button. Right: Help link, then avatar (30px orange circle,
 `#4A1B0C` initials) with name and role. Phone gets a 40px menu button.
@@ -474,7 +477,7 @@ shows only the host.
 | --- | --- | --- | --- | --- |
 | Partner-user impersonation | `DF Platform Prototype` `#/dashboard` | platform.dripfunnel.com | The user's role (Owner, Admin, Support, Finance, Read-only) | 30 min, extend once |
 | Setup session | `DF Platform Prototype` onboarding, as staff | platform.dripfunnel.com | Staff setup powers: everything the partner's Owner can do **except** its payment method, payout details and ownership (ACCESS §8.2) | 2 h, no extension |
-| Merchant-user impersonation | `DF Store Prototype` | partner's store host + store code; DripFunnel partner → shop.dripfunnel.com | Owner / Manager / Staff | 30 min, extend once |
+| Merchant-user impersonation | `DF Store Prototype` | partner's store host + store code; Shopevy partner → shop.dripfunnel.com | Owner / Manager / Staff | 30 min, extend once |
 | Supplier-user impersonation | `DF Store Prototype`, Business plan | same as merchant | Supplier admin → catalogue supplier, Supplier member → stock only | 30 min, extend once |
 
 **Corrected 2026-09-30.** The prototype's fifth row, a read-only *store support session*, is
@@ -556,7 +559,7 @@ have, orange fills on navigation.
 
 ## 11. Assets
 
-- `assets/dripfunnel-logo.svg` (light grounds) and `dripfunnel-logo-inverse.svg` (dark grounds, side bar, header); `dripfunnel-mark*.svg` for the prototype strip.
+- `assets/shopevy-logo.svg` (light grounds) and `shopevy-logo-inverse.svg` (dark grounds, side bar, header); `shopevy-mark*.svg` for the prototype strip.
 - `assets/favicon/` — full favicon set: `round-light/dark`, `favicon-light/dark` at 16–512px, `apple-touch-icon-180.png`, `maskable-dark-512.png`. Every prototype links the round light/dark pair by `prefers-color-scheme`.
 - `assets/icon-ink-512.png` — app icon shown in the Style Guide.
 - `uploads/logo-light.png`, `logo-dark.png` — partner-brand samples for Branding.
@@ -584,7 +587,7 @@ have, orange fills on navigation.
 
 ## 14. Delivery app (`mobile-app/delivery-partner-app/DF Delivery App Prototype.dc.html`)
 
-One build per store, in the store's brand (sample: Kesari Threads, accent `#B4532A` / ink `#FFFFFF` / tint `#F6E7DD`). No DripFunnel branding, no "Powered by". Screens say **delivery partner**; the merchant portal says **rider** so they aren't confused with couriers.
+One build per store, in the store's brand (sample: Kesari Threads, accent `#B4532A` / ink `#FFFFFF` / tint `#F6E7DD`). No Shopevy branding, no "Powered by". Screens say **delivery partner**; the merchant portal says **rider** so they aren't confused with couriers.
 
 | Screen | States |
 | --- | --- |

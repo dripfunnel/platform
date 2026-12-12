@@ -44,7 +44,7 @@ const refusalText = (reason: SmsRefusal, provider: SmsPick | null) => fill(words
 
 type Sender = SmsProvider | 'dripfunnel' | null
 
-/** Whose account sends the route, by the API's own rule (THIRD-PARTY-ACCESS §4); `ours` is DripFunnel's serving it for the partner. */
+/** Whose account sends the route, by the API's own rule (THIRD-PARTY-ACCESS §4); `ours` is Shopevy's serving it for the partner. */
 const senderFor = (accounts: readonly SmsAccount[], pick: SmsPick | null, route: SmsRoute, ours: boolean): Sender => {
   const own = accountForRoute(accounts, route, pick)?.provider ?? null
   const sender = senderOf(pick, own !== null, ours)
@@ -56,7 +56,7 @@ const pickOf = (status: SmsStatus, route: SmsRoute) => routeOf(status, route)?.p
 const oursOn = (status: SmsStatus, route: SmsRoute) => routeOf(status, route)?.dripfunnel === true
 const oursCodesOn = (status: SmsStatus, route: SmsRoute) => routeOf(status, route)?.dripfunnelCodesOnly === true
 // "Texts to {numbers} will go through {who}", or that none will where no account sends them; Notify sends codes only.
-// `oursCodesOnly`: DripFunnel's account on the route is AWS Notify, which the API says without naming it.
+// `oursCodesOnly`: Shopevy's account on the route is AWS Notify, which the API says without naming it.
 const limited = (sender: Sender, oursCodesOnly: boolean) => (sender === 'dripfunnel' ? oursCodesOnly : sender !== null && codesOnly(sender))
 const through = (template: string, numbers: string, sender: Sender, oursCodesOnly: boolean) =>
   sender ? [fill(template, { numbers, who: who(sender) }), ...(limited(sender, oursCodesOnly) ? [fill(words.codesOnly, { numbers })] : [])].join(' ') : fill(words.noneTo, { numbers })
@@ -147,7 +147,7 @@ const RouteDialog = ({ status, route, onDone, onCancel }: { status: SmsStatus; r
           key: 'provider',
           label: words.routeDialog.label,
           options,
-          // A pick of DripFunnel's that Admin has since turned off isn't offered, so the dialog starts on "whichever".
+          // A pick of Shopevy's that Admin has since turned off isn't offered, so the dialog starts on "whichever".
           initial: current && options.some((o) => o.value === current) ? current : '',
           error: (picked) => {
             const provider = smsProviders.find((p) => p === picked)

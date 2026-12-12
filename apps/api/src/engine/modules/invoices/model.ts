@@ -112,7 +112,7 @@ export const buildInvoice = (o: InvoiceSourceRow, invoice: { number: string; iss
   return {
     title: w.title,
     number: invoice.number,
-    brand: { name: o.legal_name.trim() || o.store_name, colour: o.brand_colour && /^#[0-9a-fA-F]{6}$/.test(o.brand_colour) ? o.brand_colour : '#0a2a4a' },
+    brand: { name: o.legal_name.trim() || o.store_name, colour: o.brand_colour && /^#[0-9a-fA-F]{6}$/.test(o.brand_colour) ? o.brand_colour : '#121226' },
     taxes,
     words: { subtitle: w.subtitle, taxBreakdown: w.taxBreakdown, signatory: w.signatory, forStore: w.forStore, thanks: w.thanks, page: w.page },
     headings: { soldBy: w.soldBy, billTo: w.billTo, shipTo: w.shipTo },

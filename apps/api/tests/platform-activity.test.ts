@@ -68,8 +68,8 @@ beforeAll(async () => {
   ids.owner = (await db.sql<{ user_id: string }[]>`select m.user_id from membership m where m.store_id = ${ids.nsStore} and m.role_key = 'owner' and m.seller_id is null limit 1`)[0]?.user_id ?? ''
   // One entry of each kind the partner may see, on its store; and what it never may.
   await entry({ partnerId: ids.ns, storeId: ids.nsStore, action: 'store.trial_extended', actorKind: 'partner_user', actorId: ids.maya, label: 'Maya Chen', visibility: 'partner', reason: '=HYPERLINK("x")' })
-  await entry({ partnerId: ids.ns, storeId: ids.nsStore, action: 'store.suspended', actorKind: 'staff', label: 'Neha (DripFunnel)', visibility: 'partner' })
-  await entry({ partnerId: ids.ns, action: 'branding.published', actorKind: 'staff', label: 'Priya (DripFunnel)', access: 'setup_session', visibility: 'partner' })
+  await entry({ partnerId: ids.ns, storeId: ids.nsStore, action: 'store.suspended', actorKind: 'staff', label: 'Neha (Shopevy)', visibility: 'partner' })
+  await entry({ partnerId: ids.ns, action: 'branding.published', actorKind: 'staff', label: 'Priya (Shopevy)', access: 'setup_session', visibility: 'partner' })
   await entry({ partnerId: ids.ns, storeId: ids.nsStore, action: 'support.session_started', actorKind: 'partner_user', actorId: ids.maya, label: 'Maya Chen', access: 'support_session', visibility: 'partner' })
   await entry({ partnerId: ids.ns, storeId: ids.nsStore, action: 'store.activated', actorKind: 'job', label: 'Billing', visibility: 'partner', result: 'failed' })
   await entry({ partnerId: ids.ns, storeId: ids.nsStore, action: 'store.signed_in', actorKind: 'person', actorId: ids.owner, label: 'The Owner', visibility: 'partner' })
@@ -121,7 +121,7 @@ describe('the log', () => {
     expect(await kinds('support')).toEqual([['partner_user', 'support_session']])
     expect((await kinds('events')).length).toBeGreaterThan(0)
     expect((await all(owner, { result: 'failed' })).every((e) => e.result === 'failed')).toBe(true)
-    expect((await all(owner, { action: 'store.suspended' })).map((e) => e.actor.label)).toContain('Neha (DripFunnel)')
+    expect((await all(owner, { action: 'store.suspended' })).map((e) => e.actor.label)).toContain('Neha (Shopevy)')
     expect((await all(owner, { date: 'today' })).length).toBeGreaterThan(0)
     expect((await run(logQuery, owner, { filter: { who: 'shoppers' } })).code).toBe('INVALID_INPUT')
   })

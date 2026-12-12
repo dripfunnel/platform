@@ -198,7 +198,7 @@ describe('WhatsApp on Integrations', () => {
     expect(await screen.findByText(words.none)).toBeTruthy()
   })
 
-  it('without an account of its own, turns on through DripFunnel’s, and says what DripFunnel turning it off would do (#1544)', async () => {
+  it('without an account of its own, turns on through Shopevy’s, and says what Shopevy turning it off would do (#1544)', async () => {
     status = { enabled: false, account: null, dripfunnel: true }
     const toast = vi.fn()
     render(<WhatsAppPanel mayChange blocked={null} onToast={toast} />)
@@ -213,7 +213,7 @@ describe('WhatsApp on Integrations', () => {
     expect(await screen.findByRole('button', { name: words.turnOff })).toBeTruthy()
   })
 
-  it('chooses whose account sends, Your account or DripFunnel’s', async () => {
+  it('chooses whose account sends, Your account or Shopevy’s', async () => {
     status = { enabled: true, account: account(), dripfunnel: true }
     const toast = vi.fn()
     render(<WhatsAppPanel mayChange blocked={null} onToast={toast} />)
@@ -230,7 +230,7 @@ describe('WhatsApp on Integrations', () => {
     expect(await screen.findByText(words.sender.ours)).toBeTruthy()
   })
 
-  it('while On, won’t choose its own account without code.portal, and lets it save one without while DripFunnel’s sends', async () => {
+  it('while On, won’t choose its own account without code.portal, and lets it save one without while Shopevy’s sends', async () => {
     status = { enabled: true, account: account({ templates: templates(null) }), dripfunnel: true, choice: 'dripfunnel' }
     render(<WhatsAppPanel mayChange blocked={null} onToast={vi.fn()} />)
     await userEvent.click(await screen.findByRole('button', { name: words.choiceDialog.change }))
@@ -247,7 +247,7 @@ describe('WhatsApp on Integrations', () => {
     expect(screen.queryByText(words.dialog.codeTemplateNeeded)).toBeNull()
   })
 
-  it('says DripFunnel’s takes over when its own account is removed', async () => {
+  it('says Shopevy’s takes over when its own account is removed', async () => {
     status = { enabled: true, account: account(), dripfunnel: true }
     render(<WhatsAppPanel mayChange blocked={null} onToast={vi.fn()} />)
     await userEvent.click(await screen.findByRole('button', { name: words.remove }))

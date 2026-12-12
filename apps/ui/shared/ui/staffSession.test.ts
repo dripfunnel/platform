@@ -22,7 +22,7 @@ const words: StaffSessionWords = {
   impersonating: 'Impersonating {user}',
   impersonatingDetail: '({role}, {where}) · Support session by {staff}',
   setup: 'Setup session for {partner}',
-  setupDetail: '· You’re in as {staff} (DripFunnel)',
+  setupDetail: '· You’re in as {staff} (Shopevy)',
   endsIn: 'Ends in {time}',
   end: 'End session',
   endFailed: 'That didn’t go through.',
@@ -30,7 +30,7 @@ const words: StaffSessionWords = {
   action: 'Back to the admin console',
   close: 'Close',
   notice: 'Support ({staff}) is signed in as {user}. Ends in {time}.',
-  noticeSetup: 'DripFunnel is setting up your console: {staff}, until {time}.',
+  noticeSetup: 'Shopevy is setting up your console: {staff}, until {time}.',
   ended: 'This session has ended',
   expired: 'Your time as {user} is up',
   expiredSetup: 'Your time is up',
@@ -95,17 +95,17 @@ describe('the portal fixture', () => {
 })
 
 describe('the banner words', () => {
-  it('say Support on an impersonation, never DripFunnel', () => {
+  it('say Support on an impersonation, never Shopevy', () => {
     const bar = copy.bar(open(impersonation), 1800)
     const text = `${bar.lead} ${bar.detail} ${bar.timeLeft} ${copy.notice(open(impersonation), 1800)}`
     expect(text).toBe('Impersonating Rohan Verma (Manager, Mehta Textiles) · Support session by Neha Rao Ends in 30 min Support (Neha) is signed in as Rohan. Ends in 30 min.')
-    expect(text).not.toContain('DripFunnel')
+    expect(text).not.toContain('Shopevy')
   })
 
-  it('name DripFunnel on a setup session', () => {
+  it('name Shopevy on a setup session', () => {
     const bar = copy.bar(open(setup), 7200)
-    expect(`${bar.lead} ${bar.detail}`).toBe('Setup session for Tallis Studio · You’re in as Maya Ortiz (DripFunnel)')
-    expect(copy.notice(open(setup), 7200)).toBe('DripFunnel is setting up your console: Maya, until 11:00.')
+    expect(`${bar.lead} ${bar.detail}`).toBe('Setup session for Tallis Studio · You’re in as Maya Ortiz (Shopevy)')
+    expect(copy.notice(open(setup), 7200)).toBe('Shopevy is setting up your console: Maya, until 11:00.')
   })
 
   it('say how it ended', () => {

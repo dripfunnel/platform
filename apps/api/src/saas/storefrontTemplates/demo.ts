@@ -43,7 +43,7 @@ export const startDemo = async (tx: ScopedSql, key: string, at: Date): Promise<S
   if (!template.currency) return { ok: false, code: 'NO_SAMPLE' }
   const house = await selectHousePartner(tx)
   if (!house) return { ok: false, code: 'NO_HOUSE_PARTNER' }
-  if (template.demo_store_id) await updateStoreStatus(tx, template.demo_store_id, { status: 'closed', closedAt: at, closedByLabel: 'DripFunnel' })
+  if (template.demo_store_id) await updateStoreStatus(tx, template.demo_store_id, { status: 'closed', closedAt: at, closedByLabel: 'Shopevy' })
   const code = await freeStoreCode(tx, house.id, `demo-${key}`)
   const storeId = await insertDemoStore(tx, {
     partnerId: house.id,

@@ -97,7 +97,7 @@ describe('core_release', () => {
   })
 
   it('refuses an image that is not pinned by digest in Cloudflare’s registry', async () => {
-    await expect(withSystemScope(db.sql, (tx) => recordCoreRelease(tx, '1.12.0', 'ghcr.io/dripfunnel/storefront-build:1.12.0'))).rejects.toThrow(/core_release_sandbox_image_check/)
+    await expect(withSystemScope(db.sql, (tx) => recordCoreRelease(tx, '1.12.0', 'ghcr.io/shopevy/storefront-build:1.12.0'))).rejects.toThrow(/core_release_sandbox_image_check/)
   })
 
   it('is read by staff and written only by the platform’s own jobs', async () => {

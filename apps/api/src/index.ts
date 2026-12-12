@@ -301,7 +301,7 @@ const shopifyFor = (config: Config): { api: ShopifyApi; redirectUri: string } | 
 
 const shopConnectOf = (shopify: { api: ShopifyApi; redirectUri: string } | null) => (shopify ? { gateway: shopify.api, redirectUri: shopify.redirectUri } : null)
 
-// DripFunnel's own SMS account per route, for the partners Admin enabled it for (#1543): locally (SMS_LOCAL) the stand-in's,
+// Shopevy's own SMS account per route, for the partners Admin enabled it for (#1543): locally (SMS_LOCAL) the stand-in's,
 // whose texts it prints, else the ones a Super admin saved in the admin console (saas/sms smsDeliveryFor).
 const localOurSms: OurSmsRoutes = {
   india: { provider: 'msg91', authKey: 'local', templates: Object.fromEntries(smsMessages.map((m) => [m, 'local'])) },
@@ -317,7 +317,7 @@ const smsFor = (config: Config, secrets: SecretBox | null): { accounts: PartnerS
 }
 
 // WhatsApp (#1504): locally (SMS_LOCAL) every partner has a number with every template, which the stand-in prints, and so
-// has DripFunnel's for partners Admin enabled it for (#1543); else the partner's own account on Meta or DripFunnel's,
+// has Shopevy's for partners Admin enabled it for (#1543); else the partner's own account on Meta or Shopevy's,
 // wherever the Worker can open credentials (CREDENTIALS_KEK).
 const localWhatsAppAccount: PartnerWhatsAppAccount = { accessToken: 'local', businessAccountId: '00000', phoneNumberId: '00000', language: 'en', templates: Object.fromEntries(whatsappTemplates.map((m) => [m, m.replace('.', '_')])) }
 const localWhatsAppAccounts: PartnerWhatsAppAccounts = { forPartner: async () => localWhatsAppAccount }

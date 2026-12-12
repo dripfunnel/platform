@@ -153,7 +153,7 @@ describe('validateChange: a theme\'s own images (#1405)', () => {
   it('accepts <ThemeImage src> naming an image in media/, and a choice of two that are both there', () => {
     const banner = page(
       'src/theme/components/Banner.tsx',
-      "import { ThemeImage, useStorefront } from '@dripfunnel/storefront-core/theme'\n\nexport const Banner = ({ warm }: { warm: boolean }) => {\n  const { t } = useStorefront()\n  return (\n    <div>\n      <ThemeImage src=\"haldi-home.webp\" alt={t('pages.home.title')} ratio={1.5} />\n      <ThemeImage src={warm ? 'haldi-home.webp' : 'logo.png'} alt={t('pages.home.title')} ratio={1} />\n    </div>\n  )\n}\n",
+      "import { ThemeImage, useStorefront } from '@shopevy/storefront-core/theme'\n\nexport const Banner = ({ warm }: { warm: boolean }) => {\n  const { t } = useStorefront()\n  return (\n    <div>\n      <ThemeImage src=\"haldi-home.webp\" alt={t('pages.home.title')} ratio={1.5} />\n      <ThemeImage src={warm ? 'haldi-home.webp' : 'logo.png'} alt={t('pages.home.title')} ratio={1} />\n    </div>\n  )\n}\n",
     )
     expect(validateChange(changed([banner, image('haldi-home.webp'), image('logo.png', png())]), context)).toEqual({ ok: true, problems: [] })
     expect(validateChange(changed([banner, image('haldi-home.webp')]), context).problems.map(at)).toEqual([{ file: 'src/theme/components/Banner.tsx', line: 8, rule: 'jsx/theme-image-not-found' }])
@@ -162,7 +162,7 @@ describe('validateChange: a theme\'s own images (#1405)', () => {
   it('reads no stock, rating or price claim in <ThemeImage src> naming one of the theme’s images, and still reads that name anywhere else (#1884)', async () => {
     const poster = page(
       'src/theme/components/Poster.tsx',
-      "import { ThemeImage, useStorefront } from '@dripfunnel/storefront-core/theme'\n\nexport const Poster = ({ first }: { first: boolean }) => {\n  const { t } = useStorefront()\n  return first ? <ThemeImage src=\"poster-bestseller.webp\" alt={t('pages.home.title')} ratio={1} /> : <ThemeImage src={first ? 'logo.png' : 'poster-bestseller.webp'} alt={t('pages.home.title')} ratio={1} />\n}\n",
+      "import { ThemeImage, useStorefront } from '@shopevy/storefront-core/theme'\n\nexport const Poster = ({ first }: { first: boolean }) => {\n  const { t } = useStorefront()\n  return first ? <ThemeImage src=\"poster-bestseller.webp\" alt={t('pages.home.title')} ratio={1} /> : <ThemeImage src={first ? 'logo.png' : 'poster-bestseller.webp'} alt={t('pages.home.title')} ratio={1} />\n}\n",
     )
     const shown = page(
       'src/theme/components/Shown.tsx',
@@ -181,9 +181,9 @@ describe('validateChange: a theme\'s own images (#1405)', () => {
   it('checks ThemeImage renamed on import or reached through a namespace, and leaves a theme’s own ThemeImage alone', () => {
     const using = (name: string, head: string, tag: string) =>
       page(`src/theme/components/${name}.tsx`, `${head}\n\nexport const ${name} = () => {\n  const { t } = core.useStorefront()\n  return <${tag} src="missing.webp" alt={t('pages.home.title')} ratio={1} />\n}\n`)
-    const renamed = using('Renamed', "import * as core from '@dripfunnel/storefront-core/theme'\nimport { ThemeImage as Picture } from '@dripfunnel/storefront-core/theme'", 'Picture')
-    const spaced = using('Spaced', "import * as core from '@dripfunnel/storefront-core/theme'", 'core.ThemeImage')
-    const own = using('Own', "import * as core from '@dripfunnel/storefront-core/theme'\n\nconst ThemeImage = (p: { src: 'missing.webp'; alt: string; ratio: number }) => <div title={p.alt} />", 'ThemeImage')
+    const renamed = using('Renamed', "import * as core from '@shopevy/storefront-core/theme'\nimport { ThemeImage as Picture } from '@shopevy/storefront-core/theme'", 'Picture')
+    const spaced = using('Spaced', "import * as core from '@shopevy/storefront-core/theme'", 'core.ThemeImage')
+    const own = using('Own', "import * as core from '@shopevy/storefront-core/theme'\n\nconst ThemeImage = (p: { src: 'missing.webp'; alt: string; ratio: number }) => <div title={p.alt} />", 'ThemeImage')
     expect(validateChange(changed([renamed, spaced, own]), context).problems.map(at)).toEqual([
       { file: 'src/theme/components/Renamed.tsx', line: 6, rule: 'jsx/theme-image-not-found' },
       { file: 'src/theme/components/Spaced.tsx', line: 5, rule: 'jsx/theme-image-not-found' },

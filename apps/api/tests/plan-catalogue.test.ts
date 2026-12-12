@@ -6,7 +6,7 @@ import { insertPlanVersion, selectPlanVersion, type Entitlements } from '#db/sco
 import { seed } from '../scripts/seed/seed'
 import { createTestDatabase, type TestDatabase } from './support/database'
 
-// Card #157: the versioned plan catalogue, DripFunnel's fee and ceilings, and who reads them.
+// Card #157: the versioned plan catalogue, Shopevy's fee and ceilings, and who reads them.
 
 let db: TestDatabase
 const now = new Date('2026-10-03T09:00:00Z')
@@ -86,7 +86,7 @@ describe('versions', () => {
     await expect(as(staff, (tx) => tx`update plan_entitlement set amount = 1 where plan_id = ${ids.growth} and version = 1`)).rejects.toThrow(/permission denied/i)
   })
 
-  it('refuses a value above DripFunnel’s ceiling, for the partner and for staff', async () => {
+  it('refuses a value above Shopevy’s ceiling, for the partner and for staff', async () => {
     const entitlements = (await as(partner(ids.ns), (tx) => selectPlanVersion(tx, ids.growth, 1)))?.entitlements as Entitlements
     for (const context of [partner(ids.ns), staff]) {
       await expect(

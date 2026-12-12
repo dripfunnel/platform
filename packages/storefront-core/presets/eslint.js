@@ -13,7 +13,7 @@ export const storefront = tseslint.config(
       'no-restricted-globals': ['error', 'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'],
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['@dripfunnel/*', '!@dripfunnel/storefront-core'], message: 'Themes use only storefront-core.' }] },
+        { patterns: [{ group: ['@dripfunnel/*', '!@shopevy/storefront-core'], message: 'Themes use only storefront-core.' }] },
       ],
     },
   },

@@ -29,9 +29,9 @@ export interface MessagingProps {
   forced: MessagingScreenState | null
   canManage: boolean
   testing: TestTarget | null
-  // What Meta refused at the last Test of DripFunnel's WhatsApp in this visit.
+  // What Meta refused at the last Test of Shopevy's WhatsApp in this visit.
   rejection: WhatsAppRejection | null
-  // What Google refused at the last Test of DripFunnel's Google Maps key in this visit.
+  // What Google refused at the last Test of Shopevy's Google Maps key in this visit.
   mapsProblem: MapsProblem | null
   onAction: (action: MessagingAction) => void
   onTest: (target: TestTarget) => void

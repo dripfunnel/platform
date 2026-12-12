@@ -100,7 +100,7 @@ export const composeSms = (payload: SmsPayload, dltTemplateId: string | null): O
 
 type Templates = Partial<Record<SmsMessage, string>>
 
-/** An SMS account, decrypted: DripFunnel's own or a partner's (THIRD-PARTY-ACCESS §8.3). */
+/** An SMS account, decrypted: Shopevy's own or a partner's (THIRD-PARTY-ACCESS §8.3). */
 export type PartnerSmsAccount =
   | { provider: 'msg91'; authKey: string; templates: Templates }
   | { provider: 'twilio'; accountSid: string; authToken: string; messagingServiceSid: string }
@@ -134,10 +134,10 @@ export const servesRoute = (account: PartnerSmsAccount, route: SmsRoute): boolea
   return route === 'rest' || (account.india !== null && complete(account.india.templates))
 }
 
-/** DripFunnel's own account for each route; a route without one is absent. */
+/** Shopevy's own account for each route; a route without one is absent. */
 export type OurSmsRoutes = Partial<Record<SmsRoute, PartnerSmsAccount>>
 
-/** DripFunnel's accounts a partner may use: none while Admin hasn't enabled DripFunnel's SMS for it (#1543). System scope. */
+/** Shopevy's accounts a partner may use: none while Admin hasn't enabled Shopevy's SMS for it (#1543). System scope. */
 export type OurSms = (tx: ScopedSql, partnerId: string) => Promise<OurSmsRoutes>
 
 /** A saved account, opened; null where its secret or settings can't be read, so it never half sends (#1017). */
@@ -174,7 +174,7 @@ export const accountForRoute = <Row extends { provider: SmsProvider; settings: u
   [choice, ...routeProviders[route]].map((p) => rows.find((r) => r.provider === p)).find((r): r is Row => r !== undefined && savedServes(r, route))
 
 /**
- * Whose account sends (#1543): DripFunnel's only where Admin enabled it for the partner (`ours`), and then when the partner
+ * Whose account sends (#1543): Shopevy's only where Admin enabled it for the partner (`ours`), and then when the partner
  * chose it or has no account of its own; else the partner's own; else none. The same rule for an SMS route and WhatsApp.
  */
 export const senderOf = (choice: string | null, hasOwn: boolean, ours: boolean): 'own' | 'dripfunnel' | null =>
@@ -182,7 +182,7 @@ export const senderOf = (choice: string | null, hasOwn: boolean, ours: boolean):
 
 const isSmsRow = <Row extends { provider: string }>(row: Row): row is Row & { provider: SmsProvider } => (smsProviders as readonly string[]).includes(row.provider)
 
-/** DripFunnel's accounts as a Super admin saved them (#1543), opened, per route by its route choice. System scope. */
+/** Shopevy's accounts as a Super admin saved them (#1543), opened, per route by its route choice. System scope. */
 export const savedOurSmsRoutes =
   (secrets: SecretBox | null) =>
   async (tx: ScopedSql): Promise<OurSmsRoutes> => {
@@ -197,7 +197,7 @@ export const savedOurSmsRoutes =
     return ours
   }
 
-/** DripFunnel's routes for the partners Admin enabled them for (#1543): `routes` reads them, from the database or the stand-in. */
+/** Shopevy's routes for the partners Admin enabled them for (#1543): `routes` reads them, from the database or the stand-in. */
 export const ourSmsFor =
   (routes: (tx: ScopedSql) => Promise<OurSmsRoutes>): OurSms =>
   async (tx, partnerId) =>
@@ -205,7 +205,7 @@ export const ourSmsFor =
 
 /**
  * Per route, the account `senderOf` picks: the partner's own (its choice, else the first of the route's providers that
- * serves it) or DripFunnel's; none while its SMS is off. An own account that can't be opened answers null: nothing falls
+ * serves it) or Shopevy's; none while its SMS is off. An own account that can't be opened answers null: nothing falls
  * back between accounts (#1542, #1543). Called in system scope.
  */
 export const smsAccountsFor = (secrets: SecretBox | null, ours: OurSms): PartnerSmsAccounts => ({
@@ -222,7 +222,7 @@ export const smsAccountsFor = (secrets: SecretBox | null, ours: OurSms): Partner
   },
 })
 
-/** The `sms` deliverer's accounts, DripFunnel's read from the database: wherever sealed accounts can be opened (#1542, #1543). */
+/** The `sms` deliverer's accounts, Shopevy's read from the database: wherever sealed accounts can be opened (#1542, #1543). */
 export const smsDeliveryFor = (secrets: SecretBox | null): PartnerSmsAccounts | null => (secrets ? smsAccountsFor(secrets, ourSmsFor(savedOurSmsRoutes(secrets))) : null)
 
 /** One read-only call to the account's provider: nothing is sent (#1017). */

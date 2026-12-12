@@ -3,14 +3,14 @@
 Running the whole platform on your own machine: the API Worker, the three consoles and a local
 Postgres, with nothing pointing at dev or production (AGENTS.md "Working with the user" rule 3).
 
-Last updated: 2026-12-07 (§7.4: a partner signs up or is created, then goes live itself). Before: 2026-12-06 (written for contributors outside DripFunnel too: getting the code, no account or secret needed). Before: 2026-11-25 (#1719: `unsplash` may be named in `AI_PHOTO_SOURCES`). Before: 2026-11-24 (#1579: a refused partner Email sender address is logged as `email_sender_refused`, §8). Before: 2026-11-23 (`seed:live-shop --draft` serves every address, not only the home page, §6.3). Before: 2026-11-19 (#1561: `DNS_LOCAL` also lets an import read a `.localhost` shop-asset photo link from the local Worker, §6.1 and the variables table). Before: 2026-11-17 (#1543: DripFunnel's SMS and WhatsApp locally are the stand-in's, used where Admin's switch is on; the seed turns DripFunnel's SMS on for every local partner, §6.1). Before: 2026-11-17 (#1489: local couriers per store, the refused password, the hook per store, §6.1). Before: 2026-11-16 (#1504: the local WhatsApp account and its check, §6.1). Before: 2026-11-16 (#1017: which SMS account a local text goes through, §6.1). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`, its hosts without `dev-`). Before: 2026-11-06 (#1328: a support agent goes back to `https://platform.localhost` under `pnpm dev:https`, §4). Before: 2026-11-06 (#1308: `AI_PHOTO_SOURCES` sets the AI's photo sources as named, §6.1). Before: 2026-11-01 (#1112: the store portal's `VITE_PLATFORM_URL`, §4). Before: 2026-11-01 (#1086: dev and production run Postgres 18 on PlanetScale, §2 step 3). Before: 2026-10-26 (#840: `PUSH_LOCAL` among the stand-ins, §6.1). Before: 2026-10-26 (`seed:templates` builds real previews and takes `--released`, §6.3). Before: 2026-10-17 (`seed:templates --core`, §6.3). Before: 2026-10-15 (#744: `SHOP_DOMAIN` `my-store.localhost` replaces `PREVIEW_DOMAIN`; #745: no shops address for a partner, §6.1). Before: 2026-10-15 (#720: the studio's `PREVIEW_LINK_KEY`, §6.0). Before: 2026-10-15 (#738: `pnpm dev:https:all`, §6). Before: 2026-10-14 (#730: `seed:templates --remote`, §6.3). Before: 2026-10-14 (#726: `seed:live-shop --draft`, §6.3). Before: 2026-10-14 (#723: `seed:live-shop`, §6.3). Before: 2026-10-13 (#716: preview and store hosts locally, §6.3). Before: 2026-10-12 (#496: running the mobile app, §6.2). Before: 2026-10-11 (#517: the build calls' stand-ins; #518: three partner addresses, `PREVIEW_DOMAIN`). Before: 2026-10-06 (#420: every partner's merchant portal, the local stand-ins, adding a partner and a store).
+Last updated: 2026-12-07 (§7.4: a partner signs up or is created, then goes live itself). Before: 2026-12-06 (written for contributors outside Shopevy too: getting the code, no account or secret needed). Before: 2026-11-25 (#1719: `unsplash` may be named in `AI_PHOTO_SOURCES`). Before: 2026-11-24 (#1579: a refused partner Email sender address is logged as `email_sender_refused`, §8). Before: 2026-11-23 (`seed:live-shop --draft` serves every address, not only the home page, §6.3). Before: 2026-11-19 (#1561: `DNS_LOCAL` also lets an import read a `.localhost` shop-asset photo link from the local Worker, §6.1 and the variables table). Before: 2026-11-17 (#1543: Shopevy's SMS and WhatsApp locally are the stand-in's, used where Admin's switch is on; the seed turns Shopevy's SMS on for every local partner, §6.1). Before: 2026-11-17 (#1489: local couriers per store, the refused password, the hook per store, §6.1). Before: 2026-11-16 (#1504: the local WhatsApp account and its check, §6.1). Before: 2026-11-16 (#1017: which SMS account a local text goes through, §6.1). Before: 2026-11-12 (#1441: dev moved to `dripfunnel.dev`, its hosts without `dev-`). Before: 2026-11-06 (#1328: a support agent goes back to `https://platform.localhost` under `pnpm dev:https`, §4). Before: 2026-11-06 (#1308: `AI_PHOTO_SOURCES` sets the AI's photo sources as named, §6.1). Before: 2026-11-01 (#1112: the store portal's `VITE_PLATFORM_URL`, §4). Before: 2026-11-01 (#1086: dev and production run Postgres 18 on PlanetScale, §2 step 3). Before: 2026-10-26 (#840: `PUSH_LOCAL` among the stand-ins, §6.1). Before: 2026-10-26 (`seed:templates` builds real previews and takes `--released`, §6.3). Before: 2026-10-17 (`seed:templates --core`, §6.3). Before: 2026-10-15 (#744: `SHOP_DOMAIN` `my-store.localhost` replaces `PREVIEW_DOMAIN`; #745: no shops address for a partner, §6.1). Before: 2026-10-15 (#720: the studio's `PREVIEW_LINK_KEY`, §6.0). Before: 2026-10-15 (#738: `pnpm dev:https:all`, §6). Before: 2026-10-14 (#730: `seed:templates --remote`, §6.3). Before: 2026-10-14 (#726: `seed:live-shop --draft`, §6.3). Before: 2026-10-14 (#723: `seed:live-shop`, §6.3). Before: 2026-10-13 (#716: preview and store hosts locally, §6.3). Before: 2026-10-12 (#496: running the mobile app, §6.2). Before: 2026-10-11 (#517: the build calls' stand-ins; #518: three partner addresses, `PREVIEW_DOMAIN`). Before: 2026-10-06 (#420: every partner's merchant portal, the local stand-ins, adding a partner and a store).
 
 What each value is for, and how to make the real ones, is in
 [THIRD-PARTY-ACCESS.md §8](../code/THIRD-PARTY-ACCESS.md). How the Worker uses the database
 (roles, row-level security, the migration guards) is in [api/README.md §7](../api/README.md).
 This page is the order to do things in.
 
-**You don't need to work at DripFunnel to follow it.** No account, invitation or secret is
+**You don't need to work at Shopevy to follow it.** No account, invitation or secret is
 needed: email, texts, push, couriers, DNS, GitHub and Shopify all have local stand-ins (§6.1),
 and every key the Worker needs you make yourself. The short version is in
 [CONTRIBUTING.md](../../CONTRIBUTING.md); this page is the full one.
@@ -215,12 +215,12 @@ isn't set up.
 
 With `EMAIL_LOCAL`, `SMS_LOCAL`, `PUSH_LOCAL`, `DNS_LOCAL` and `COURIERS_LOCAL` (the defaults in `.env.example`), everything
 runs as on dev up to the provider: the outbox, the every-minute relay, the templates in the
-partner's look, the SMS route (+91 or the rest) and account (the partner's own, or DripFunnel's where Admin's switch is on
+partner's look, the SMS route (+91 or the rest) and account (the partner's own, or Shopevy's where Admin's switch is on
 and the partner chose it or has none of its own; none while the partner's SMS is off; #1017, #1543), the domain-check
-job. DripFunnel's own SMS and WhatsApp accounts are the stand-in's locally, and the seed (`pnpm --filter ./apps/api seed`)
-turns DripFunnel's SMS on for every local partner, so texts reach the stand-in as before; DripFunnel's WhatsApp is off
+job. Shopevy's own SMS and WhatsApp accounts are the stand-in's locally, and the seed (`pnpm --filter ./apps/api seed`)
+turns Shopevy's SMS on for every local partner, so texts reach the stand-in as before; Shopevy's WhatsApp is off
 until a partner's switch is turned on through the Admin API (`setPartnerDfMessaging`). Only the last call is local
-(`apps/api/src/integrations/local/`), and an SMS or WhatsApp account, a partner's or DripFunnel's, checks as *Working*
+(`apps/api/src/integrations/local/`), and an SMS or WhatsApp account, a partner's or Shopevy's, checks as *Working*
 without one. With `SMS_LOCAL` every partner also has a WhatsApp number with every template, so a cart reminder
 set to WhatsApp goes by it whatever the partner saved or switched on (#1504); the stand-in prints the template and its
 variables:
@@ -303,7 +303,7 @@ The `dev` partner points the app at `https://store.dripfunnel.dev/api/`, the one
 using only a local database (AGENTS.md "Working with the user" rule 3). At start the app asks that
 host for the partner's look (the public `brand` query). Cloudflare Access gates the host, so the call is
 refused there until that is solved on its own card (CONFIGURATION.md §2); the app then starts in the
-last look it saved, or DripFunnel's defaults the first time.
+last look it saved, or Shopevy's defaults the first time.
 
 **The Hermes check.** In a development build or Expo Go, open `/hermes-check` (on an Android emulator:
 `adb shell am start -a android.intent.action.VIEW -d "exp://localhost:8081/--/hermes-check"`, after
@@ -455,7 +455,7 @@ it with the query.
      select d.kind, d.host, d.status from partner_domain d join partner p on p.id = d.partner_id where p.name = 'Acme Commerce';
      ```
    - **Plans** (`/plans`): at least one plan with a price, made Live. Its limits must be within
-     what DripFunnel's contract allows Acme (a new partner keeps "Powered by").
+     what Shopevy's contract allows Acme (a new partner keeps "Powered by").
      *Writes* `plan`, `plan_version`, `plan_price`, `plan_entitlement`.
    - **Branding** (`/branding`): product name, colours that pass the contrast check, font,
      support email, and the terms and privacy links (the legal pages).

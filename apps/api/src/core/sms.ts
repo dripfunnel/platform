@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-// The one contract every SMS provider adapter keeps (THIRD-PARTY-ACCESS §2.8, §4): each route's provider, DripFunnel's own
+// The one contract every SMS provider adapter keeps (THIRD-PARTY-ACCESS §2.8, §4): each route's provider, Shopevy's own
 // account unless the partner's for that route is complete (#1017).
 
 /** What the platform texts; each is one DLT template in India (THIRD-PARTY-ACCESS §4). */
@@ -17,7 +17,7 @@ export const routeProviders = { india: ['msg91', 'sns', 'notify'], rest: ['twili
 
 export const smsRouteFor = (to: string): SmsRoute => (to.startsWith('+91') ? 'india' : 'rest')
 
-// The shapes each provider issues, checked at boot for DripFunnel's values and on save for a partner's.
+// The shapes each provider issues, checked at boot for Shopevy's values and on save for a partner's.
 export const msg91AuthKeySchema = z.string().regex(/^[A-Za-z0-9]{16,64}$/, 'an MSG91 auth key')
 /** A template id for each message, all seven: MSG91's Flow ids, or the DLT ids SNS sends with. */
 export const smsTemplatesSchema = z.record(z.enum(smsMessages), z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, 'a template id'))

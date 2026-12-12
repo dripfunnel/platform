@@ -40,7 +40,7 @@ describe('Billing’s access', () => {
 })
 
 describe('Billing', () => {
-  it('shows DripFunnel’s invoices and no choice of who bills the merchants (#1743)', async () => {
+  it('shows Shopevy’s invoices and no choice of who bills the merchants (#1743)', async () => {
     const html = await view()
     const text = textOf(html)
     expect(html).toContain('id="billing-invoices"')

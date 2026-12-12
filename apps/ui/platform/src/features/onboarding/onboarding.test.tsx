@@ -52,7 +52,7 @@ describe('the setup checklist', () => {
 
   it('says Done by whoever the API names', async () => {
     const html = await render(<Onboarding me={me()} state="draft" onboarding={sampleOnboarding()} staffSetup={false} welcome={true} />)
-    expect(html.match(/Done by DripFunnel/g)?.length).toBe(1)
+    expect(html.match(/Done by Shopevy/g)?.length).toBe(1)
     expect(textOf(html)).toContain('Done by Jonas')
     expect(textOf(html)).toContain('Welcome, Jonas.')
   })
@@ -82,13 +82,13 @@ describe('the partner states', () => {
     const text = textOf(html)
     expect(html).not.toContain('df-checklist-row--submit')
     expect(text).toContain(words.awaiting.title)
-    expect(text).toContain('Submitted by DripFunnel on Sep 27, 2026.')
+    expect(text).toContain('Submitted by Shopevy on Sep 27, 2026.')
     expect(text).toContain('7 of 9 done')
     for (const step of words.awaiting.next) expect(text).toContain(step.title)
     expect(text).toContain(words.awaiting.note)
   })
 
-  it('shows DripFunnel’s reason verbatim, each fix as a link to its screen, and Submit again', async () => {
+  it('shows Shopevy’s reason verbatim, each fix as a link to its screen, and Submit again', async () => {
     const sentBack = sampleOnboarding({ sentBackReason: 'Your legal pages have no Impressum.', fixes: [{ item: 'legal', to: '/branding' }] })
     const html = await render(<Onboarding me={me()} state="sentback" onboarding={sentBack} staffSetup={false} welcome={false} />)
     const text = textOf(html)

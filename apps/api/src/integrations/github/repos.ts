@@ -74,7 +74,7 @@ const compareSchema = z.object({ status: z.string() }).loose()
 const entriesSchema = z.object({ tree: z.array(z.object({ path: z.string(), type: z.string(), sha }).loose()) }).loose()
 
 // The platform's own name on every commit; never a merchant's (AI-STUDIO.md §6).
-const author = { name: 'DripFunnel', email: 'noreply@dripfunnel.com' }
+const author = { name: 'Shopevy', email: 'noreply@dripfunnel.com' }
 
 const read = <S extends z.ZodType>(schema: S, body: unknown): z.infer<S> => {
   const parsed = schema.safeParse(body)

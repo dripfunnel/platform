@@ -13,8 +13,8 @@ Last updated: 2026-09-30.
 
 ---
 
-You've already designed the **DripFunnel admin console**, the **partner console** and the
-**merchant portal**. Now add one feature: **Impersonate**, which lets DripFunnel staff
+You've already designed the **Shopevy admin console**, the **partner console** and the
+**merchant portal**. Now add one feature: **Impersonate**, which lets Shopevy staff
 **sign in as a partner's user or a store's user** to see exactly what they see and fix
 things for them. **Reuse the existing visual system** (lists, filter chips, detail headers,
 tabs, status badges, confirmation dialogs, activity rows, sample data); don't restyle
@@ -24,7 +24,7 @@ anything that already exists.
 
 - **Who can be impersonated**: any **partner user** (in the partner console) and any **store
   user**: the merchant's Owner, Managers and Staff, and each supplier's admins and members (in
-  the merchant portal). **Never** another DripFunnel staff member, **never** a shopper.
+  the merchant portal). **Never** another Shopevy staff member, **never** a shopper.
 - **Who can impersonate**: staff with the **Super admin** or **Support** role only. Other
   staff roles see the feature, with the button disabled and the reason ("Only Super admins
   and Support can impersonate").
@@ -44,7 +44,7 @@ anything that already exists.
   - the staff member sees an **unremovable bar** across the top of the impersonated app;
   - everyone signed in to that store (or that partner's console) sees a **banner**: "Support
     (Arjun) is signed in as Priya. Ends in 28 min." It always says **"Support"**, never
-    "DripFunnel": a white-label partner's merchants must never see our name.
+    "Shopevy": a white-label partner's merchants must never see our name.
 - **Logged as both**: every action is recorded as "Arjun as Priya", in the platform activity
   log, the store's or partner's activity log, and Priya's own activity.
 
@@ -117,7 +117,7 @@ can't be mistaken for the partner's brand (e.g. a strong amber with dark text):
 "You are signed in as **Priya Mehta** (Owner, Mehta Textiles) · Support (Arjun) ·
 Ends in 28 min · **End now**"
 
-(“Support”, never “DripFunnel”, and never “support session” — that is the partner
+(“Support”, never “Shopevy”, and never “support session” — that is the partner
 mechanism, USERS-AND-DOMAINS §4.1.)
 
 - Show the ticking time; at **5 minutes left** it changes to a warning style ("Ends in 4
@@ -139,7 +139,7 @@ What the real users see while it's open:
 
 - **Merchant portal** (in the partner's look, e.g. Bazaar Cloud's): a calm but visible banner
   at the top for **everyone signed in to that store**: "**Support** (Arjun) is signed in as
-  Priya. Ends in 28 min." Never the word "DripFunnel". If Priya herself is signed in, the
+  Priya. Ends in 28 min." Never the word "Shopevy". If Priya herself is signed in, the
   banner is the same.
 - **Partner console**: the same banner for everyone signed in to that partner's console:
   "Support (Arjun) is signed in as Maya. Ends in 22 min."
@@ -152,7 +152,7 @@ What the real users see while it's open:
   ticket for the impersonation, and a link to the session. "Impersonation started" and
   "Impersonation ended (expired)" are rows too.
 - **Merchant portal › Settings › Activity log** and **Priya's own activity**: the same rows,
-  worded "**Support (Arjun) as Priya**", never "DripFunnel".
+  worded "**Support (Arjun) as Priya**", never "Shopevy".
 - **Partner console Activity log**: impersonations of the partner's own users, worded the
   same way.
 
@@ -174,7 +174,7 @@ Use the existing sample data. The people in this feature:
 - Let impersonation start without a reason and re-authentication, or run past its expiry —
   30 minutes, or 60 if it was extended, and never a second extension.
 - Hide, dismiss or shrink the staff bar, or make it look like part of the partner's brand.
-- Show "DripFunnel" in anything a partner's merchants or partner users see.
+- Show "Shopevy" in anything a partner's merchants or partner users see.
 - Offer to impersonate a staff member or a shopper.
 - Let the blocked actions (password, 2-factor, sign-in methods, payment and payout details,
   ownership) look available.

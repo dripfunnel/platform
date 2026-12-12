@@ -131,7 +131,7 @@ export const SupportScreen = () => {
   )
 }
 
-// A DripFunnel staff session is refused by the API (ACCESS.md §8.2); anything else is an error.
+// A Shopevy staff session is refused by the API (ACCESS.md §8.2); anything else is an error.
 export const SupportRouteError = ({ error }: ErrorComponentProps) => {
   const router = useRouter()
   const { me } = shellRoute.useLoaderData()

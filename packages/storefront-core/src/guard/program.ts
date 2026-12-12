@@ -4,7 +4,9 @@ import ts from 'typescript'
 
 /** Where the theme's files sit in the in-memory program; nothing is read from or written to it on disk. */
 const virtualRoot = '/__dripfunnel_theme__'
-export const coreThemeModule = '@dripfunnel/storefront-core/theme'
+export const coreThemeModule = '@shopevy/storefront-core/theme'
+/** Core's name before #1996: the same module, so a store's theme builds unchanged until its next upgrade renames it. */
+export const oldCoreThemeModule = '@dripfunnel/storefront-core/theme'
 
 const cssModules = `${virtualRoot}/css-modules.d.ts`
 const cssModulesText = "declare module '*.module.css' { const classes: { readonly [name: string]: string }; export default classes }\n"
@@ -47,7 +49,7 @@ export const themeProgram = (code: ReadonlyMap<string, string>): ThemeProgram =>
   const base = ts.createCompilerHost(options, true)
 
   const resolve = (spec: string, containingFile: string): ts.ResolvedModuleFull | undefined => {
-    if (spec === coreThemeModule) return { resolvedFileName: themeEntry, extension: themeEntry.endsWith('.d.ts') ? ts.Extension.Dts : ts.Extension.Ts, isExternalLibraryImport: true }
+    if (spec === coreThemeModule || spec === oldCoreThemeModule) return { resolvedFileName: themeEntry, extension: themeEntry.endsWith('.d.ts') ? ts.Extension.Dts : ts.Extension.Ts, isExternalLibraryImport: true }
     const from = inTheme(containingFile) && !spec.startsWith('.') ? resolveFrom : containingFile
     return ts.resolveModuleName(spec, from, options, host).resolvedModule
   }

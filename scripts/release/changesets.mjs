@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 
-export const corePackage = '@dripfunnel/storefront-core'
+export const corePackage = '@shopevy/storefront-core'
 const coreDir = 'packages/storefront-core/'
 
 // The changelog is written by `changeset version`, so changing it alone needs no changeset.

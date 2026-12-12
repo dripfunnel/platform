@@ -4,7 +4,7 @@ import { platformMessagingAudit, type MessagingResult, type PlatformMessagingSer
 import { builder } from './builder'
 import { compact, iso, signedIn } from './types'
 
-// DripFunnel's own SMS, WhatsApp and Google Maps key on the Admin API (#1543, #1612; #1544 and #1613 draw the screens). Thin: saas/platformMessaging decides.
+// Shopevy's own SMS, WhatsApp and Google Maps key on the Admin API (#1543, #1612; #1544 and #1613 draw the screens). Thin: saas/platformMessaging decides.
 // Every role reads the status; Super admin alone changes an account; Super admin and Partner manager switch it per partner.
 // A secret goes in once and comes back as its last four characters.
 
@@ -31,9 +31,9 @@ const SmsAccountType = builder.objectRef<Sms['accounts'][number]>('PlatformSmsAc
 const SmsRouteType = builder.objectRef<Sms['routes'][number]>('PlatformSmsRoute').implement({
   fields: (t) => ({
     route: t.exposeString('route'),
-    // DripFunnel's choice; null leaves the route to the first of its providers it holds an account for.
+    // Shopevy's choice; null leaves the route to the first of its providers it holds an account for.
     provider: t.string({ nullable: true, resolve: (r) => r.provider }),
-    // The account that sends the route's texts for partners using DripFunnel's, if one does.
+    // The account that sends the route's texts for partners using Shopevy's, if one does.
     serving: t.string({ nullable: true, resolve: (r) => r.serving }),
   }),
 })
@@ -226,7 +226,7 @@ builder.mutationFields((t) => ({
     extensions: manage(platformMessagingAudit.mapsRemove),
     resolve: (_, { reason }, ctx) => signedIn(ctx.messaging ?? null).removeMapsKey(reason),
   }),
-  // Lets the partner use DripFunnel's account for `channel` (`sms`, `whatsapp` or `maps`), or stops it; always with a reason.
+  // Lets the partner use Shopevy's account for `channel` (`sms`, `whatsapp` or `maps`), or stops it; always with a reason.
   setPartnerDfMessaging: t.field({
     type: SwitchesType,
     args: { partnerId: t.arg.id({ required: true }), channel: t.arg.string({ required: true }), enabled: t.arg.boolean({ required: true }), reason: t.arg.string({ required: true }) },

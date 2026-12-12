@@ -267,7 +267,7 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
         "isDefault": false
       }
     ],
-    "chargedBy": "DripFunnel for Northstar",
+    "chargedBy": "Shopevy for Northstar",
     "actions": {
       "create": {
         "allowed": true
@@ -540,7 +540,7 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
         "isDefault": false
       }
     ],
-    "chargedBy": "DripFunnel for Northstar",
+    "chargedBy": "Shopevy for Northstar",
     "actions": {
       "create": {
         "allowed": true
@@ -813,7 +813,7 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
         "isDefault": false
       }
     ],
-    "chargedBy": "DripFunnel for Northstar",
+    "chargedBy": "Shopevy for Northstar",
     "actions": {
       "create": {
         "allowed": false,
@@ -1088,7 +1088,7 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
         "isDefault": false
       }
     ],
-    "chargedBy": "DripFunnel for Northstar",
+    "chargedBy": "Shopevy for Northstar",
     "actions": {
       "create": {
         "allowed": false,
@@ -1363,7 +1363,7 @@ export const plansPages: Record<PartnerRole, PlansPage> = {
         "isDefault": false
       }
     ],
-    "chargedBy": "DripFunnel for Northstar",
+    "chargedBy": "Shopevy for Northstar",
     "actions": {
       "create": {
         "allowed": false,
@@ -1481,7 +1481,7 @@ export const growthEditors: Record<PartnerRole, PlanEditor> = {
       14,
       30
     ],
-    "chargedBy": "DripFunnel for Northstar",
+    "chargedBy": "Shopevy for Northstar",
     "permission": {
       "edit": {
         "allowed": true
@@ -1609,7 +1609,7 @@ export const growthEditors: Record<PartnerRole, PlanEditor> = {
       14,
       30
     ],
-    "chargedBy": "DripFunnel for Northstar",
+    "chargedBy": "Shopevy for Northstar",
     "permission": {
       "edit": {
         "allowed": true
@@ -1737,7 +1737,7 @@ export const growthEditors: Record<PartnerRole, PlanEditor> = {
       14,
       30
     ],
-    "chargedBy": "DripFunnel for Northstar",
+    "chargedBy": "Shopevy for Northstar",
     "permission": {
       "edit": {
         "allowed": false,
@@ -1866,7 +1866,7 @@ export const growthEditors: Record<PartnerRole, PlanEditor> = {
       14,
       30
     ],
-    "chargedBy": "DripFunnel for Northstar",
+    "chargedBy": "Shopevy for Northstar",
     "permission": {
       "edit": {
         "allowed": false,
@@ -1996,7 +1996,7 @@ export const growthEditors: Record<PartnerRole, PlanEditor> = {
       14,
       30
     ],
-    "chargedBy": "DripFunnel for Northstar",
+    "chargedBy": "Shopevy for Northstar",
     "permission": {
       "edit": {
         "allowed": false,
@@ -2049,7 +2049,7 @@ export const newPlanEditor: PlanEditor = {
     14,
     30
   ],
-  "chargedBy": "DripFunnel for Northstar",
+  "chargedBy": "Shopevy for Northstar",
   "permission": {
     "edit": {
       "allowed": true

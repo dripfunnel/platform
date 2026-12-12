@@ -88,7 +88,7 @@ interface ShellData {
   switchStore?: unknown
 }
 
-// The partner's WhatsApp is off unless a test turns it on; its SMS is on through DripFunnel's account (support/codeChannels).
+// The partner's WhatsApp is off unless a test turns it on; its SMS is on through Shopevy's account (support/codeChannels).
 const textOnly = { whatsapp: false, sms: true }
 
 const lastSmsCode = async (to: string) => {
@@ -177,7 +177,7 @@ describe('an Owner without 2-factor', () => {
   it('enrols an authenticator app named after the partner, and gets ten backup codes once', async () => {
     const start = await post('/api/auth/enrol-second-factor', { method: 'app' }, cookie)
     expect(String(start.body['uri'])).toContain('issuer=Northstar%20Shops')
-    expect(String(start.body['uri'])).not.toContain('DripFunnel')
+    expect(String(start.body['uri'])).not.toContain('Shopevy')
     const code = await codeAt(String(start.body['secret']), stepAt(clock))
     const done = await post('/api/auth/enrol-second-factor', { method: 'app', code }, cookie)
     expect(done.body['done']).toBe(true)

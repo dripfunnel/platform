@@ -4,9 +4,9 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ComponentType } from 'react'
 import { build, type Plugin } from 'esbuild'
-import type { AnsweredPage, RecordedAnswer, ShopStoreSettings, ThemeRoute } from '@dripfunnel/storefront-core'
-import { readThemeStyling, themeStylesheet } from '@dripfunnel/storefront-core/guard'
-import { bundledModules, mediaUrlPlugin, readContent, routesSchema, runtimeModules, stylesheetModule, stylesheetPlugin } from '../gate/bundle'
+import type { AnsweredPage, RecordedAnswer, ShopStoreSettings, ThemeRoute } from '@shopevy/storefront-core'
+import { readThemeStyling, themeStylesheet } from '@shopevy/storefront-core/guard'
+import { bundledModules, mediaUrlPlugin, oldModuleNames, readContent, routesSchema, runtimeModules, stylesheetModule, stylesheetPlugin } from '../gate/bundle'
 import { imageMapSource, readImages, themeImagePlugin } from '../gate/media'
 
 // The static build's renderer (storefront ARCHITECTURE §4.2 "Live"): the theme's pages bundled for Node with the same
@@ -36,7 +36,7 @@ const resolveOwn = (): Plugin => ({
       // A package's own dependency resolves from that package (pnpm keeps motion's framer-motion beside it); a theme's never.
       const from = args.importer.includes('/node_modules/') ? createRequire(args.importer) : fromHere
       try {
-        return { path: from.resolve(args.path) }
+        return { path: from.resolve(oldModuleNames[args.path] ?? args.path) }
       } catch {
         return { errors: [{ text: `${args.path} can't be found in the build image.` }] }
       }
@@ -53,7 +53,7 @@ const entrySource = (routesJson: string, content: unknown, media: string): strin
     `import '${stylesheetModule}'`,
     `import { renderToString } from 'react-dom/server'`,
     `import { jsx } from 'react/jsx-runtime'`,
-    `import { answeredRender, createI18n, createShopClient, PrefilledProvider, StorefrontProvider, ThemeMediaProvider } from '@dripfunnel/storefront-core'`,
+    `import { answeredRender, createI18n, createShopClient, PrefilledProvider, StorefrontProvider, ThemeMediaProvider } from '@shopevy/storefront-core'`,
     ...pages.map((page) => `import { ${page.split('/').at(-1) ?? page} as ${ref(page)} } from './src/theme/pages/${page}.tsx'`),
     `const routes = { ${Object.entries(routes.routes).map(([route, page]) => `${JSON.stringify(route)}: ${ref(page)}`).join(', ')} }`,
     `const custom = { ${Object.entries(routes.custom ?? {}).map(([path, page]) => `${JSON.stringify(path)}: ${ref(page)}`).join(', ')} }`,

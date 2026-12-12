@@ -35,7 +35,7 @@ const invitationSchema = z.object({
   partner: z.string(),
   role: z.enum(partnerRoles),
   email: z.string(),
-  // DripFunnel for the Owner's invitation, the inviter by name otherwise.
+  // Shopevy for the Owner's invitation, the inviter by name otherwise.
   invitedBy: z.string(),
   // The Owner of a partner that signed up itself: nobody invited them (SAAS.md §3.2).
   signedUp: z.boolean(),
@@ -67,7 +67,7 @@ const codeChannels = z.object({ whatsapp: z.boolean(), sms: z.boolean() })
 const done = z.object({ ok: z.literal(true), step: z.literal('done') })
 
 // Identical whether or not the company or email is known (SAAS.md §3.2); the invitation email follows. While
-// DripFunnel's WhatsApp sends codes, the number's code comes first, and the token carries the sign-up to it.
+// Shopevy's WhatsApp sends codes, the number's code comes first, and the token carries the sign-up to it.
 export const signUp = (form: SignUpForm): Promise<{ ok: true; step: 'done' } | { ok: true; step: 'phone'; token: string } | AuthRefusal> =>
   post('sign-up', form, z.union([done, z.object({ ok: z.literal(true), step: z.literal('phone'), token: z.string() })]))
 

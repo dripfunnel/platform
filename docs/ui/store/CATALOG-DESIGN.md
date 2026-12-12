@@ -26,11 +26,11 @@ It expands [DESIGN-BRIEF.md](DESIGN-BRIEF.md) §3 D (flows 20–29) and the cata
 
 ## 1. The prompt
 
-> You are designing the **Catalogue** section of the **DripFunnel merchant portal**
+> You are designing the **Catalogue** section of the **Shopevy merchant portal**
 > (`apps/ui/store`): the screens where a merchant or vendor adds and manages what they sell.
 > The portal is a static SPA that talks only to the **Store API** (GraphQL, at `/api` on the
 > partner's portal host). Every screen renders in the **partner's look** (white label), so
-> never hard-code DripFunnel's brand, colours or name. Nothing is built in the new portal yet;
+> never hard-code Shopevy's brand, colours or name. Nothing is built in the new portal yet;
 > the first platform's portal's screens (sign-in, store settings, people, suppliers, warehouses) are
 > the visual baseline, and their look and words carry over unless the engine changes what they
 > can say. The left bar has **Products**, **Collections** (with three tabs: Collections,
@@ -407,7 +407,7 @@ From the first order, Change is gone and the API refuses (`MAIN_CURRENCY_LOCKED`
     decided in the engine's data model.
     - Its photos are ordinary assets on R2.
     - Per-language text follows the translation model (§3 facts 18, 21).
-    - The **storefront must render it**: that is `@dripfunnel/storefront-core` work (the locked
+    - The **storefront must render it**: that is `@shopevy/storefront-core` work (the locked
       core, not the AI-editable theme), so the portal must not offer a module the store's core
       version cannot show.
 29. **A size chart is reusable, not per product.** Sellers make one "Men's shirts" chart and use
@@ -1108,7 +1108,7 @@ with validation before any write, partial-failure reports, and translation and c
   them. No card is planned for it.
 - K13a. **A sample catalog's import** (2026-11-16, A4): the same check as a spreadsheet, then it runs at once with no
   review (decided 2026-11-16: existing SKUs skipped, stock to the default warehouse), its prices converted from the sample's currency (K11's rates; `RATE_MISSING` as any file).
-  Its photos are DripFunnel's copies, read from R2, never fetched again; it makes the sample's two
+  Its photos are Shopevy's copies, read from R2, never fetched again; it makes the sample's two
   collections when it finishes, holding its products by SKU. No plan feature gates it: the store didn't choose
   to import, though its products count toward the plan's product limit like any other.
 
@@ -1249,7 +1249,7 @@ with validation before any write, partial-failure reports, and translation and c
 
   Each row shows whether the plan includes it.
 - P2. ~~Store-type presets~~ (decided 2026-10-05 on #337), replaced 2026-11-16 by the **store category**: "What does your
-  shop sell?" picks one of DripFunnel's list (DATA-MODEL §7.2), on Home's checklist or here. Each category names the
+  shop sell?" picks one of Shopevy's list (DATA-MODEL §7.2), on Home's checklist or here. Each category names the
   sections shops of its kind use; this tab offers the ones in the plan and still off ("Switch them on"), and the Owner
   still presses Save sections. Choosing or changing a category never switches a section off.
 
@@ -1669,7 +1669,7 @@ Design once, apply everywhere:
   the markets the product is ready for.
 - **Regional variants** — every screen that differs by region is shown for at least a US, an
   EU and an Indian store, in LTR and (where in scope) RTL.
-- **Partner look** — every screen in the partner's look, never hard-coded to DripFunnel's.
+- **Partner look** — every screen in the partner's look, never hard-coded to Shopevy's.
 
 ---
 

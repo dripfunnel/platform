@@ -3,7 +3,7 @@ import type { Onboarding } from '../../api/onboarding'
 // An `onboarding` answer for the tests, as the Platform API sends it: Kaufladen half set up.
 export const sampleOnboarding = (change: Partial<Onboarding> = {}): Onboarding => ({
   items: [
-    { key: 'company', status: 'done', detail: 'Kaufladen Digital GmbH, Berlin', doneBy: 'DripFunnel', to: '/settings' },
+    { key: 'company', status: 'done', detail: 'Kaufladen Digital GmbH, Berlin', doneBy: 'Shopevy', to: '/settings' },
     { key: 'branding', status: 'done', detail: 'Logo, colours and font saved', doneBy: 'Jonas', to: '/branding' },
     { key: 'portalHost', status: 'progress', detail: 'shop.kaufladen.de: waiting for DNS', doneBy: null, to: '/domains' },
     { key: 'emailSender', status: 'progress', detail: null, doneBy: null, to: '/domains' },

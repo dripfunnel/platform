@@ -5,7 +5,7 @@ import { query } from './client'
 import { planKeyDefs } from './planKeys'
 
 // The Plans operations on the Platform API (FIRST-RELEASE.md §7, §16): the catalogue, one plan with
-// DripFunnel's ceilings, prices quoted with the fee and margin, and the save, make-live, make-default and retire mutations.
+// Shopevy's ceilings, prices quoted with the fee and margin, and the save, make-live, make-default and retire mutations.
 export const planStatuses = ['draft', 'live', 'retired'] as const
 export type PlanStatus = (typeof planStatuses)[number]
 
@@ -13,12 +13,12 @@ export type PlanStatus = (typeof planStatuses)[number]
 export type EntitlementKey = string
 export type PlanEntitlements = Record<string, boolean | number>
 
-// Beside each price: DripFunnel's fee and the partner's margin, both the API's (§7.2; CONSOLE-DESIGN G3).
+// Beside each price: Shopevy's fee and the partner's margin, both the API's (§7.2; CONSOLE-DESIGN G3).
 export interface PlanPrice {
   currency: string
   monthly: Money | null
   yearly: Money | null
-  // Null while DripFunnel has no fee for this currency yet (no contract fee, or no rate for it).
+  // Null while Shopevy has no fee for this currency yet (no contract fee, or no rate for it).
   fee: Money | null
   // A second currency's fee is converted at the contract rate.
   converted: boolean
@@ -41,7 +41,7 @@ export interface Plan extends PlanRow {
   entitlements: PlanEntitlements
 }
 
-// DripFunnel's maximum per entitlement (SAAS.md §6.1), null where it sets none, and what the
+// Shopevy's maximum per entitlement (SAAS.md §6.1), null where it sets none, and what the
 // contract says about "Powered by".
 export interface PlanCeilings {
   amounts: Record<string, number | null>
@@ -217,7 +217,7 @@ export const loadPlanEditor = async (id: string | null): Promise<PlanEditor | nu
   }
 }
 
-// `id` is null for a new plan, whose fee is the contract's default until DripFunnel sets one.
+// `id` is null for a new plan, whose fee is the contract's default until Shopevy sets one.
 export const quotePlanPrices = async (id: string | null, prices: PlanInput['prices']): Promise<readonly PlanPrice[]> =>
   (await query(`query Quote($id: ID, $prices: [PlanPriceInput!]!) { quotePlanPrices(id: $id, prices: $prices) { ${priceFields} } }`, z.object({ quotePlanPrices: z.array(priceSchema) }), { id, prices })).quotePlanPrices
 

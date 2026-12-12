@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs'
 import type { ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { completeStore, createShopClient, PrefilledProvider, StorefrontProvider } from '@dripfunnel/storefront-core'
+import { completeStore, createShopClient, PrefilledProvider, StorefrontProvider } from '@shopevy/storefront-core'
 import { themeDir } from './test/themeDir'
-import { applyCodemods, coreUpgradeNotes, notesBetween } from '@dripfunnel/storefront-core/guard'
+import { applyCodemods, coreUpgradeNotes, notesBetween } from '@shopevy/storefront-core/guard'
 
 // #1481: the header's menu always has its fixed links around the merchant's items, as a live build draws it (a page's built
 // answers), and a store made before it gets the same header from core's upgrade.

@@ -179,6 +179,6 @@ export const selectStaffStanding = async <Role extends string>(tx: ScopedSql, w:
   return rows[0] ?? null
 }
 
-/** Active staff in these roles, for DripFunnel's own notices (a partner going Live, SAAS.md §3.2). */
+/** Active staff in these roles, for Shopevy's own notices (a partner going Live, SAAS.md §3.2). */
 export const selectActiveStaffEmails = async (tx: ScopedSql, roles: readonly string[], limit: number): Promise<string[]> =>
   (await tx<{ email: string }[]>`select email from staff_user where status = 'active' and role_key = any(${pgArray(roles)}::text[]) order by created_at limit ${limit}`).map((r) => r.email)

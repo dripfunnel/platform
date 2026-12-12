@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { catalogueSnapshotSchema } from '@dripfunnel/storefront-core/guard'
+import { catalogueSnapshotSchema } from '@shopevy/storefront-core/guard'
 import { checkedPages, edgeRules, itemFacts, pageDocument, pageLinks, plan, sitemap } from './pages'
 
 // Card #324: the build plans a page for each of the store's content pages, and the blog's, once the theme maps them.

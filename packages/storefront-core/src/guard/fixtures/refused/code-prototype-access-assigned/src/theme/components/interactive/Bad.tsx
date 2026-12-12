@@ -1,6 +1,6 @@
 'use client'
 
-import { useStorefront } from '@dripfunnel/storefront-core/theme'
+import { useStorefront } from '@shopevy/storefront-core/theme'
 
 let maker: object = {}
 const take = (x: object) => {

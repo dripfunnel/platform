@@ -1,4 +1,4 @@
-import { ConsentSettingsButton, PoweredBy, useStorefront } from '@dripfunnel/storefront-core/theme'
+import { ConsentSettingsButton, PoweredBy, useStorefront } from '@shopevy/storefront-core/theme'
 import { Note } from './Note'
 
 const columns = { left: 'start', right: 'end' } as const

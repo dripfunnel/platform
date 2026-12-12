@@ -1,6 +1,6 @@
 import type { ActivityEntry } from '../../api/activity'
 
-// Entries as the Platform API answers them for a partner (LOGGING.md §6): its team, DripFunnel
+// Entries as the Platform API answers them for a partner (LOGGING.md §6): its team, Shopevy
 // staff on its account, a setup session, support acting as a team member, and an account event.
 const base = { category: 'write', result: 'success' as const, onBehalfOf: null, through: null, storeId: null, storeName: null, target: null, changes: [], reason: null }
 

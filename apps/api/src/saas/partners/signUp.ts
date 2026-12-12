@@ -31,7 +31,7 @@ const emailLimitReached = (error: unknown) =>
   typeof error === 'object' && error !== null && 'code' in error && error.code === '23514' && 'message' in error && error.message === 'partner_user: email not accepted'
 
 /**
- * The Draft partner, its Owner with sign-up's number, DripFunnel's default plan as its own and the Owner's invitation
+ * The Draft partner, its Owner with sign-up's number, Shopevy's default plan as its own and the Owner's invitation
  * email, or null when nothing was made:
  * no free name, or the email already on three partners' teams (0011's limit). Runs as app_system;
  * a redelivered request finds the partner it made, stamped with the request's time.

@@ -1,3 +1,3 @@
-import { defineTheme } from '@dripfunnel/storefront-core'
+import { defineTheme } from '@shopevy/storefront-core'
 
 export const theme = defineTheme({ name: 'Baseline', version: '0.0.0' })

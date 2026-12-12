@@ -3,7 +3,7 @@ import { codeChannelsFor } from '#saas/portalCodes/index'
 import { smsAccountsFor, type OurSmsRoutes } from '#saas/sms/index'
 import { whatsappSendsCodes, whatsappTemplates, type PartnerWhatsAppAccount } from '#saas/whatsapp/index'
 
-// DripFunnel's own SMS account on both routes and its WhatsApp, as the local stand-in's (index.ts smsFor), open to every
+// Shopevy's own SMS account on both routes and its WhatsApp, as the local stand-in's (index.ts smsFor), open to every
 // partner as if Admin enabled them (#1543): SMS reaches every number while the partner's SMS is on, and WhatsApp follows
 // the partner's switch (ACCESS.md §4).
 const ours: OurSmsRoutes = {
@@ -14,7 +14,7 @@ const ourWhatsApp: PartnerWhatsAppAccount = { accessToken: 'test', businessAccou
 
 export const testOurWhatsApp = async () => ({ settings: ourWhatsApp, open: async () => ourWhatsApp })
 
-// The same, with DripFunnel's SMS on both routes through AWS Notify: its codes wait longer between resends.
+// The same, with Shopevy's SMS on both routes through AWS Notify: its codes wait longer between resends.
 const notify = { provider: 'notify', accessKeyId: 'AKIATEST000000000001', secretAccessKey: 'test', region: 'ap-south-1', configurationId: `notify-${'0'.repeat(32)}` } as const
 export const testNotifyChannels = codeChannelsFor(
   smsAccountsFor(null, async () => ({ india: notify, rest: notify })),

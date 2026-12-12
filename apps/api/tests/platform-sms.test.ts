@@ -16,8 +16,8 @@ import { expireUnsentSms, queueSms, smsAccountsFor, smsDeliveryFor, type OurSms,
 import { seed } from '../scripts/seed/seed'
 import { createTestDatabase, type TestDatabase } from './support/database'
 
-// Card #1017: a partner's own complete account sends its route, DripFunnel's the routes it hasn't set up, and the partner's
-// SMS switch stops every text. Since #1543 DripFunnel's are saved in the admin console and used only where Admin enabled
+// Card #1017: a partner's own complete account sends its route, Shopevy's the routes it hasn't set up, and the partner's
+// SMS switch stops every text. Since #1543 Shopevy's are saved in the admin console and used only where Admin enabled
 // them for the partner (tests/df-messaging.test.ts); here they are open to every partner unless a test says otherwise.
 
 let db: TestDatabase
@@ -294,7 +294,7 @@ describe('an AWS Notify account', () => {
     await run(remove, caller, { provider: 'notify' })
   })
 
-  it('tells the partner where DripFunnel’s account sends codes only, without naming it', async () => {
+  it('tells the partner where Shopevy’s account sends codes only, without naming it', async () => {
     const caller = callerOf(ids.fresh, 'partner-owner')
     const routes = await run<{ smsAccounts: { routes: { route: string; dripfunnelCodesOnly: boolean }[] } }>(`{ smsAccounts { routes { route dripfunnelCodesOnly } } }`, caller, {}, ourNotify)
     expect(routes.data?.smsAccounts.routes).toEqual([
@@ -309,7 +309,7 @@ describe('which account sends', () => {
   const ours: OurSmsRoutes = { india: ourMsg91, rest: { provider: 'twilio', accountSid: 'AC-ours', authToken: 'ours-token', messagingServiceSid: 'MG-ours' } }
   const resolve = (partnerId: string, route: SmsRoute, accounts = ours) => withSystemScope(db.sql, (tx) => smsAccountsFor(box, async () => accounts).forPartner(tx, partnerId, route))
 
-  it('uses the partner’s complete account per route, and DripFunnel’s where it has none', async () => {
+  it('uses the partner’s complete account per route, and Shopevy’s where it has none', async () => {
     expect(await resolve(ids.ns, 'india')).toMatchObject({ provider: 'msg91', authKey: msg91Key, templates: { 'code.second_factor': '65a00c0ffee' } })
     expect(await resolve(ids.ns, 'rest')).toEqual({ provider: 'twilio', accountSid, authToken: twilioToken, messagingServiceSid: serviceSid })
     expect(await resolve(ids.fresh, 'india')).toBe(ours.india)
@@ -323,18 +323,18 @@ describe('which account sends', () => {
     expect(await resolve(ids.ns, 'rest')).toMatchObject({ provider: 'twilio' })
   })
 
-  it('sends through another of its own accounts that serves the route, never DripFunnel’s, when the partner’s chosen provider is gone (#1543)', async () => {
+  it('sends through another of its own accounts that serves the route, never Shopevy’s, when the partner’s chosen provider is gone (#1543)', async () => {
     await db.sql`update partner set sms_route_india = 'sns' where id = ${ids.ns}`
     expect(await resolve(ids.ns, 'india')).toMatchObject({ provider: 'msg91', authKey: msg91Key })
     await db.sql`update partner set sms_route_india = null where id = ${ids.ns}`
   })
 
-  it('uses DripFunnel’s where the partner’s MSG91 is missing a template, and nothing where its secret can’t be opened (#1543)', async () => {
+  it('uses Shopevy’s where the partner’s MSG91 is missing a template, and nothing where its secret can’t be opened (#1543)', async () => {
     const sealed = await box.seal(msg91Key)
     const partial = { templates: Object.fromEntries(smsMessages.slice(1).map((m) => [m, 'x1'])) }
     await db.sql`insert into partner_credential (partner_id, kind, provider, name, key_enc, key_prefix, settings, created_by) values (${ids.fresh}, 'sms', 'msg91', 'MSG91', ${sealed}, '…OpQr', ${JSON.stringify(partial)}::text::jsonb, 'test')`
     expect(await resolve(ids.fresh, 'india')).toBe(ours.india)
-    // An account of its own for the route that fails is never handed over to DripFunnel's: no fallback between accounts.
+    // An account of its own for the route that fails is never handed over to Shopevy's: no fallback between accounts.
     await db.sql`update partner_credential set key_enc = 'v1.broken.broken', settings = ${JSON.stringify({ templates: Object.fromEntries(smsMessages.map((m) => [m, 'x1'])) })}::text::jsonb where partner_id = ${ids.fresh} and kind = 'sms'`
     expect(await resolve(ids.fresh, 'india')).toBeNull()
     await db.sql`delete from partner_credential where partner_id = ${ids.fresh} and kind = 'sms'`
@@ -347,7 +347,7 @@ describe('which account sends', () => {
   })
 })
 
-// DripFunnel's accounts as a Super admin saves them (#1543): sealed rows in `platform_credential`, and its route choice.
+// Shopevy's accounts as a Super admin saves them (#1543): sealed rows in `platform_credential`, and its route choice.
 const saveOurs = async (routes: { india?: string | null; rest?: string | null } = {}) => {
   await db.sql`delete from platform_credential where kind = 'sms'`
   const rows = [
@@ -398,7 +398,7 @@ describe('the sms deliverer with real accounts', () => {
     await db.sql`update platform_messaging set sms_route_india = null, sms_route_rest = null`
   })
 
-  it('sends each partner’s texts through its own account, and the rest through DripFunnel’s default routes', async () => {
+  it('sends each partner’s texts through its own account, and the rest through Shopevy’s default routes', async () => {
     used.length = 0
     await queue(ids.ns, '+919845022180')
     await queue(ids.ns, '+16145550180')
@@ -409,7 +409,7 @@ describe('the sms deliverer with real accounts', () => {
     expect(used.sort()).toEqual([`msg91:${msg91Key}:65a00c0ffee`, `twilio:${accountSid}`, 'msg91:400000OursOursOursOurs:ours-code_second_factor', `twilio:AC${'0'.repeat(32)}`].sort())
   })
 
-  it('sends a +91 code and a US one through DripFunnel’s SNS when both routes are set to sns, India with its DLT header, entity and template', async () => {
+  it('sends a +91 code and a US one through Shopevy’s SNS when both routes are set to sns, India with its DLT header, entity and template', async () => {
     used.length = 0
     await queue(ids.fresh, '+919845022183')
     await queue(ids.fresh, '+16145550183')
@@ -444,7 +444,7 @@ describe('the sms deliverer with real accounts', () => {
   })
 })
 
-describe('a partner’s own account with no DripFunnel SMS (#1542)', () => {
+describe('a partner’s own account with no Shopevy SMS (#1542)', () => {
   const sidA = `AC${'a'.repeat(32)}`
   const sidB = `AC${'b'.repeat(32)}`
   const sidOurs = `AC${'0'.repeat(32)}`
@@ -487,7 +487,7 @@ describe('a partner’s own account with no DripFunnel SMS (#1542)', () => {
     }
   })
 
-  it('shows SMS open on the partner’s own route with no DripFunnel account, and closed where neither has one', async () => {
+  it('shows SMS open on the partner’s own route with no Shopevy account, and closed where neither has one', async () => {
     const accounts = smsDeliveryFor(box)
     expect(await smsOpen(accounts, own.a, '+16145550190')).toBe(true)
     expect(await smsOpen(accounts, own.a, null)).toBe(true)
@@ -496,7 +496,7 @@ describe('a partner’s own account with no DripFunnel SMS (#1542)', () => {
     expect(await smsOpen(accounts, own.none, null)).toBe(false)
   })
 
-  it('sends a partner’s portal code, order update and rider invite through its own account with no DripFunnel account', async () => {
+  it('sends a partner’s portal code, order update and rider invite through its own account with no Shopevy account', async () => {
     used.length = 0
     const expiresAt = new Date((await dbNow()).getTime() + 600_000)
     await withSystemScope(db.sql, (tx) => queuePortalCode(tx, { partnerId: own.a, channel: 'sms', to: '+16145550191', purpose: 'sign_in', code: '482913', expiresAt, brand: async () => 'Own A', idempotencyKey: `code:${crypto.randomUUID()}` }))
@@ -517,7 +517,7 @@ describe('a partner’s own account with no DripFunnel SMS (#1542)', () => {
     expect(await pending()).toBe(0)
   })
 
-  it('has no deliverer and SMS closed with neither credentials nor a DripFunnel account, and the sweep gives up what waits', async () => {
+  it('has no deliverer and SMS closed with neither credentials nor a Shopevy account, and the sweep gives up what waits', async () => {
     expect(smsDeliveryFor(null)).toBeNull()
     expect(await smsOpen(smsDeliveryFor(null), own.a, '+16145550197')).toBe(false)
     const at = await dbNow()
@@ -526,7 +526,7 @@ describe('a partner’s own account with no DripFunnel SMS (#1542)', () => {
     expect(await lastError(waiting)).toBe('expired')
   })
 
-  it('never lets a refused or failing DripFunnel send hold up a partner’s own text, nor the reverse, and never switches account', async () => {
+  it('never lets a refused or failing Shopevy send hold up a partner’s own text, nor the reverse, and never switches account', async () => {
     used.length = 0
     refuse = sidOurs
     const oursRefused = await queue(own.none, order('None', '+16145550198'))

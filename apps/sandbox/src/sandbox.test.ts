@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { GuardContext } from '@dripfunnel/storefront-core/guard'
+import type { GuardContext } from '@shopevy/storefront-core/guard'
 import { buildRuntime } from './runtime/build'
 import { sandboxServer } from './server'
 
@@ -120,8 +120,8 @@ describe('the sandbox server', () => {
     ['the validator, for a path outside the theme', 'validator', 'files/path-not-allowed', [{ path: '.github/workflows/build.yml', content: 'on: push\n' }]],
     ['the studio, for a theme image (#1405)', 'validator', 'studio/media-not-allowed', [{ path: 'src/theme/media/hero.webp', content: 'UklGRg==' }, { path: 'src/theme/components/Photo.tsx', content: 'export const Photo = () => null\n' }]],
     ['the studio, for removing a theme image (#1405)', 'validator', 'studio/media-not-allowed', [{ path: 'src/theme/media/hero.webp', content: null }]],
-    ['the typecheck', 'typecheck', 'ts/2339', [{ path: 'src/theme/pages/HomePage.tsx', content: "import { useStorefront } from '@dripfunnel/storefront-core/theme'\n\nexport const HomePage = () => {\n  const { nothing } = useStorefront()\n  return <div>{nothing}</div>\n}\n" }]],
-    ['the bundle', 'bundle', 'bundle/error', [{ path: 'src/theme/pages/NotFoundPage.tsx', content: "import { useStorefront } from '@dripfunnel/storefront-core/theme'\n\nexport const Missing = () => {\n  const { t } = useStorefront()\n  return <h1>{t('pages.notFound.title')}</h1>\n}\n" }]],
+    ['the typecheck', 'typecheck', 'ts/2339', [{ path: 'src/theme/pages/HomePage.tsx', content: "import { useStorefront } from '@shopevy/storefront-core/theme'\n\nexport const HomePage = () => {\n  const { nothing } = useStorefront()\n  return <div>{nothing}</div>\n}\n" }]],
+    ['the bundle', 'bundle', 'bundle/error', [{ path: 'src/theme/pages/NotFoundPage.tsx', content: "import { useStorefront } from '@shopevy/storefront-core/theme'\n\nexport const Missing = () => {\n  const { t } = useStorefront()\n  return <h1>{t('pages.notFound.title')}</h1>\n}\n" }]],
   ])('refuses a change %s fails, leaving the draft and its files as they were', async (_name, step, rule, files) => {
     const before = await head('store-a')
     const themeBefore = (await call('GET', '/slots/store-a/theme')).body['files']

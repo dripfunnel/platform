@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { applyCodemods, coreUpgradeNotes, notesBetween } from '@dripfunnel/storefront-core/guard'
+import { applyCodemods, coreUpgradeNotes, notesBetween } from '@shopevy/storefront-core/guard'
 import { themeDir } from './test/themeDir'
 
 // #1570: the 3.0.0 codemods bring scroll-loading lists to a store made before them.
@@ -114,7 +114,7 @@ export const LoadMore = ({ listing }: { listing: Listing }) => {
   it('loads the next page on scroll, with no Load more button', () => {
     const after = applyCodemods(before, codemods)
     expect(after.get(filters)).toContain('export const MoreOnScroll')
-    expect(after.get(filters)).toMatch(/import \{[^}]*\buseLoadOnScroll\b[^}]*\} from '@dripfunnel\/storefront-core\/theme'/)
+    expect(after.get(filters)).toMatch(/import \{[^}]*\buseLoadOnScroll\b[^}]*\} from '@(shopevy|dripfunnel)\/storefront-core\/theme'/)
     expect(after.get(filters)).not.toContain('shop.listing.more\')')
     expect(after.get(results)).toContain('<MoreOnScroll listing={listing} />')
     expect(after.get(results)).not.toContain('LoadMore')

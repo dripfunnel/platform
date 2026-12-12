@@ -200,7 +200,7 @@ describe('the Billing screen', () => {
   it('shows the partner’s plans, who charges, usage, the card, the details and the invoices', async () => {
     await show(owner)
     expect(screen.getByText(/What you pay Kesari Commerce for your shop/)).toBeTruthy()
-    expect(screen.getByText(/DripFunnel collects it on Kesari Commerce’s behalf/)).toBeTruthy()
+    expect(screen.getByText(/Shopevy collects it on Kesari Commerce’s behalf/)).toBeTruthy()
     expect(plan('Growth').getByText(words.plans.yours)).toBeTruthy()
     expect(plan('Growth').getByText('₹833.00')).toBeTruthy()
     expect(plan('Growth').queryByRole('button')).toBeNull()

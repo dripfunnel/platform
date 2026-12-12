@@ -20,7 +20,7 @@ await build({
   target: 'node22',
   // Core's root entry is bundled in (its files import without extensions, which Node can't load); everything else stays
   // in the image's node_modules, guard included, which reads core's types beside it.
-  external: ['@dripfunnel/storefront-core/guard', 'axe-core', 'clsx', 'esbuild', 'motion', 'playwright-core', 'react', 'react/*', 'react-dom', 'react-dom/*', 'typescript', 'zod'],
+  external: ['@shopevy/storefront-core/guard', 'axe-core', 'clsx', 'esbuild', 'motion', 'playwright-core', 'react', 'react/*', 'react-dom', 'react-dom/*', 'typescript', 'zod'],
   logLevel: 'warning',
 })
 await buildRuntime(`${dist}runtime-files`)

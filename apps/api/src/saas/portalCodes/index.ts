@@ -20,8 +20,8 @@ export interface CodeChannelCheck {
 export type WhatsAppCodeCheck = (tx: ScopedSql, partnerId: string) => Promise<boolean>
 
 /**
- * WhatsApp is open while the partner's switch is on and the account that sends, its own or DripFunnel's (#1543), names an
- * approved `code.portal`. SMS is open while the partner's SMS is on and an account, its own or DripFunnel's, serves the
+ * WhatsApp is open while the partner's switch is on and the account that sends, its own or Shopevy's (#1543), names an
+ * approved `code.portal`. SMS is open while the partner's SMS is on and an account, its own or Shopevy's, serves the
  * number's route; `sms` is null where the Worker has no SMS deliverer, so nothing could send one.
  */
 export const codeChannelsFor = (sms: PartnerSmsAccounts | null, whatsappCodes: WhatsAppCodeCheck): CodeChannelCheck => ({

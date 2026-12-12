@@ -157,7 +157,7 @@ describe('Settings › Riders', () => {
 
   it.each([
     ['PHONE_TAKEN', 'That number is already one of your riders.'],
-    ['PLAN_LIMIT', 'Your plan doesn’t include own delivery or more riders. Remove a rider, or ask DripFunnel to raise your limit.'],
+    ['PLAN_LIMIT', 'Your plan doesn’t include own delivery or more riders. Remove a rider, or ask Shopevy to raise your limit.'],
     ['RATE_LIMITED', 'That rider has had three texts in the last 24 hours. Try again later.'],
   ])('keeps the invitation open with the refusal %s in words, what was typed kept', async (code, words) => {
     const { renderer } = await show(

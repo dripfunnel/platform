@@ -17,7 +17,7 @@ const billing = {
 }
 
 describe('billing', () => {
-  it('reads DripFunnel’s invoices and the stale strip in one request', async () => {
+  it('reads Shopevy’s invoices and the stale strip in one request', async () => {
     answer.mockReturnValueOnce({ data: billing })
     const money = await loadBilling()
     expect(answer).toHaveBeenCalledTimes(1)
