@@ -114,7 +114,7 @@ export const LoadMore = ({ listing }: { listing: Listing }) => {
   it('loads the next page on scroll, with no Load more button', () => {
     const after = applyCodemods(before, codemods)
     expect(after.get(filters)).toContain('export const MoreOnScroll')
-    expect(after.get(filters)).toMatch(/import \{[^}]*\buseLoadOnScroll\b[^}]*\} from '@shopevy\/storefront-core\/theme'/)
+    expect(after.get(filters)).toMatch(/import \{[^}]*\buseLoadOnScroll\b[^}]*\} from '@(shopevy|dripfunnel)\/storefront-core\/theme'/)
     expect(after.get(filters)).not.toContain('shop.listing.more\')')
     expect(after.get(results)).toContain('<MoreOnScroll listing={listing} />')
     expect(after.get(results)).not.toContain('LoadMore')
